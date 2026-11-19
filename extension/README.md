@@ -1,6 +1,6 @@
 # 招聘插件执行端
 
-本模块在 `extension/**` 独立实现 MV3 执行端。网页 fixture 和 content script 共用 capture、planner、executor、runtime、floating UI 与 LearningObserver。不会自动登录、处理验证码、上传文件、同意条款、保存申请或提交申请。
+本模块在 `extension/**` 独立实现 MV3 执行端。网页 fixture 和 content script 共用 capture、planner、executor、runtime、floating UI 与 LearningObserver；`legacy/` 保留并迁移旧版简历小填填的通用引擎、站点适配器和公司审查配置，作为兼容回退和迁移资产。不会自动登录、处理验证码、上传文件、同意条款、保存申请或提交申请。
 
 ## 构建与加载
 

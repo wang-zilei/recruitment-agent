@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>统一引擎本地 Demo</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 32px; }
+      form { display: grid; gap: 16px; max-width: 560px; }
+      label, .group-label { display: block; font-weight: 600; margin-bottom: 6px; }
+      input, select, textarea { width: 100%; padding: 8px; }
+      .radio-group { display: flex; gap: 16px; }
+      .radio-group label { font-weight: 400; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>校园招聘申请</h1>
+      <form>
+        <div class="form-item"><label for="name">姓名</label><input id="name" name="candidate_name" /></div>
+        <div class="form-item"><label for="mobile">手机号码</label><input id="mobile" name="mobile" type="tel" /></div>
+        <div class="form-item"><label for="mail">电子邮箱</label><input id="mail" name="email" type="email" /></div>
+        <div class="form-item"><label for="birth">出生日期</label><input id="birth" name="birthday" type="date" /></div>
+        <fieldset class="form-item"><legend class="group-label">性别</legend><div class="radio-group"><label><input type="radio" name="gender" value="male" />男</label><label><input type="radio" name="gender" value="female" />女</label></div></fieldset>
+        <div class="form-item"><label for="city">现居地</label><select id="city" name="city"><option value="">请选择</option><option value="beijing">北京</option><option value="shanghai">上海</option></select></div>
+        <div class="form-item"><label for="summary">自我评价</label><textarea id="summary" name="summary"></textarea></div>
+      </form>
+      <section class="block-wrap">
+        <h2 class="title">工作经历</h2>
+        <div class="form-item"><label for="company">公司名称</label><input id="company" name="company" /></div>
+        <div class="form-item"><label for="position">公司职位</label><input id="position" name="position" /></div>
+        <div class="form-item"><label for="job-description">工作描述</label><textarea id="job-description" name="description"></textarea></div>
+      </section>
+      <section class="block-wrap">
+        <h2 class="title">教育经历</h2>
+        <div class="form-item"><label for="school">毕业院校</label><input id="school" name="school" /></div>
+        <div class="form-item"><label for="major">专业</label><input id="major" name="major" /></div>
+        <div class="form-item"><label>最高学历</label>
+          <div class="el-select" data-testid="degree">
+            <button type="button" class="el-select__wrapper">请选择最高学历</button>
+            <ul class="el-select-dropdown" hidden>
+              <li class="el-select-dropdown__item">专科</li>
+              <li class="el-select-dropdown__item">本科</li>
+              <li class="el-select-dropdown__item">硕士</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="../../lib/profile.js"></script>
+    <script src="../../lib/mapping.js"></script>
+    <script src="../../lib/antd.js"></script>
+    <script src="../../lib/form-engine.js?v=20260913"></script>
+    <script>
+      document.querySelectorAll('.el-select').forEach((wrapper) => {
+        const trigger = wrapper.querySelector('.el-select__wrapper');
+        const menu = wrapper.querySelector('.el-select-dropdown');
+        trigger.addEventListener('click', () => { menu.hidden = !menu.hidden; });
+        menu.addEventListener('click', (event) => {
+          const item = event.target.closest('.el-select-dropdown__item');
+          if (!item) return;
+          trigger.textContent = item.textContent.trim();
+          menu.hidden = true;
+        });
+      });
+    </script>
+  </body>
+</html>

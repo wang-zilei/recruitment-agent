@@ -6,6 +6,7 @@ import { scrubSnapshot, safePageUrl } from './safety'
 
 export const STORAGE_KEY = 'recruitment.extension.v1'
 export const WEB_ORIGINS = new Set(['http://127.0.0.1:5186', 'http://localhost:5186'])
+export const LEGACY_CONTENT_FILES = ['legacy/profile.js', 'legacy/mapping.js', 'legacy/antd.js', 'legacy/form-executor.js', 'legacy/jd-adapter.js', 'legacy/site-adapters.js', 'legacy/audited-adapters.js', 'legacy/companies/bytedance.js', 'legacy/companies/alibaba.js', 'legacy/companies/pdd.js', 'legacy/companies/tencent.js', 'legacy/companies/meituan.js', 'legacy/companies/baidu.js', 'legacy/companies/antgroup.js', 'legacy/companies/xiaohongshu.js', 'legacy/form-engine.js', 'content.js']
 type SavedTask = { sessionId: string; sessionToken: string; tabId: number; pageUrl: string; workspaceId: string; status: string; event?: ClientEvent }
 type QueueEntry = { id: string; tabId: number; workspaceId: string; sessionId: string | null; sessionToken?: string; snapshot: LearningSnapshot; ended: boolean; input?: SessionInput; event?: ClientEvent; reason?: string; lastAttempt?: number; phase?: 'created' | 'page_analyzed' | 'values_ready' | 'client_filling' | 'learning'; model?: PageModel }
 type SavedState = { installId: string; connection?: Connection; cache: WorkspaceCache; tasks: Record<string, SavedTask>; queue: QueueEntry[]; logs: RuntimeLog[]; drafts: Record<string, string>; lastDrain: number }
@@ -64,7 +65,7 @@ export function createBackground(api: typeof chrome) {
     return publicCache(state)
   }
   async function activate(tabId: number) {
-    await api.scripting.executeScript({ target: { tabId }, files: ['legacy/profile.js', 'legacy/antd.js', 'legacy/form-executor.js', 'legacy/form-engine.js', 'content.js'] })
+    await api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES })
 
     void api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'REFRESH' }).catch(() => {})
   }
@@ -202,7 +203,7 @@ export function createBackground(api: typeof chrome) {
 
             if (!await api.permissions.contains({ origins: ['https://*/*', 'http://*/*'] })) throw new ClientError('permission_required')
             await api.scripting.unregisterContentScripts({ ids: ['recruitment-authorized'] }).catch(() => {})
-            await api.scripting.registerContentScripts([{ id: 'recruitment-authorized', matches: ['https://*/*', 'http://*/*'], excludeMatches: ['http://127.0.0.1:5186/*', 'http://localhost:5186/*'], js: ['legacy/profile.js', 'legacy/antd.js', 'legacy/form-executor.js', 'legacy/form-engine.js', 'content.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true }])
+            await api.scripting.registerContentScripts([{ id: 'recruitment-authorized', matches: ['https://*/*', 'http://*/*'], excludeMatches: ['http://127.0.0.1:5186/*', 'http://localhost:5186/*'], js: LEGACY_CONTENT_FILES, runAt: 'document_idle', allFrames: false, persistAcrossSessions: true }])
             data = { registered: true }; break
           }
           case 'OPEN_PANEL': {

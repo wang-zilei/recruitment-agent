@@ -10,6 +10,6 @@
   "background": { "service_worker": "background.js", "type": "module" },
   "action": { "default_title": "招聘资料助手", "default_popup": "popup.html" },
   "side_panel": { "default_path": "sidepanel.html" },
-  "content_scripts": [{ "matches": ["http://127.0.0.1:5186/*", "http://localhost:5186/*"], "js": ["legacy/profile.js", "legacy/antd.js", "legacy/form-executor.js", "legacy/form-engine.js", "content.js"], "run_at": "document_idle" }],
+  "content_scripts": [{ "matches": ["http://127.0.0.1:5186/*", "http://localhost:5186/*"], "js": ["legacy/profile.js", "legacy/mapping.js", "legacy/antd.js", "legacy/form-executor.js", "legacy/jd-adapter.js", "legacy/site-adapters.js", "legacy/audited-adapters.js", "legacy/companies/bytedance.js", "legacy/companies/alibaba.js", "legacy/companies/pdd.js", "legacy/companies/tencent.js", "legacy/companies/meituan.js", "legacy/companies/baidu.js", "legacy/companies/antgroup.js", "legacy/companies/xiaohongshu.js", "legacy/form-engine.js", "content.js"], "run_at": "document_idle" }],
   "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" }
 }
