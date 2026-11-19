@@ -60,7 +60,7 @@
 
 ## 下一步顺序
 
-1. 将 `recruitment-agent` 初始化为独立 GitHub 主仓库，并保持 `main` 与本地工作树同步。
+1. GitHub 主仓库已建立：`wang-zilei/recruitment-agent`，`main` 初始提交为 `642d808`，本地与远端已同步。
 2. 修复真实 MV3 的 legacy 优先问题：新 Runtime 作为主链路，legacy 仅作为明确的兼容回退或迁移适配器。
 3. 把旧仓库的站点适配器和审查证据转成新协议下的站点知识/Fixture，不直接复制旧运行时入口。
 4. 对比并合并旧简历 parser 的有效规则，补充脱敏 parser 回归测试。
