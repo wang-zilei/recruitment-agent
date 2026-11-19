@@ -1,6 +1,6 @@
 # 招聘插件执行端
 
-本模块在 `extension/**` 独立实现 MV3 执行端。网页 fixture 和 content script 共用 capture、planner、executor、runtime、floating UI 与 LearningObserver；`legacy/` 保留并迁移旧版简历小填填的通用引擎、站点适配器和公司审查配置，作为兼容回退和迁移资产。不会自动登录、处理验证码、上传文件、同意条款、保存申请或提交申请。
+本模块在 `extension/**` 实现 MV3 执行端。网页 fixture 和 content script 共用 capture、planner、executor、runtime、floating UI 与 LearningObserver；`legacy/` 保留旧版通用引擎、站点适配器和公司审查配置作为迁移资产，但不再直接整页填写。新链路通过统一 FillPlan 执行，避免旧引擎绕过标准资料来源。不会自动登录、处理验证码、上传文件、同意条款、保存申请或提交申请。
 
 ## 构建与加载
 
@@ -35,6 +35,7 @@ await demo.destroy()
 | `src/capture.ts` / `dom.ts` | 元数据、真实重复记录、本地 ID registry、同源 iframe 与 open shadow DOM |
 | `src/safety.ts` | 字段和动作安全门、禁止值脱敏、URL 清洗、增栏点击白名单 |
 | `src/planner.ts` | 复用共享 catalog 的离线确认资料映射 |
+| `src/platforms.ts` / `popups.ts` | 平台多信号检测、控件壳、唯一弹层归属和字典候选消歧 |
 | `src/executor.ts` | native setter、事件、下拉/弹窗/级联、等待、回读、尽力回滚 |
 | `src/runtime.ts` | 填写状态、增栏前置、批量执行、人工字段统计、学习编排 |
 | `src/learning.ts` | 自动写后基线、5 秒观察、10 秒暂存节流、结束快照 |

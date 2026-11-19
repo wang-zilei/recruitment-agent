@@ -1,0 +1,48 @@
+<!-- Synthetic ATS interaction fixture; no company assets, user data or network dictionary. -->
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>平台控件脱敏验收</title><style>
+body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16px 0; }
+.form-item { margin: 12px 0; } .phoenix-select { border: 1px solid #777; padding: 8px; width: 220px; cursor: pointer; }
+.common-unmodeled-layer { position: absolute; border: 1px solid #999; background: white; min-width: 220px; }
+.phoenix-selectList__listItem { padding: 8px; cursor: pointer; } [hidden] { display: none !important; }
+.school-wrap { position: fixed; inset: 100px 20%; background: white; border: 1px solid #999; padding: 24px; }
+.school-item { display: block; padding: 8px; cursor: pointer; } .active { background: #e0f2f1; }
+</style></head>
+<body>
+  <main id="fixture"></main>
+  <script>
+    // Every write stays in the local fixture. Application save/upload/submit are not implemented.
+    const fixture = document.querySelector('#fixture');
+    window.AdapterAudit = { staleClicks: 0, dictionaryConfirms: 0 };
+    const mode = new URL(location.href).searchParams.get('mode') || 'beisen';
+    if (mode === 'beisen') {
+      fixture.innerHTML = '<section class="sc-iAKWXU"><h2 class="sc-efQSVx">个人信息</h2><div class="form-item"><label class="form-item__text">性别</label><div class="phoenix-select" data-nc-id="gender" tabindex="0"><input readonly aria-label="性别选中值" value=""></div></div></section><div class="common-unmodeled-layer" id="stale"><div class="phoenix-selectList__listItem">女</div></div><div class="common-unmodeled-layer" data-nc-input-id="gender" hidden><div class="phoenix-selectList__listItem">男</div><div class="phoenix-selectList__listItem">女</div></div>';
+      const trigger = fixture.querySelector('.phoenix-select');
+      const layer = fixture.querySelector('[data-nc-input-id]');
+      const stale = fixture.querySelector('#stale');
+      stale.style.cssText = 'top:10px;left:1000px';
+      stale.onclick = () => window.AdapterAudit.staleClicks++;
+      trigger.onclick = () => { const rect = trigger.getBoundingClientRect(); layer.style.top = rect.bottom + 'px'; layer.style.left = rect.left + 'px'; layer.hidden = false; };
+      layer.onclick = event => {
+        if (!event.target.matches('.phoenix-selectList__listItem')) return;
+        trigger.querySelector('input').value = event.target.textContent;
+        trigger.setAttribute('aria-valuetext', event.target.textContent);
+        layer.hidden = true;
+      };
+    } else if (mode === 'dayee') {
+      const signal = document.createElement('script'); signal.type = 'application/json'; signal.src = '/pb/js/resumeOperation.js'; document.head.append(signal);
+      fixture.innerHTML = '<section class="form-cell"><header class="tit-wrap"><h2 class="tit">教育经历</h2></header><div class="form-item"><label>学校名称<input class="ant-input" placeholder="请选择学校" value=""></label></div></section><div class="ant-modal-wrap school-wrap" hidden><div class="search-bar"><input aria-label="字典搜索"></div><div class="school-list"></div><button type="button">选择</button></div>';
+      const input = fixture.querySelector('.ant-input');
+      const modal = fixture.querySelector('.school-wrap');
+      const search = modal.querySelector('input');
+      const list = modal.querySelector('.school-list');
+      let selected = '';
+      input.onclick = () => { modal.hidden = false; };
+      search.oninput = () => { list.replaceChildren(); for (const suffix of ['(普通本科)', '(研究生)']) { const item = document.createElement('span'); item.className = 'school-item'; item.textContent = search.value + suffix; item.onclick = () => { selected = search.value; list.querySelectorAll('span').forEach(node => node.classList.remove('active')); item.classList.add('active'); }; list.append(item); } };
+      modal.querySelector('button').onclick = () => { if (!selected) return; window.AdapterAudit.dictionaryConfirms++; input.value = selected; modal.hidden = true; };
+    } else {
+      fixture.innerHTML = '<section data-nav-id="block-0" class="apply-block-test"><h2 class="blockTitle-test">教育经历</h2><div class="apply-fields-test"><div class="ctrl-test form-item"><label>学校名称</label><div class="sd-Dropdown-container-test"><input aria-label="搜索学校" value="TEST_QUERY_ONLY"></div></div></div></section>';
+    }
+  </script>
+</body></html>

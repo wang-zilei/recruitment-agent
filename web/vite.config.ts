@@ -3,7 +3,7 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { createReadStream } from 'node:fs'
-import { stat, cp } from 'node:fs/promises'
+import { stat, cp, copyFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -15,6 +15,7 @@ export default defineConfig({
     async closeBundle() {
 
       await cp(fixtures, fileURLToPath(new URL('./dist/fixtures', import.meta.url)), { recursive: true })
+      await copyFile(resolve(root, 'THIRD_PARTY_NOTICES.md'), fileURLToPath(new URL('./dist/THIRD_PARTY_NOTICES.md', import.meta.url)))
     },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {

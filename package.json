@@ -17,6 +17,7 @@
     "check": "npm run typecheck && npm test && npm run build && node scripts/validate-json.mjs",
     "test:e2e": "ego-browser nodejs < scripts/browser-smoke.mjs",
     "test:web": "ego-browser nodejs < scripts/web-smoke.mjs",
+    "test:platform": "ego-browser nodejs < scripts/platform-smoke.mjs",
     "schemas": "tsx scripts/export-schemas.ts",
     "test:http": "tsx scripts/http-smoke.ts",
     "start": "tsx server/src/index.ts"

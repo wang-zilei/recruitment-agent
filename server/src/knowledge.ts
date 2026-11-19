@@ -1,11 +1,11 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
 import { createHash } from 'node:crypto'
 import type { FieldSnapshot, PageOption } from '@recruitment/contracts'
-import { fieldCatalog } from '@recruitment/profile'
+import { fieldCatalog, platformFieldMappings, FIELD_CATALOG_VERSION } from '@recruitment/profile'
 import { normalize } from './planner.js'
 
-export const CATALOG_VERSION = '2026-10-11.1'
-export const siteKnowledge = { version: CATALOG_VERSION, aliases: fieldCatalog.map(({ path, aliases }) => ({ path, aliases })) }
+export const CATALOG_VERSION = FIELD_CATALOG_VERSION
+export const siteKnowledge = { version: CATALOG_VERSION, aliases: fieldCatalog.filter(field => !field.legacy).map(({ path, aliases }) => ({ path, aliases })), mappings: platformFieldMappings }
 export type OptionCacheEntry = { hostname: string; signature: string; catalogVersion: string; options: { label: string; value: string; path?: string[] }[]; expiresAt: number }
 const ttl = 24 * 60 * 60 * 1000
 

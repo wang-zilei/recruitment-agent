@@ -30,7 +30,7 @@ test('workspace CRUD, active selection, backup readback and validated anonymous 
   assert.equal((await h.request('/v1/workspace', h.auth.token)).activeResumeId, null)
 })
 
-test('rules overwrite confirmed prefills, leave unknown/empty controls manual and use position only as rule', async t => {
+test('rules overwrite confirmed prefills but never use task position instead of resume facts', async t => {
   const h = await harness(t)
   const page = snapshot([
     field('name', '姓名', { name: 'fullName', currentValue: '网站预填姓名' }),
@@ -41,9 +41,8 @@ test('rules overwrite confirmed prefills, leave unknown/empty controls manual an
   const ready = await h.ready(page), plan = fillPlanSchema.parse(ready.plan)
   assert.equal(plan.modelMode, 'mock')
   assert.equal(plan.actions.find(action => action.fieldId === 'name')?.value, h.resume.profile.basic.fullName)
-  assert.deepEqual(plan.actions.find(action => action.fieldId === 'job')?.source, { type: 'rule' })
-  assert.equal(plan.actions.find(action => action.fieldId === 'job')?.value, 'TEST_POSITION')
-  for (const id of ['authorization', 'id', 'file', 'captcha', 'password', 'consent']) {
+  assert.equal(plan.actions.find(action => action.fieldId === 'job'), undefined)
+  for (const id of ['authorization', 'id', 'job', 'file', 'captcha', 'password', 'consent']) {
     assert.ok(plan.manualFields.some(item => item.fieldId === id))
     assert.ok(!plan.actions.some(action => action.fieldId === id))
   }
@@ -78,7 +77,7 @@ test('all repeat groups respect sections and recordIndex; education adds then re
 
 test('dates, date ranges, region projection, enum aliases and ambiguous options are conservative', async t => {
   const h = await harness(t), profile = structuredClone(h.resume.profile)
-  profile.basic.birthDate = '2000年6月12日'; profile.education[0].start = '2019/9'; profile.education[0].degree = '学士'
+  profile.basic.birthDate = '2000年6月12日'; profile.education[0].start = '2019/9'; profile.education[0].level = '本科'; profile.education[0].academicDegree = '学士'
   await h.request(`/v1/profiles/${h.resume.id}`, h.auth.token, { ...h.resume, profile }, 'PUT')
   const page = snapshot([
     field('birth', '出生日期', { controlType: 'date' }), field('location', '现居地', { controlType: 'cascade' }),
@@ -103,11 +102,14 @@ test('dates, date ranges, region projection, enum aliases and ambiguous options 
 })
 
 test('popup choice is bounded to offered IDs and the task fact, not caller-proposed values', async t => {
-  const h = await harness(t), ready = await h.ready(snapshot([field('location', '现居地', { controlType: 'cascade' }), field('job', '意向岗位', { controlType: 'popup' })]))
+  const h = await harness(t)
+  const profile = structuredClone(h.resume.profile); profile.basic.targetPosition = 'CONFIRMED_POSITION'
+  await h.request(`/v1/profiles/${h.resume.id}`, h.auth.token, { ...h.resume, profile }, 'PUT')
+  const ready = await h.ready(snapshot([field('location', '现居地', { controlType: 'cascade' }), field('job', '意向岗位', { controlType: 'popup' })]))
   const location = await h.request(`${ready.path}/popup-decision`, ready.sessionToken, { fieldId: 'location', value: '北京市', options: [{ id: 'sh', label: '上海市', value: '上海市' }, { id: 'bj', label: '北京市', value: '北京市' }] })
   assert.equal(location.optionId, 'sh')
   assert.deepEqual(location.path, ['上海市', '上海市', '浦东新区'])
-  const job = await h.request(`${ready.path}/popup-decision`, ready.sessionToken, { fieldId: 'job', value: 'TEST_POSITION', options: [{ id: 'pm', label: 'TEST_POSITION', value: 'TEST_POSITION' }] })
+  const job = await h.request(`${ready.path}/popup-decision`, ready.sessionToken, { fieldId: 'job', value: 'TEST_POSITION', options: [{ id: 'pm', label: 'CONFIRMED_POSITION', value: 'CONFIRMED_POSITION' }, { id: 'spoof', label: 'TEST_POSITION', value: 'TEST_POSITION' }] })
   assert.equal(job.optionId, 'pm')
   assert.deepEqual(await h.request(`${ready.path}/popup-decision`, ready.sessionToken, { fieldId: 'job', value: '', options: [] }), { optionId: null })
   await h.request(`${ready.path}/popup-decision`, ready.sessionToken, { fieldId: 'unknown', value: '', options: [] }, 'POST', 400)
@@ -251,7 +253,7 @@ test('learning creates separate pending profile/application candidates, explicit
   await h.request(`/v1/memories/${rejected.id}`, h.auth.token, { status: 'rejected' }, 'PATCH')
   await h.request(`/v1/memories/${rejected.id}`, h.auth.token, { status: 'confirmed', applyToProfile: true }, 'PATCH', 409)
   const newReady = await h.ready(page)
-  assert.equal(newReady.plan.actions.find(action => action.fieldId === 'adjustment')?.source.type, 'memory')
+  assert.equal(newReady.plan.actions.find(action => action.fieldId === 'adjustment'), undefined)
   assert.ok(!newReady.plan.actions.some(action => action.fieldId === 'authorization'))
   const other = await h.request('/v1/auth/anonymous', undefined, {})
   await h.request(`/v1/memories/${stable.id}`, other.token, { status: 'confirmed' }, 'PATCH', 404)
@@ -312,7 +314,7 @@ test('configured mode falls back safely when model proposes code or new personal
   const h = await harness(t, { model: { baseUrl: 'https://model.example/v1', key: 'FAKE_SERVER_KEY', name: 'mock-provider', fetch: fakeFetch } })
   const ready = await h.ready(snapshot([field('name', '姓名'), field('authorization', '工作授权'), field('job', '意向岗位', { controlType: 'popup' })]))
   assert.equal(ready.plan.modelMode, 'configured')
-  assert.equal(ready.plan.actions.find(action => action.fieldId === 'job')?.source.type, 'rule')
+  assert.equal(ready.plan.actions.find(action => action.fieldId === 'job'), undefined)
   assert.ok(ready.plan.manualFields.some(field => field.fieldId === 'authorization'))
   for (const input of seen) for (const value of [h.resume.profile.basic.phone, h.resume.profile.basic.email, h.resume.profile.basic.fullName]) assert.ok(!input.includes(value))
   assert.ok(!JSON.stringify(await h.request('/v1/config')).includes('FAKE_SERVER_KEY'))

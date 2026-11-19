@@ -4,17 +4,18 @@ import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { diagnosticLogSchema, fieldResultSchema, fillPlanSchema, learningSnapshotSchema, optionSchema, pageModelSchema, pageSnapshotSchema, profileContextSchema, resumeSchema, summarySchema, type AgentSession, type Workspace } from '@recruitment/contracts'
-import { analyze, chooseOption, fact, memoryValue, plan, positionField } from './planner.js'
+import { analyze, chooseOption, fact, plan } from './planner.js'
 import { applyCandidate, learn, learningDigest } from './learning.js'
 import { ModelGateway, type ModelOptions } from './model.js'
 import { allowedPath, ApiError, auditLabel, cleanUrl, Limiter, newToken, prohibited, sanitizeSnapshot, tokenHash, tokenMatches, validate } from './security.js'
 import { JsonStore, prune, type Database, type SavedSession, type SavedWorkspace } from './store.js'
 import { requireTransition, transition } from './state.js'
 import { cacheOptions } from './knowledge.js'
+import { fieldCatalog, derivedFields, platformFieldMappings, FIELD_CATALOG_VERSION } from '@recruitment/profile'
 
 export type AppOptions = {
   dataFile?: string; webOrigin?: string; extensionOrigins?: string[]; now?: () => number;
-  model?: ModelOptions; rateLimit?: number; audit?: (entry: { event: string; status: number }) => void
+  model?: ModelOptions; unknownFormFallback?: boolean; rateLimit?: number; audit?: (entry: { event: string; status: number }) => void
 }
 const idSchema = z.object({ id: z.string().min(1).max(200) }).strict()
 const createSessionSchema = z.object({ installId: z.string().min(1).max(200), extensionVersion: z.string().min(1).max(100), hostname: z.string().min(1).max(300), pageUrl: z.string().max(2000), company: z.string().max(300), position: z.string().max(300), resumeId: z.string().min(1).max(200) }).strict()
@@ -111,6 +112,10 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     })
   })
   app.get('/v1/workspace', request => transaction(db => view(db, workspace(db, request))))
+  app.get('/v1/field-catalog', request => transaction(db => {
+    workspace(db, request)
+    return { version: FIELD_CATALOG_VERSION, fields: fieldCatalog.filter(field => !field.legacy), derivedFields, mappings: platformFieldMappings }
+  }))
   app.get('/v1/diagnostics', request => transaction(db => ({ diagnostics: workspace(db, request).diagnostics })))
   app.post('/v1/diagnostics', request => transaction(db => {
     const saved = workspace(db, request)
@@ -208,7 +213,8 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     if (snapshot.page.hostname !== saved.session.hostname || snapshot.page.url !== saved.session.pageUrl) throw new ApiError(400, 'page_scope_mismatch')
     for (const field of snapshot.fields) if (!prohibited(field)) cacheOptions(db.optionCache, snapshot.page.hostname, field, field.options, now())
     try {
-      const model = pageModelSchema.parse(await gateway.supplement(snapshot, analyze(snapshot)))
+      const rules = analyze(snapshot)
+      const model = pageModelSchema.parse(options.unknownFormFallback === true ? await gateway.supplement(snapshot, rules) : rules)
       saved.snapshot = snapshot; saved.pageModel = model; saved.actions = []
       transition(saved.session, 'page_analyzed', iso())
       return model
@@ -230,7 +236,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     if (!resume) throw new ApiError(404, 'resume_not_found')
     try {
       const first = plan(saved.snapshot, saved.pageModel, resume.profile, input.position ?? saved.session.position, owner.candidates.filter(candidate => candidate.resumeId === resume.id), gateway.configured ? 'configured' : 'mock')
-      const result = fillPlanSchema.parse(await gateway.supplementAnswers(saved.snapshot, saved.pageModel, resume.profile, first))
+      const result = fillPlanSchema.parse(first)
       saved.actions = result.actions.map(({ actionId, fieldId }) => ({ actionId, fieldId }))
       saved.manualFieldIds = result.manualFields.map(field => field.fieldId)
       if (input.position !== undefined) saved.session.position = input.position
@@ -282,7 +288,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     cacheOptions(db.optionCache, saved.session.hostname, field, input.options, now())
     const owner = db.workspaces.find(item => item.workspaceId === saved.workspaceId)!, resume = owner.resumes.find(item => item.id === saved.session.resumeId)
     if (!resume) throw new ApiError(404, 'resume_not_found')
-    let value: unknown = mapping.canonicalPath ? fact(resume.profile, mapping.canonicalPath, mapping.recordIndex) : positionField(field) ? saved.session.position : memoryValue(owner.candidates.filter(candidate => candidate.resumeId === resume.id), field, saved.session.hostname)
+    let value: unknown = mapping.canonicalPath ? fact(resume.profile, mapping.canonicalPath, mapping.recordIndex) : undefined
     if (!value) return { optionId: null }
     if (typeof value === 'object') value = Object.values(value).filter(Boolean)
     const offered = chooseOption(input.options, value as string | string[])

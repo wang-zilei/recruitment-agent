@@ -1,13 +1,12 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
-import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillPlan, type FillSummary, type LearningSnapshot, type PageModel, type PageSnapshot, type Resume } from '@recruitment/contracts'
+import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillSummary, type LearningSnapshot, type PageSnapshot, type Resume } from '@recruitment/contracts'
 import { PageCapture } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
-import { detectNativePage, detectPage, watchDetection, type Detection } from './detector'
+import { detectPage, watchDetection, type Detection } from './detector'
 import { ownerWindow, type ScanRoot } from './dom'
 import { FormExecutor } from './executor'
 import { LearningObserver } from './learning'
 import { planOffline } from './planner'
-import { legacyEngine, legacyResults } from './legacy'
 
 function detectRuntime(root: ScanRoot): Detection {
   return detectPage(root)
@@ -107,55 +106,6 @@ export class RecruitmentRuntime {
   private async fill(signal: AbortSignal): Promise<RuntimeState> {
     await this.refresh()
     if (signal.aborted || this.disposed) return this.getState()
-    const nativeDetection = detectNativePage(this.root)
-    const legacy = !nativeDetection.eligible ? legacyEngine(this.root) : null
-    if (legacy) {
-      const page = legacy.detect()
-      this.addDiagnostic({ phase: 'detect', level: page.fillable ? 'info' : 'warning', code: page.reason || (page.fillable ? 'legacy_form_detected' : 'legacy_form_not_ready'), message: page.fillable ? '旧版解析引擎已识别当前页面' : '旧版解析引擎未确认当前页面可填写', adapter: page.adapter || 'legacy-form-engine', parser: 'legacy-v1', counts: { controls: page.controls, fields: page.recognizedFields?.length } })
-      const resume = this.workspace?.resumes.find(item => item.id === this.state.activeResumeId)
-      if (!page.fillable || !resume) { this.update({ reason: !resume ? 'no_confirmed_resume' : page.reason || 'not_recruitment_form' }); return this.getState() }
-      this.busy = true
-      this.learningStarted = false
-      const snapshot = this.captureEngine.capture()
-      this.input = { installId: this.workspace!.installId, extensionVersion: VERSION, hostname: snapshot.page.hostname, pageUrl: snapshot.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
-      let model: PageModel | undefined
-      let plan: FillPlan | undefined
-      if (this.state.connected) {
-        try {
-          const sessionId = await this.transport.createSession(this.input)
-          this.update({ sessionId })
-          model = await this.transport.analyze(sessionId, snapshot)
-          plan = await this.transport.plan(sessionId, model, this.state.company, this.state.position)
-          await this.transport.event(sessionId, { event: 'started' })
-          this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'legacy_session_ready', message: '旧版适配器已接入新 Session 和填写计划链路', adapter: page.adapter || legacy.kind, parser: 'legacy-v1', counts: { fields: model.fields.length, mapped: model.fields.filter(field => !!field.canonicalPath).length, manual: plan.manualFields.length } })
-        } catch (error) {
-          this.update({ offline: true, connected: false, reason: error instanceof ClientError && error.status === 401 ? 'reconnect_required' : 'offline_cached_plan' })
-          if (this.state.sessionId) void this.closeSession(this.state.sessionId)
-          this.update({ sessionId: null })
-        }
-      }
-      this.addDiagnostic({ phase: 'capture', level: 'info', code: 'legacy_snapshot_captured', message: '已使用迁移的旧版适配器执行当前页面；空白表单不再因读取不到预填值而阻断填写', adapter: page.adapter || legacy.kind, parser: 'legacy-v1', counts: { controls: page.controls, fields: snapshot.fields.length, mapped: snapshot.fields.filter(field => field.editable).length } })
-      this.update({ status: 'filling', mode: plan?.modelMode || 'rules', progress: { completed: 0, total: plan?.actions.length || snapshot.fields.length } })
-      try {
-        const result = await legacy.fill(resume.profile)
-        const converted = legacyResults(result)
-        const results = this.mapLegacyResults(converted.results, plan, model, snapshot)
-        const summary = summarize(results)
-        this.addDiagnostic({ phase: 'readback', level: result.ok ? 'info' : 'warning', code: result.reason || (result.ok ? 'legacy_fill_succeeded' : 'legacy_fill_partial'), message: result.ok ? '迁移的旧版适配器填写完成，已纳入新运行日志和回读链路' : '迁移的旧版适配器填写完成，但存在待复核或失败字段', adapter: page.adapter || legacy.kind, parser: 'legacy-v1', counts: summary, details: results.map(item => ({ field: item.label || item.fieldId, status: item.status, reason: item.reason })) })
-        this.update({ results, summary, progress: { completed: results.length, total: results.length } })
-        if (this.state.sessionId && this.state.connected) {
-          try { await this.transport.event(this.state.sessionId, { event: 'filled', results, summary }) }
-          catch { this.update({ learning: { changes: 0, pending: true }, reason: 'filled_event_pending' }) }
-        }
-        this.beginLearning(resume, this.captureEngine.capture(true), signal)
-        this.update({ status: 'learning' })
-        await this.recordLog()
-      } catch (error) {
-        this.addDiagnostic({ phase: 'fill', level: 'error', code: 'legacy_fill_exception', message: error instanceof Error ? error.message : '旧版解析引擎执行异常', adapter: page.adapter || 'legacy-form-engine', parser: 'legacy-v1' })
-        this.update({ status: 'failed', reason: 'legacy_fill_exception' }); await this.recordLog()
-      }
-      return this.getState()
-    }
     const detection = detectRuntime(this.root)
     this.addDiagnostic({ phase: 'detect', level: detection.eligible ? 'info' : 'warning', code: detection.reason, message: detection.eligible ? '页面已识别为可填写表单' : '页面未达到可填写条件', parser: 'native-v1', counts: { controls: detection.controls, fields: detection.recognized } })
     const resume = this.workspace?.resumes.find(item => item.id === this.state.activeResumeId)
@@ -241,22 +191,6 @@ export class RecruitmentRuntime {
     }
     return this.getState()
   }
-
-  private mapLegacyResults(raw: FieldResult[], plan: FillPlan | undefined, model: PageModel | undefined, snapshot: PageSnapshot): FieldResult[] {
-    if (!plan) return raw
-    const canonical = (value: string) => value.replace(/\[(\d+)\]/g, '[]')
-    const byPath = new Map(raw.map(item => [canonical(item.fieldId), item]))
-    const results = plan.actions.map(action => {
-      const mapping = model?.fields.find(field => field.fieldId === action.fieldId)
-      const legacy = mapping?.canonicalPath ? byPath.get(canonical(mapping.canonicalPath)) : undefined
-      if (legacy) return { ...legacy, actionId: action.actionId, fieldId: action.fieldId, label: snapshot.fields.find(field => field.fieldId === action.fieldId)?.label || legacy.label }
-      return { actionId: action.actionId, fieldId: action.fieldId, status: action.type === 'add_record' ? 'skipped' : 'manual', reason: action.type === 'add_record' ? 'legacy_record_preparation' : 'legacy_field_not_reported', verified: false, label: snapshot.fields.find(field => field.fieldId === action.fieldId)?.label || '重复记录' } as FieldResult
-    })
-    const actionFields = new Set(results.map(result => result.fieldId))
-    for (const manual of plan.manualFields) if (!actionFields.has(manual.fieldId)) results.push({ actionId: `manual:${manual.fieldId}`, fieldId: manual.fieldId, status: 'manual', reason: manual.reason, verified: false, label: snapshot.fields.find(field => field.fieldId === manual.fieldId)?.label })
-    return results
-  }
-
 
   async stopLearning(reason: LearningSnapshot['reason'] = 'stop'): Promise<RuntimeState> {
     if (!this.observer || this.state.status !== 'learning') return this.getState()

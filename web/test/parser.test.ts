@@ -35,3 +35,24 @@ test('text extraction is local and oversized or old files are rejected', async (
   await assert.rejects(() => extractResumeText(new File([new Uint8Array(6 * 1024 * 1024)], 'large.txt')), /超过/)
   await assert.rejects(() => extractResumeText(new File([''], 'empty.txt')), /没有提取/)
 })
+
+test('import shares canonical aliases and separates qualification, degree and ranking', () => {
+  const profile = parseResumeText('姓名：TEST_NAME\n意向岗位：产品经理\n教育经历\n学校名称：TEST_SCHOOL\n学历：本科\n学位：学士学位\n班级排名：前10%\n专业排名：前20%\n工作经历\n工作单位：TEST_COMPANY\n工作成果：TEST_RESULT')
+  assert.equal(profile.basic.targetPosition, '产品经理')
+  assert.equal(profile.education[0].school, 'TEST_SCHOOL')
+  assert.equal(profile.education[0].level, '本科')
+  assert.equal(profile.education[0].academicDegree, '学士学位')
+  assert.equal(profile.education[0].classRanking, '前10%')
+  assert.equal(profile.education[0].majorRanking, '前20%')
+  assert.equal(profile.work[0].organization, 'TEST_COMPANY')
+  assert.equal(profile.work[0].achievements, 'TEST_RESULT')
+})
+
+test('region aliases import into structured leaves, never dotted string keys or unvalidated regions', () => {
+  const profile = parseResumeText('现居城市：上海市\n籍贯：浙江省 / 杭州市\n教育经历\n学校：TEST_SCHOOL\n学校城市：南京市')
+  assert.equal(profile.basic.currentLocation.city, '上海市')
+  assert.equal(profile.basic.nativePlace.province, '浙江省')
+  assert.equal(profile.basic.nativePlace.city, '杭州市')
+  assert.equal(profile.education[0].schoolLocation.city, '南京市')
+  assert.equal(parseResumeText('现居地：无法确定的整段文字').basic.currentLocation.city, '')
+})

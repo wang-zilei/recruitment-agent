@@ -55,6 +55,7 @@
                 "type": "string",
                 "enum": [
                   "profile",
+                  "derived",
                   "memory",
                   "model",
                   "rule"
@@ -62,6 +63,18 @@
               },
               "path": {
                 "type": "string"
+              },
+              "inputPaths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "recordIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": [
@@ -93,6 +106,19 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "selectionContext": {
+            "type": "object",
+            "properties": {
+              "educationLevel": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "educationLevel"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

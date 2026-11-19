@@ -33,6 +33,7 @@ export async function harness(t: TestContext, options: AppOptions = {}) {
   }
   const auth = await request('/v1/auth/anonymous', undefined, {}) as { workspaceId: string; token: string }
   const initial: Resume = { id: 'resume-1', name: '脱敏简历', profile: testProfile(), updatedAt: new Date(time).toISOString(), revision: 1 }
+  initial.profile.basic.targetPosition = ''
   const resume = await request(`/v1/profiles/${initial.id}`, auth.token, initial, 'PUT') as Resume
   const create = async () => request('/v1/sessions', auth.token, { installId: 'test-device', extensionVersion: '0.1.0', hostname: 'example.com', pageUrl: 'https://example.com/apply?secret=discarded#token', company: 'TEST_COMPANY', position: 'TEST_POSITION', resumeId: resume.id }) as Promise<{ sessionId: string; sessionToken: string }>
   const ready = async (page = snapshot()) => {

@@ -35,7 +35,7 @@ npm run build
 
 ## 模型配置
 
-可在服务端进程环境中设置 `MODEL_BASE_URL`、`MODEL_API_KEY`、`MODEL_NAME`，配置字段示例见 `.env.example`。`npm run dev` 会加载项目根 `.env`（存在时）。默认留空时使用规则和 Mock Gateway，无法确认的事实不编造。Key 不进入网页、插件浮层、任务日志或资料备份。
+服务端可保留 `MODEL_BASE_URL`、`MODEL_API_KEY`、`MODEL_NAME` 配置，Key 不进入网页、插件、日志或备份。当前按“先打磨已知平台，再覆盖独立站点”的顺序实施，未知字段模型补充默认关闭。仅配置模型并不会自动调用兜底；已确认 Web 简历仍是填写值的唯一来源。字段管理和平台范围见 `docs/field-mapping.md`。
 
 ## 验证
 
@@ -44,11 +44,12 @@ npm run check
 npm run schemas
 npm run test:e2e
 npm run test:web
+npm run test:platform
 ```
 
-`test:e2e` 与 `test:web` 使用本机已安装的 ego-browser，需先启动服务。共享契约的 JSON Schema 位于 `packages/contracts/schemas/`。验收门槛见 `docs/verification-plan.md`，实测证据记录于 `docs/verification-results.md`。
+`test:e2e`、`test:web` 和 `test:platform` 使用本机已安装的 ego-browser，需先启动服务并串行执行。共享契约的 JSON Schema 位于 `packages/contracts/schemas/`。验收门槛见 `docs/verification-plan.md`，实测证据记录于 `docs/verification-results.md`。
 
-浏览器验收空间已交给用户时，这两个脚本会停止，等待明确授权继续使用同一空间，不会另开同名空间绕过用户控制。`npm run check` 不需要浏览器授权，可重复运行。
+浏览器验收空间已交给用户时，三个脚本都会停止，等待明确授权继续使用同一空间，不会另开同名空间绕过用户控制。`npm run check` 不需要浏览器授权，可重复运行。
 
 ## 数据与边界
 

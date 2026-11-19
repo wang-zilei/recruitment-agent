@@ -11,6 +11,7 @@
 - `POST /v1/auth/anonymous` body `{}`，返回 `{workspaceId, token}`，浏览器持久保存匿名凭证。可带 `{token}` 恢复，仅服务端验证有效性后返回。
 - 以下请求以 `Authorization: Bearer <workspace token>` 鉴权。
 - `GET /v1/workspace` -> `{resumes, activeResumeId, candidates, sessions}`。
+- `GET /v1/field-catalog` -> `{version,fields,derivedFields,mappings}`。需工作区鉴权，元数据不含用户资料。
 - `GET /v1/extension-context` -> `{workspaceId, resumes, activeResumeId}`。仅同步确认资料，排除任务、候选和凭证；插件校验工作区标识与连接一致。
 - `PUT /v1/profiles/:id` body Resume -> Resume。草稿仅网页本地保存，确认保存才上传。Profile 不含 raw resume text。
 - `DELETE /v1/profiles/:id` -> `{ok:true}`。
@@ -47,7 +48,9 @@
 4. `fill` / `readback`：逐字段执行、失败、人工处理和回读结果。
 5. `transport` / `learning`：服务连接、Session、学习快照和离线队列问题。
 
-旧插件中已验证的通用解析器已迁移到 `extension/legacy/`，并在 MV3 content script 中优先加载。新运行时会优先使用旧解析器的页面检测、静态字段采集、重复记录识别、字段映射和逐字段报告；旧解析器不可用时才回退到新 `PageSnapshot` 执行器。
+旧插件资产保留在 `extension/legacy/`，但其整页直填入口已关闭，避免绕过新 FillPlan。当前统一使用 PageCapture/FillPlan/FormExecutor，平台结构与控件能力逐步迁入新链路。历史站点能力不等于已在新链路验收。
+
+填写值只来自所选已确认简历及其确定性派生值。任务岗位和历史答案不再替代缺值；派生值带 `inputPaths/recordIds`，不回写简历。学历/学位与排名的旧值兼容和字段目录版本见 `docs/field-mapping.md`。未知表单模型补充默认关闭，构造 `buildApp` 时显式启用 `unknownFormFallback` 才调用旧模型映射层。
 
 手动测试建议按“页面识别 -> 页面读取 -> 开始填写 -> 回读 -> 用户补填 -> 结束学习”的顺序执行。失败后先在网页端查看 `code`、`phase`、`parser` 和字段详情，再判断是页面兼容、字段映射、控件执行还是服务连接问题。日志不保存答案值，不能仅凭“页面打开”或“API 返回成功”判断填写成功。
 

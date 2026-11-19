@@ -32,7 +32,7 @@ export function learn(saved: SavedSession, resume: Resume, input: LearningSnapsh
 
     const mapping = observed ? saved.pageModel?.fields.find(field => field.fieldId === final.fieldId) : undefined
     const path = mapping?.canonicalPath ?? (observed ? matchField(saved.snapshot!, observed) : null)
-    const stable = !!(path && allowedPath(path) && !path.startsWith('portfolio[].file'))
+    const stable = !!(path && allowedPath(path) && !path.startsWith('derived.') && !path.startsWith('portfolio[].file'))
     const value = final.currentValue
     const previous = stable ? fact(resume.profile, path!, final.recordIndex) : undefined
     if (stable && formatValue(previous) === value) continue
@@ -48,7 +48,7 @@ export function learn(saved: SavedSession, resume: Resume, input: LearningSnapsh
 
 
 export function applyCandidate(candidate: MemoryCandidate, saved: SavedSession | undefined, resume: Resume, at: string): Resume {
-  if (candidate.scope !== 'profile' || !candidate.profilePath || !allowedPath(candidate.profilePath) || candidate.profilePath.startsWith('portfolio[].file')) throw new ApiError(409, 'candidate_not_profile')
+  if (candidate.scope !== 'profile' || !candidate.profilePath || !allowedPath(candidate.profilePath) || candidate.profilePath.startsWith('derived.') || candidate.profilePath.startsWith('portfolio[].file')) throw new ApiError(409, 'candidate_not_profile')
   const path = candidate.profilePath
   const target = saved?.candidateTargets[candidate.id]
   if (!target) throw new ApiError(409, 'candidate_target_expired')

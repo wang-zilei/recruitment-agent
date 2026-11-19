@@ -92,6 +92,8 @@ export function useWorkspace() {
   }
 
   const saveResume = async (resume: Resume, baseRevision: number | null): Promise<'saved' | 'queued'> => {
+    // Constructors and persisted JSON may order keys differently; compare canonical schema output.
+    resume = resumeSchema.parse(resume)
     const draft: Draft = { resume: resumeSchema.parse(resume), baseRevision, savedAt: new Date().toISOString() }
     if (!online || !authRef.current) { queue(draft); return 'queued' }
     try {

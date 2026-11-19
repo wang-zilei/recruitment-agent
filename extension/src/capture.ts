@@ -3,6 +3,8 @@ import { repeatableKeys, type FieldSnapshot, type PageSnapshot, type PageOption,
 import { groupLabels } from '@recruitment/profile'
 import { contexts, controlSelector, labelOf, ownerWindow, visible, type ScanRoot } from './dom'
 import { forbiddenControl, safeAddButton, safeField, safePageUrl } from './safety'
+import { detectPlatform, platformSectionSelector, platformRecordSelector, platformHeadingSelector, selectShellSelector } from './platforms'
+import { optionSelector } from './popups'
 
 export type FieldBinding = { field: FieldSnapshot; element: HTMLElement; members: HTMLElement[]; options: Map<string, HTMLElement>; scope: ScanRoot }
 export type GroupBinding = { groupId: string; key: RepeatableKey; element: HTMLElement; records: HTMLElement[]; button: HTMLElement | null }
@@ -22,7 +24,7 @@ function stableId(prefix: string, signature: string): string {
 export function canonicalGroup(element: Element): RepeatableKey | null {
   const key = element.getAttribute('data-repeat-group') || element.getAttribute('data-section')
   if (repeatableKeys.includes(key as RepeatableKey)) return key as RepeatableKey
-  const heading = element.getAttribute('aria-label') || element.querySelector(':scope > legend,:scope > h2,:scope > h3,:scope > header,:scope > .section-title')?.textContent || ''
+  const heading = element.getAttribute('aria-label') || element.querySelector(`:scope > legend,:scope > h2,:scope > h3,:scope > header,:scope > .section-title,${platformHeadingSelector}`)?.textContent || ''
 
   return (['internships', ...repeatableKeys.filter(key => key !== 'internships')] as RepeatableKey[]).find(key => aliases[key].test(heading)) || null
 }
@@ -31,7 +33,7 @@ export function canonicalGroup(element: Element): RepeatableKey | null {
 function recordContainers(element: HTMLElement): HTMLElement[] {
   const explicit = Array.from(element.querySelectorAll<HTMLElement>('[data-record-index]')).filter(record => !record.parentElement?.closest('[data-record-index]') && record.closest('[data-repeat-group]') === element)
   if (explicit.length) return explicit
-  const candidates = Array.from(element.querySelectorAll<HTMLElement>('.record,.experience-item,.record-item,.model_list,fieldset')).filter(record => record.querySelectorAll('input,select,textarea,[role="combobox"]').length >= 2 && !record.matches('.date-range,.inline') && !record.querySelector('.record,.record-item,.experience-item,.model_list'))
+  const candidates = Array.from(element.querySelectorAll<HTMLElement>(`.record,.experience-item,.record-item,.model_list,fieldset,${platformRecordSelector}`)).filter(record => record.querySelectorAll('input,select,textarea,[role="combobox"]').length >= 2 && !record.matches('.date-range,.inline') && !record.querySelector('.record,.record-item,.experience-item,.model_list'))
   if (candidates.length) return candidates
   return element.querySelector(controlSelector) ? [element] : []
 }
@@ -44,6 +46,10 @@ function controlType(element: Element, label: string): FieldSnapshot['controlTyp
   if (/consent|terms|同意|条款|隐私协议/i.test(`${label} ${element.getAttribute('name')}`)) return 'consent'
   if (forbiddenControl(element, label) || element.hasAttribute('readonly') || element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true') return 'readonly'
   if (element.matches('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) return 'date_range'
+  if (element.matches(selectShellSelector)) {
+    if (Array.from(element.querySelectorAll('input,textarea')).some(input => ['password', 'file'].includes(input.getAttribute('type') || ''))) return 'readonly'
+    return /地区|籍贯|所在地|居地|region|location/i.test(label) ? 'cascade' : 'search_select'
+  }
   if (element.getAttribute('role') === 'combobox' || element.getAttribute('aria-haspopup') === 'dialog') {
     if (Array.from(element.querySelectorAll('input,textarea,select')).some(input => forbiddenControl(input, label))) return 'readonly'
     if (element.hasAttribute('data-cascade') || /地区|籍贯|所在地|居地|region|location/i.test(label)) return 'cascade'
@@ -61,6 +67,11 @@ function controlType(element: Element, label: string): FieldSnapshot['controlTyp
 export function readBinding(binding: FieldBinding): string {
   if (!safeField(binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding.field.label))) return ''
   const { element, members, field } = binding
+  if (element.matches(selectShellSelector)) {
+    const selected = element.querySelector('.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label]')
+    const readonly = element.querySelector<HTMLInputElement>('input[readonly]')
+    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || selected?.getAttribute('data-selected-label') || selected?.textContent || readonly?.value || '').trim().slice(0, 12000)
+  }
   if (field.controlType === 'checkbox' && members.length === 1) return String(element.tagName === 'INPUT' ? (element as HTMLInputElement).checked : element.getAttribute('aria-checked') === 'true')
   if (field.controlType === 'radio' || field.controlType === 'checkbox') return members.filter(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true').map(member => member.getAttribute('value') || labelOf(member)).join(' / ')
   if (field.controlType === 'date_range') return members.map(member => (member as HTMLInputElement).value || '').join(' / ')
@@ -81,13 +92,14 @@ export class PageCapture {
     this.fields.clear()
     this.groups.clear()
     const walked = contexts(this.root)
+    const platform = detectPlatform(this.root)
     const fields: FieldSnapshot[] = []
     const sections = new Map<string, PageSnapshot['sections'][number]>()
     const repeatableGroups: PageSnapshot['repeatableGroups'] = []
     const groupByElement = new Map<Element, GroupBinding>()
     const occurrences = new Map<string, number>()
     walked.contexts.forEach(({ root, framePath }, contextIndex) => {
-      for (const element of root.querySelectorAll<HTMLElement>('[data-repeat-group],section,fieldset,[role="group"],.experience-section')) {
+      for (const element of root.querySelectorAll<HTMLElement>(`[data-repeat-group],section,fieldset,[role="group"],.experience-section,${platformSectionSelector}`)) {
         if (element.closest('[data-recruitment-ui]') || element.matches('.date-range,.inline,[role="radiogroup"]') || element.parentElement?.closest('[data-repeat-group]') || Array.from(groupByElement.keys()).some(group => group.contains(element))) continue
         const key = canonicalGroup(element)
         if (!key) continue
@@ -104,8 +116,10 @@ export class PageCapture {
       for (const element of root.querySelectorAll<HTMLElement>(controlSelector)) {
         if (processed.has(element) || !visible(element) || element.getAttribute('type') === 'hidden' || element.closest('[role="dialog"],dialog')) continue
         if (element.closest('[role="combobox"]') !== element && element.closest('[role="combobox"]')) continue
+        const shell = element.closest(selectShellSelector)
+        if (shell && shell !== element) continue
         if (element.matches('input') && element.closest('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) continue
-        const groupElement = element.closest('[data-repeat-group],section,fieldset,[role="group"],.experience-section')
+        const groupElement = element.closest(`[data-repeat-group],section,fieldset,[role="group"],.experience-section,${platformSectionSelector}`)
         let group: GroupBinding | undefined
         for (let ancestor: Element | null = groupElement; ancestor; ancestor = ancestor.parentElement) { group = groupByElement.get(ancestor); if (group) break }
         const recordIndex = group ? Math.max(0, group.records.findIndex(record => record === element || record.contains(element))) : 0
@@ -113,7 +127,9 @@ export class PageCapture {
         const sectionId = group?.groupId || `${framePath.join('.') || 'top'}_${contextIndex}_${basic?.getAttribute('data-section') || 'basic'}`
         if (!sections.has(sectionId)) sections.set(sectionId, { sectionId, label: basic?.getAttribute('aria-label') || '基本信息', canonicalGroup: 'basic' })
         let label = labelOf(element)
-        const type = controlType(element, label)
+        let type = controlType(element, label)
+        const dayeeDictionary = platform === 'dayee' && element.matches('input.ant-input') && /^(学校|学校名称|毕业院校|就读院校|专业|专业名称)$/.test(label) && /^请选择/.test(element.getAttribute('placeholder') || '') && !element.closest('.ant-select,.school-wrap') && type === 'text'
+        if (dayeeDictionary) type = 'popup'
         let members: HTMLElement[] = [element]
         if (type === 'radio' || type === 'checkbox') {
           const name = element.getAttribute('name')
@@ -128,6 +144,7 @@ export class PageCapture {
         occurrences.set(signature, occurrence + 1)
         const fieldId = stableId('f', `${signature}/${occurrence}`)
         const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel: element.getAttribute('aria-label') || '', required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true', currentValue: '', options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
+        if (dayeeDictionary) field.adapterId = 'dayee-dictionary'
         const binding: FieldBinding = { field, element, members, options: new Map(), scope: root }
         if (type === 'select') Array.from((element as HTMLSelectElement).options).slice(0, 500).forEach((option, index) => {
           const id = `${fieldId}_o${index}`
@@ -152,14 +169,14 @@ export class PageCapture {
       }
     })
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
-    this.snapshot = { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: safePageUrl(document.URL), title: document.title.slice(0, 300), hostname: ownerWindow(document).location.hostname }, fields, sections: [...sections.values()].slice(0, 100), repeatableGroups: repeatableGroups.slice(0, 100), iframes: walked.iframes }
+    this.snapshot = { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: safePageUrl(document.URL), title: document.title.slice(0, 300), hostname: ownerWindow(document).location.hostname, platform: detectPlatform(this.root) }, fields, sections: [...sections.values()].slice(0, 100), repeatableGroups: repeatableGroups.slice(0, 100), iframes: walked.iframes }
     return this.snapshot
   }
 
 
   resolve(fieldId: string): FieldBinding | undefined {
     const binding = this.fields.get(fieldId)
-    if (binding?.element.isConnected && binding.members.every(member => member.isConnected) && controlType(binding.element, binding.field.label) === binding.field.controlType) return binding
+    if (binding?.element.isConnected && binding.members.every(member => member.isConnected) && (controlType(binding.element, binding.field.label) === binding.field.controlType || binding.field.adapterId === 'dayee-dictionary' && controlType(binding.element, binding.field.label) === 'text')) return binding
     this.capture()
     return this.fields.get(fieldId)
   }
@@ -173,7 +190,7 @@ export class PageCapture {
     const roots = dialog ? [dialog] : controls?.length ? controls : near ? Array.from(near.querySelectorAll('[role="listbox"]')) : []
     const options: PageOption[] = []
     binding.options.clear()
-    for (const root of roots) for (const option of root.querySelectorAll<HTMLElement>('[role="option"]')) {
+    for (const root of roots) for (const option of root.querySelectorAll<HTMLElement>(optionSelector)) {
       if (!visible(option) || option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled')) continue
       const id = `${binding.field.fieldId}_p${options.length}`
       const label = (option.textContent || option.getAttribute('aria-label') || '').trim().slice(0, 300)

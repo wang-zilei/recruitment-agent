@@ -4,15 +4,15 @@ import { z } from 'zod'
 const text = z.string().max(12000).default('')
 export const regionSchema = z.object({ province: text, city: text, district: text })
 const baseRecord = { id: z.string(), start: text, end: text }
-export const educationSchema = z.object({ ...baseRecord, school: text, college: text, schoolLocation: regionSchema, degree: text, major: text, majorCategory: text, tutorName: text, studyMode: text, isHighestDegree: text, gpa: text, ranking: text })
-export const experienceSchema = z.object({ ...baseRecord, organization: text, role: text, description: text })
-export const projectSchema = z.object({ ...baseRecord, name: text, role: text, description: text })
+export const educationSchema = z.object({ ...baseRecord, school: text, college: text, schoolLocation: regionSchema, level: text, academicDegree: text, degree: text, major: text, majorCategory: text, tutorName: text, studyMode: text, isHighestDegree: text, gpa: text, ranking: text, classRanking: text, majorRanking: text, studyLength: text, schoolType: text, courses: text, researchDirection: text })
+export const experienceSchema = z.object({ ...baseRecord, organization: text, department: text, industry: text, location: text, role: text, description: text, achievements: text })
+export const projectSchema = z.object({ ...baseRecord, name: text, role: text, description: text, responsibilities: text, achievements: text, url: text })
 export const paperSchema = z.object({ id: z.string(), title: text, authorOrder: text, publishedAt: text, venue: text, details: text })
 export const languageSchema = z.object({ id: z.string(), name: text, proficiency: text, certificate: text, score: text })
 export const portfolioSchema = z.object({ id: z.string(), name: text, url: text, fileName: text, fileType: text, fileSize: z.number().nonnegative().default(0) })
 export const awardSchema = z.object({ id: z.string(), name: text, date: text, level: text })
 export const profileSchema = z.object({
-  basic: z.object({ fullName: text, gender: text, phone: text, email: text, idNumber: text, birthDate: text, nativePlace: regionSchema, currentLocation: regionSchema, ethnicity: text, politicalStatus: text }),
+  basic: z.object({ fullName: text, gender: text, phone: text, email: text, idNumber: text, birthDate: text, nativePlace: regionSchema, currentLocation: regionSchema, ethnicity: text, politicalStatus: text, targetPosition: text, currentAddress: text, idType: text, nationality: text, emergencyContact: text, emergencyPhone: text, emergencyRelationship: text }),
   education: z.array(educationSchema).max(30), work: z.array(experienceSchema).max(30), internships: z.array(experienceSchema).max(30), projects: z.array(projectSchema).max(30),
   papers: z.array(paperSchema).max(30), languages: z.array(languageSchema).max(30), portfolio: z.array(portfolioSchema).max(30), awards: z.array(awardSchema).max(30), selfEvaluation: text,
 })
@@ -37,12 +37,13 @@ export const fieldSnapshotSchema = z.object({
   fieldId: z.string(), sectionId: z.string().default('basic'), recordIndex: z.number().int().nonnegative().default(0), label: z.string().max(300),
   controlType: z.enum(controlTypes), placeholder: text, name: text, ariaLabel: text, required: z.boolean().default(false), currentValue: text,
   options: z.array(optionSchema).max(500).default([]), editable: z.boolean().default(true), framePath: z.array(z.number()).default([]), domPath: z.string().optional(), sensitive: z.boolean().default(false),
+  adapterId: z.enum(['dayee-dictionary', 'phoenix', 'sd', 'ant', 'element', 'next']).optional(),
 })
 export type FieldSnapshot = z.infer<typeof fieldSnapshotSchema>
 export const sectionSchema = z.object({ sectionId: z.string(), label: z.string(), canonicalGroup: z.string().nullable().default(null) })
 export const repeatableGroupSchema = z.object({ groupId: z.string(), sectionId: z.string(), label: z.string(), canonicalGroup: z.enum(repeatableKeys), recordCount: z.number().int().nonnegative(), addButtonId: z.string().nullable().default(null) })
 export const pageSnapshotSchema = z.object({
-  snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300) }),
+  snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300), platform: z.enum(['beisen', 'moka', 'dayee', 'generic']).optional() }),
   sections: z.array(sectionSchema).max(100), fields: z.array(fieldSnapshotSchema).max(1000), repeatableGroups: z.array(repeatableGroupSchema).max(100),
   iframes: z.array(z.object({ framePath: z.array(z.number()), accessible: z.boolean(), reason: z.string().optional() })).default([]),
 })
@@ -55,8 +56,9 @@ export type ProfileContext = z.infer<typeof profileContextSchema>
 export const actionTypes = ['set_text', 'select_option', 'set_date', 'set_date_range', 'choose_radio', 'choose_checkbox', 'open_popup', 'select_popup_option', 'add_record', 'read_field'] as const
 export const fillActionSchema = z.object({
   actionId: z.string(), fieldId: z.string(), type: z.enum(actionTypes), value: z.union([z.string().max(12000), z.array(z.string().max(300))]),
-  source: z.object({ type: z.enum(['profile', 'memory', 'model', 'rule']), path: z.string().optional() }), confidence: z.number().min(0).max(1), expected: z.object({ text: z.string() }).optional(),
+  source: z.object({ type: z.enum(['profile', 'derived', 'memory', 'model', 'rule']), path: z.string().optional(), inputPaths: z.array(z.string()).optional(), recordIds: z.array(z.string()).optional() }), confidence: z.number().min(0).max(1), expected: z.object({ text: z.string() }).optional(),
   groupId: z.string().optional(), recordIndex: z.number().int().nonnegative().optional(),
+  selectionContext: z.object({ educationLevel: z.string().max(100) }).optional(),
 }).strict()
 export type FillAction = z.infer<typeof fillActionSchema>
 export const fillPlanSchema = z.object({ status: z.literal('values_ready'), actions: z.array(fillActionSchema).max(2000), manualFields: z.array(z.object({ fieldId: z.string(), reason: z.string() })), modelMode: z.enum(['rules', 'mock', 'configured']).default('rules') })

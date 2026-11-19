@@ -1,5 +1,5 @@
 /** 文件作用：标准资料模型，定义字段目录、重复记录和本地资料读取方法。 */
-import { profileSchema, type Profile, type RepeatableKey } from '@recruitment/contracts'
+import { profileSchema, type FillAction, type FieldSnapshot, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 export type { Profile, Resume, RepeatableKey } from '@recruitment/contracts'
 
 
@@ -7,7 +7,7 @@ export function emptyProfile(): Profile {
   return profileSchema.parse({ basic: { nativePlace: {}, currentLocation: {} }, education: [], work: [], internships: [], projects: [], papers: [], languages: [], portfolio: [], awards: [] })
 }
 export const groupLabels: Record<RepeatableKey | 'basic' | 'selfEvaluation', string> = { basic: '基本信息', education: '教育经历', work: '工作经历', internships: '实习经历', projects: '项目经历', papers: '论文 / 期刊', languages: '语言能力', portfolio: '作品集', awards: '荣誉奖励', selfEvaluation: '自我评价' }
-export type CatalogField = { path: string; label: string; aliases: string[]; sensitive?: boolean; kind?: 'text' | 'date' | 'month' | 'textarea' | 'url' | 'number'; options?: string[] }
+export type CatalogField = { path: string; label: string; aliases: string[]; sensitive?: boolean; legacy?: boolean; kind?: 'text' | 'date' | 'month' | 'textarea' | 'url' | 'number'; options?: string[] }
 export const fieldCatalog: CatalogField[] = [
   { path: 'basic.fullName', label: '姓名', aliases: ['姓名', '真实姓名', '中文姓名', 'full name', 'fullname'] },
   { path: 'basic.phone', label: '手机号', aliases: ['手机', '手机号', '手机号码', '联系电话', 'phone', 'mobile'], sensitive: true },
@@ -15,20 +15,33 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'basic.gender', label: '性别', aliases: ['性别', 'gender'], options: ['男', '女', '其他', '不愿透露'], sensitive: true },
   { path: 'basic.idNumber', label: '身份证号', aliases: ['身份证号', '证件号码', 'national id'], sensitive: true },
   { path: 'basic.birthDate', label: '出生日期', aliases: ['出生日期', '生日', 'date of birth', 'birthday'], sensitive: true, kind: 'date' },
-  { path: 'basic.currentLocation', label: '现居地', aliases: ['现居地', '现居城市', 'current location', 'current city'] },
+  { path: 'basic.currentLocation', label: '现居地', aliases: ['现居地', '现居住地', '居住地', 'current location'] },
   { path: 'basic.nativePlace', label: '籍贯', aliases: ['籍贯', '祖籍', 'native place'], sensitive: true },
   { path: 'basic.ethnicity', label: '民族', aliases: ['民族', 'ethnicity'], sensitive: true },
   { path: 'basic.politicalStatus', label: '政治面貌', aliases: ['政治面貌', 'political status'], sensitive: true },
+  // Selected field names/aliases adapted from OpenJobAutofill (MIT); see THIRD_PARTY_NOTICES.md.
+  { path: 'basic.targetPosition', label: '意向岗位', aliases: ['意向岗位', '目标岗位', '应聘岗位', '应聘职位', '申请职位', '申请岗位', 'desired position', 'target position'] },
+  { path: 'basic.currentAddress', label: '现居住详细地址', aliases: ['现居住详细地址', '现居详细地址'], sensitive: true },
+  { path: 'basic.idType', label: '证件类型', aliases: ['证件类型', '证件号码类型', '身份证件类型'], sensitive: true },
+  { path: 'basic.nationality', label: '国籍', aliases: ['国籍', '国家或地区', '国籍（国家或地区）'], sensitive: true },
+  { path: 'basic.emergencyContact', label: '紧急联系人', aliases: ['紧急联系人', '紧急联系人姓名'], sensitive: true },
+  { path: 'basic.emergencyPhone', label: '紧急联系人电话', aliases: ['紧急联系人电话', '紧急联系电话', '紧急联系人手机号'], sensitive: true },
+  { path: 'basic.emergencyRelationship', label: '与紧急联系人关系', aliases: ['与紧急联系人关系', '紧急联系人关系'], sensitive: true },
   ...[
-    ['education', 'school', '学校', '毕业院校|就读院校|university|school'], ['education', 'college', '学院', '院系|college'], ['education', 'degree', '学历', '学位|degree'], ['education', 'major', '专业', '所学专业|major'], ['education', 'schoolLocation', '学校所在地', '院校所在地'], ['education', 'majorCategory', '专业类别', '学科类别'], ['education', 'tutorName', '导师姓名', '导师'], ['education', 'studyMode', '学习形式', '学习方式'], ['education', 'isHighestDegree', '是否最高学历', '最高学历标记'], ['education', 'gpa', '绩点', 'GPA'], ['education', 'ranking', '排名', '专业排名'],
+    ['education', 'school', '学校', '学校名称|毕业学校|毕业院校|就读院校|university|school'], ['education', 'college', '学院', '学院（院系）|院系|所在院系|college'], ['education', 'level', '学历', '学历层次|学历水平|education level'], ['education', 'academicDegree', '学位', '所获学位|学位类型|academic degree|degree'], ['education', 'major', '专业', '所学专业|专业名称|major'], ['education', 'schoolLocation', '学校所在地', '院校所在地'], ['education', 'majorCategory', '专业类别', '学科类别'], ['education', 'tutorName', '导师姓名', '导师'], ['education', 'studyMode', '学习形式', '学习方式|培养方式'], ['education', 'isHighestDegree', '是否最高学历', '是否为最高学历|最高学历标记'], ['education', 'gpa', '绩点', 'GPA'],
+    ['education', 'classRanking', '班级排名', '班级成绩排名'], ['education', 'majorRanking', '专业排名', '专业成绩排名'], ['education', 'studyLength', '学制', '学习年限'], ['education', 'schoolType', '学校类别', '院校类别|学校类型'], ['education', 'courses', '专业课程', '主修课程'], ['education', 'researchDirection', '研究方向', '研究领域'],
     ['work', 'organization', '公司名称', '工作单位|任职公司|company|employer'], ['work', 'role', '职位', '职务|岗位|job title'], ['work', 'description', '工作内容', '工作职责|职责描述'],
     ['internships', 'organization', '实习公司', '实习单位|公司名称'], ['internships', 'role', '实习职位', '实习岗位|职位'], ['internships', 'description', '实习内容', '实习职责'],
-    ['projects', 'name', '项目名称', 'project name'], ['projects', 'role', '项目角色', '承担角色'], ['projects', 'description', '项目描述', '项目内容|项目职责'],
+    ['projects', 'name', '项目名称', 'project name'], ['projects', 'role', '项目角色', '承担角色'], ['projects', 'description', '项目描述', '项目内容'],
     ['papers', 'title', '论文标题', '论文名称|文章标题'], ['papers', 'authorOrder', '作者排序', '作者顺序'], ['papers', 'venue', '发表刊物', '期刊|会议'], ['papers', 'details', '论文详情', '论文摘要'],
     ['languages', 'name', '语言', '语种'], ['languages', 'proficiency', '熟练程度', '语言水平'], ['languages', 'certificate', '语言证书', '考试名称'], ['languages', 'score', '语言成绩', '考试成绩'],
     ['portfolio', 'name', '作品名称', '作品集名称'], ['portfolio', 'url', '作品链接', '作品集链接|portfolio url'], ['portfolio', 'fileName', '文件名称', '本地文件名称'], ['portfolio', 'fileType', '文件类型', '本地文件类型'], ['portfolio', 'fileSize', '文件大小', '本地文件大小'],
     ['awards', 'name', '奖项名称', '荣誉名称'], ['awards', 'level', '奖项级别', '荣誉级别'],
-  ].map(([group, key, label, aliases]) => ({ path: `${group}[].${key}`, label, aliases: [label, ...aliases.split('|')], kind: key === 'description' || key === 'details' ? 'textarea' as const : key === 'url' ? 'url' as const : key === 'fileSize' ? 'number' as const : 'text' as const })),
+    ...['work', 'internships'].flatMap(group => [
+      [group, 'department', '部门', '所在部门'], [group, 'industry', '行业', '所属行业'], [group, 'location', '工作地点', '地点|实习地点'], [group, 'achievements', '工作成果', '主要业绩|实习成果'],
+    ]),
+    ['projects', 'responsibilities', '本人职责', '项目职责'], ['projects', 'achievements', '项目成果', '项目业绩'], ['projects', 'url', '项目链接', '项目地址'],
+  ].map(([group, key, label, aliases]) => ({ path: `${group}[].${key}`, label, aliases: [label, ...aliases.split('|')], kind: ['description', 'details', 'responsibilities', 'achievements', 'courses'].includes(key) ? 'textarea' as const : key === 'url' ? 'url' as const : key === 'fileSize' ? 'number' as const : 'text' as const })),
   ...['education', 'work', 'internships', 'projects'].flatMap(group => [
     { path: `${group}[].start`, label: group === 'education' ? '入学时间' : '开始时间', aliases: ['开始时间', '起始日期', 'start date', ...(group === 'education' ? ['入学时间'] : [])], kind: 'month' as const },
     { path: `${group}[].end`, label: group === 'education' ? '毕业时间' : '结束时间', aliases: ['结束时间', '截止日期', 'end date', ...(group === 'education' ? ['毕业时间'] : [])], kind: 'month' as const },
@@ -36,6 +49,8 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'papers[].publishedAt', label: '发表时间', aliases: ['发表日期', '发表时间'], kind: 'month' },
   { path: 'awards[].date', label: '获奖日期', aliases: ['获奖时间', '获得时间'], kind: 'date' },
   { path: 'selfEvaluation', label: '自我评价', aliases: ['自我评价', '个人介绍', '自我介绍', '个人优势', 'self introduction'], kind: 'textarea' },
+  { path: 'education[].degree', label: '原学历/学位（待核对）', aliases: [], legacy: true },
+  { path: 'education[].ranking', label: '原排名（待核对）', aliases: [], legacy: true },
 ]
 
 
@@ -57,7 +72,7 @@ export function getProfileValue(profile: Profile, path: string, recordIndex = 0)
 
 
 export function clipboardEntries(profile: Profile, includeSensitive = false) {
-  return fieldCatalog.filter(field => includeSensitive || !field.sensitive).flatMap(field => {
+  return fieldCatalog.filter(field => !field.legacy && (includeSensitive || !field.sensitive)).flatMap(field => {
     const group = field.path.match(/^(\w+)\[\]/)?.[1] as RepeatableKey | undefined
     const count = group ? profile[group].length : 1
     return Array.from({ length: count }, (_, index) => {
@@ -72,4 +87,123 @@ export function clipboardEntries(profile: Profile, includeSensitive = false) {
 export function formatValue(value: unknown): string {
   if (value && typeof value === 'object' && 'province' in value) return Object.values(value).filter(Boolean).join(' / ')
   return value == null ? '' : String(value)
+}
+
+export const FIELD_CATALOG_VERSION = '2026-11-19.1'
+export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
+export const platformFieldMappings: FormMappingRule[] = [
+  { id: 'beisen-education-study-mode', revision: 1, platform: 'beisen', group: 'education', label: '学历性质', path: 'education[].studyMode' },
+  { id: 'moka-education-school', revision: 1, platform: 'moka', group: 'education', label: '院校', path: 'education[].school' },
+]
+
+/** Trusted rules are code-managed, route-scoped and cannot supply values or executable selectors. */
+export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null, rules: FormMappingRule[] = platformFieldMappings): { path: string | null; reason: string } {
+  let pathname = ''
+  try { pathname = new URL(page.url).pathname } catch { return { path: null, reason: 'invalid_page' } }
+  const matches = rules.filter(rule => rule.group === group && isProfilePath(rule.path) && rule.path.split(/[.[]/)[0] === group && (!rule.platform || rule.platform === page.platform) && (!rule.hostname || rule.hostname === page.hostname) && (!rule.pathname || rule.pathname === pathname) && normalizeFieldLabel(rule.label) === normalizeFieldLabel(field.label))
+  const tenant = matches.filter(rule => !!rule.hostname)
+  const applicable = tenant.length ? tenant : matches
+  if (applicable.length) {
+    const paths = [...new Set(applicable.map(rule => rule.path))]
+    return { path: paths.length === 1 ? paths[0] : null, reason: paths.length === 1 ? `mapping:${applicable.map(rule => `${rule.id}@${rule.revision}`).join(',')}` : 'mapping_conflict' }
+  }
+  return { path: matchProfileField(field, group), reason: 'catalog_match' }
+}
+export const derivedFields = [
+  { path: 'derived.highestSchool', label: '最高学历毕业院校', aliases: ['最高学历毕业院校', '最高学历院校', '最高学历学校'] },
+  { path: 'derived.highestLevel', label: '最高学历', aliases: ['最高学历', '最高学历水平'] },
+  { path: 'derived.highestDegree', label: '最高学位', aliases: ['最高学位'] },
+  { path: 'derived.highestMajor', label: '最高学历专业', aliases: ['最高学历专业'] },
+  { path: 'derived.highestGraduation', label: '最高学历毕业时间', aliases: ['最高学历毕业时间', '最高学历毕业日期'] },
+  { path: 'derived.bachelorSchool', label: '本科毕业院校', aliases: ['本科毕业院校', '本科院校', '本科学校'] },
+  { path: 'derived.bachelorMajor', label: '本科专业', aliases: ['本科专业', '本科所学专业'] },
+] as const
+
+/** Normalize label decoration, never remove words that distinguish business facts. */
+export function normalizeFieldLabel(value: string): string {
+  return value.toLowerCase().replace(/[\s*：:（）()_\-/]/g, '').replace(/(?:必填|选填)$/, '')
+}
+
+/** Exact aliases are many-to-one; equal-scoring canonical paths remain unresolved. */
+export function matchProfileField(field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null): string | null {
+  const labels = [field.label, field.ariaLabel].map(normalizeFieldLabel).filter(Boolean)
+  const component = labels[0]?.match(/^(现居|现居住|居住|籍贯|祖籍|学校|院校|current|native)(?:所在)?(省份|城市|区县|province|city|district)$/)
+  if (component) {
+    const school = /学校|院校/.test(component[1])
+    const base = school ? group === 'education' ? 'education[].schoolLocation' : null : (!group || group === 'basic') ? /籍贯|祖籍|native/.test(component[1]) ? 'basic.nativePlace' : 'basic.currentLocation' : null
+    if (base) return `${base}.${/省份|province/.test(component[2]) ? 'province' : /城市|city/.test(component[2]) ? 'city' : 'district'}`
+  }
+  const catalog = fieldCatalog.filter(item => !item.legacy && !item.path.startsWith('portfolio[].file'))
+  const candidates = catalog.filter(item => {
+    const owner = item.path.split(/[.[]/)[0]
+    return group ? owner === group || item.path === 'selfEvaluation' : !item.path.includes('[]')
+  })
+  const derived = (!group || group === 'basic') ? derivedFields : []
+  const exact = [...candidates, ...derived].filter(item => [item.label, ...item.aliases].some(alias => labels.includes(normalizeFieldLabel(alias))))
+  const paths = [...new Set(exact.map(item => item.path))]
+  if (paths.length) return paths.length === 1 ? paths[0] : null
+  if (group && field.controlType === 'date_range' && ['education', 'work', 'internships', 'projects'].includes(group) && /^(?:在校时间|就读时间|工作时间|实习时间|项目时间|起止时间|起止年月|时间范围|dateperiod|daterange)$/.test(labels[0] || '')) return `${group}[].start`
+  const named = candidates.filter(item => {
+    const leaf = item.path.split('.').at(-1)!
+    return group && [leaf, group + leaf].map(normalizeFieldLabel).includes(normalizeFieldLabel(field.name))
+  })
+  // An explicit but unknown label must not be overridden by a generic name attribute.
+  return !labels.length && named.length === 1 ? named[0].path : null
+}
+
+/** Only known catalog paths, including their declared region components, can supply facts. */
+export function isProfilePath(path: string): boolean {
+  const base = path.replace(/\.(province|city|district)$/, '')
+  return derivedFields.some(item => item.path === path) || fieldCatalog.some(item => !item.legacy && (item.path === path || item.path === base && ['basic.nativePlace', 'basic.currentLocation', 'education[].schoolLocation'].includes(base)))
+}
+
+export type ResolvedFact = { value: unknown; source: FillAction['source'] }
+
+/** Retain old ambiguous fields, but reuse them only when their value identifies the meaning. */
+function educationValue(row: Profile['education'][number], key: string): unknown {
+  const value = (row as unknown as Record<string, unknown>)[key]
+  if (value) return value
+  if (key === 'level' && /^(本科|大专|专科|高中|中专|初中|博士研究生|硕士研究生)$/.test(row.degree)) return row.degree
+  if (key === 'academicDegree' && /^(?:(?:学士|硕士|博士)学位|学士)$/.test(row.degree)) return row.degree
+  return value
+}
+
+/** Derivations use record evidence and reject conflicting or unrankable education rows. */
+export function resolveProfileFact(profile: Profile, path: string, recordIndex = 0): ResolvedFact | undefined {
+  if (!isProfilePath(path)) return undefined
+  let value: unknown
+  let records: string[] = []
+  if (path.startsWith('derived.')) {
+    const bachelor = path.startsWith('derived.bachelor')
+    const ranks = [/^小学$/, /^初中$/, /^(高中|中专)$/, /^(大专|专科)$/, /^本科$/, /^硕士(?:研究生)?$/, /^博士(?:研究生)?$/]
+    const ranked = profile.education.map(row => ({ row, level: String(educationValue(row, 'level') || ''), rank: ranks.findIndex(rule => rule.test(String(educationValue(row, 'level') || ''))) }))
+    const marked = ranked.filter(item => /^(是|true|1|yes)$/i.test(item.row.isHighestDegree))
+    if (!bachelor && marked.length > 1) return undefined
+    if (!bachelor && marked.length === 1 && ranked.some(item => item.rank > marked[0].rank)) return undefined
+    const candidates = bachelor ? ranked.filter(item => item.level === '本科') : marked.length ? marked : ranked.filter(item => item.rank >= 0)
+    if (!candidates.length || (!bachelor && !marked.length && ranked.some(item => item.rank < 0))) return undefined
+    const max = Math.max(...candidates.map(item => item.rank))
+    const best = candidates.filter(item => bachelor || item.rank === max)
+    if (best.length !== 1) return undefined
+    const row = best[0].row
+    const key = path.endsWith('School') ? 'school' : path.endsWith('Major') ? 'major' : path.endsWith('Level') ? 'level' : path.endsWith('Degree') ? 'academicDegree' : 'end'
+    value = educationValue(row, key)
+    if (!formatValue(value)) return undefined
+    const legacy = ranked.some(item => !item.row.level && item.level) || !row.academicDegree && key === 'academicDegree'
+    return { value, source: { type: 'derived', path, inputPaths: [...new Set([`education[].${key}`, 'education[].level', 'education[].isHighestDegree', ...(legacy ? ['education[].degree'] : [])])], recordIds: [row.id] } }
+  }
+  const component = path.match(/\.(province|city|district)$/)?.[1]
+  const basePath = component ? path.replace(/\.(province|city|district)$/, '') : path
+  const match = basePath.match(/^(\w+)\[\]\.(\w+)$/)
+  let legacyInput: string | undefined
+  if (match) {
+    const row = profile[match[1] as RepeatableKey]?.[recordIndex]
+    if (!row) return undefined
+    records = [row.id]
+    value = match[1] === 'education' ? educationValue(row as Profile['education'][number], match[2]) : getProfileValue(profile, basePath, recordIndex)
+    if (match[1] === 'education' && !(row as unknown as Record<string, unknown>)[match[2]] && value) legacyInput = 'education[].degree'
+  } else value = getProfileValue(profile, basePath, recordIndex)
+  if (component) value = value && typeof value === 'object' ? (value as Record<string, unknown>)[component] : undefined
+  if (value === undefined || value === null || !formatValue(value)) return undefined
+  return { value, source: { type: legacyInput ? 'derived' : 'profile', path, ...(legacyInput ? { inputPaths: [legacyInput] } : {}), ...(records.length ? { recordIds: records } : {}) } }
 }

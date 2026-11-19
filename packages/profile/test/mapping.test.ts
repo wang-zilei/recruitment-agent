@@ -1,0 +1,74 @@
+/** Verify one canonical source per fact, many label aliases and non-mutating derivations. */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fieldCatalog, matchProfileField, resolveFormMapping, resolveProfileFact, type FormMappingRule } from '../src/index'
+import { testProfile } from '../../../tests/support/profile'
+
+const field = (label: string, name = '') => ({ label, name, ariaLabel: '', controlType: 'text' as const })
+
+test('aliases map many-to-one without prefix stealing or crossing sections', () => {
+  for (const label of ['学校', '学校名称', '毕业院校', '就读院校', '毕业学校']) assert.equal(matchProfileField(field(label), 'education'), 'education[].school')
+  assert.equal(matchProfileField(field('公司名称'), 'work'), 'work[].organization')
+  assert.equal(matchProfileField(field('公司名称'), 'education'), null)
+  assert.equal(matchProfileField(field('最高学历毕业时间'), 'basic'), 'derived.highestGraduation')
+  assert.equal(matchProfileField(field('紧急联系人手机号'), 'basic'), 'basic.emergencyPhone')
+  assert.equal(matchProfileField(field('最高学历是否全日制', 'degree'), 'education'), null)
+  assert.equal(matchProfileField(field('专业排名'), 'education'), 'education[].majorRanking')
+  assert.equal(matchProfileField(field('班级排名'), 'education'), 'education[].classRanking')
+  assert.equal(matchProfileField(field('学位'), 'education'), 'education[].academicDegree')
+  assert.equal(matchProfileField(field('学历'), 'education'), 'education[].level')
+  assert.equal(matchProfileField(field('备用联系电话'), 'basic'), null)
+  assert.equal(matchProfileField(field('现居城市'), 'basic'), 'basic.currentLocation.city')
+  assert.equal(matchProfileField(field('学校城市'), 'basic'), null)
+  assert.equal(matchProfileField(field('专业排名'), 'work'), null)
+})
+
+test('education summaries retain source record IDs and never write back', () => {
+  const profile = testProfile(), before = structuredClone(profile)
+  const resolved = resolveProfileFact(profile, 'derived.highestSchool')!
+  assert.equal(resolved.value, 'TEST_SCHOOL_B')
+  assert.equal(resolved.source.type, 'derived')
+  assert.deepEqual(resolved.source.recordIds, ['test-education-1'])
+  assert.equal(resolveProfileFact(profile, 'derived.bachelorSchool')?.value, 'TEST_SCHOOL_A')
+  assert.deepEqual(profile, before)
+  profile.education.push({ ...profile.education[1], id: 'conflict' })
+  assert.equal(resolveProfileFact(profile, 'derived.highestSchool'), undefined)
+})
+
+test('unknown levels, multiple highest markers and ambiguous legacy values never become facts', () => {
+  const profile = testProfile()
+  profile.education[0].level = ''; profile.education[0].academicDegree = ''
+  profile.education[0].degree = '未知'
+  assert.equal(resolveProfileFact(profile, 'derived.highestSchool'), undefined)
+  profile.education.forEach(row => { row.isHighestDegree = '是' })
+  assert.equal(resolveProfileFact(profile, 'derived.highestSchool'), undefined)
+  profile.education[0].degree = '硕士'
+  assert.equal(resolveProfileFact(profile, 'education[].academicDegree', 0), undefined)
+  assert.equal(resolveProfileFact(profile, 'education[].level', 0), undefined)
+  profile.education[0].degree = '本科'
+  assert.equal(resolveProfileFact(profile, 'education[].level', 0)?.value, '本科')
+  assert.deepEqual(resolveProfileFact(profile, 'education[].level', 0)?.source.inputPaths, ['education[].degree'])
+  assert.equal(resolveProfileFact(profile, 'education[].school', 99), undefined)
+  assert.equal(new Set(fieldCatalog.map(field => field.path)).size, fieldCatalog.length)
+})
+
+test('highest marker conflicting with a higher level is manual, not an arbitrary record choice', () => {
+  const profile = testProfile()
+  profile.education[0].isHighestDegree = '是'
+  assert.equal(resolveProfileFact(profile, 'derived.highestSchool'), undefined)
+  profile.education[0].isHighestDegree = ''
+  profile.education[1].level = '未取得博士学历'
+  assert.equal(resolveProfileFact(profile, 'derived.highestSchool'), undefined)
+})
+
+test('tenant mappings are hostname/route scoped and conflict rather than picking an arbitrary path', () => {
+  const page = { url: 'https://tenant.test/form', hostname: 'tenant.test', title: '', platform: 'beisen' as const }
+  const rules: FormMappingRule[] = [
+    { id: 'platform', revision: 1, platform: 'beisen', group: 'education', label: '院校信息', path: 'education[].school' },
+    { id: 'tenant', revision: 2, hostname: 'tenant.test', pathname: '/form', group: 'education', label: '院校信息', path: 'education[].college' },
+  ]
+  assert.equal(resolveFormMapping(page, field('院校信息'), 'education', rules).path, 'education[].college')
+  assert.equal(resolveFormMapping({ ...page, hostname: 'other.test', url: 'https://other.test/form' }, field('院校信息'), 'education', rules).path, 'education[].school')
+  assert.equal(resolveFormMapping({ ...page, url: 'https://tenant.test/list' }, field('院校信息'), 'education', rules).path, 'education[].school')
+  assert.equal(resolveFormMapping(page, field('院校信息'), 'education', [...rules, { ...rules[1], id: 'conflict', path: 'education[].major' }]).path, null)
+})

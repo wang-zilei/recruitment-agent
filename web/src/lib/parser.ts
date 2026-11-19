@@ -1,5 +1,5 @@
 /** 文件作用：网页端模块，负责资料工作台、任务记录、候选审核和插件连接。 */
-import { emptyProfile, emptyRecord } from '@recruitment/profile'
+import { emptyProfile, emptyRecord, matchProfileField } from '@recruitment/profile'
 import { profileSchema, type Profile, type RepeatableKey } from '@recruitment/contracts'
 
 const MAX_BYTES = 5 * 1024 * 1024
@@ -53,8 +53,8 @@ const headings: Record<string, RepeatableKey | 'selfEvaluation'> = {
   语言能力: 'languages', 语言: 'languages', 作品集: 'portfolio', 荣誉奖励: 'awards', 荣誉奖项: 'awards', 自我评价: 'selfEvaluation', 个人介绍: 'selfEvaluation',
 }
 const labels: Record<string, string> = {
-  学校: 'school', 毕业院校: 'school', 学院: 'college', 学历: 'degree', 学位: 'degree', 专业: 'major', 专业类别: 'majorCategory',
-  导师: 'tutorName', 导师姓名: 'tutorName', 学习形式: 'studyMode', 是否最高学历: 'isHighestDegree', 绩点: 'gpa', GPA: 'gpa', 排名: 'ranking',
+  学校: 'school', 毕业院校: 'school', 学院: 'college', 学历: 'level', 学位: 'academicDegree', 专业: 'major', 专业类别: 'majorCategory',
+  导师: 'tutorName', 导师姓名: 'tutorName', 学习形式: 'studyMode', 培养方式: 'studyMode', 是否最高学历: 'isHighestDegree', 绩点: 'gpa', GPA: 'gpa', 排名: 'ranking', 班级排名: 'classRanking', 专业排名: 'majorRanking', 学制: 'studyLength', 学校类别: 'schoolType', 专业课程: 'courses', 研究方向: 'researchDirection',
   公司: 'organization', 公司名称: 'organization', 实习公司: 'organization', 职位: 'role', 实习职位: 'role', 项目角色: 'role', 项目名称: 'name', 项目描述: 'description', 工作内容: 'description', 实习内容: 'description',
   论文标题: 'title', 论文名称: 'title', 作者排序: 'authorOrder', 发表刊物: 'venue', 论文详情: 'details', 发表时间: 'publishedAt',
   语言: 'name', 语种: 'name', 熟练程度: 'proficiency', 语言水平: 'proficiency', 语言证书: 'certificate', 语言成绩: 'score',
@@ -85,13 +85,22 @@ export function parseResumeText(text: string): Profile {
   const profile = emptyProfile()
   const lines = text.replace(/\r/g, '').split('\n').map(line => line.trim()).filter(Boolean)
   const joined = lines.join('\n')
-  const basicLabels: Record<string, keyof Profile['basic']> = { 姓名: 'fullName', 性别: 'gender', 手机: 'phone', 手机号: 'phone', 电话: 'phone', 邮箱: 'email', 身份证号: 'idNumber', 出生日期: 'birthDate', 出生年月: 'birthDate', 民族: 'ethnicity', 政治面貌: 'politicalStatus' }
+  const basicLabels: Record<string, keyof Profile['basic']> = { 姓名: 'fullName', 性别: 'gender', 手机: 'phone', 手机号: 'phone', 电话: 'phone', 邮箱: 'email', 身份证号: 'idNumber', 出生日期: 'birthDate', 出生年月: 'birthDate', 民族: 'ethnicity', 政治面貌: 'politicalStatus', 意向岗位: 'targetPosition', 应聘岗位: 'targetPosition', 证件类型: 'idType', 国籍: 'nationality', 现居住详细地址: 'currentAddress', 紧急联系人: 'emergencyContact', 紧急联系人电话: 'emergencyPhone', 紧急联系人关系: 'emergencyRelationship' }
   for (const line of lines) {
     const pairs = line.split(/[|｜;；]/).map(part => part.match(/^([^:：]{1,12})[:：]\s*(.*)$/))
     for (const pair of pairs) {
       if (!pair) continue
-      const key = basicLabels[pair[1].trim()]
-      if (key) (profile.basic as unknown as Record<string, unknown>)[key] = key === 'birthDate' ? normalizeDate(pair[2]) : pair[2].trim().slice(0, 12000)
+      const canonical = matchProfileField({ label: pair[1].trim(), name: '', ariaLabel: '', controlType: 'text' }, 'basic')
+      const key = canonical?.startsWith('basic.') ? canonical.slice(6) : basicLabels[pair[1].trim()]
+      if (key) {
+        const parts = key.split('.')
+        const value = pair[2].trim().slice(0, 12000)
+        if (parts.length === 2 && ['nativePlace', 'currentLocation'].includes(parts[0])) (profile.basic[parts[0] as 'nativePlace' | 'currentLocation'] as unknown as Record<string, string>)[parts[1]] = value
+        else if (['nativePlace', 'currentLocation'].includes(key)) {
+          const region = value.split(/\s*[/／]\s*/)
+          if (region.length >= 2 && region.length <= 3) profile.basic[key as 'nativePlace' | 'currentLocation'] = { province: region[0], city: region[1], district: region[2] || '' }
+        } else (profile.basic as unknown as Record<string, unknown>)[key] = key === 'birthDate' ? normalizeDate(value) : value
+      }
     }
   }
   profile.basic.email ||= joined.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || ''
@@ -114,19 +123,25 @@ export function parseResumeText(text: string): Profile {
     if (/^(?:[-*•]\s*)?第?\d+[.、条]/.test(line) || /^[-—]{3,}$/.test(line)) { current = null; continue }
     const dates = period(line)
     const pair = line.match(/^([^:：]{1,12})[:：]\s*(.*)$/)
-    const key = pair ? labels[pair[1].trim()] : undefined
+    const canonical = pair ? matchProfileField({ label: pair[1].trim(), name: '', ariaLabel: '', controlType: 'text' }, section) : null
+    const fieldKey = canonical?.startsWith(`${section}[].`) ? canonical.slice(`${section}[].`.length) : pair ? labels[pair[1].trim()] : undefined
+    const key = fieldKey?.split('.')[0]
     const primary = { education: 'school', work: 'organization', internships: 'organization', projects: 'name', papers: 'title', languages: 'name', portfolio: 'name', awards: 'name' }[section]
     const existing = current as Record<string, unknown> | null
     if (!existing || (key === primary && existing[primary]) || (dates && existing.start)) add(section)
     const record = current as unknown as Record<string, unknown>
     if (pair && key && key in record) {
-      record[key] = key === 'fileSize' ? Math.max(0, Number(pair[2]) || 0) : /^(start|end|date|publishedAt)$/.test(key) ? normalizeDate(pair[2]) : pair[2].slice(0, 12000)
+      if (fieldKey?.includes('.') && record[key] && typeof record[key] === 'object') (record[key] as Record<string, unknown>)[fieldKey.split('.')[1]] = pair[2].slice(0, 12000)
+      else if (key === 'schoolLocation') {
+        const region = pair[2].split(/\s*[/／]\s*/)
+        if (region.length >= 2 && region.length <= 3) record[key] = { province: region[0], city: region[1], district: region[2] || '' }
+      } else record[key] = key === 'fileSize' ? Math.max(0, Number(pair[2]) || 0) : /^(start|end|date|publishedAt)$/.test(key) ? normalizeDate(pair[2]) : pair[2].slice(0, 12000)
       continue
     }
     if (dates) { if ('start' in record) Object.assign(record, dates) }
     if (section === 'education') {
       record.school ||= line.match(/[\u4e00-\u9fffA-Za-z()（）]{2,35}(?:大学|学院|学校)/)?.[0] || ''
-      record.degree ||= line.match(/博士|硕士|本科|专科/)?.[0] || ''
+      record.level ||= line.match(/博士|硕士|本科|专科/)?.[0] || ''
       record.major ||= line.match(/专业[:：]\s*([^\s|｜]+)/)?.[1] || ''
     } else if (section === 'languages') {
       record.name ||= line.match(/英语|日语|韩语|法语|德语|西班牙语|俄语|中文/)?.[0] || ''

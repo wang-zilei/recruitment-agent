@@ -1,6 +1,6 @@
 /** 文件作用：项目代码文件，实现招聘 Agent Demo 的局部功能。 */
 import { build } from 'esbuild'
-import { mkdir, rm } from 'node:fs/promises'
+import { mkdir, rm, copyFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -21,3 +21,4 @@ await build({
   legalComments: 'eof',
   logLevel: 'info',
 })
+await copyFile(resolve(root, '../THIRD_PARTY_NOTICES.md'), resolve(root, 'dist/THIRD_PARTY_NOTICES.md'))

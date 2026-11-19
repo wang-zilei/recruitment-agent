@@ -46,8 +46,8 @@ const execution = await page.evaluate(async () => {
   return { fields: snapshot.fields.length, groups: snapshot.repeatableGroups.map(group => ({ key: group.canonicalGroup, count: group.recordCount })), actions: plan.actions.length, filled: results.filter(result => result.status === 'filled' && result.verified).length, failed: results.filter(result => result.status === 'failed'), manual: plan.manualFields.length, additions, badReadbacks, safe: window.FixtureAudit, unknownPreserved: document.querySelector('[name=workAuthorization]').value === 'TEST_EXISTING_VALUE', idEmpty: document.querySelector('[name=idNumber]').value === '', consentUnchecked: !document.querySelector('[name=consent]').checked }
 })
 assert.equal(execution.filled, execution.actions)
-assert.equal(execution.actions, 49)
-assert.equal(execution.manual, 7)
+assert.equal(execution.actions, 48)
+assert.equal(execution.manual, 8)
 assert.equal(execution.groups.length, 8)
 assert.equal(execution.groups.find(group => group.key === 'education').count, 2)
 assert.deepEqual(execution.badReadbacks, [])
@@ -93,7 +93,8 @@ const compound = await page.evaluate(async () => {
   const capture = new PageCapture(document.body), snapshot = capture.capture()
   const plan = planOffline(snapshot, testProfile())
   const checkbox = snapshot.fields.find(field => field.controlType === 'checkbox')
-  plan.actions.push({ actionId: 'synthetic-city-choice', fieldId: checkbox.fieldId, type: 'choose_checkbox', value: ['上海市', '北京市'], source: { type: 'memory' }, confidence: 1 })
+  // Executor-only synthetic action, not a production answer-source path.
+  plan.actions.push({ actionId: 'synthetic-city-choice', fieldId: checkbox.fieldId, type: 'choose_checkbox', value: ['上海市', '北京市'], source: { type: 'rule' }, confidence: 1 })
   plan.manualFields = plan.manualFields.filter(field => field.fieldId !== checkbox.fieldId)
   const results = await new FormExecutor(capture).execute(plan)
   return { results, dates: Array.from(document.querySelectorAll('[data-date-range] input')).map(input => input.value), cities: Array.from(document.querySelectorAll('[name=cities]:checked')).map(input => input.value), radio: document.querySelector('[role=radio][aria-checked=true]')?.getAttribute('value') }

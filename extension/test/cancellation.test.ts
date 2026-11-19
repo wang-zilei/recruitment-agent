@@ -539,3 +539,20 @@ test('destroy never clears a live server learning session whose final snapshot i
   assert.equal(runtime.getState().learning.pending, true)
   fixture.clean()
 })
+
+test('a legacy global cannot bypass the shared planner on a page with insufficient field evidence', async () => {
+  const fixture = dom()
+  fixture.inputs.splice(1)
+  const transport = new TransportStub()
+  let legacyWrites = 0
+  Object.assign(fixture.document.defaultView!, { JobfillFormEngine: { detect: () => ({ fillable: true }), fill: async () => { legacyWrites++; return { ok: true } } } })
+  const runtime = new RecruitmentRuntime(fixture.document, transport)
+  await runtime.init()
+  const state = await runtime.startFill()
+  assert.equal(state.eligible, false)
+  assert.equal(legacyWrites, 0)
+  assert.equal(transport.inputs.length, 0)
+  assert.equal(fixture.inputs[0].writes.length, 0)
+  await runtime.destroy()
+  fixture.clean()
+})

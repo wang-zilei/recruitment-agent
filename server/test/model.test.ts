@@ -13,14 +13,14 @@ test('configured alias mapping is catalog/section constrained and does not trans
     bodies.push(JSON.parse(String(init?.body)))
     return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ fields: [{ fieldId: 'alias', canonicalPath: 'education[].school' }, { fieldId: 'authorization', canonicalPath: 'basic.fullName' }, { fieldId: 'job', canonicalPath: 'work[].role' }] }) } }] }))
   }
-  const h = await harness(t, { model: { baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: fake } })
+  const h = await harness(t, { unknownFormFallback: true, model: { baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: fake } })
   const page = snapshot([field('alias', '学府信息', { sectionId: 'education' }), field('authorization', '工作授权'), field('job', '意向岗位', { controlType: 'popup' })])
   page.sections.push({ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' })
   const ready = await h.ready(page)
   assert.equal(ready.plan.actions.find(action => action.fieldId === 'alias')?.value, h.resume.profile.education[0].school)
   assert.equal(ready.model.fields.find(field => field.fieldId === 'authorization')?.canonicalPath, null)
-  assert.equal(ready.model.fields.find(field => field.fieldId === 'job')?.canonicalPath, null)
-  assert.equal(ready.plan.actions.find(action => action.fieldId === 'job')?.source.type, 'rule')
+  assert.equal(ready.model.fields.find(field => field.fieldId === 'job')?.canonicalPath, 'basic.targetPosition')
+  assert.equal(ready.plan.actions.find(action => action.fieldId === 'job'), undefined)
   for (const secret of [h.resume.profile.basic.phone, h.resume.profile.basic.email, h.resume.profile.education[0].school]) assert.ok(!JSON.stringify(bodies).includes(secret))
 })
 

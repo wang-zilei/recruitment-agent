@@ -23,6 +23,15 @@
         "hostname": {
           "type": "string",
           "maxLength": 300
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "beisen",
+            "moka",
+            "dayee",
+            "generic"
+          ]
         }
       },
       "required": [
@@ -177,6 +186,17 @@
           "sensitive": {
             "default": false,
             "type": "boolean"
+          },
+          "adapterId": {
+            "type": "string",
+            "enum": [
+              "dayee-dictionary",
+              "phoenix",
+              "sd",
+              "ant",
+              "element",
+              "next"
+            ]
           }
         },
         "required": [

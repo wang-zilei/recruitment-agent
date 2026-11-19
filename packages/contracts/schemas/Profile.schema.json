@@ -96,6 +96,41 @@
           "default": "",
           "type": "string",
           "maxLength": 12000
+        },
+        "targetPosition": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "currentAddress": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "idType": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "nationality": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "emergencyContact": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "emergencyPhone": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "emergencyRelationship": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
         }
       },
       "required": [
@@ -108,7 +143,14 @@
         "nativePlace",
         "currentLocation",
         "ethnicity",
-        "politicalStatus"
+        "politicalStatus",
+        "targetPosition",
+        "currentAddress",
+        "idType",
+        "nationality",
+        "emergencyContact",
+        "emergencyPhone",
+        "emergencyRelationship"
       ],
       "additionalProperties": false
     },
@@ -167,6 +209,16 @@
             ],
             "additionalProperties": false
           },
+          "level": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "academicDegree": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
           "degree": {
             "default": "",
             "type": "string",
@@ -206,6 +258,36 @@
             "default": "",
             "type": "string",
             "maxLength": 12000
+          },
+          "classRanking": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "majorRanking": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "studyLength": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "schoolType": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "courses": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "researchDirection": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
           }
         },
         "required": [
@@ -215,6 +297,8 @@
           "school",
           "college",
           "schoolLocation",
+          "level",
+          "academicDegree",
           "degree",
           "major",
           "majorCategory",
@@ -222,7 +306,13 @@
           "studyMode",
           "isHighestDegree",
           "gpa",
-          "ranking"
+          "ranking",
+          "classRanking",
+          "majorRanking",
+          "studyLength",
+          "schoolType",
+          "courses",
+          "researchDirection"
         ],
         "additionalProperties": false
       }
@@ -251,12 +341,32 @@
             "type": "string",
             "maxLength": 12000
           },
+          "department": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "industry": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "location": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
           "role": {
             "default": "",
             "type": "string",
             "maxLength": 12000
           },
           "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "achievements": {
             "default": "",
             "type": "string",
             "maxLength": 12000
@@ -267,8 +377,12 @@
           "start",
           "end",
           "organization",
+          "department",
+          "industry",
+          "location",
           "role",
-          "description"
+          "description",
+          "achievements"
         ],
         "additionalProperties": false
       }
@@ -297,12 +411,32 @@
             "type": "string",
             "maxLength": 12000
           },
+          "department": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "industry": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "location": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
           "role": {
             "default": "",
             "type": "string",
             "maxLength": 12000
           },
           "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "achievements": {
             "default": "",
             "type": "string",
             "maxLength": 12000
@@ -313,8 +447,12 @@
           "start",
           "end",
           "organization",
+          "department",
+          "industry",
+          "location",
           "role",
-          "description"
+          "description",
+          "achievements"
         ],
         "additionalProperties": false
       }
@@ -352,6 +490,21 @@
             "default": "",
             "type": "string",
             "maxLength": 12000
+          },
+          "responsibilities": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "achievements": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "url": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
           }
         },
         "required": [
@@ -360,7 +513,10 @@
           "end",
           "name",
           "role",
-          "description"
+          "description",
+          "responsibilities",
+          "achievements",
+          "url"
         ],
         "additionalProperties": false
       }

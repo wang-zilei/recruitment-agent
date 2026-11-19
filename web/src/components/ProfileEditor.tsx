@@ -22,7 +22,7 @@ export function ProfileEditor({ profile, group, onGroup, onChange }: { profile: 
     }
     onChange(next)
   }
-  const fields = fieldCatalog.filter(field => group === 'selfEvaluation' ? field.path === group : field.path.startsWith(group === 'basic' ? 'basic.' : `${group}[].`))
+  const fields = fieldCatalog.filter(field => (group === 'selfEvaluation' ? field.path === group : field.path.startsWith(group === 'basic' ? 'basic.' : `${group}[].`)) && (!field.legacy || profile.education.some(row => !!(row as unknown as Record<string, unknown>)[field.path.split('.').at(-1)!])))
   const repeats = group !== 'basic' && group !== 'selfEvaluation'
   const records = repeats ? profile[group] : []
   const Icon = icons[group]

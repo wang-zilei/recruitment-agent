@@ -1,7 +1,7 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
-import { fieldCatalog } from '@recruitment/profile'
+import { isProfilePath } from '@recruitment/profile'
 import type { FieldSnapshot, PageSnapshot } from '@recruitment/contracts'
 
 export class ApiError extends Error {
@@ -93,8 +93,7 @@ export function sanitizeSnapshot(snapshot: PageSnapshot): PageSnapshot {
 
 
 export function allowedPath(path: string): boolean {
-  const base = path.replace(/\.(province|city|district)$/, '')
-  return fieldCatalog.some(field => field.path === path || (field.path === base && /Location|Place$/.test(base)))
+  return isProfilePath(path)
 }
 
 

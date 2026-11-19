@@ -46,3 +46,16 @@ test('drafts remain scoped to each workspace and resume without mutating confirm
     else Reflect.deleteProperty(globalThis, 'localStorage')
   }
 })
+
+test('older backups retain ambiguous education facts without guessing new semantic fields', () => {
+  const backup = JSON.parse(JSON.stringify(createBackup([resume], resume.id)))
+  for (const record of backup.resumes[0].profile.education) {
+    delete record.level; delete record.academicDegree; delete record.classRanking; delete record.majorRanking
+    record.degree = '硕士'; record.ranking = '前10%'
+  }
+  const readback = parseBackup(JSON.stringify(backup)).resumes[0].profile.education[0]
+  assert.equal(readback.degree, '硕士')
+  assert.equal(readback.ranking, '前10%')
+  assert.equal(readback.level, '')
+  assert.equal(readback.academicDegree, '')
+})

@@ -1,8 +1,8 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
-import { fieldCatalog } from '@recruitment/profile'
+import { matchProfileField } from '@recruitment/profile'
 import { contexts, controlSelector, labelOf, ownerWindow, visible, type ScanRoot } from './dom'
 import { forbiddenControl } from './safety'
-import { legacyEngine } from './legacy'
+import { detectPlatform, platformCompatible } from './platforms'
 
 
 export function excludedPage(url: string): boolean {
@@ -26,22 +26,18 @@ export function detectNativePage(root: ScanRoot): Detection {
     for (const element of context.root.querySelectorAll(controlSelector)) {
       if (!visible(element) || forbiddenControl(element, labelOf(element))) continue
       controls++
-      const label = labelOf(element).toLowerCase()
-      const match = fieldCatalog.find(field => field.aliases.some(alias => label === alias.toLowerCase() || label.includes(alias.toLowerCase())))
-      if (match) recognized.add(match.path)
+      const match = matchProfileField({ label: labelOf(element), ariaLabel: '', name: element.getAttribute('name') || '', controlType: 'text' })
+      if (match) recognized.add(match)
     }
   }
   const recruitment = /招聘|简历|应聘|求职|教育经历|工作经历|recruit|career|resume|application|education|employment/i.test(text)
-  return { eligible: recruitment && controls >= 3 && recognized.size >= 3, reason: recruitment ? 'field_signals' : 'not_recruitment_form', recognized: recognized.size, controls }
+  const platform = detectPlatform(root)
+  const known = platformCompatible(root, platform)
+  return { eligible: known || recruitment && controls >= 3 && recognized.size >= 3, reason: known ? `platform_${platform}` : recruitment ? 'field_signals' : 'not_recruitment_form', recognized: recognized.size, controls }
 }
 
 export function detectPage(root: ScanRoot): Detection {
-  const native = detectNativePage(root)
-  if (native.eligible) return native
-  const legacy = legacyEngine(root)
-  if (!legacy) return native
-  const page = legacy.detect()
-  return { eligible: !!page.fillable, reason: page.reason || (page.fillable ? 'legacy_form' : native.reason), recognized: page.recognizedFields?.length || native.recognized, controls: page.controls || native.controls }
+  return detectNativePage(root)
 }
 
 

@@ -3,11 +3,13 @@ import type { FillAction, FillPlan, FieldResult, PageOption, Profile } from '@re
 import { PageCapture, readBinding, type FieldBinding } from './capture'
 import { nativeWrite, ownerWindow, visible } from './dom'
 import { actionAllowed, dangerousButton, forbiddenControl, safeAddButton, safeField } from './safety'
+import { dictionaryCandidate, optionSelector, popupSelector, ownedPopup } from './popups'
+import { selectShellSelector } from './platforms'
 
 export type PopupDecision = (fieldId: string, value: string | string[], options: PageOption[]) => Promise<{ optionId: string | null; path?: string[] }>
 const normalized = (value: string) => value.trim().toLowerCase().replace(/[\s/／]/g, '')
 const joined = (value: string | string[]) => Array.isArray(value) ? value.join(' / ') : value
-const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', '学士', 'bachelor'], ['硕士', 'master'], ['博士', 'phd'], ['是', 'yes', 'true'], ['否', 'no', 'false']]
+const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', 'bachelor'], ['学士', "bachelor's degree"], ['硕士', 'master'], ['博士', 'phd'], ['是', 'yes', 'true'], ['否', 'no', 'false']]
 
 function checkCancelled(signal?: AbortSignal) {
   if (signal?.aborted) throw new Error('operation_cancelled')
@@ -175,7 +177,8 @@ export class FormExecutor {
       } else if (['select_option', 'open_popup', 'select_popup_option'].includes(action.type)) {
         checkCancelled(signal)
         changed = true
-        await this.selectCustom(binding, action.value, signal)
+        if (binding.field.adapterId === 'dayee-dictionary') await this.selectDictionary(binding, action.value, action.selectionContext?.educationLevel, signal)
+        else await this.selectCustom(binding, action.value, signal)
         checkCancelled(signal)
       } else throw new Error('unsupported_action')
       const verified = await waitFor(this.capture.root, () => {
@@ -184,6 +187,11 @@ export class FormExecutor {
       }, 650, signal)
       checkCancelled(signal)
       if (!verified) throw new Error('readback_mismatch')
+      if (binding.element.matches(selectShellSelector)) {
+        await pause(this.capture.root, 180, signal)
+        const settled = this.capture.resolve(action.fieldId)
+        if (!settled || normalized(readBinding(settled)) !== normalized(expected)) throw new Error('readback_mismatch')
+      }
       return result('filled', 'verified', true)
     } catch (error) {
       if (signal?.aborted && !changed) return result('skipped', 'operation_cancelled')
@@ -191,7 +199,9 @@ export class FormExecutor {
       try {
         binding = this.capture.resolve(action.fieldId)
         if (binding && safeField(binding.field) && !forbiddenControl(binding.element, binding.field.label)) {
-          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(binding.element.tagName) && !['radio', 'checkbox'].includes(binding.field.controlType)) {
+          if (binding.field.adapterId === 'dayee-dictionary') {
+            if (!signal?.aborted && before && readBinding(binding) !== before) await this.selectDictionary(binding, before, action.selectionContext?.educationLevel, signal)
+          } else if (['INPUT', 'TEXTAREA', 'SELECT'].includes(binding.element.tagName) && !['radio', 'checkbox'].includes(binding.field.controlType)) {
             if ((binding.element as HTMLInputElement).value !== before) nativeWrite(binding.element as HTMLInputElement, before)
           }
           else if (['radio', 'checkbox', 'date_range'].includes(binding.field.controlType)) binding.members.forEach((member, index) => {
@@ -212,6 +222,38 @@ export class FormExecutor {
   }
 
 
+  /** Dayee dictionary controls require a candidate plus an explicit modal confirmation. */
+  private async selectDictionary(binding: FieldBinding, value: string | string[], level = '', signal?: AbortSignal): Promise<void> {
+    if (Array.isArray(value) || !value) throw new Error('option_not_found')
+    const document = binding.element.ownerDocument
+    const old = new Set(Array.from(document.querySelectorAll(popupSelector)).filter(visible))
+    checkCancelled(signal)
+    binding.element.click()
+    const modal = await waitFor(document, () => ownedPopup(binding.element, old) || false, 6000, signal)
+    if (!modal?.matches('.ant-modal-wrap.school-wrap')) throw new Error('popup_unavailable')
+    try {
+      const search = modal.querySelector<HTMLInputElement>('.search-bar input')
+      if (!search || forbiddenControl(search) || search.readOnly || search.disabled) throw new Error('popup_unavailable')
+      checkCancelled(signal)
+      nativeWrite(search, value)
+      checkCancelled(signal)
+      const option = await waitFor(document, () => {
+        const options = Array.from(modal.querySelectorAll<HTMLElement>('.school-item,.subject-item')).filter(visible).map(element => ({ element, label: element.textContent?.trim() || '' }))
+        return dictionaryCandidate(options, value, level) || false
+      }, 6000, signal)
+      if (!option || dangerousButton.test(option.label)) throw new Error('option_not_found')
+      checkCancelled(signal)
+      option.element.click()
+      const confirms = Array.from(modal.querySelectorAll<HTMLButtonElement>('button[type="button"]')).filter(button => visible(button) && !button.disabled && button.textContent?.trim() === '选择')
+      if (confirms.length !== 1) throw new Error('popup_unavailable')
+      checkCancelled(signal)
+      confirms[0].click()
+      if (!await waitFor(document, () => !visible(modal) || false, 1500, signal)) throw new Error('readback_mismatch')
+    } finally {
+      if (visible(modal)) modal.dispatchEvent(new (ownerWindow(document).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }))
+    }
+  }
+
   private async selectCustom(binding: FieldBinding, value: string | string[], signal?: AbortSignal): Promise<void> {
     checkCancelled(signal)
     const element = binding.element
@@ -219,6 +261,7 @@ export class FormExecutor {
     const document = element.ownerDocument
     const tree = element.getRootNode() as Document | ShadowRoot
     const beforeDialogs = new Set(Array.from(tree.querySelectorAll('dialog[open],[role="dialog"]')).filter(visible))
+    const beforePopups = new Set(Array.from(tree.querySelectorAll(popupSelector)).filter(visible))
     const parts = Array.isArray(value) ? value : binding.field.controlType === 'cascade' ? value.split(/\s*[/／]\s*/) : [value]
     let popup: Element | undefined
     try {
@@ -234,7 +277,12 @@ export class FormExecutor {
       checkCancelled(signal)
       binding.element.click()
       checkCancelled(signal)
+      if (binding.element.matches(selectShellSelector)) {
+        popup = await waitFor(document, () => ownedPopup(binding.element, beforePopups) || false, 1800, signal)
+        if (!popup) throw new Error('popup_unavailable')
+      }
       const dialog = await waitFor(document, () => {
+        if (popup) return popup
         if (binding.field.controlType === 'search_select') return true
         const controlled = binding.element.getAttribute('aria-controls')?.split(/\s+/).map(id => tree.getElementById(id)).find(item => item?.matches('dialog,[role="dialog"]') && visible(item))
         popup = controlled || Array.from(tree.querySelectorAll('dialog[open],[role="dialog"]')).find(item => visible(item) && !beforeDialogs.has(item))
@@ -265,7 +313,7 @@ export class FormExecutor {
         checkCancelled(signal)
         if (!choice) throw new Error('option_not_found')
         const option = binding.options.get(choice.id)
-        if (!option || !option.isConnected || !visible(option) || option.getAttribute('role') !== 'option' || option.getAttribute('type') === 'submit' || option.tagName === 'BUTTON' && (option as HTMLButtonElement).type === 'submit' || dangerousButton.test(choice.label)) throw new Error('unsafe_option')
+        if (!option || !option.isConnected || !visible(option) || (option.getAttribute('role') !== 'option' && !option.matches(optionSelector)) || option.getAttribute('type') === 'submit' || option.tagName === 'BUTTON' && (option as HTMLButtonElement).type === 'submit' || dangerousButton.test(choice.label)) throw new Error('unsafe_option')
         visitedLists.add(option.closest('[role="listbox"]') || option.parentElement!)
         checkCancelled(signal)
         option.click()

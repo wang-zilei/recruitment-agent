@@ -49,7 +49,10 @@ function RegionInput({ id, label, value, onChange }: { id: string; label: string
 export function ProfileField({ field, value, onChange }: { field: CatalogField; value: unknown; onChange: (value: unknown) => void }) {
   const id = useId()
   const key = field.path.split('.').at(-1)!
-  let options = field.options || enums[key]
+  let options: string[] | undefined = field.options || enums[key]
+  if (field.path === 'education[].level') options = ['小学', '初中', '高中', '中专', '专科', '本科', '硕士', '博士', '其他']
+  if (field.path === 'education[].academicDegree') options = ['学士学位', '硕士学位', '博士学位', '无学位', '其他']
+  if (field.legacy) options = undefined
   if (field.path === 'languages[].name') options = ['英语', '日语', '韩语', '法语', '德语', '西班牙语', '俄语', '中文', '其他']
   const string = String(value ?? '')
   const region = key === 'nativePlace' || key === 'currentLocation' || key === 'schoolLocation'
