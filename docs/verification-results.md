@@ -1,5 +1,16 @@
 # Demo 验收记录
 
+## 2026-11-20 当前工作树验收
+
+本节是当前主项目工作树的最新证据。它只证明本地跨端 Demo、MV3 worker 集成和脱敏 Fixture；真实 Chrome 扩展尚未加载，真实招聘网站也未操作。
+
+1. `npm test`：121/121 通过，包含简历解析、字段映射、服务端生命周期、插件运行时、MV3 worker、连接桥、离线队列、学习快照和取消行为。
+2. `npx tsx --test extension/test/legacy-assets.test.ts tests/mv3.test.ts`：29/29 通过，新增回归覆盖 popup 自动启动标记、`START_FILL` 的 `REFRESH -> START_FILL` 消息顺序和 `OPEN_WEB` 跳转请求。
+3. `npm run typecheck`：通过。`npm run build`：server、web、extension 均通过。`node scripts/validate-json.mjs`：20 份 JSON 通过。
+4. `extension/dist` 已生成 `manifest.json`、`background.js`、`content.js`、`panel.js`、popup 和 sidepanel。popup 打开时自动请求当前 tab 一键启动，按钮仍可重试。
+5. 本地网页端 `http://127.0.0.1:5186` 和 API `http://127.0.0.1:4318/health` 当前可访问。网页端连接、确认简历、插件缓存、任务诊断和学习候选仍按既有协议工作。
+6. 当前未完成证据：Chrome `chrome://extensions` 尚未加载 `/Users/admin/Documents/ChatGPT/recruitment-agent/extension/dist`，因此不能宣称真实 MV3 安装、浏览器权限授权或真实网页字段级填写已经验收。
+
 ## 2026-11-19 字段与平台重构验收
 
 本节为当前工作树结果，下面保留的旧验收记录仅是对应历史版本证据。真实 Chrome MV3 和招聘网站仍未验收。
