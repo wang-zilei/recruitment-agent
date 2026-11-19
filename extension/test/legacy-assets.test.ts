@@ -13,3 +13,8 @@ test('migrated legacy plugin assets are included in the content script order', a
     else await readFile(resolve(import.meta.dirname, '..', file))
   }
 })
+
+test('toolbar popup is configured to auto-start the current page workflow', async () => {
+  const popup = await readFile(resolve(import.meta.dirname, '../popup.html'), 'utf8')
+  assert.match(popup, /<body[^>]*data-auto-start="true"/)
+})

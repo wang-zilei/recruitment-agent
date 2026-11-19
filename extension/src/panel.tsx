@@ -1,5 +1,5 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Clipboard, Copy, FileSearch, FolderOpen, KeyRound, RefreshCw, ShieldCheck, Save, Play, WifiOff, ExternalLink, Download, Trash2 } from 'lucide-react'
 import { clipboardEntries, type Profile } from '@recruitment/profile'
@@ -35,6 +35,8 @@ function Panel() {
   const [draft, setDraft] = useState('')
   const [notice, setNotice] = useState('')
   const [allSites, setAllSites] = useState(false)
+  const autoStarted = useRef(false)
+  const autoStart = document.body.dataset.autoStart === 'true'
   const reload = async () => { try { setError(''); setState(await send<PanelState>('PANEL_STATE')) } catch (reason) { setError(reason instanceof Error ? reason.message : '读取失败') } }
   useEffect(() => { void reload() }, [])
   const resume = state.resumes.find(item => item.id === state.activeResumeId)
@@ -49,6 +51,12 @@ function Panel() {
     try { setError(''); await send(op, payload); await reload(); return true }
     catch (reason) { setError(reason instanceof Error ? reason.message : '操作失败'); return false }
   }
+
+  useEffect(() => {
+    if (!autoStart || autoStarted.current) return
+    autoStarted.current = true
+    void perform('START_FILL').then(started => { if (started) setNotice('已开始识别并填写当前页面') })
+  }, [])
 
   const saveDraft = async () => {
     if (resume && await perform('DRAFT', { resumeId: resume.id, text: draft })) setNotice('草稿已保留在插件本地')
