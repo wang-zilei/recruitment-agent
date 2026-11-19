@@ -116,6 +116,24 @@ test('manifest gates automatic content injection to exact local web origins', as
   assert.equal(manifest.content_security_policy.extension_pages, "script-src 'self'; object-src 'self'")
 })
 
+test('popup one-click start injects the active tab, refreshes content, and starts filling', async () => {
+  const worker = new ChromeHarness(await readManifest())
+  worker.activeTab = { id: 41, url: 'https://jobs.example.test/application/42', windowId: 7 }
+  const messages: string[] = []
+  worker.tabMessageHandler = async (_tabId, message) => { messages.push(message.op); return { ok: true } }
+  await worker.start()
+  const started = await worker.send({ op: 'START_FILL' })
+  assert.equal(started.ok, true)
+  assert.deepEqual(messages, ['REFRESH', 'START_FILL'])
+  assert.equal(worker.tabMessages[0].tabId, 41)
+  assert.equal(worker.tabMessages[1].tabId, 41)
+  assert.equal(worker.tabMessages[0].message.source, 'recruitment-background')
+  assert.equal(worker.tabMessages[1].message.source, 'recruitment-background')
+  assert.equal(worker.registeredScripts.length, 0)
+  const opened = await worker.send({ op: 'OPEN_WEB' })
+  assert.equal(opened.ok, true)
+})
+
 test('actual content/background CONNECT and SYNC persist only confirmed workspace data', async () => {
   const { worker, bridge } = await connectedHarness()
   const response = await bridge.request('CONNECT', connection)

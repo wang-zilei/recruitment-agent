@@ -7,6 +7,7 @@ import { ownerWindow, type ScanRoot } from './dom'
 import { FormExecutor } from './executor'
 import { LearningObserver } from './learning'
 import { planOffline } from './planner'
+import { safePageUrl } from './safety'
 
 function detectRuntime(root: ScanRoot): Detection {
   return detectPage(root)
@@ -109,7 +110,13 @@ export class RecruitmentRuntime {
     const detection = detectRuntime(this.root)
     this.addDiagnostic({ phase: 'detect', level: detection.eligible ? 'info' : 'warning', code: detection.reason, message: detection.eligible ? '页面已识别为可填写表单' : '页面未达到可填写条件', parser: 'native-v1', counts: { controls: detection.controls, fields: detection.recognized } })
     const resume = this.workspace?.resumes.find(item => item.id === this.state.activeResumeId)
-    if (!detection.eligible || !resume) { this.addDiagnostic({ phase: 'detect', level: 'warning', code: !resume ? 'no_confirmed_resume' : 'not_recruitment_form', message: !resume ? '没有可用的确认简历' : '当前页面不是可填写招聘表单', parser: 'native-v1' }); this.update({ reason: !resume ? 'no_confirmed_resume' : 'not_recruitment_form' }); return this.getState() }
+    if (!detection.eligible || !resume) {
+      const reason = !resume ? 'no_confirmed_resume' : 'not_recruitment_form'
+      this.addDiagnostic({ phase: 'detect', level: 'warning', code: reason, message: !resume ? '没有可用的确认简历' : '当前页面不是可填写招聘表单', parser: 'native-v1' })
+      this.update({ status: 'failed', reason })
+      await this.recordLog().catch(() => {})
+      return this.getState()
+    }
     this.busy = true
     this.observer = undefined
     this.learningStarted = false
@@ -147,6 +154,7 @@ export class RecruitmentRuntime {
           if (signal.aborted || this.disposed) return this.getState()
         } catch (error) {
           if (signal.aborted || this.disposed) return this.getState()
+          this.addDiagnostic({ phase: 'transport', level: 'warning', code: error instanceof ClientError && error.status === 401 ? 'session_reconnect_required' : 'remote_plan_unavailable', message: '服务端计划不可用，切换到本地规则计划', parser: 'native-v1' })
           this.update({ offline: true, connected: false, reason: error instanceof ClientError && error.status === 401 ? 'reconnect_required' : 'offline_cached_plan' })
           if (this.state.sessionId) void this.closeSession(this.state.sessionId)
           this.update({ sessionId: null })
@@ -163,6 +171,7 @@ export class RecruitmentRuntime {
       })
       this.update({ status: 'filling', mode: plan.modelMode, progress: { completed: 0, total: plan.actions.length } })
       const results = await executor.execute(plan, (result, completed) => this.update({ progress: { completed, total: plan.actions.length }, results: [...this.state.results, result], summary: summarize([...this.state.results, result]) }), signal)
+      this.addDiagnostic({ phase: 'fill', level: results.some(result => result.status === 'failed') ? 'warning' : 'info', code: results.some(result => result.status === 'failed') ? 'field_write_partial' : 'field_write_complete', message: '字段写入批次已完成，正在核对回读结果', parser: 'native-v1', counts: { fields: results.length, filled: results.filter(result => result.status === 'filled').length, failed: results.filter(result => result.status === 'failed').length, skipped: results.filter(result => result.status === 'skipped').length }, details: results.map(result => ({ field: result.label || result.fieldId, status: result.status, reason: result.reason })) })
       this.addDiagnostic({ phase: 'readback', level: results.some(result => result.status === 'failed') ? 'warning' : 'info', code: results.some(result => result.status === 'failed') ? 'field_readback_partial' : 'field_readback_success', message: '字段执行与回读已完成', parser: 'native-v1', counts: summarize(results), details: results.map(result => ({ field: result.label || result.fieldId, status: result.status, reason: result.reason })) })
       if (signal.aborted || this.disposed) return this.getState()
       const actionFields = new Set(plan.actions.map(action => action.fieldId))
@@ -195,8 +204,8 @@ export class RecruitmentRuntime {
   async stopLearning(reason: LearningSnapshot['reason'] = 'stop'): Promise<RuntimeState> {
     if (!this.observer || this.state.status !== 'learning') return this.getState()
     this.update({ status: 'stopping' })
-    try { await this.observer.stop(reason); this.update({ status: 'closed' }) }
-    catch { this.update({ status: 'closed', learning: { ...this.state.learning, pending: true }, reason: 'learning_queue_unavailable' }) }
+    try { await this.observer.stop(reason); this.addDiagnostic({ phase: 'learning', level: 'info', code: 'learning_snapshot_staged', message: '用户补填变化已生成学习快照', parser: 'native-v1', counts: { fields: this.state.learning.changes } }); this.update({ status: 'closed' }) }
+    catch { this.addDiagnostic({ phase: 'learning', level: 'warning', code: 'learning_snapshot_pending', message: '学习快照暂存本地，等待重试同步', parser: 'native-v1' }); this.update({ status: 'closed', learning: { ...this.state.learning, pending: true }, reason: 'learning_queue_unavailable' }) }
     await this.recordLog().catch(() => {})
     return this.getState()
   }
@@ -250,7 +259,7 @@ export class RecruitmentRuntime {
   }
   private addDiagnostic(input: Omit<DiagnosticLog, 'id' | 'at' | 'sessionId' | 'hostname' | 'pageUrl' | 'pageTitle' | 'counts' | 'details'> & Partial<Pick<DiagnosticLog, 'counts' | 'details'>>) {
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
-    this.diagnostics.push({ ...input, counts: input.counts || {}, details: input.details || [], id: crypto.randomUUID(), at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, pageUrl: ownerWindow(this.root).location.href, pageTitle: document.title })
+    this.diagnostics.push({ ...input, counts: input.counts || {}, details: input.details || [], id: crypto.randomUUID(), at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, pageUrl: safePageUrl(ownerWindow(this.root).location.href), pageTitle: document.title })
   }
   private update(patch: Partial<RuntimeState>) {
     this.state = { ...this.state, ...patch, ...(this.disposed ? { status: 'closed' as const } : {}) }

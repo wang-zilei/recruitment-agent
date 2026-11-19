@@ -36,6 +36,10 @@ export function mountContent(view: Window = window) {
     if (sender.id !== chrome.runtime.id || message?.source !== 'recruitment-background') return
     if (message.op === 'CAPTURE') { respond({ snapshot: runtime.capture() }); return }
     if (message.op === 'REFRESH') { void runtime.refresh().then(() => respond({ ok: true })); return true }
+    if (message.op === 'START_FILL') {
+      void runtime.startFill().then(state => respond({ ok: state.status !== 'failed', state })).catch(() => respond({ ok: false, error: 'runtime_failed' }))
+      return true
+    }
     return undefined
   }
   chrome.runtime.onMessage.addListener(messages)

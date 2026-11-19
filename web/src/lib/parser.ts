@@ -13,8 +13,11 @@ export async function extractResumeText(file: File): Promise<string> {
   if (extension === 'txt') text = await file.text()
   else if (extension === 'docx') {
     const mammoth = await import('mammoth')
-    const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })
-    text = result.value
+    const result = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() })
+    const document = new DOMParser().parseFromString(result.value, 'text/html')
+    text = [...document.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,tr')].map(node => node.tagName === 'TR'
+      ? [...node.children].map(cell => cell.textContent?.replace(/\s+/g, ' ').trim() || '').filter(Boolean).join(' | ')
+      : node.textContent?.replace(/\s+/g, ' ').trim() || '').filter(Boolean).join('\n')
   } else if (extension === 'pdf') {
     const pdfjs = await import('pdfjs-dist')
     pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
@@ -62,6 +65,45 @@ const labels: Record<string, string> = {
   奖项名称: 'name', 获奖日期: 'date', 获奖时间: 'date', 奖项级别: 'level', 开始时间: 'start', 入学时间: 'start', 结束时间: 'end', 毕业时间: 'end',
 }
 
+const provinces = ['北京市', '天津市', '河北省', '山西省', '内蒙古自治区', '辽宁省', '吉林省', '黑龙江省', '上海市', '江苏省', '浙江省', '安徽省', '福建省', '江西省', '山东省', '河南省', '湖北省', '湖南省', '广东省', '广西壮族自治区', '海南省', '重庆市', '四川省', '贵州省', '云南省', '西藏自治区', '陕西省', '甘肃省', '青海省', '宁夏回族自治区', '新疆维吾尔自治区', '香港特别行政区', '澳门特别行政区', '台湾省']
+
+function normalizePhone(value: string): string {
+  const digits = value.replace(/\D/g, '')
+  return digits.length === 13 && digits.startsWith('86') ? digits.slice(2) : digits
+}
+
+function pickOption(text: string, options: string[]): string { return options.find(option => text.includes(option)) || '' }
+
+function parseBirthDate(text: string): string {
+  const value = text.match(/(?:出生日期|出生年月|生日)[:：]?\s*((?:19|20)\d{2}[.\/@年-](?:0?[1-9]|1[0-2])(?:[.\/@月-](?:0?[1-9]|[12]\d|3[01]))?)/)?.[1]
+  return value ? normalizeDate(value) : ''
+}
+
+function parseRegion(raw: string): { province: string; city: string; district: string } {
+  const value = { province: '', city: '', district: '' }
+  const parts = raw.split(/\s*[/／>,，,、]\s*/).map(item => item.trim()).filter(Boolean)
+  const province = provinces.find(item => parts[0] === item || parts[0] === item.replace(/省$|市$|自治区$|特别行政区$/, '') || raw.includes(item))
+  if (!province) return value
+  value.province = province
+  const remainder = parts.length > 1 ? parts.slice(1) : raw.replace(parts[0] || province, '').split(/\s+/).filter(Boolean)
+  value.city = remainder[0] || (/[市区县]$/.test(province) && province.endsWith('市') ? province : '')
+  value.district = remainder[1] || ''
+  return value
+}
+
+function setBasicPath(profile: Profile, path: string, raw: string): void {
+  const parts = path.replace(/^basic\./, '').split('.')
+  const key = parts[0] as keyof Profile['basic']
+  if (key === 'nativePlace' || key === 'currentLocation') {
+    const region = parts.length > 1 ? { ...profile.basic[key], [parts[1]]: raw } : parseRegion(raw)
+    profile.basic[key] = region
+    return
+  }
+  if (key === 'phone') profile.basic.phone = normalizePhone(raw)
+  else if (key === 'birthDate') profile.basic.birthDate = normalizeDate(raw)
+  else if (key in profile.basic) (profile.basic as unknown as Record<string, unknown>)[key] = raw
+}
+
 
 export function normalizeDate(value: string): string {
   if (/^(至今|现在|present)$/i.test(value.trim())) return '至今'
@@ -83,28 +125,28 @@ function period(line: string): { start: string; end: string } | null {
 export function parseResumeText(text: string): Profile {
   if (text.length > MAX_TEXT) throw new Error('文本超过 12 万字，请减少内容。')
   const profile = emptyProfile()
-  const lines = text.replace(/\r/g, '').split('\n').map(line => line.trim()).filter(Boolean)
+  const lines = text.replace(/\r/g, '').replace(/\u00a0/g, ' ').split('\n').map(line => line.trim()).filter(Boolean)
   const joined = lines.join('\n')
-  const basicLabels: Record<string, keyof Profile['basic']> = { 姓名: 'fullName', 性别: 'gender', 手机: 'phone', 手机号: 'phone', 电话: 'phone', 邮箱: 'email', 身份证号: 'idNumber', 出生日期: 'birthDate', 出生年月: 'birthDate', 民族: 'ethnicity', 政治面貌: 'politicalStatus', 意向岗位: 'targetPosition', 应聘岗位: 'targetPosition', 证件类型: 'idType', 国籍: 'nationality', 现居住详细地址: 'currentAddress', 紧急联系人: 'emergencyContact', 紧急联系人电话: 'emergencyPhone', 紧急联系人关系: 'emergencyRelationship' }
+  const basicLabels: Record<string, string> = { 姓名: 'basic.fullName', 性别: 'basic.gender', 手机: 'basic.phone', 手机号: 'basic.phone', 电话: 'basic.phone', 邮箱: 'basic.email', 身份证号: 'basic.idNumber', 证件号码: 'basic.idNumber', 出生日期: 'basic.birthDate', 出生年月: 'basic.birthDate', 生日: 'basic.birthDate', 民族: 'basic.ethnicity', 政治面貌: 'basic.politicalStatus', 意向岗位: 'basic.targetPosition', 应聘岗位: 'basic.targetPosition', 证件类型: 'basic.idType', 国籍: 'basic.nationality', 籍贯: 'basic.nativePlace', 祖籍: 'basic.nativePlace', 现居地: 'basic.currentLocation', 现居住地: 'basic.currentLocation', 现居城市: 'basic.currentLocation.city', 现居住详细地址: 'basic.currentAddress', 紧急联系人: 'basic.emergencyContact', 紧急联系人电话: 'basic.emergencyPhone', 紧急联系人关系: 'basic.emergencyRelationship' }
   for (const line of lines) {
     const pairs = line.split(/[|｜;；]/).map(part => part.match(/^([^:：]{1,12})[:：]\s*(.*)$/))
     for (const pair of pairs) {
       if (!pair) continue
       const canonical = matchProfileField({ label: pair[1].trim(), name: '', ariaLabel: '', controlType: 'text' }, 'basic')
-      const key = canonical?.startsWith('basic.') ? canonical.slice(6) : basicLabels[pair[1].trim()]
-      if (key) {
-        const parts = key.split('.')
-        const value = pair[2].trim().slice(0, 12000)
-        if (parts.length === 2 && ['nativePlace', 'currentLocation'].includes(parts[0])) (profile.basic[parts[0] as 'nativePlace' | 'currentLocation'] as unknown as Record<string, string>)[parts[1]] = value
-        else if (['nativePlace', 'currentLocation'].includes(key)) {
-          const region = value.split(/\s*[/／]\s*/)
-          if (region.length >= 2 && region.length <= 3) profile.basic[key as 'nativePlace' | 'currentLocation'] = { province: region[0], city: region[1], district: region[2] || '' }
-        } else (profile.basic as unknown as Record<string, unknown>)[key] = key === 'birthDate' ? normalizeDate(value) : value
-      }
+      const key = canonical?.startsWith('basic.') ? canonical : basicLabels[pair[1].trim()]
+      if (key) setBasicPath(profile, key, pair[2].trim().slice(0, 12000))
     }
   }
   profile.basic.email ||= joined.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || ''
-  profile.basic.phone ||= joined.match(/(?:\+86[- ]?)?1[3-9]\d{9}\b/)?.[0]?.replace(/^\+86[- ]?/, '') || ''
+  profile.basic.phone ||= normalizePhone(joined.match(/(?:\+86[- ]?)?1[3-9]\d{9}\b/)?.[0] || '')
+  profile.basic.idNumber ||= joined.match(/\b[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]\b/)?.[0] || ''
+  profile.basic.gender ||= pickOption(joined, ['男', '女'])
+  profile.basic.ethnicity ||= joined.match(/[\u4e00-\u9fff]{1,4}族/)?.[0] || ''
+  profile.basic.politicalStatus ||= pickOption(joined, ['中共党员', '中共预备党员', '共青团员', '民主党派', '群众'])
+  profile.basic.birthDate ||= parseBirthDate(joined)
+  if (!profile.basic.fullName) profile.basic.fullName = lines.join('\n').match(/(?:姓名|名字)[:：]?\s*([\u4e00-\u9fff]{2,4})/)?.[1] || ''
+  if (!profile.basic.nativePlace.province && !profile.basic.nativePlace.city && !profile.basic.nativePlace.district) profile.basic.nativePlace = parseRegion(joined.match(/(?:籍贯|祖籍)[:：]?\s*([^\n|｜]+)/)?.[1] || '')
+  if (!profile.basic.currentLocation.province && !profile.basic.currentLocation.city && !profile.basic.currentLocation.district) profile.basic.currentLocation = parseRegion(joined.match(/(?:现居地|现居住地|目前所在地|居住地)[:：]?\s*([^\n|｜]+)/)?.[1] || '')
 
   if (!profile.basic.fullName && /^[\u4e00-\u9fff]{2,4}$/.test(lines[0] || '') && !/简历|经历|求职/.test(lines[0])) profile.basic.fullName = lines[0]
   let section: RepeatableKey | 'selfEvaluation' | null = null
