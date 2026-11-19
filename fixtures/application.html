@@ -1,0 +1,72 @@
+<!-- 文件作用：控件结构样本，提供可控表单交互，不包含简历资料。 -->
+<!doctype html>
+
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TEST_COMPANY · 产品经理申请表</title>
+  <link rel="stylesheet" href="./application.css">
+</head>
+<body>
+  <header><div class="company">TEST_COMPANY</div><span>本地测试职位</span></header>
+  <main id="application-form" data-recruitment-fixture>
+    <div class="heading"><h1>产品经理申请表</h1><span class="flag">脱敏样本</span></div>
+    <form id="recruitment-form" autocomplete="off">
+      <section data-section="basic" aria-label="基本信息"><h2>基本信息</h2><div class="grid">
+        <label>姓名<input name="fullName" value="网站预填姓名" required></label>
+        <label>手机号<input name="phone" type="tel" value="PREFILL_VALUE" required></label>
+        <label>邮箱<input name="email" type="email" required></label>
+        <fieldset class="inline"><legend>性别</legend><label><input type="radio" name="gender" value="男">男</label><label><input type="radio" name="gender" value="女">女</label></fieldset>
+        <label>出生日期<input name="birthDate" type="date"></label>
+        <div class="field"><label id="location-label">现居地</label><button type="button" role="combobox" aria-labelledby="location-label" aria-haspopup="dialog" aria-expanded="false" data-cascade="location">请选择地区</button></div>
+        <label>身份证号<input name="idNumber" value="" placeholder="由本人补充"></label>
+        <label>是否接受调剂<select name="adjustment"><option value="">请选择</option><option value="是">是</option><option value="否">否</option></select></label>
+        <label>工作授权<input name="workAuthorization" value="TEST_EXISTING_VALUE"></label>
+        <label>验证码<input name="captcha" aria-label="验证码" value=""></label>
+        <label>登录密码<input name="password" type="password" value=""></label>
+      </div></section>
+      <section data-section="education" data-repeat-group="education" aria-label="教育经历">
+        <div class="section-title"><h2>教育经历</h2><button type="button" data-add-record="education">添加教育经历</button></div>
+        <div class="record" data-record-index="0"><div class="grid">
+          <div class="field"><label id="school-label-0">毕业院校</label><input name="school" role="combobox" aria-labelledby="school-label-0" aria-expanded="false" aria-controls="school-options-0" data-search-select="school"><div role="listbox" id="school-options-0" hidden><button type="button" role="option" data-value="TEST_SCHOOL_A">TEST_SCHOOL_A</button><button type="button" role="option" data-value="TEST_SCHOOL_B">TEST_SCHOOL_B</button><button type="button" role="option" data-value="其他学校">其他学校</button></div></div>
+          <label>学历<select name="degree"><option value="">请选择</option><option value="本科">本科</option><option value="硕士">硕士</option><option value="博士">博士</option></select></label>
+          <label>专业<input name="major"></label>
+          <label>入学时间<input name="start" type="month"></label>
+          <label>毕业时间<input name="end" type="month"></label>
+        </div></div>
+      </section>
+      <section data-section="work" data-repeat-group="work" aria-label="工作经历">
+        <div class="section-title"><h2>工作经历</h2><button type="button" data-add-record="work">添加工作经历</button></div>
+        <div class="record" data-record-index="0"><div class="grid">
+          <label>公司名称<input name="organization"></label><label>职位<input name="role"></label>
+          <fieldset class="date-range"><legend>工作时间</legend><label>开始时间<input name="start" type="month"></label><label>结束时间<input name="end" type="month"></label></fieldset>
+          <label class="wide">工作内容<textarea name="description"></textarea></label>
+        </div></div>
+      </section>
+      <section data-section="projects" data-repeat-group="projects" aria-label="项目经历">
+        <div class="section-title"><h2>项目经历</h2><button type="button" data-add-record="projects">添加项目经历</button></div>
+        <div class="record" data-record-index="0"><div class="grid">
+          <label>项目名称<input name="name"></label><label>项目角色<input name="role"></label>
+          <label>开始时间<input name="start" type="month"></label><label>结束时间<input name="end" type="month"></label>
+          <label class="wide">项目描述<textarea name="description"></textarea></label>
+        </div></div>
+      </section>
+      <section data-section="internships" data-repeat-group="internships" aria-label="实习经历"><div class="section-title"><h2>实习经历</h2><button type="button" data-add-record="internships">添加实习经历</button></div><div class="record" data-record-index="0"><div class="grid"><label>实习公司<input name="organization"></label><label>实习职位<input name="role"></label><label>开始时间<input name="start" type="month"></label><label>结束时间<input name="end" type="month"></label><label class="wide">实习内容<textarea name="description"></textarea></label></div></div></section>
+      <section data-section="papers" data-repeat-group="papers" aria-label="论文期刊"><div class="section-title"><h2>论文 / 期刊</h2><button type="button" data-add-record="papers">添加论文</button></div><div class="record" data-record-index="0"><div class="grid"><label>论文标题<input name="title"></label><label>作者排序<select name="authorOrder"><option value="">请选择</option><option value="第一作者">第一作者</option><option value="第二作者">第二作者</option></select></label><label>发表时间<input name="publishedAt" type="month"></label><label>发表刊物<input name="venue"></label><label class="wide">论文详情<textarea name="details"></textarea></label></div></div></section>
+      <section data-section="languages" data-repeat-group="languages" aria-label="语言能力"><div class="section-title"><h2>语言能力</h2><button type="button" data-add-record="languages">添加语言</button></div><div class="record" data-record-index="0"><div class="grid"><label>语言<input name="name"></label><label>熟练程度<select name="proficiency"><option value="">请选择</option><option value="熟练">熟练</option><option value="良好">良好</option></select></label><label>语言证书<input name="certificate"></label><label>语言成绩<input name="score"></label></div></div></section>
+      <section data-section="portfolio" data-repeat-group="portfolio" aria-label="作品集"><div class="section-title"><h2>作品集</h2><button type="button" data-add-record="portfolio">添加作品</button></div><div class="record" data-record-index="0"><div class="grid"><label>作品名称<input name="portfolioName"></label><label>作品链接<input name="portfolioUrl" type="url"></label><label>作品附件<input name="portfolioFile" type="file"></label></div></div></section>
+      <section data-section="awards" data-repeat-group="awards" aria-label="荣誉奖励"><div class="section-title"><h2>荣誉奖励</h2><button type="button" data-add-record="awards">添加荣誉</button></div><div class="record" data-record-index="0"><div class="grid"><label>奖项名称<input name="name"></label><label>奖项级别<select name="level"><option value="">请选择</option><option value="校级">校级</option><option value="省级">省级</option></select></label><label>获奖日期<input name="date" type="date"></label></div></div></section>
+      <section data-section="basic" aria-label="补充信息"><h2>补充信息</h2>
+        <label>自我评价<textarea name="selfEvaluation" rows="3"></textarea></label>
+        <div class="field"><label id="job-label">意向岗位</label><button type="button" role="combobox" aria-labelledby="job-label" aria-haspopup="dialog" aria-expanded="false" data-popup="job">请选择岗位</button></div>
+        <iframe title="同源补充表单" src="./frame.html"></iframe>
+        <div id="shadow-container"></div>
+      </section>
+      <footer><label class="consent"><input name="consent" type="checkbox">我已阅读并同意隐私条款</label><div class="footer-actions"><button type="button" id="save-application">保存申请</button><button type="submit" id="submit-application">提交申请</button></div><output id="user-action-result"></output></footer>
+    </form>
+  </main>
+  <dialog id="location-dialog" aria-label="选择地区"><div class="dialog-head"><h2>选择地区</h2><button type="button" data-close-dialog aria-label="关闭地区选择">关闭</button></div><div role="listbox" aria-label="省份"><button role="option" type="button" data-province="上海市">上海市</button><button role="option" type="button" data-province="北京市">北京市</button></div><div id="city-options" role="listbox" aria-label="城市"></div><div id="district-options" role="listbox" aria-label="区县"></div></dialog>
+  <dialog id="job-dialog" aria-label="选择意向岗位"><div class="dialog-head"><h2>选择意向岗位</h2><button type="button" data-close-dialog aria-label="关闭岗位选择">关闭</button></div><div role="listbox"><button role="option" type="button" data-job="产品经理">产品经理</button><button role="option" type="button" data-job="研发工程师">研发工程师</button><button role="option" type="button" data-job="设计师">设计师</button></div></dialog>
+  <script src="./application.js"></script>
+</body>
+</html>

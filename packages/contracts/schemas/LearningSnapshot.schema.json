@@ -1,0 +1,607 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "baseline": {
+      "type": "object",
+      "properties": {
+        "snapshotVersion": {
+          "type": "number",
+          "const": 1
+        },
+        "capturedAt": {
+          "type": "string"
+        },
+        "page": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "hostname": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "url",
+            "title",
+            "hostname"
+          ],
+          "additionalProperties": false
+        },
+        "sections": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sectionId": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "canonicalGroup": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "sectionId",
+              "label",
+              "canonicalGroup"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "fields": {
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fieldId": {
+                "type": "string"
+              },
+              "sectionId": {
+                "default": "basic",
+                "type": "string"
+              },
+              "recordIndex": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "controlType": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "textarea",
+                  "select",
+                  "search_select",
+                  "radio",
+                  "checkbox",
+                  "date",
+                  "month",
+                  "date_range",
+                  "cascade",
+                  "popup",
+                  "file",
+                  "captcha",
+                  "consent",
+                  "readonly"
+                ]
+              },
+              "placeholder": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "name": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "ariaLabel": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "required": {
+                "default": false,
+                "type": "boolean"
+              },
+              "currentValue": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "options": {
+                "default": [],
+                "maxItems": 500,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "path": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "editable": {
+                "default": true,
+                "type": "boolean"
+              },
+              "framePath": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "domPath": {
+                "type": "string"
+              },
+              "sensitive": {
+                "default": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "fieldId",
+              "sectionId",
+              "recordIndex",
+              "label",
+              "controlType",
+              "placeholder",
+              "name",
+              "ariaLabel",
+              "required",
+              "currentValue",
+              "options",
+              "editable",
+              "framePath",
+              "sensitive"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "repeatableGroups": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "groupId": {
+                "type": "string"
+              },
+              "sectionId": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "canonicalGroup": {
+                "type": "string",
+                "enum": [
+                  "education",
+                  "work",
+                  "internships",
+                  "projects",
+                  "papers",
+                  "languages",
+                  "portfolio",
+                  "awards"
+                ]
+              },
+              "recordCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "addButtonId": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "groupId",
+              "sectionId",
+              "label",
+              "canonicalGroup",
+              "recordCount",
+              "addButtonId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "iframes": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "framePath": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "accessible": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "framePath",
+              "accessible"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "snapshotVersion",
+        "capturedAt",
+        "page",
+        "sections",
+        "fields",
+        "repeatableGroups",
+        "iframes"
+      ],
+      "additionalProperties": false
+    },
+    "final": {
+      "type": "object",
+      "properties": {
+        "snapshotVersion": {
+          "type": "number",
+          "const": 1
+        },
+        "capturedAt": {
+          "type": "string"
+        },
+        "page": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "hostname": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "url",
+            "title",
+            "hostname"
+          ],
+          "additionalProperties": false
+        },
+        "sections": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sectionId": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "canonicalGroup": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "sectionId",
+              "label",
+              "canonicalGroup"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "fields": {
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fieldId": {
+                "type": "string"
+              },
+              "sectionId": {
+                "default": "basic",
+                "type": "string"
+              },
+              "recordIndex": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "controlType": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "textarea",
+                  "select",
+                  "search_select",
+                  "radio",
+                  "checkbox",
+                  "date",
+                  "month",
+                  "date_range",
+                  "cascade",
+                  "popup",
+                  "file",
+                  "captcha",
+                  "consent",
+                  "readonly"
+                ]
+              },
+              "placeholder": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "name": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "ariaLabel": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "required": {
+                "default": false,
+                "type": "boolean"
+              },
+              "currentValue": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "options": {
+                "default": [],
+                "maxItems": 500,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "path": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "editable": {
+                "default": true,
+                "type": "boolean"
+              },
+              "framePath": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "domPath": {
+                "type": "string"
+              },
+              "sensitive": {
+                "default": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "fieldId",
+              "sectionId",
+              "recordIndex",
+              "label",
+              "controlType",
+              "placeholder",
+              "name",
+              "ariaLabel",
+              "required",
+              "currentValue",
+              "options",
+              "editable",
+              "framePath",
+              "sensitive"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "repeatableGroups": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "groupId": {
+                "type": "string"
+              },
+              "sectionId": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "canonicalGroup": {
+                "type": "string",
+                "enum": [
+                  "education",
+                  "work",
+                  "internships",
+                  "projects",
+                  "papers",
+                  "languages",
+                  "portfolio",
+                  "awards"
+                ]
+              },
+              "recordCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "addButtonId": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "groupId",
+              "sectionId",
+              "label",
+              "canonicalGroup",
+              "recordCount",
+              "addButtonId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "iframes": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "framePath": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "accessible": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "framePath",
+              "accessible"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "snapshotVersion",
+        "capturedAt",
+        "page",
+        "sections",
+        "fields",
+        "repeatableGroups",
+        "iframes"
+      ],
+      "additionalProperties": false
+    },
+    "resumeId": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "stop",
+        "navigation",
+        "close",
+        "pagehide"
+      ]
+    },
+    "capturedAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "baseline",
+    "final",
+    "resumeId",
+    "reason",
+    "capturedAt"
+  ],
+  "additionalProperties": false
+}

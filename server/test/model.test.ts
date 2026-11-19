@@ -1,0 +1,60 @@
+/** 文件作用：服务端测试，使用测试占位值验证接口、状态机和安全边界。 */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile, writeFile } from 'node:fs/promises'
+import { ModelGateway } from '../src/model.js'
+import { analyze, plan } from '../src/planner.js'
+import { testProfile } from '../../tests/support/profile'
+import { field, harness, snapshot } from './helpers.js'
+
+test('configured alias mapping is catalog/section constrained and does not transmit resume facts', async t => {
+  const bodies: unknown[] = []
+  const fake: typeof fetch = async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)))
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ fields: [{ fieldId: 'alias', canonicalPath: 'education[].school' }, { fieldId: 'authorization', canonicalPath: 'basic.fullName' }, { fieldId: 'job', canonicalPath: 'work[].role' }] }) } }] }))
+  }
+  const h = await harness(t, { model: { baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: fake } })
+  const page = snapshot([field('alias', '学府信息', { sectionId: 'education' }), field('authorization', '工作授权'), field('job', '意向岗位', { controlType: 'popup' })])
+  page.sections.push({ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' })
+  const ready = await h.ready(page)
+  assert.equal(ready.plan.actions.find(action => action.fieldId === 'alias')?.value, h.resume.profile.education[0].school)
+  assert.equal(ready.model.fields.find(field => field.fieldId === 'authorization')?.canonicalPath, null)
+  assert.equal(ready.model.fields.find(field => field.fieldId === 'job')?.canonicalPath, null)
+  assert.equal(ready.plan.actions.find(action => action.fieldId === 'job')?.source.type, 'rule')
+  for (const secret of [h.resume.profile.basic.phone, h.resume.profile.basic.email, h.resume.profile.education[0].school]) assert.ok(!JSON.stringify(bodies).includes(secret))
+})
+
+test('open introduction answers accept exact supplied facts only; invented experience is discarded', async () => {
+  const profile = testProfile(), page = snapshot([field('intro', '请用一段话介绍自己', { controlType: 'textarea' })]), model = analyze(page)
+  let answer = profile.selfEvaluation
+  const gateway = new ModelGateway({ baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ answers: [{ fieldId: 'intro', value: answer, sourcePath: 'selfEvaluation' }] }) } }] })) })
+  const accepted = await gateway.supplementAnswers(page, model, profile, plan(page, model, profile, '', [], 'configured'))
+  assert.equal(accepted.actions[0]?.source.type, 'model')
+  assert.equal(accepted.actions[0]?.value, profile.selfEvaluation)
+  answer = '拥有十年大型团队管理经验'
+  const rejected = await gateway.supplementAnswers(page, model, profile, plan(page, model, profile, '', [], 'configured'))
+  assert.equal(rejected.actions.length, 0)
+  assert.equal(rejected.manualFields.length, 1)
+})
+
+test('missing key makes no provider request; malformed JSON, HTTP errors and transport exceptions safely fall back', async () => {
+  const page = snapshot([field('unknown', '未知内容')])
+  let calls = 0
+  const offline = new ModelGateway({ baseUrl: 'https://model.example/v1', name: 'test', fetch: async () => { calls++; throw new Error('should_not_call') } })
+  assert.equal(offline.configured, false)
+  await offline.supplement(page, analyze(page)); assert.equal(calls, 0)
+  for (const fake of [async () => new Response('{invalid', { status: 200 }), async () => new Response('failed', { status: 503 }), async () => { throw new Error('PRIVATE_PROVIDER_ERROR') }]) {
+    const gateway = new ModelGateway({ baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: fake })
+    const model = await gateway.supplement(page, analyze(page))
+    assert.equal(model.fields[0].canonicalPath, null)
+  }
+})
+
+test('corrupt database produces stable failure without overwriting the original file', async t => {
+  const h = await harness(t)
+
+  await writeFile(h.dataFile, '{invalid_database', { mode: 0o600 })
+  const error = await h.request('/v1/workspace', h.auth.token, undefined, 'GET', 503)
+  assert.equal(error.error.code, 'storage_invalid')
+  assert.equal(await readFile(h.dataFile, 'utf8'), '{invalid_database')
+})

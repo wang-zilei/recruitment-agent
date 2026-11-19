@@ -1,0 +1,23 @@
+/** 文件作用：标准资料模型，定义字段目录、重复记录和本地资料读取方法。 */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { repeatableKeys, profileSchema } from '@recruitment/contracts'
+import { clipboardEntries, emptyProfile, emptyRecord, getProfileValue } from '../src/index'
+import { testProfile } from '../../../tests/support/profile'
+test('all repeated constructors satisfy the full profile schema', () => {
+  for (const key of repeatableKeys) {
+    const profile = emptyProfile()
+    ;(profile[key] as unknown[]).push(emptyRecord(key))
+    assert.equal(profileSchema.safeParse(profile).success, true, key)
+  }
+})
+test('clipboard hides phone, email and birth date by default', () => {
+  const entries = clipboardEntries(testProfile())
+  assert.ok(entries.length > 0)
+  assert.ok(!entries.some(entry => entry.sensitive))
+  assert.ok(clipboardEntries(testProfile(), true).some(entry => entry.path === 'basic.phone'))
+})
+test('record indexing does not copy record zero to later records', () => {
+  assert.equal(getProfileValue(testProfile(), 'education[].school', 1), 'TEST_SCHOOL_B')
+  assert.equal(getProfileValue(testProfile(), 'education[].school', 2), undefined)
+})

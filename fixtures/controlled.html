@@ -1,0 +1,14 @@
+<!-- 文件作用：控件结构样本，提供可控表单交互，不包含简历资料。 -->
+<!doctype html>
+
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>招聘简历受控输入验收</title><link rel="stylesheet" href="application.css"></head><body><main data-recruitment-fixture><h1>招聘简历受控输入</h1><section aria-label="基本信息" data-section="basic"><div class="grid"><label>姓名<input name="fullName" value="旧值"></label><label>手机号<input name="phone" value="PREFILL_VALUE"></label><label>邮箱<input name="email" value=""></label><label>出生日期<input name="birthDate" type="date"></label></div></section></main><script>
+/** 模拟页面重绘和控件拒绝写入，只使用控件样本值。 */
+const nameInput = document.querySelector('[name=fullName]')
+nameInput.addEventListener('input', () => {
+  const copy = nameInput.cloneNode(true)
+  copy.value = nameInput.value
+  nameInput.replaceWith(copy)
+}, { once: true })
+const phoneInput = document.querySelector('[name=phone]')
+phoneInput.addEventListener('input', () => { phoneInput.value = 'PREFILL_VALUE' })
+</script></body></html>

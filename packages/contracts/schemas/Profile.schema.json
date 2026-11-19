@@ -1,0 +1,553 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "basic": {
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "gender": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "phone": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "email": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "idNumber": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "birthDate": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "nativePlace": {
+          "type": "object",
+          "properties": {
+            "province": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
+            "city": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
+            "district": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            }
+          },
+          "required": [
+            "province",
+            "city",
+            "district"
+          ],
+          "additionalProperties": false
+        },
+        "currentLocation": {
+          "type": "object",
+          "properties": {
+            "province": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
+            "city": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
+            "district": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            }
+          },
+          "required": [
+            "province",
+            "city",
+            "district"
+          ],
+          "additionalProperties": false
+        },
+        "ethnicity": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
+        "politicalStatus": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        }
+      },
+      "required": [
+        "fullName",
+        "gender",
+        "phone",
+        "email",
+        "idNumber",
+        "birthDate",
+        "nativePlace",
+        "currentLocation",
+        "ethnicity",
+        "politicalStatus"
+      ],
+      "additionalProperties": false
+    },
+    "education": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "end": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "school": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "college": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "schoolLocation": {
+            "type": "object",
+            "properties": {
+              "province": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "city": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "district": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              }
+            },
+            "required": [
+              "province",
+              "city",
+              "district"
+            ],
+            "additionalProperties": false
+          },
+          "degree": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "major": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "majorCategory": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "tutorName": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "studyMode": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "isHighestDegree": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "gpa": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "ranking": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "school",
+          "college",
+          "schoolLocation",
+          "degree",
+          "major",
+          "majorCategory",
+          "tutorName",
+          "studyMode",
+          "isHighestDegree",
+          "gpa",
+          "ranking"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "work": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "end": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "organization": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "role": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "organization",
+          "role",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "internships": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "end": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "organization": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "role": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "organization",
+          "role",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "projects": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "end": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "name": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "role": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "name",
+          "role",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "papers": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "authorOrder": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "publishedAt": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "venue": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "details": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "authorOrder",
+          "publishedAt",
+          "venue",
+          "details"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "languages": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "proficiency": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "certificate": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "score": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "proficiency",
+          "certificate",
+          "score"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "portfolio": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "url": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "fileName": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "fileType": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "fileSize": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "fileName",
+          "fileType",
+          "fileSize"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "awards": {
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "date": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "level": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "date",
+          "level"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "selfEvaluation": {
+      "default": "",
+      "type": "string",
+      "maxLength": 12000
+    }
+  },
+  "required": [
+    "basic",
+    "education",
+    "work",
+    "internships",
+    "projects",
+    "papers",
+    "languages",
+    "portfolio",
+    "awards",
+    "selfEvaluation"
+  ],
+  "additionalProperties": false
+}

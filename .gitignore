@@ -1,0 +1,14 @@
+node_modules/
+web/dist/
+extension/dist/
+server/data/
+server/dist/
+web/dist/
+extension/dist/
+docs/screenshots/
+fixtures/*.pdf
+fixtures/*.docx
+.env
+test-results/
+playwright-report/
+.DS_Store

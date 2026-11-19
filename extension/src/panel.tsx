@@ -1,0 +1,89 @@
+/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
+import React, { useEffect, useMemo, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Clipboard, Copy, FileSearch, FolderOpen, KeyRound, RefreshCw, ShieldCheck, Save, Play, WifiOff, ExternalLink, Download, Trash2 } from 'lucide-react'
+import { clipboardEntries, type Profile } from '@recruitment/profile'
+import type { RuntimeLog, WorkspaceCache } from './client'
+
+type PanelState = WorkspaceCache & { version: string; logs: RuntimeLog[]; drafts: Record<string, string>; queue: { id: string; ended: boolean; reason?: string }[] }
+type PageRead = { snapshotVersion: 1; capturedAt: string; page: { url: string; title: string; hostname: string }; sections: { label: string; canonicalGroup: string | null }[]; fields: { fieldId: string; label: string; controlType: string; required: boolean; editable: boolean; currentValue: string }[]; repeatableGroups: { label: string; canonicalGroup: string; recordCount: number }[] }
+const css = `
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;width:360px;min-height:480px;background:#f7faf8;color:#26352d;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;letter-spacing:0}button,input,select{font:inherit;letter-spacing:0}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #24725b;outline-offset:2px}.shell{min-height:480px}.top{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 13px;background:#fff;border-bottom:1px solid #dce7e0}.brand{display:flex;align-items:center;gap:9px}.brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:6px;background:#226c56;color:#fff}.brand h1{font-size:15px;line-height:1.1;margin:0;font-weight:700}.brand small{display:block;margin-top:3px;color:#76847d;font-size:11px}.connection{display:flex;align-items:center;gap:5px;color:#28674f;font-size:11px}.connection.offline{color:#91642b}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:10px 12px 0;background:#fff}.tab{height:31px;border:0;border-bottom:2px solid transparent;background:transparent;color:#6c7a72;font-size:12px}.tab.active{color:#216b54;border-bottom-color:#216b54;font-weight:650}.body{padding:14px 14px 20px;display:grid;gap:13px}.section{display:grid;gap:9px}.section h2{font-size:13px;margin:0;color:#42534a}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.select{display:grid;gap:5px;color:#607169;font-size:12px}.select select,.draft{width:100%;min-width:0;height:35px;border:1px solid #cbd9d0;border-radius:4px;background:#fff;padding:7px 8px;color:#253d31}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 10px;border-radius:4px;border:1px solid #bfd1c7;background:#fff;color:#34604f}.btn:hover{background:#edf5f0}.btn.primary{background:#226c56;color:#fff;border-color:#226c56}.btn.danger{color:#9d503e;border-color:#e0c6bd}.btn.icon{width:30px;padding:0}.btn:disabled{opacity:.5;cursor:default}.notice{display:flex;gap:7px;align-items:flex-start;padding:9px 10px;border-radius:4px;background:#eef5f0;color:#52685b;font-size:12px;line-height:1.45}.notice.offline{background:#fff6e9;color:#805e2c}.cards{display:grid;gap:7px}.item{background:#fff;border:1px solid #d9e4dd;border-radius:6px;padding:10px}.item strong{font-weight:650}.meta{font-size:11px;color:#78857e;margin-top:4px;line-height:1.5}.log{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.log code{font-size:11px;color:#3f5d4d}.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.stat div{background:#f4f8f5;border-radius:4px;padding:6px 4px;text-align:center}.stat strong{display:block;font-size:15px}.stat span{font-size:10px;color:#718077}.list{display:grid;gap:6px;max-height:240px;overflow:auto}.clipboard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;background:#fff;border:1px solid #d9e4dd;border-radius:5px;padding:8px}.clipboard small{color:#6c7d73}.clipboard code{display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#263b31}.empty{color:#76847d;line-height:1.6;text-align:center;padding:30px 10px}.page{display:grid;gap:7px}.page dl{display:grid;grid-template-columns:82px 1fr;gap:5px 8px;margin:0;font-size:12px}.page dt{color:#748178}.page dd{margin:0;overflow-wrap:anywhere}.check{display:flex;gap:7px;align-items:center;color:#607169;font-size:12px}.check input{accent-color:#226c56}.footer{display:flex;gap:7px;flex-wrap:wrap}.footer .btn{flex:1}.hidden{display:none}
+`
+
+
+async function send<T>(op: string, payload?: unknown): Promise<T> {
+  const response = await chrome.runtime.sendMessage({ source: 'recruitment-panel', op, payload })
+  if (!response?.ok) throw new Error(response?.error || 'extension_unavailable')
+  return response.data as T
+}
+const emptyState: PanelState = { resumes: [], activeResumeId: null, installId: '', connected: false, offline: false, version: '', logs: [], drafts: {}, queue: [] }
+
+
+function PageReport({ page }: { page: PageRead }) {
+  return <div className="page"><div className="item"><strong>{page.page.title || '当前页面'}</strong><div className="meta">{page.page.hostname}</div><dl><dt>栏目</dt><dd>{page.sections.map(section => section.label).filter(Boolean).join('、') || '未识别'}</dd><dt>字段</dt><dd>{page.fields.length} 个，人工处理 {page.fields.filter(field => !field.editable).length} 个</dd><dt>重复记录</dt><dd>{page.repeatableGroups.map(group => `${group.label} ${group.recordCount} 条`).join('、') || '无'}</dd></dl></div><div className="notice"><ShieldCheck size={15} />页面读取只保留结构元数据，不展示当前字段值。</div></div>
+}
+
+
+function Panel() {
+  const [state, setState] = useState(emptyState)
+  const [tab, setTab] = useState<'resume' | 'page' | 'logs' | 'clipboard'>('resume')
+  const [page, setPage] = useState<PageRead | null>(null)
+  const [error, setError] = useState('')
+  const [includeSensitive, setIncludeSensitive] = useState(false)
+  const [copied, setCopied] = useState('')
+  const [draft, setDraft] = useState('')
+  const [notice, setNotice] = useState('')
+  const [allSites, setAllSites] = useState(false)
+  const reload = async () => { try { setError(''); setState(await send<PanelState>('PANEL_STATE')) } catch (reason) { setError(reason instanceof Error ? reason.message : '读取失败') } }
+  useEffect(() => { void reload() }, [])
+  const resume = state.resumes.find(item => item.id === state.activeResumeId)
+  useEffect(() => { setDraft(resume ? state.drafts[resume.id] || '' : '') }, [resume?.id, state.drafts])
+  useEffect(() => { void chrome.permissions.contains({ origins: ['https://*/*', 'http://*/*'] }).then(setAllSites) }, [])
+  const entries = useMemo(() => resume ? clipboardEntries(resume.profile as Profile, includeSensitive) : [], [resume, includeSensitive])
+  const copy = async (path: string, value: string) => {
+    try { if (!navigator.clipboard) throw new Error('clipboard_unavailable'); await navigator.clipboard.writeText(value); setCopied(path); setTimeout(() => setCopied(''), 1500) }
+    catch { setError('剪贴板写入失败') }
+  }
+  const perform = async (op: string, payload?: unknown): Promise<boolean> => {
+    try { setError(''); await send(op, payload); await reload(); return true }
+    catch (reason) { setError(reason instanceof Error ? reason.message : '操作失败'); return false }
+  }
+
+  const saveDraft = async () => {
+    if (resume && await perform('DRAFT', { resumeId: resume.id, text: draft })) setNotice('草稿已保留在插件本地')
+  }
+
+  const exportLogs = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(state.logs, null, 2)], { type: 'application/json' }))
+    const link = document.createElement('a'); link.href = url; link.download = 'recruitment-field-logs.json'; link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const authorize = async (enabled: boolean) => {
+    try {
+      if (enabled) {
+        const granted = await chrome.permissions.request({ origins: ['https://*/*', 'http://*/*'] })
+        if (!granted) return
+        await send('AUTHORIZE_ALL')
+      } else {
+        await chrome.scripting.unregisterContentScripts({ ids: ['recruitment-authorized'] })
+        await chrome.permissions.remove({ origins: ['https://*/*', 'http://*/*'] })
+      }
+      setAllSites(enabled)
+    } catch { setError('页面授权未完成') }
+  }
+  const readPage = async () => {
+    try { setError(''); await send('ACTIVATE_TAB'); setPage(await send<PageRead>('READ_PAGE')); setTab('page') } catch (reason) { setError(reason instanceof Error ? reason.message : '页面读取失败') }
+  }
+  const status = state.connected ? '已连接' : state.offline ? '离线缓存' : '未连接'
+  return <div className="shell"><style>{css}</style><style>{`body{width:auto;min-width:300px}.shell{max-width:420px;margin:0 auto}textarea.draft{height:100px;resize:vertical;line-height:1.5}.field-detail{margin-top:8px;font-size:11px}.field-detail ul{padding-left:16px;line-height:1.7}.field-detail li{overflow-wrap:anywhere}.clipboard>div,.log>div{min-width:0;flex:1}.notice>svg{flex-shrink:0}.btn{white-space:nowrap}@media(max-width:320px){.body{padding:12px}.top{padding:12px}.brand h1{font-size:13px}}`}</style><header className="top"><div className="brand"><span className="brand-mark"><Clipboard size={16} /></span><div><h1>招聘资料助手</h1><small>本地执行端 · v{state.version || '0.1.0'}</small></div></div><span className={`connection${state.offline ? ' offline' : ''}`}>{state.offline ? <WifiOff size={13} /> : <ShieldCheck size={13} />}{status}</span></header><nav className="tabs" aria-label="侧栏模块"><button className={`tab${tab === 'resume' ? ' active' : ''}`} onClick={() => setTab('resume')}>资料</button><button className={`tab${tab === 'page' ? ' active' : ''}`} onClick={() => setTab('page')}>页面读取</button><button className={`tab${tab === 'logs' ? ' active' : ''}`} onClick={() => setTab('logs')}>日志</button><button className={`tab${tab === 'clipboard' ? ' active' : ''}`} onClick={() => setTab('clipboard')}>剪贴板</button></nav><main className="body">{error && <div className="notice offline"><WifiOff size={15} />{error}</div>}{notice && <div className="notice">{notice}</div>}
+    {tab === 'resume' && <><section className="section"><h2>当前确认资料</h2>{state.resumes.length ? <label className="select">选择简历<select value={state.activeResumeId || ''} onChange={event => void perform('SELECT_RESUME', { id: event.target.value })}>{state.resumes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty">还没有确认简历。</div>}<div className="row"><button className="btn" onClick={() => void perform('SYNC')}><RefreshCw size={14} />同步确认资料</button><a className="btn" href="http://127.0.0.1:5186" target="_blank" rel="noreferrer"><ExternalLink size={14} />网页资料</a></div></section><section className="section"><div className="row"><h2>当前页面</h2><button className="btn icon" aria-label="读取当前页面" title="读取当前页面" onClick={() => void readPage()}><FileSearch size={15} /></button></div><button className="btn primary" onClick={() => void perform('ACTIVATE_TAB')}><Play size={14} />启用当前页</button><label className="check"><input type="checkbox" checked={allSites} onChange={event => void authorize(event.target.checked)} />已授权页面自动识别</label></section>{resume && <section className="section"><h2>本地草稿</h2><textarea className="draft" aria-label="本地草稿" value={draft} maxLength={50000} onChange={event => { setDraft(event.target.value); setNotice('') }} /><div className="row"><span className="meta">未确认，不参与填写</span><button className="btn icon" title="保留本地草稿" aria-label="保留本地草稿" onClick={() => void saveDraft()}><Save size={15} /></button></div></section>}<section className="section"><h2>本地队列</h2><div className="meta">{state.queue.length ? `${state.queue.length} 条学习快照待处理` : '没有待处理学习快照'}</div><button className="btn" onClick={() => void perform('RETRY_QUEUE')}><RefreshCw size={14} />重试同步</button></section></>}
+    {tab === 'page' && (page ? <PageReport page={page} /> : <div className="empty">点击“资料”页的页面读取按钮获取当前结构。</div>)}
+    {tab === 'logs' && <section className="section"><div className="row"><h2>运行日志</h2><button className="btn icon" aria-label="刷新日志" title="刷新日志" onClick={() => void reload()}><RefreshCw size={15} /></button></div>{state.logs.length ? <div className="cards">{[...state.logs].reverse().map((log, index) => <article className="item log" key={`${log.at}-${index}`}><div><strong>{log.status}</strong><div className="meta">{new Date(log.at).toLocaleString()} · {log.hostname || '当前页面'}</div><div className="stat"><div><strong>{log.summary.filled}</strong><span>回读</span></div><div><strong>{log.summary.manual}</strong><span>人工</span></div><div><strong>{log.summary.failed}</strong><span>失败</span></div><div><strong>{log.summary.skipped}</strong><span>跳过</span></div></div><details className="field-detail"><summary>字段回读 · {log.results.length}</summary><ul>{log.results.map(result => <li key={result.actionId}>{result.label || '未识别字段'} · {result.status} · {result.verified ? '已验证' : '未验证'}{result.reason ? ` · ${result.reason}` : ''}</li>)}</ul></details></div><code>{log.sessionId ? 'session' : 'offline'}</code></article>)}</div> : <div className="empty">还没有运行记录。</div>}</section>}
+    {tab === 'clipboard' && <section className="section"><div className="row"><h2>复制兜底</h2><button className="btn icon" aria-label="刷新资料" title="刷新资料" onClick={() => void reload()}><RefreshCw size={15} /></button></div><label className="check"><input type="checkbox" checked={includeSensitive} onChange={event => setIncludeSensitive(event.target.checked)} />显示敏感字段</label>{entries.length ? <div className="list">{entries.map(entry => <div className="clipboard" key={`${entry.path}-${entry.recordIndex}`}><div><small>{entry.label}</small><code>{entry.value}</code></div><button className="btn icon" aria-label={`复制${entry.label}`} title={copied === entry.path ? '已复制' : '复制'} onClick={() => void copy(entry.path, entry.value)}><Copy size={14} /></button></div>)}</div> : <div className="empty">当前资料没有可复制内容。</div>}<div className="notice"><KeyRound size={15} />敏感字段默认隐藏，仅在本面板明确勾选后可复制。</div></section>}
+    <footer className="footer"><button className="btn" onClick={() => void reload()}><RefreshCw size={14} />刷新</button><button className="btn primary" onClick={() => void perform('OPEN_PANEL')}><FolderOpen size={14} />打开侧栏</button></footer>
+    {tab === 'logs' && <div className="footer"><button className="btn" disabled={!state.logs.length} onClick={exportLogs}><Download size={14} />导出日志</button><button className="btn danger" disabled={!state.logs.length} onClick={() => { if (confirm('清空本地运行日志？已确认资料和学习队列不会改变。')) void perform('CLEAR_LOGS') }}><Trash2 size={14} />清空日志</button></div>}
+  </main></div>
+}
+
+createRoot(document.getElementById('app')!).render(<Panel />)

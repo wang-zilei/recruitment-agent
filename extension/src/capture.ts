@@ -1,0 +1,192 @@
+/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
+import { repeatableKeys, type FieldSnapshot, type PageSnapshot, type PageOption, type RepeatableKey, type FieldResult } from '@recruitment/contracts'
+import { groupLabels } from '@recruitment/profile'
+import { contexts, controlSelector, labelOf, ownerWindow, visible, type ScanRoot } from './dom'
+import { forbiddenControl, safeAddButton, safeField, safePageUrl } from './safety'
+
+export type FieldBinding = { field: FieldSnapshot; element: HTMLElement; members: HTMLElement[]; options: Map<string, HTMLElement>; scope: ScanRoot }
+export type GroupBinding = { groupId: string; key: RepeatableKey; element: HTMLElement; records: HTMLElement[]; button: HTMLElement | null }
+const aliases: Record<RepeatableKey, RegExp> = {
+  education: /教育|学历|education/i, work: /工作|任职|employment|work\s*experience/i, internships: /实习|internship/i,
+  projects: /项目|project/i, papers: /论文|期刊|paper|publication/i, languages: /语言|language/i, portfolio: /作品|portfolio/i, awards: /荣誉|奖励|奖项|award|honor/i,
+}
+
+
+function stableId(prefix: string, signature: string): string {
+  let hash = 2166136261
+  for (let i = 0; i < signature.length; i++) hash = Math.imul(hash ^ signature.charCodeAt(i), 16777619)
+  return `${prefix}_${(hash >>> 0).toString(36)}`
+}
+
+
+export function canonicalGroup(element: Element): RepeatableKey | null {
+  const key = element.getAttribute('data-repeat-group') || element.getAttribute('data-section')
+  if (repeatableKeys.includes(key as RepeatableKey)) return key as RepeatableKey
+  const heading = element.getAttribute('aria-label') || element.querySelector(':scope > legend,:scope > h2,:scope > h3,:scope > header,:scope > .section-title')?.textContent || ''
+
+  return (['internships', ...repeatableKeys.filter(key => key !== 'internships')] as RepeatableKey[]).find(key => aliases[key].test(heading)) || null
+}
+
+
+function recordContainers(element: HTMLElement): HTMLElement[] {
+  const explicit = Array.from(element.querySelectorAll<HTMLElement>('[data-record-index]')).filter(record => !record.parentElement?.closest('[data-record-index]') && record.closest('[data-repeat-group]') === element)
+  if (explicit.length) return explicit
+  const candidates = Array.from(element.querySelectorAll<HTMLElement>('.record,.experience-item,.record-item,.model_list,fieldset')).filter(record => record.querySelectorAll('input,select,textarea,[role="combobox"]').length >= 2 && !record.matches('.date-range,.inline') && !record.querySelector('.record,.record-item,.experience-item,.model_list'))
+  if (candidates.length) return candidates
+  return element.querySelector(controlSelector) ? [element] : []
+}
+
+
+function controlType(element: Element, label: string): FieldSnapshot['controlType'] {
+  const type = element.getAttribute('type')?.toLowerCase() || ''
+  if (type === 'file') return 'file'
+  if (/captcha|验证码|短信码|校验码|验证代码/i.test(`${label} ${element.getAttribute('name')}`)) return 'captcha'
+  if (/consent|terms|同意|条款|隐私协议/i.test(`${label} ${element.getAttribute('name')}`)) return 'consent'
+  if (forbiddenControl(element, label) || element.hasAttribute('readonly') || element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true') return 'readonly'
+  if (element.matches('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) return 'date_range'
+  if (element.getAttribute('role') === 'combobox' || element.getAttribute('aria-haspopup') === 'dialog') {
+    if (Array.from(element.querySelectorAll('input,textarea,select')).some(input => forbiddenControl(input, label))) return 'readonly'
+    if (element.hasAttribute('data-cascade') || /地区|籍贯|所在地|居地|region|location/i.test(label)) return 'cascade'
+    return element.getAttribute('aria-haspopup') === 'dialog' ? 'popup' : 'search_select'
+  }
+  if (element.tagName === 'SELECT') return 'select'
+  if (element.tagName === 'TEXTAREA') return 'textarea'
+  if (type === 'radio' || element.getAttribute('role') === 'radiogroup' || element.getAttribute('role') === 'radio') return 'radio'
+  if (type === 'checkbox' || element.getAttribute('role') === 'checkbox') return 'checkbox'
+  if (type === 'date' || type === 'month') return type
+  return 'text'
+}
+
+
+export function readBinding(binding: FieldBinding): string {
+  if (!safeField(binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding.field.label))) return ''
+  const { element, members, field } = binding
+  if (field.controlType === 'checkbox' && members.length === 1) return String(element.tagName === 'INPUT' ? (element as HTMLInputElement).checked : element.getAttribute('aria-checked') === 'true')
+  if (field.controlType === 'radio' || field.controlType === 'checkbox') return members.filter(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true').map(member => member.getAttribute('value') || labelOf(member)).join(' / ')
+  if (field.controlType === 'date_range') return members.map(member => (member as HTMLInputElement).value || '').join(' / ')
+  if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') return (element as HTMLInputElement).value.slice(0, 12000)
+  const nested = element.querySelector('input')
+  return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || (nested && !forbiddenControl(nested, field.label) ? nested.value : '') || element.textContent || '').trim().slice(0, 12000)
+}
+
+
+export class PageCapture {
+  fields = new Map<string, FieldBinding>()
+  groups = new Map<string, GroupBinding>()
+  private snapshot?: PageSnapshot
+  constructor(readonly root: ScanRoot) {}
+
+
+  capture(learning = false): PageSnapshot {
+    this.fields.clear()
+    this.groups.clear()
+    const walked = contexts(this.root)
+    const fields: FieldSnapshot[] = []
+    const sections = new Map<string, PageSnapshot['sections'][number]>()
+    const repeatableGroups: PageSnapshot['repeatableGroups'] = []
+    const groupByElement = new Map<Element, GroupBinding>()
+    const occurrences = new Map<string, number>()
+    walked.contexts.forEach(({ root, framePath }, contextIndex) => {
+      for (const element of root.querySelectorAll<HTMLElement>('[data-repeat-group],section,fieldset,[role="group"],.experience-section')) {
+        if (element.closest('[data-recruitment-ui]') || element.matches('.date-range,.inline,[role="radiogroup"]') || element.parentElement?.closest('[data-repeat-group]') || Array.from(groupByElement.keys()).some(group => group.contains(element))) continue
+        const key = canonicalGroup(element)
+        if (!key) continue
+        const groupId = stableId('g', `${framePath.join('.')}/${contextIndex}/${key}/${repeatableGroups.filter(group => group.canonicalGroup === key).length}`)
+        const records = recordContainers(element)
+        const button = Array.from(element.querySelectorAll<HTMLElement>('button,[role="button"]')).find(button => safeAddButton(button, key)) || null
+        const group = { groupId, key, element, records, button }
+        this.groups.set(groupId, group)
+        groupByElement.set(element, group)
+        sections.set(groupId, { sectionId: groupId, label: groupLabels[key], canonicalGroup: key })
+        repeatableGroups.push({ groupId, sectionId: groupId, label: groupLabels[key], canonicalGroup: key, recordCount: records.length, addButtonId: button ? `${groupId}_add` : null })
+      }
+      const processed = new Set<Element>()
+      for (const element of root.querySelectorAll<HTMLElement>(controlSelector)) {
+        if (processed.has(element) || !visible(element) || element.getAttribute('type') === 'hidden' || element.closest('[role="dialog"],dialog')) continue
+        if (element.closest('[role="combobox"]') !== element && element.closest('[role="combobox"]')) continue
+        if (element.matches('input') && element.closest('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) continue
+        const groupElement = element.closest('[data-repeat-group],section,fieldset,[role="group"],.experience-section')
+        let group: GroupBinding | undefined
+        for (let ancestor: Element | null = groupElement; ancestor; ancestor = ancestor.parentElement) { group = groupByElement.get(ancestor); if (group) break }
+        const recordIndex = group ? Math.max(0, group.records.findIndex(record => record === element || record.contains(element))) : 0
+        const basic = element.closest('[data-section],section')
+        const sectionId = group?.groupId || `${framePath.join('.') || 'top'}_${contextIndex}_${basic?.getAttribute('data-section') || 'basic'}`
+        if (!sections.has(sectionId)) sections.set(sectionId, { sectionId, label: basic?.getAttribute('aria-label') || '基本信息', canonicalGroup: 'basic' })
+        let label = labelOf(element)
+        const type = controlType(element, label)
+        let members: HTMLElement[] = [element]
+        if (type === 'radio' || type === 'checkbox') {
+          const name = element.getAttribute('name')
+          const scope = group?.records[recordIndex] || element.closest('fieldset,[role="radiogroup"]') || root
+          members = Array.from(scope.querySelectorAll<HTMLElement>(type === 'radio' ? 'input[type="radio"],[role="radio"]' : 'input[type="checkbox"],[role="checkbox"]')).filter(item => name ? item.getAttribute('name') === name : item === element || ('getAttribute' in scope && scope.getAttribute('role') === 'radiogroup'))
+          if (!members.length) members = [element]
+          members.forEach(item => processed.add(item))
+          label = element.closest('fieldset')?.querySelector(':scope > legend')?.textContent?.trim() || element.closest('[role="radiogroup"]')?.getAttribute('aria-label') || label
+        } else if (type === 'date_range') members = Array.from(element.querySelectorAll<HTMLElement>('input')).slice(0, 2)
+        const signature = `${framePath.join('.')}/${contextIndex}/${sectionId}/${recordIndex}/${label}/${element.getAttribute('name') || ''}/${type}`
+        const occurrence = occurrences.get(signature) || 0
+        occurrences.set(signature, occurrence + 1)
+        const fieldId = stableId('f', `${signature}/${occurrence}`)
+        const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel: element.getAttribute('aria-label') || '', required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true', currentValue: '', options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
+        const binding: FieldBinding = { field, element, members, options: new Map(), scope: root }
+        if (type === 'select') Array.from((element as HTMLSelectElement).options).slice(0, 500).forEach((option, index) => {
+          const id = `${fieldId}_o${index}`
+          binding.options.set(id, option)
+          field.options.push({ id, label: (option.label || '').slice(0, 300), value: option.value.slice(0, 300) })
+        })
+        if (type === 'checkbox' && members.length === 1) {
+          for (const checked of [true, false]) {
+            const id = `${fieldId}_${checked}`
+            binding.options.set(id, members[0])
+            field.options.push({ id, label: checked ? '是' : '否', value: String(checked) })
+          }
+        } else if (type === 'radio' || type === 'checkbox') members.forEach((member, index) => {
+          const id = `${fieldId}_o${index}`
+          binding.options.set(id, member)
+          field.options.push({ id, label: labelOf(member), value: member.getAttribute('value') || labelOf(member) })
+        })
+        this.fields.set(fieldId, binding)
+        if (learning) field.currentValue = readBinding(binding)
+        fields.push(field)
+        if (fields.length >= 1000) break
+      }
+    })
+    const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
+    this.snapshot = { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: safePageUrl(document.URL), title: document.title.slice(0, 300), hostname: ownerWindow(document).location.hostname }, fields, sections: [...sections.values()].slice(0, 100), repeatableGroups: repeatableGroups.slice(0, 100), iframes: walked.iframes }
+    return this.snapshot
+  }
+
+
+  resolve(fieldId: string): FieldBinding | undefined {
+    const binding = this.fields.get(fieldId)
+    if (binding?.element.isConnected && binding.members.every(member => member.isConnected) && controlType(binding.element, binding.field.label) === binding.field.controlType) return binding
+    this.capture()
+    return this.fields.get(fieldId)
+  }
+
+
+  popupOptions(binding: FieldBinding, dialog?: Element): PageOption[] {
+    const { element, scope } = binding
+    const tree = element.getRootNode() as Document | ShadowRoot
+    const controls = element.getAttribute('aria-controls')?.split(/\s+/).map(id => tree.getElementById?.(id)).filter(Boolean) as Element[] | undefined
+    const near = element.closest('.field,.form-item,.form-group,.ant-form-item,.el-form-item,.mtd-form-item') || element.parentElement
+    const roots = dialog ? [dialog] : controls?.length ? controls : near ? Array.from(near.querySelectorAll('[role="listbox"]')) : []
+    const options: PageOption[] = []
+    binding.options.clear()
+    for (const root of roots) for (const option of root.querySelectorAll<HTMLElement>('[role="option"]')) {
+      if (!visible(option) || option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled')) continue
+      const id = `${binding.field.fieldId}_p${options.length}`
+      const label = (option.textContent || option.getAttribute('aria-label') || '').trim().slice(0, 300)
+      binding.options.set(id, option)
+      options.push({ id, label, value: (option.getAttribute('data-value') || option.getAttribute('value') || label).slice(0, 300) })
+      if (options.length >= 500) break
+    }
+    void scope
+    return options
+  }
+
+
+  readback(results: FieldResult[]): FieldResult[] {
+    return results.map(result => ({ ...result, label: this.resolve(result.fieldId)?.field.label || result.label }))
+  }
+}

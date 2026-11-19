@@ -1,0 +1,64 @@
+# 简历小填填 · Recruitment Agent Demo
+
+这是当前主项目。网页端管理已确认简历，服务端分析字段并生成批量计划，Chrome 插件在招聘表单本地执行、回读和被动采集补填。
+
+旧仓库 `/Users/admin/Documents/ChatGPT/插件` 保留为历史插件与研究资产归档库。成熟通用引擎已迁入本项目的 `extension/legacy/`，旧仓库中的站点适配器、公司审查配置、竞品研究、字段 Schema 和早期简历解析实现仍作为后续选择性迁移参考，不再作为主开发基线。
+
+项目当前状态和迁移边界见 [PROJECT_STATUS.md](./PROJECT_STATUS.md)。
+
+## 本地启动
+
+要求 Node.js 24+。API 配置默认留空，不需要模型 Key。
+
+```bash
+cd /Users/admin/Documents/ChatGPT/recruitment-agent
+npm install
+npm run dev
+```
+
+网页工作台：<http://127.0.0.1:5186>。API：<http://127.0.0.1:4318/health>。
+
+1. 从网页创建简历或导入你提供的资料。编辑只写本地草稿，“确认保存”后才成为插件可使用的正式资料。
+2. 进入“本地体验”，在招聘表单控件样本的浮层选择简历并填写。样本和真实插件使用同一个执行器，不是展示动画。
+3. 未知问题和文件控件由用户补填。结束学习后，网页“学习候选”显示变化。只有显式确认才成为记忆，稳定事实必须另行确认应用到资料。
+4. 在“填写任务”检查字段回读、失败与手动项。“部分字段已填写”不代表整张申请表完成。
+
+## Chrome 插件
+
+```bash
+npm run build
+```
+
+在 Chrome 的 `chrome://extensions` 开启开发者模式，加载本项目 `extension/dist` 目录。网页“插件连接”显式连接当前匿名工作区。插件保留最近确认资料和剪贴板，即使服务不可用也能人工复制。
+
+真实招聘网站需要用户主动授予页面访问权限。本轮仅验证脱敏页面，不能由本地测试推断所有招聘网站兼容。未安装插件时，网页连接状态保持“未连接”；本地体验属于模拟桥接环境，不冒充已连接真实扩展。
+
+## 模型配置
+
+可在服务端进程环境中设置 `MODEL_BASE_URL`、`MODEL_API_KEY`、`MODEL_NAME`，配置字段示例见 `.env.example`。`npm run dev` 会加载项目根 `.env`（存在时）。默认留空时使用规则和 Mock Gateway，无法确认的事实不编造。Key 不进入网页、插件浮层、任务日志或资料备份。
+
+## 验证
+
+```bash
+npm run check
+npm run schemas
+npm run test:e2e
+npm run test:web
+```
+
+`test:e2e` 与 `test:web` 使用本机已安装的 ego-browser，需先启动服务。共享契约的 JSON Schema 位于 `packages/contracts/schemas/`。验收门槛见 `docs/verification-plan.md`，实测证据记录于 `docs/verification-results.md`。
+
+浏览器验收空间已交给用户时，这两个脚本会停止，等待明确授权继续使用同一空间，不会另开同名空间绕过用户控制。`npm run check` 不需要浏览器授权，可重复运行。
+
+## 数据与边界
+
+- 网页端是正式资料入口，编辑草稿与确认资料分离；多份简历隔离。
+- 本地 Demo 使用匿名工作区和 JSON 数据文件，不是正式账号与生产 PostgreSQL 实现。运行时数据位于忽略的 `server/data/`，交付目录不附带运行数据。
+- 首轮完成后才建立学习基线，每 5 秒本地比较。结束或离开时异步上传，不持续在线推理，不学习点击路径。
+- 候选答案不能自动覆盖确认资料。未核实的身份证、经历和工作授权保持空值或原状。
+- 不自动登录、处理验证码、上传文件、勾选条款、保存网页或提交申请。
+- 公开上线前仍需正式账号、生产数据库、部署审查与真实网站授权回归，本 Demo 不宣称已经上线。
+
+## 目录
+
+`web/` 网页产品；`server/` 显式状态机与 API；`extension/` MV3 与执行器；`packages/contracts/` 跨端 Schema；`packages/profile/` 标准资料和字段目录；`fixtures/` 脱敏招聘页面；`scripts/` 启动、Schema 导出与浏览器验收。

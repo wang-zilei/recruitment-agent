@@ -1,0 +1,11 @@
+<!-- 文件作用：控件结构样本，提供可控表单交互，不包含简历资料。 -->
+<!doctype html>
+
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>招聘简历复合控件验收</title><link rel="stylesheet" href="application.css"></head><body><main data-recruitment-fixture><h1>招聘简历复合控件</h1>
+<section data-section="work" data-repeat-group="work" aria-label="工作经历"><h2>工作经历</h2><div data-record-index="0"><label>公司名称<input name="organization"></label><fieldset class="date-range" data-date-range data-field-label="工作时间"><legend>工作时间</legend><label>开始时间<input type="month" name="start"></label><label>结束时间<input type="month" name="end"></label></fieldset></div></section>
+<section data-section="basic" aria-label="基本信息"><h2>基本信息</h2><label>姓名<input name="fullName"></label><fieldset><legend>性别</legend><div role="radiogroup" aria-label="性别"><button type="button" role="radio" aria-checked="false" value="男">男</button><button type="button" role="radio" aria-checked="false" value="女">女</button></div></fieldset>
+<fieldset><legend>可接受的工作城市</legend><label class="consent"><input name="cities" type="checkbox" value="上海市">上海市</label><label class="consent"><input name="cities" type="checkbox" value="北京市">北京市</label><label class="consent"><input name="cities" type="checkbox" value="深圳市">深圳市</label></fieldset>
+<label>邮箱<input name="email"></label></section></main><script>
+/** 卡片式单选模拟受控组件，只更新本组状态。 */
+document.querySelectorAll('[role=radio]').forEach(button=>button.addEventListener('click',()=>{button.closest('[role=radiogroup]').querySelectorAll('[role=radio]').forEach(option=>option.setAttribute('aria-checked',String(option===button)));button.dispatchEvent(new Event('change',{bubbles:true}))}))
+</script></body></html>

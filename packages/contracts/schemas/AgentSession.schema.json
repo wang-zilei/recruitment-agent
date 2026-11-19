@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sessionId": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "created",
+        "page_analyzed",
+        "values_ready",
+        "client_filling",
+        "learning",
+        "closed",
+        "analysis_failed",
+        "answer_failed",
+        "client_timeout",
+        "learning_failed"
+      ]
+    },
+    "installId": {
+      "type": "string"
+    },
+    "resumeId": {
+      "type": "string"
+    },
+    "company": {
+      "type": "string"
+    },
+    "position": {
+      "type": "string"
+    },
+    "hostname": {
+      "type": "string"
+    },
+    "pageUrl": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "filled": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "manual": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "filled",
+        "failed",
+        "manual",
+        "skipped"
+      ],
+      "additionalProperties": false
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "actionId": {
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "filled",
+              "failed",
+              "skipped",
+              "manual"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actionId",
+          "fieldId",
+          "status",
+          "verified"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "page_analyzed",
+              "values_ready",
+              "client_filling",
+              "learning",
+              "closed",
+              "analysis_failed",
+              "answer_failed",
+              "client_timeout",
+              "learning_failed"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "at",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "sessionId",
+    "status",
+    "installId",
+    "company",
+    "position",
+    "hostname",
+    "pageUrl",
+    "createdAt",
+    "updatedAt",
+    "expiresAt",
+    "events"
+  ],
+  "additionalProperties": false
+}

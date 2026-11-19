@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "const": "values_ready"
+    },
+    "actions": {
+      "maxItems": 2000,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "actionId": {
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "set_text",
+              "select_option",
+              "set_date",
+              "set_date_range",
+              "choose_radio",
+              "choose_checkbox",
+              "open_popup",
+              "select_popup_option",
+              "add_record",
+              "read_field"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12000
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            ]
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "profile",
+                  "memory",
+                  "model",
+                  "rule"
+                ]
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "expected": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "recordIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "actionId",
+          "fieldId",
+          "type",
+          "value",
+          "source",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "manualFields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fieldId",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "modelMode": {
+      "default": "rules",
+      "type": "string",
+      "enum": [
+        "rules",
+        "mock",
+        "configured"
+      ]
+    }
+  },
+  "required": [
+    "status",
+    "actions",
+    "manualFields",
+    "modelMode"
+  ],
+  "additionalProperties": false
+}

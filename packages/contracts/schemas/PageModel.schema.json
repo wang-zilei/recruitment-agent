@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "const": "page_analyzed"
+    },
+    "pageType": {
+      "type": "string",
+      "const": "application_form"
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "canonicalPath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "controlType": {
+            "type": "string",
+            "enum": [
+              "text",
+              "textarea",
+              "select",
+              "search_select",
+              "radio",
+              "checkbox",
+              "date",
+              "month",
+              "date_range",
+              "cascade",
+              "popup",
+              "file",
+              "captcha",
+              "consent",
+              "readonly"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "optionSource": {
+            "default": "none",
+            "type": "string",
+            "enum": [
+              "page",
+              "none"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fieldId",
+          "canonicalPath",
+          "recordIndex",
+          "confidence",
+          "controlType",
+          "required",
+          "optionSource"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sectionId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "canonicalGroup": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sectionId",
+          "label",
+          "canonicalGroup"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "repeatableGroups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "sectionId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "canonicalGroup": {
+            "type": "string",
+            "enum": [
+              "education",
+              "work",
+              "internships",
+              "projects",
+              "papers",
+              "languages",
+              "portfolio",
+              "awards"
+            ]
+          },
+          "recordCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "addButtonId": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "groupId",
+          "sectionId",
+          "label",
+          "canonicalGroup",
+          "recordCount",
+          "addButtonId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "needsPopupDecision": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "status",
+    "pageType",
+    "fields",
+    "sections",
+    "repeatableGroups",
+    "needsPopupDecision"
+  ],
+  "additionalProperties": false
+}

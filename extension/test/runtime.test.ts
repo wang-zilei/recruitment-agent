@@ -1,0 +1,88 @@
+/** 文件作用：浏览器插件测试，使用合成控件和模拟浏览器接口验证执行边界。 */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fieldSnapshotSchema, fillPlanSchema, type FieldSnapshot, type PageSnapshot } from '@recruitment/contracts'
+import { testProfile } from '../../tests/support/profile'
+import { actionAllowed, forbiddenControl, safeAddButton, scrubSnapshot } from '../src/safety.js'
+import { excludedPage } from '../src/detector.js'
+import { learningDiff } from '../src/learning.js'
+import { matchPath, planOffline } from '../src/planner.js'
+import { localOption } from '../src/executor.js'
+import { summarize } from '../src/runtime.js'
+
+const field = (overrides: Partial<FieldSnapshot> = {}): FieldSnapshot => fieldSnapshotSchema.parse({ fieldId: 'f', label: '姓名', controlType: 'text', ...overrides })
+const snapshot = (values: Record<string, string>): PageSnapshot => ({ snapshotVersion: 1, capturedAt: '2026-10-11T00:00:00.000Z', page: { url: 'http://127.0.0.1:5186/fixture', title: '招聘申请', hostname: '127.0.0.1' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], fields: Object.entries(values).map(([fieldId, currentValue]) => field({ fieldId, currentValue })), repeatableGroups: [], iframes: [] })
+
+test('safety allows business combobox but refuses ordinary buttons and dangerous labels', () => {
+  const combo = documentLike('button', { role: 'combobox', 'aria-haspopup': 'dialog' })
+  assert.equal(forbiddenControl(combo, '意向岗位'), false)
+  assert.equal(forbiddenControl(combo, '提交申请'), true)
+  assert.equal(forbiddenControl(documentLike('button'), '添加经历'), true)
+  assert.equal(safeAddButton(documentLike('button', { 'data-add-record': 'education' }), 'education'), true)
+  const implicit = documentLike('button', { role: 'combobox', 'aria-haspopup': 'dialog' })
+  Object.assign(implicit, { type: 'submit' })
+  assert.equal(forbiddenControl(implicit, '意向岗位'), true)
+  assert.equal(safeAddButton(implicit, 'education'), false)
+  assert.equal(forbiddenControl(documentLike('button', { type: 'button', role: 'radio' }), '女'), false)
+  assert.equal(forbiddenControl(documentLike('button', { type: 'button', role: 'checkbox' }), '同意隐私条款'), true)
+})
+
+test('learning diff only reports ordinary changed fields and scrubs capture values by default', () => {
+  const baseline = snapshot({ name: '', phone: '' })
+  const latest = snapshot({ name: '用户补填', phone: '13900000000' })
+  assert.deepEqual(learningDiff(baseline, latest), ['name', 'phone'])
+  const clean = scrubSnapshot(latest)
+  assert.equal(clean.fields.every(item => item.currentValue === ''), true)
+  assert.equal(scrubSnapshot(latest, true).fields[0].currentValue, '用户补填')
+})
+
+test('offline path mapping is scoped to the declared section', () => {
+  assert.equal(matchPath(field({ label: '公司名称', name: 'organization', sectionId: 'work' }), 'work'), 'work[].organization')
+  assert.equal(matchPath(field({ label: '工作授权', name: 'workAuthorization', sectionId: 'basic' }), 'basic'), null)
+})
+
+test('BOSS routes are excluded before field inspection', () => {
+  assert.equal(excludedPage('https://www.zhipin.com/web/geek/job/123'), true)
+  assert.equal(excludedPage('https://www.zhipin.com/web/geek/chat'), true)
+  assert.equal(excludedPage('https://example.test/apply'), false)
+})
+
+test('offline planner covers all repeat groups without leaking portfolio file metadata', () => {
+  const groups = ['education', 'work', 'internships', 'projects', 'papers', 'languages', 'portfolio', 'awards'] as const
+  const labels = ['学校', '公司名称', '实习公司', '项目名称', '论文标题', '语言', '作品链接', '奖项名称']
+  const data = snapshot({})
+  data.sections = groups.map(group => ({ sectionId: group, label: group, canonicalGroup: group }))
+  data.fields = groups.map((group, index) => field({ fieldId: group, sectionId: group, label: labels[index] }))
+  data.fields.push(field({ fieldId: 'filename', sectionId: 'portfolio', label: '文件名称' }))
+  const plan = planOffline(data, testProfile())
+  assert.ok(fillPlanSchema.safeParse(plan).success)
+  assert.equal(plan.actions.length, 8)
+  assert.deepEqual(plan.manualFields.map(item => item.fieldId), ['filename'])
+})
+
+test('safe action rejects protected/type-confused controls without trusting plan source', () => {
+  const action = { actionId: 'a', fieldId: 'f', type: 'set_text' as const, value: 'synthetic', source: { type: 'model' as const }, confidence: 1 }
+  assert.equal(actionAllowed(action, field({ controlType: 'file', editable: true })), false)
+  assert.equal(actionAllowed(action, field({ controlType: 'radio' })), false)
+  assert.equal(actionAllowed(action, field()), true)
+})
+
+test('ambiguous options stay manual and summaries retain partial results', () => {
+  const options = [{ id: 'one', label: '硕士', value: 'master' }, { id: 'two', label: '硕士', value: 'graduate' }]
+  assert.equal(localOption(options, '硕士'), undefined)
+  assert.deepEqual(summarize([{ actionId: 'a', fieldId: 'f', status: 'filled', verified: true }, { actionId: 'b', fieldId: 'g', status: 'failed', verified: false }, { actionId: 'c', fieldId: 'h', status: 'manual', verified: false }]), { filled: 1, failed: 1, manual: 1, skipped: 0 })
+})
+
+test('analysis and learning never expose protected current values', () => {
+  const data = snapshot({})
+  data.page.url += '?token=synthetic#credential'
+  data.fields = ['file', 'captcha', 'consent', 'readonly'].map((controlType, index) => field({ fieldId: `p${index}`, label: controlType, controlType: controlType as FieldSnapshot['controlType'], currentValue: 'never_export', editable: true }))
+  const clean = scrubSnapshot(data, true)
+  assert.equal(clean.fields.every(item => item.currentValue === ''), true)
+  assert.equal(clean.page.url, 'http://127.0.0.1:5186/fixture')
+})
+
+function documentLike(tag: string, attributes: Record<string, string> = {}) {
+  const element = { tagName: tag.toUpperCase(), getAttribute: (name: string) => attributes[name] ?? null, hasAttribute: (name: string) => name in attributes, textContent: '', id: '', closest: () => null } as unknown as Element
+  return element
+}
