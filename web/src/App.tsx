@@ -5,7 +5,7 @@ import { emptyProfile } from '@recruitment/profile'
 import type { Profile, Resume } from '@recruitment/contracts'
 import { useWorkspace } from './hooks/useWorkspace'
 import { cloneAsNew, readDrafts, removeDraft, storeDraft, draftsKey, selectionKey, writeStored, type Draft } from './lib/storage'
-import { ProfileEditor, type ProfileGroup } from './components/ProfileEditor'
+import { ProfileEditor } from './components/ProfileEditor'
 import { Dialog, IconButton, formatTime } from './components/ui'
 import { Clipboard } from './components/Clipboard'
 import { ImportResume } from './components/ImportResume'
@@ -45,7 +45,6 @@ export function App() {
     const drafts = readDrafts(scope)
     return drafts.find(item => item.resume.id === initialSelection()) || null
   })
-  const [group, setGroup] = useState<ProfileGroup>('basic')
   const [dialog, setDialog] = useState<'new' | 'rename' | 'delete' | 'cancel' | 'import' | null>(null)
   const [dialogName, setDialogName] = useState('')
   const [clipboard, setClipboard] = useState(false)
@@ -143,12 +142,12 @@ export function App() {
   }, [])
   const selectResume = (id: string) => {
     if (editor) persist(editor)
-    setSelectedId(id); setEditor(readDrafts(scope).find(item => item.resume.id === id) || null); setGroup('basic')
+    setSelectedId(id); setEditor(readDrafts(scope).find(item => item.resume.id === id) || null)
   }
   const makeDraft = (profile: Profile, name: string) => {
     if (editor) persist(editor)
     const next: Draft = { resume: { id: crypto.randomUUID(), name, profile, revision: 1, updatedAt: new Date().toISOString() }, baseRevision: null, savedAt: new Date().toISOString() }
-    persist(next); setEditor(next); setSelectedId(next.resume.id); setGroup('basic'); changeView('profiles')
+    persist(next); setEditor(next); setSelectedId(next.resume.id); changeView('profiles')
   }
   const mutate = (profile: Profile, name = resume?.name) => {
     if (!resume || !name) return
@@ -201,7 +200,7 @@ export function App() {
               {resume ? <>
                 <div className="resume-heading"><div><h2>{resume.name}</h2><span className="muted">{editor ? draftState : `已确认资料 · 版本 ${resume.revision} · ${formatTime(resume.updatedAt)}`}</span></div><button className="button secondary" disabled={!remote} onClick={() => setClipboard(true)}><Copy size={16} />复制资料</button></div>
                 {localDraft && <div className="notice draft-notice"><Pencil size={16} /><span>正在编辑本地草稿{localDraft.baseRevision && remote && localDraft.baseRevision !== remote.revision ? '，服务端已有新版本' : ''}</span><span className="muted">未确认内容不会用于填写</span></div>}
-                <fieldset className="editor-fields" disabled={busy} aria-label="简历资料编辑"><ProfileEditor profile={resume.profile} group={group} onGroup={setGroup} onChange={profile => mutate(profile)} /></fieldset>
+                <fieldset className="editor-fields" disabled={busy} aria-label="简历资料编辑"><ProfileEditor profile={resume.profile} onChange={profile => mutate(profile)} /></fieldset>
                 <div className="save-bar"><div className="save-status">{editor ? <Pencil size={15} /> : <Check size={15} />}<span>{editor ? draftState : '已确认资料'}</span></div><div className="actions"><button className="button secondary" disabled={!editor || busy} data-testid="cancel-draft" onClick={() => setDialog('cancel')}><RotateCcw size={16} />取消草稿</button><button className="button primary" disabled={!editor || busy} data-testid="save-resume" onClick={save}>{busy ? <LoaderCircle size={16} className="spin" /> : <Save size={16} />}确认保存</button></div></div>
               </> : <div className="empty-inline">请选择一份简历。</div>}
             </>}
@@ -213,7 +212,7 @@ export function App() {
             for (const item of items) storeDraft(scope, { resume: item, baseRevision: null, savedAt: new Date().toISOString() })
             setDrafts(readDrafts(scope))
             if (items[0]) { setSelectedId(items[0].id); setEditor(readDrafts(scope).find(item => item.resume.id === items[0].id) || null) }
-            setGroup('basic'); changeView('profiles'); notify('备份已导入为独立本地草稿，请逐份核对并确认保存。')
+            changeView('profiles'); notify('备份已导入为独立本地草稿，请逐份核对并确认保存。')
           }} /> : <Demo controller={controller} onProfiles={() => changeView('profiles')} />}
       </main>
       <footer className="workspace-footer"><span><ShieldCheck size={13} />不自动提交申请</span><span>个人工作区</span></footer>

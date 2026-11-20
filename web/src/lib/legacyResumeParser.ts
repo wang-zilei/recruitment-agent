@@ -1,0 +1,404 @@
+/**
+ * 文件作用：迁移自旧“简历小填填”的本地简历结构化规则。
+ * 输入输出：接收已提取的简历文本，输出待确认 Profile；不读取文件、不访问网络。
+ * 副作用：无。
+ */
+import { profileSchema, type Education, type Experience, type Paper, type Profile, type Project, type RegionValue } from '@recruitment/contracts'
+import { emptyProfile, emptyRecord, matchProfileField } from '@recruitment/profile'
+import { formatDutyText } from './formatDutyText'
+import { divisionTree, provinces } from './regions'
+
+type SectionKey = 'education' | 'work' | 'intern' | 'project' | 'paper' | 'award' | 'language' | 'portfolio' | 'self' | 'other'
+type LabeledRecord = Record<string, unknown>
+
+const DATE_TOKEN = '(?:19|20)\\d{2}(?:[年./-](?:0?[1-9]|1[0-2]))?(?:[月./-](?:0?[1-9]|[12]\\d|3[01]))?日?'
+const DATE_RANGE = new RegExp(`(${DATE_TOKEN})\\s*(?:~|至|到|—|–|－|\\s-\\s)\\s*(${DATE_TOKEN}|至今|现在|present)`, 'i')
+const YEAR = /(?:19|20)\d{2}/
+const ROLE_SUFFIX = /(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|产品经理|项目经理|PM|BD|HR)$/i
+
+const newEducation = () => emptyRecord('education') as Education
+const newExperience = () => emptyRecord('work') as Experience
+const newProject = () => emptyRecord('projects') as Project
+const newPaper = () => emptyRecord('papers') as Paper
+const newLanguage = () => emptyRecord('languages') as Profile['languages'][number]
+const newAward = () => emptyRecord('awards') as Profile['awards'][number]
+const newPortfolio = () => emptyRecord('portfolio') as Profile['portfolio'][number]
+
+
+/** Normalize a labelled date while preserving the precision supplied by the resume. */
+export function normalizeDate(value: string): string {
+  if (/^(至今|现在|present)$/i.test(value.trim())) return '至今'
+  const match = value.trim().match(/^((?:19|20)\d{2})(?:[年./-](\d{1,2}))?(?:[月./-](\d{1,2}))?[日月]?$/)
+  if (!match) return value.trim()
+  const [, year, month, day] = match
+  if (month && (+month < 1 || +month > 12)) return value.trim()
+  if (day && !month) return value.trim()
+  if (day && (+day < 1 || +day > new Date(+year, +month, 0).getDate())) return value.trim()
+  return [year, month?.padStart(2, '0'), day?.padStart(2, '0')].filter(Boolean).join('-')
+}
+
+
+export function parseResumeText(text: string): Profile {
+  const profile = emptyProfile()
+  const normalized = text.replace(/\r/g, '').replace(/\u00a0/g, ' ')
+  const lines = normalized.split('\n').map(line => line.trim()).filter(Boolean)
+  const joined = lines.join('\n')
+
+  profile.basic.email = matchOne(joined, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i) ?? ''
+  profile.basic.phone = normalizePhone(matchOne(joined, /(?:\+?86[-\s]?)?1[3-9]\d{9}/) ?? '')
+  profile.basic.idNumber = matchOne(joined, /\b[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]\b/) ?? ''
+  profile.basic.gender = pickOption(joined, ['男', '女'])
+  profile.basic.ethnicity = matchOne(joined, /[\u4e00-\u9fff]{1,4}族/) ?? ''
+  profile.basic.politicalStatus = pickOption(joined, ['中共党员', '中共预备党员', '共青团员', '民主党派', '群众'])
+  profile.basic.birthDate = parseBirthDate(joined)
+  profile.basic.fullName = parseName(lines, profile.basic.email)
+  profile.basic.nativePlace = parseRegion(joined, /籍贯|祖籍/)
+  profile.basic.currentLocation = parseRegion(joined, /现居地|现居住地|目前所在地|居住地/)
+
+  for (const line of lines) {
+    for (const part of line.split(/[|｜;；]/)) {
+      const pair = part.match(/^([^:：]{1,20})[:：]\s*(.*)$/)
+      if (!pair) continue
+      const path = matchProfileField({ label: pair[1].trim(), name: '', ariaLabel: '', controlType: 'text' }, 'basic') ?? BASIC_LABELS[pair[1].trim()]
+      if (path) setBasicPath(profile, path, pair[2].trim().slice(0, 12000))
+    }
+  }
+
+  const sections = splitSections(lines)
+  profile.education = parseEducation(sections.education)
+  const experiences = parseExperiences(sections.work, sections.intern)
+  profile.work = experiences.work
+  profile.internships = experiences.internships
+  profile.projects = parseProjects(sections.project)
+  profile.papers = parsePapers(sections.paper)
+  profile.awards = parseAwards(sections.award)
+  profile.languages = parseLanguages(sections.language, joined)
+  profile.portfolio = parsePortfolio(sections.portfolio)
+  profile.selfEvaluation = formatDutyText(sections.self.join('\n'))
+
+  return profileSchema.parse(profile)
+}
+
+const BASIC_LABELS: Record<string, string> = {
+  姓名: 'basic.fullName', 名字: 'basic.fullName', 性别: 'basic.gender', 手机: 'basic.phone', 手机号: 'basic.phone', 联系电话: 'basic.phone',
+  邮箱: 'basic.email', 电子邮箱: 'basic.email', 身份证号: 'basic.idNumber', 证件号码: 'basic.idNumber', 证件类型: 'basic.idType',
+  出生日期: 'basic.birthDate', 出生年月: 'basic.birthDate', 生日: 'basic.birthDate', 民族: 'basic.ethnicity', 政治面貌: 'basic.politicalStatus',
+  籍贯: 'basic.nativePlace', 祖籍: 'basic.nativePlace', 现居地: 'basic.currentLocation', 现居住地: 'basic.currentLocation',
+  现居城市: 'basic.currentLocation.city', 现居省份: 'basic.currentLocation.province', 现居区县: 'basic.currentLocation.district',
+  国籍: 'basic.nationality', 意向岗位: 'basic.targetPosition', 目标岗位: 'basic.targetPosition', 应聘岗位: 'basic.targetPosition',
+  现居住详细地址: 'basic.currentAddress', 紧急联系人: 'basic.emergencyContact', 紧急联系人电话: 'basic.emergencyPhone', 紧急联系人关系: 'basic.emergencyRelationship',
+}
+
+function setBasicPath(profile: Profile, path: string, raw: string): void {
+  const parts = path.replace(/^basic\./, '').split('.')
+  const key = parts[0] as keyof Profile['basic']
+  if (key === 'nativePlace' || key === 'currentLocation') {
+    profile.basic[key] = parts[1] ? { ...profile.basic[key], [parts[1]]: raw } : parseRegion(raw)
+    return
+  }
+  if (key === 'phone') profile.basic.phone = normalizePhone(raw)
+  else if (key === 'birthDate') profile.basic.birthDate = normalizeDate(raw)
+  else if (key in profile.basic) (profile.basic as unknown as Record<string, unknown>)[key] = raw
+}
+
+function matchOne(text: string, pattern: RegExp): string | undefined {
+  return text.match(pattern)?.[0]
+}
+
+function normalizePhone(value: string): string {
+  const digits = value.replace(/\D/g, '')
+  return digits.length === 13 && digits.startsWith('86') ? digits.slice(2) : digits
+}
+
+function pickOption(text: string, options: string[]): string {
+  return options.find(option => text.includes(option)) ?? ''
+}
+
+function parseBirthDate(text: string): string {
+  const value = text.match(/(?:出生日期|出生年月|生日)[:：]?\s*((?:19|20)\d{2}[./年-](?:0?[1-9]|1[0-2])(?:[./月-](?:0?[1-9]|[12]\d|3[01]))?日?)/)?.[1]
+  return value ? normalizeDate(value) : ''
+}
+
+function parseName(lines: string[], email: string): string {
+  const labeled = lines.join('\n').match(/(?:姓名|名字)[:：]?\s*([\u4e00-\u9fa5]{2,4})/)
+  if (labeled) return labeled[1]
+  const first = lines.find(line => /^[\u4e00-\u9fa5]{2,4}$/.test(line) && !/简历|个人|求职/.test(line) && !classifyHeading(line))
+  if (first) return first
+  const local = email.split('@')[0]
+  return local && /[\u4e00-\u9fa5]/.test(local) ? local : ''
+}
+
+function parseRegion(text: string, label?: RegExp): RegionValue {
+  const labeled = label ? text.match(new RegExp(`(?:${label.source})[:：]?\\s*([^\\n|｜]{2,60})`))?.[1] ?? '' : ''
+  const raw = labeled || text
+  const value = { province: '', city: '', district: '' }
+  const province = provinces.find(item => raw.includes(item) || raw.includes(item.replace(/省|市|自治区|特别行政区/g, '')))
+  if (!province) return value
+  value.province = province
+  const cities = Object.keys(divisionTree[province] ?? {})
+  const city = cities.find(item => raw.includes(item.replace(/市$/g, '')) || raw.includes(item))
+  if (city) value.city = city
+  if (!value.city && province.endsWith('市')) value.city = province
+  const districts = divisionTree[province]?.[city || cities[0]] ?? []
+  const district = districts.find(item => raw.includes(item))
+  if (district) {
+    value.district = district
+    if (!value.city) value.city = cities[0] ?? ''
+  }
+  return value
+}
+
+function splitSections(lines: string[]): Record<SectionKey, string[]> {
+  const buckets: Record<SectionKey, string[]> = { education: [], work: [], intern: [], project: [], paper: [], award: [], language: [], portfolio: [], self: [], other: [] }
+  let current: SectionKey = 'other'
+  for (const line of lines) {
+    const heading = classifyHeading(line)
+    if (heading) {
+      current = heading
+      continue
+    }
+    buckets[current].push(line)
+  }
+  return buckets
+}
+
+function classifyHeading(line: string): SectionKey | null {
+  const compact = line.replace(/\s+/g, '')
+  if (compact.length >= 18) return null
+  if (/教育经历|教育背景|教育$/.test(compact) && compact.length < 12) return 'education'
+  if (/实习经历|实习背景/.test(compact) && compact.length < 12) return 'intern'
+  if (/工作经历|工作经验|职业经历/.test(compact) && compact.length < 12) return 'work'
+  if (/项目经历|项目经验|项目$/.test(compact) && compact.length < 12) return 'project'
+  if (/论文|期刊|发表/.test(compact) && compact.length < 12) return 'paper'
+  if (/荣誉|奖项|奖励/.test(compact) && compact.length < 12) return 'award'
+  if (/作品集|作品/.test(compact) && compact.length < 12) return 'portfolio'
+  if (/语言能力|语言$|英语/.test(compact) && compact.length < 10) return 'language'
+  if (/自我评价|个人评价|自我介绍|个人简介/.test(compact) && compact.length < 12) return 'self'
+  return null
+}
+
+function parseEducation(lines: string[]): Education[] {
+  return chunkRecords(lines, [/(?:^|[:：])(?:学校名称|学校|毕业院校|就读院校|院校)(?:[:：]|$)|(?:大学|学院|学校)$/]).map(chunk => {
+    const text = chunk.join(' ')
+    const fields = labeledFields(chunk, 'education')
+    const item = newEducation()
+    item.school = textOf(fields.school) || matchOne(text, /[\u4e00-\u9fa5A-Za-z0-9（）()]{2,40}(?:大学|学院|学校)/) || ''
+    item.college = textOf(fields.college) || matchOne(text, /[\u4e00-\u9fa5]{2,16}学院/) || ''
+    item.majorCategory = textOf(fields.majorCategory)
+    item.tutorName = textOf(fields.tutorName)
+    item.major = textOf(fields.major)
+    item.level = textOf(fields.level) || pickOption(text, ['博士', '硕士', '本科', '专科', '大专', '高中', '中专'])
+    item.academicDegree = textOf(fields.academicDegree) || parseAcademicDegree(text)
+    const period = parsePeriod(text)
+    item.start = period.start
+    item.end = period.end
+    item.gpa = textOf(fields.gpa) || text.match(/(?:GPA|绩点|成绩)[:：]?\s*([0-9.]+(?:\s*\/\s*[0-9.]+)?)/i)?.[1] || ''
+    item.classRanking = textOf(fields.classRanking) || (text.includes('班级排名') ? pickOption(text, ['前5%', '前10%', '前20%']) : '')
+    item.majorRanking = textOf(fields.majorRanking) || (text.includes('专业排名') ? pickOption(text, ['前5%', '前10%', '前20%']) : '')
+    item.isHighestDegree = textOf(fields.isHighestDegree)
+    item.studyMode = textOf(fields.studyMode) || pickOption(text, ['全日制', '非全日制'])
+    item.studyLength = textOf(fields.studyLength)
+    item.schoolType = textOf(fields.schoolType)
+    item.courses = textOf(fields.courses)
+    item.researchDirection = textOf(fields.researchDirection)
+    item.schoolLocation = regionValue(fields.schoolLocation)
+    return item
+  }).filter(item => item.school || item.major)
+}
+
+function parseExperiences(workLines: string[], internLines: string[]): { work: Experience[]; internships: Experience[] } {
+  const internFromWork = internLines.length ? internLines : workLines.filter(line => /实习/.test(line))
+  const workOnly = internLines.length ? workLines : workLines.filter(line => !/实习/.test(line))
+  return {
+    work: chunkRecords(workOnly, [/(?:公司名称|公司|工作单位|任职公司|雇主)[:：]|(?:有限公司|集团|银行|研究院|事务所)$|实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|PM$|BD$|HR$/]).map(chunk => toExperience(chunk, 'work')).filter(item => item.organization || item.role),
+    internships: chunkRecords(internFromWork, [/(?:实习公司|公司名称|实习单位)[:：]|(?:有限公司|集团|银行|研究院|事务所)$|实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|PM$|BD$|HR$/]).map(chunk => toExperience(chunk, 'internships')).filter(item => item.organization || item.role),
+  }
+}
+
+function toExperience(chunk: string[], group: 'work' | 'internships'): Experience {
+  const fields = labeledFields(chunk, group)
+  const header = chunk[0] ?? ''
+  const parsed = parseExperienceHeader(header)
+  const allText = chunk.join(' ')
+  const period = parsePeriod(allText)
+  const item = newExperience()
+  item.organization = textOf(fields.organization) || parsed.organization
+  item.role = textOf(fields.role) || parsed.role || findRole(allText)
+  item.start = period.start || parsed.start
+  item.end = period.end || parsed.end
+  item.department = textOf(fields.department)
+  item.industry = textOf(fields.industry)
+  item.location = textOf(fields.location)
+  item.achievements = textOf(fields.achievements)
+  const dateIndex = chunk.findIndex(line => !!parsePeriod(line).start)
+  item.description = formatDutyText(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1).filter(line => !/^[^:：]{1,20}[:：]/.test(line)).join('\n'))
+  return item
+}
+
+function parseExperienceHeader(header: string): { organization: string; role: string; start: string; end: string } {
+  const period = parsePeriod(header)
+  const withoutDate = header.replace(DATE_RANGE, '').replace(/\s+/g, ' ').trim()
+  const parts = withoutDate.split(/\s*[|｜]\s*/).filter(Boolean)
+  let role = findRole(withoutDate)
+  let organization = parts.length > 1 ? parts[0] : role ? withoutDate.slice(0, withoutDate.length - role.length) : withoutDate
+  if (parts.length > 1) role = parts.find(part => ROLE_SUFFIX.test(part.trim())) || role
+  organization = organization.replace(/[-—|/]+$/g, '').trim()
+  return { organization: isDutyLike(organization) ? '' : organization, role, start: period.start, end: period.end }
+}
+
+function findRole(value: string): string {
+  const match = value.match(/((?:AI\s*)?(?:[\u4e00-\u9fa5A-Za-z]{1,18})?(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|PM|BD|HR))(?:\s|$)/i)
+  return match?.[1]?.trim() ?? ''
+}
+
+function isDutyLike(value: string): boolean {
+  return !value || /梳理|针对|熟悉|搭建|设计|负责|实现|优化|调研|承接|参与|主导|协助|完成|推动|支持/.test(value)
+}
+
+function parseProjects(lines: string[]): Project[] {
+  return chunkRecords(lines, [/(?:项目名称|项目)[:：]|(?:项目|平台|系统|产品)$/]).map(chunk => {
+    const text = chunk.join(' ')
+    const fields = labeledFields(chunk, 'projects')
+    const item = newProject()
+    item.name = textOf(fields.name) || chunk[0]?.replace(/^[•·\-\d.、]+\s*/, '') || ''
+    item.role = textOf(fields.role) || text.match(/(?:角色|职责)[:：]?\s*([^\s]{2,16})/)?.[1] || ''
+    const period = parsePeriod(text)
+    item.start = period.start
+    item.end = period.end
+    item.responsibilities = textOf(fields.responsibilities)
+    item.achievements = textOf(fields.achievements)
+    item.url = textOf(fields.url) || text.match(/https?:\/\/[^\s|｜]+/)?.[0] || ''
+    item.description = formatDutyText(chunk.slice(1).join('\n'))
+    return item
+  }).filter(item => item.name)
+}
+
+function parsePapers(lines: string[]): Paper[] {
+  return chunkRecords(lines, [/(?:论文标题|论文名称|文章标题|论文)[:：]/]).map(chunk => {
+    const text = chunk.join(' ')
+    const fields = labeledFields(chunk, 'papers')
+    const item = newPaper()
+    item.title = textOf(fields.title) || chunk[0] || ''
+    item.details = textOf(fields.details) || chunk.slice(1).join('\n')
+    item.authorOrder = textOf(fields.authorOrder) || pickOption(text, ['第一作者', '共同第一作者', '通讯作者', '第二作者'])
+    item.venue = textOf(fields.venue)
+    item.publishedAt = textOf(fields.publishedAt) || parsePeriod(text).start
+    return item
+  }).filter(item => item.title)
+}
+
+function parseAwards(lines: string[]): Profile['awards'] {
+  return chunkRecords(lines, [/(?:奖项名称|荣誉名称|奖励名称)[:：]/]).map(chunk => {
+    const text = chunk.join(' ')
+    const fields = labeledFields(chunk, 'awards')
+    const item = newAward()
+    item.name = textOf(fields.name) || chunk[0] || ''
+    item.date = textOf(fields.date) || parseAwardDate(text)
+    item.level = textOf(fields.level) || pickOption(text, ['国家级', '省级', '市级', '校级', '其他'])
+    return item
+  }).filter(item => item.name)
+}
+
+function parseAwardDate(text: string): string {
+  const value = text.match(/(?:获得时间|获奖时间|获奖日期|日期)[:：]?\s*((?:19|20)\d{2}[./-](?:0?[1-9]|1[0-2])(?:[./-](?:0?[1-9]|[12]\d|3[01]))?)/)?.[1]
+  return value ? normalizeDate(value) : ''
+}
+
+function parseLanguages(section: string[], joined: string): Profile['languages'] {
+  const source = section.length ? section : joined.split('\n')
+  const items: Profile['languages'] = []
+  for (const line of source) {
+    const fields = labeledFields([line], 'languages')
+    const name = textOf(fields.name) || pickOption(line, ['英语', '日语', '韩语', '法语', '德语', '西班牙语', '俄语', '中文'])
+    const certificate = textOf(fields.certificate) || pickOption(line, ['CET-6', 'CET-4', 'TEM-8', 'TEM-4', 'IELTS', 'TOEFL', 'JLPT N1', 'JLPT N2'])
+    if (!name && !certificate) continue
+    const item = newLanguage()
+    item.name = name || (/CET|IELTS|TOEFL/.test(certificate) ? '英语' : '')
+    item.proficiency = textOf(fields.proficiency) || pickOption(line, ['母语', '精通', '熟练', '良好', '一般'])
+    item.certificate = certificate
+    item.score = textOf(fields.score) || line.match(/(?:CET-?[46]|IELTS|TOEFL|TEM-?[48]|JLPT\s*N[1-5])[:：]?\s*([0-9.]+)/i)?.[1] || ''
+    items.push(item)
+  }
+  return items
+}
+
+function parsePortfolio(lines: string[]): Profile['portfolio'] {
+  return chunkRecords(lines, [/(?:作品名称|作品集名称)[:：]/]).map(chunk => {
+    const text = chunk.join(' ')
+    const fields = labeledFields(chunk, 'portfolio')
+    const item = newPortfolio()
+    item.name = textOf(fields.name) || text.replace(/https?:\/\/\S+/g, '').trim()
+    item.url = textOf(fields.url) || text.match(/https?:\/\/[^\s|｜]+/)?.[0] || ''
+    item.fileName = textOf(fields.fileName)
+    item.fileType = textOf(fields.fileType)
+    item.fileSize = Number(textOf(fields.fileSize)) || 0
+    return item
+  }).filter(item => item.name || item.url)
+}
+
+function labeledFields(lines: string[], group: string): LabeledRecord {
+  const fields: LabeledRecord = {}
+  for (const line of lines) {
+    for (const part of line.split(/[|｜;；]/)) {
+      const pair = part.match(/^([^:：]{1,20})[:：]\s*(.*)$/)
+      if (!pair) continue
+      const path = matchProfileField({ label: pair[1].trim(), name: '', ariaLabel: '', controlType: 'text' }, group)
+      if (!path?.startsWith(`${group}[].`)) continue
+      const tail = path.slice(`${group}[].`.length)
+      if (tail === 'schoolLocation') fields[tail] = parseRegion(pair[2])
+      else if (tail.startsWith('schoolLocation.')) {
+        const location = regionValue(fields.schoolLocation)
+        ;(location as unknown as Record<string, string>)[tail.split('.')[1]] = pair[2].trim()
+        fields.schoolLocation = location
+      }
+      else fields[tail] = pair[2].trim().slice(0, 12000)
+    }
+  }
+  return fields
+}
+
+function textOf(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function regionValue(value: unknown): RegionValue {
+  return value && typeof value === 'object' ? { ...(value as RegionValue) } : { province: '', city: '', district: '' }
+}
+
+function parseAcademicDegree(text: string): string {
+  return pickOption(text, ['学士学位', '硕士学位', '博士学位', '无学位']) || ({
+    博士: '博士学位',
+    硕士: '硕士学位',
+    本科: '学士学位',
+  } as Record<string, string>)[pickOption(text, ['博士', '硕士', '本科'])] || ''
+}
+
+function parsePeriod(text: string): { start: string; end: string } {
+  const match = text.match(DATE_RANGE)
+  if (!match) return { start: '', end: '' }
+  return { start: normalizeDate(match[1]), end: normalizeDate(match[2]) }
+}
+
+/** Old 小填填 rule: a new dated chunk starts only after the current chunk already has a date. */
+function chunkRecords(lines: string[], primaryPatterns: RegExp[]): string[][] {
+  const chunks: string[][] = []
+  let current: string[] = []
+  for (const [index, line] of lines.entries()) {
+    if (!line.trim()) continue
+    const currentText = current.join('\n')
+    const currentHasDate = YEAR.test(currentText)
+    const lineHasDate = YEAR.test(line)
+    const currentHasPrimary = current.some(item => primaryPatterns.some(pattern => pattern.test(item.replace(/\s+/g, ''))))
+    const lineHasPrimary = primaryPatterns.some(pattern => pattern.test(line.replace(/\s+/g, '')))
+    const repeatedPrimary = currentHasPrimary && lineHasPrimary
+    const next = lines[index + 1]?.replace(/\s+/g, '') || ''
+    const nextStartsPrimary = !!next && primaryPatterns.some(pattern => pattern.test(next))
+    const startsHeaderBeforePrimary = currentHasDate && !lineHasDate && !lineHasPrimary && nextStartsPrimary && line.length <= 40 && !isDutyLike(line) && !/^[•·*\-]|[:：]|。|；/.test(line.trim())
+    if (current.length && ((lineHasDate && currentHasDate) || repeatedPrimary || startsHeaderBeforePrimary)) {
+      chunks.push(current)
+      current = [line]
+    } else current.push(line)
+  }
+  if (current.length) chunks.push(current)
+  return chunks
+}

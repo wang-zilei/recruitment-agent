@@ -69,3 +69,20 @@ test('legacy basic resume facts are restored without inventing unknown values', 
   assert.deepEqual(profile.basic.nativePlace, { province: '浙江省', city: '杭州市', district: '' })
   assert.deepEqual(profile.basic.currentLocation, { province: '上海市', city: '上海市', district: '' })
 })
+
+test('education and internship records split by repeated headers and dates', () => {
+  const profile = parseResumeText('教育经历\n浙江大学 | 本科 | 2018.09 - 2022.06\n专业：计算机科学\n复旦大学 | 硕士 | 2022.09 - 2025.06\n专业：软件工程\n实习经历\n字节跳动 | 产品实习生 | 2024.06 - 2024.09\n负责需求分析\n腾讯 | 产品实习生 | 2025.01 - 2025.03\n负责用户研究')
+  assert.deepEqual(profile.education.map(item => item.school), ['浙江大学', '复旦大学'])
+  assert.deepEqual(profile.education.map(item => item.level), ['本科', '硕士'])
+  assert.deepEqual(profile.internships.map(item => item.organization), ['字节跳动', '腾讯'])
+  assert.deepEqual(profile.internships.map(item => item.role), ['产品实习生', '产品实习生'])
+  assert.deepEqual(profile.internships.map(item => item.description), ['负责需求分析', '负责用户研究'])
+})
+
+test('records with company, role and dates on separate lines keep their own responsibilities', () => {
+  const profile = parseResumeText('教育经历\n浙江大学\n本科\n2018.09 - 2022.06\n复旦大学\n硕士\n2022.09 - 2025.06\n实习经历\n字节跳动\n产品实习生\n2024.06 - 2024.09\n负责需求分析\n腾讯\n产品实习生\n2025.01 - 2025.03\n负责用户研究')
+  assert.equal(profile.education.length, 2)
+  assert.equal(profile.internships.length, 2)
+  assert.deepEqual(profile.internships.map(item => item.organization), ['字节跳动', '腾讯'])
+  assert.deepEqual(profile.internships.map(item => item.description), ['负责需求分析', '负责用户研究'])
+})
