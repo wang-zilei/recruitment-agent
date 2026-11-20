@@ -118,6 +118,24 @@ test('project role and description exclude the date line', () => {
   assert.equal(profile.projects[0].end, '2024-06')
 })
 
+test('project name and role on the dated line are split correctly', () => {
+  const profile = parseResumeText('姓名：测试用户\n项目经历\n2022.03-2022.10 校园调研项目 项目负责人\n负责问卷设计和结果汇报')
+  assert.equal(profile.projects.length, 1)
+  assert.equal(profile.projects[0].name, '校园调研项目')
+  assert.equal(profile.projects[0].role, '项目负责人')
+  assert.equal(profile.projects[0].start, '2022-03')
+  assert.equal(profile.projects[0].end, '2022-10')
+  assert.equal(profile.projects[0].description, '负责问卷设计和结果汇报')
+})
+
+test('October to December dates retain the full month', () => {
+  const profile = parseResumeText('姓名：测试用户\n工作经历\n测试有限公司\n产品经理\n2023.06-2023.12\n负责年度规划')
+  assert.equal(profile.work.length, 1)
+  assert.equal(profile.work[0].start, '2023-06')
+  assert.equal(profile.work[0].end, '2023-12')
+  assert.equal(profile.work[0].organization, '测试有限公司')
+})
+
 test('unlabelled school cities do not become current location or native place', () => {
   const profile = parseResumeText('姓名：测试用户\n教育经历\n浙江大学\n本科\n2018.09-2022.06')
   assert.deepEqual(profile.basic.nativePlace, { province: '', city: '', district: '' })

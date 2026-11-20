@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/sync-pdfjs-assets.mjs",
     "dev": "vite --host 127.0.0.1 --port 5186 --strictPort",
+    "prebuild": "node scripts/sync-pdfjs-assets.mjs",
     "build": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test test/*.test.ts"

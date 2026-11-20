@@ -1,10 +1,20 @@
 /** 文件作用：在浏览器本地提取 PDF、DOCX、TXT 文本，并调用迁移后的小填填 parser。 */
 import { parseResumeText as parseLegacyResumeText, normalizeDate } from './legacyResumeParser'
+import { layoutPdfText, type PdfTextItem } from './pdfText'
 
 const MAX_BYTES = 5 * 1024 * 1024
 const MAX_TEXT = 120000
 
 export { normalizeDate }
+
+export function pdfAssetUrls(baseUri: string) {
+  const root = new URL('pdfjs/', baseUri).toString()
+  return {
+    cMapUrl: new URL('cmaps/', root).toString(),
+    standardFontDataUrl: new URL('standard_fonts/', root).toString(),
+    wasmUrl: new URL('wasm/', root).toString(),
+  }
+}
 
 
 export async function extractResumeText(file: File): Promise<string> {
@@ -27,7 +37,15 @@ export async function extractResumeText(file: File): Promise<string> {
     const pdfjs = await import('pdfjs-dist')
     pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
 
-    const options = { data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, enableXfa: false }
+    const assets = pdfAssetUrls(document.baseURI)
+    const options = {
+      data: new Uint8Array(await file.arrayBuffer()),
+      isEvalSupported: false,
+      enableXfa: false,
+      ...assets,
+      cMapPacked: true,
+      useSystemFonts: true,
+    }
     const task = pdfjs.getDocument(options)
     try {
       const pdf = await task.promise
@@ -36,18 +54,10 @@ export async function extractResumeText(file: File): Promise<string> {
       for (let index = 1; index <= pdf.numPages; index++) {
         const page = await pdf.getPage(index)
         const content = await page.getTextContent()
-        const rows = new Map<number, { x: number; text: string }[]>()
-        for (const item of content.items) {
-          if (!('str' in item) || !item.str.trim()) continue
-          const y = Math.round(item.transform[5])
-          const row = rows.get(y) || []
-          row.push({ x: item.transform[4], text: item.str })
-          rows.set(y, row)
-        }
-        pages.push([...rows].sort(([a], [b]) => b - a)
-          .map(([, row]) => row.sort((a, b) => a.x - b.x).map(item => item.text).join(' ').replace(/\s+/g, ' ').trim())
-          .filter(Boolean)
-          .join('\n'))
+        pages.push(layoutPdfText(
+          content.items.filter((item): item is typeof item & PdfTextItem => 'str' in item),
+          page.getViewport({ scale: 1 }).width,
+        ))
         page.cleanup()
         if (pages.join('\n').length > MAX_TEXT) throw new Error('文件文本过长，请仅保留简历正文。')
       }

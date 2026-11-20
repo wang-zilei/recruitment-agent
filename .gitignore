@@ -6,6 +6,7 @@ server/dist/
 web/dist/
 extension/dist/
 docs/screenshots/
+web/public/pdfjs/
 fixtures/*.pdf
 fixtures/*.docx
 .env

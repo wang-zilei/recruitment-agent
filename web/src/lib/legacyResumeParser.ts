@@ -11,7 +11,7 @@ import { divisionTree, provinces } from './regions'
 type SectionKey = 'education' | 'work' | 'intern' | 'project' | 'paper' | 'award' | 'language' | 'portfolio' | 'self' | 'other'
 type LabeledRecord = Record<string, unknown>
 
-const DATE_TOKEN = '(?:19|20)\\d{2}(?:[年./-](?:0?[1-9]|1[0-2]))?(?:[月./-](?:0?[1-9]|[12]\\d|3[01]))?日?'
+const DATE_TOKEN = '(?:19|20)\\d{2}(?:[年./-](?:1[0-2]|0?[1-9]))?(?:[月./-](?:3[01]|[12]\\d|0?[1-9]))?日?'
 const DATE_RANGE = new RegExp(`(${DATE_TOKEN})\\s*(?:~|至|到|—|–|－|-)\\s*(${DATE_TOKEN}|至今|现在|present)`, 'i')
 const YEAR = /(?:19|20)\d{2}/
 const ROLE_SUFFIX = /(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|产品经理|项目经理|负责人|PM|BD|HR)$/i
@@ -116,7 +116,7 @@ function pickOption(text: string, options: string[]): string {
 }
 
 function parseBirthDate(text: string): string {
-  const value = text.match(/(?:出生日期|出生年月|生日)[:：]?\s*((?:19|20)\d{2}[./年-](?:0?[1-9]|1[0-2])(?:[./月-](?:0?[1-9]|[12]\d|3[01]))?日?)/)?.[1]
+  const value = text.match(/(?:出生日期|出生年月|生日)[:：]?\s*((?:19|20)\d{2}[./年-](?:1[0-2]|0?[1-9])(?:[./月-](?:3[01]|[12]\d|0?[1-9]))?日?)/)?.[1]
   return value ? normalizeDate(value) : ''
 }
 
@@ -237,7 +237,7 @@ function toExperience(chunk: string[], group: 'work' | 'internships'): Experienc
   item.role = textOf(fields.role) || parsed.role || findRole(allText)
   item.start = period.start || parsed.start
   item.end = period.end || parsed.end
-  item.department = textOf(fields.department)
+  item.department = textOf(fields.department) || parsed.department
   item.industry = textOf(fields.industry)
   item.location = textOf(fields.location)
   item.achievements = textOf(fields.achievements)
@@ -246,7 +246,7 @@ function toExperience(chunk: string[], group: 'work' | 'internships'): Experienc
   return item
 }
 
-function parseExperienceHeader(header: string): { organization: string; role: string; start: string; end: string } {
+function parseExperienceHeader(header: string): { organization: string; department: string; role: string; start: string; end: string } {
   const period = parsePeriod(header)
   const withoutDate = header.replace(DATE_RANGE, '').replace(/\s+/g, ' ').trim()
   const parts = withoutDate.split(/\s*[|｜]\s*/).filter(Boolean)
@@ -254,7 +254,10 @@ function parseExperienceHeader(header: string): { organization: string; role: st
   let organization = parts.length > 1 ? parts[0] : role ? withoutDate.slice(0, withoutDate.length - role.length) : withoutDate
   if (parts.length > 1) role = parts.find(part => ROLE_SUFFIX.test(part.trim())) || role
   organization = organization.replace(/[-—|/]+$/g, '').trim()
-  return { organization: isDutyLike(organization) ? '' : organization, role, start: period.start, end: period.end }
+  const split = organization.match(/^(.{2,80}?(?:有限公司|集团|银行|研究院|事务所|工作室|中心))\s+(.+)$/)
+  const department = split?.[2]?.trim() ?? ''
+  if (split) organization = split[1].trim()
+  return { organization: isDutyLike(organization) ? '' : organization, department, role, start: period.start, end: period.end }
 }
 
 function findRole(value: string): string {
@@ -271,8 +274,9 @@ function parseProjects(lines: string[]): Project[] {
     const text = chunk.join(' ')
     const fields = labeledFields(chunk, 'projects')
     const item = newProject()
-    item.name = textOf(fields.name) || chunk[0]?.replace(/^[•·\-\d.、]+\s*/, '') || ''
-    item.role = textOf(fields.role) || text.match(/(?:角色|职责)[:：]?\s*([^\s]{2,16})/)?.[1] || findRole(chunk.slice(1).join(' '))
+    item.role = textOf(fields.role) || text.match(/(?:角色|职责)[:：]?\s*([^\s]{2,16})/)?.[1] || findRole(text)
+    const header = chunk[0]?.replace(DATE_RANGE, '').replace(/^[•·\-\d.、]+\s*/, '').replace(/\s+/g, ' ').trim() || ''
+    item.name = textOf(fields.name) || (item.role ? header.replace(item.role, '').trim() : header)
     const period = parsePeriod(text)
     item.start = period.start
     item.end = period.end
@@ -312,7 +316,7 @@ function parseAwards(lines: string[]): Profile['awards'] {
 }
 
 function parseAwardDate(text: string): string {
-  const value = text.match(/(?:获得时间|获奖时间|获奖日期|日期)[:：]?\s*((?:19|20)\d{2}[./-](?:0?[1-9]|1[0-2])(?:[./-](?:0?[1-9]|[12]\d|3[01]))?)/)?.[1]
+  const value = text.match(/(?:获得时间|获奖时间|获奖日期|日期)[:：]?\s*((?:19|20)\d{2}[./-](?:1[0-2]|0?[1-9])(?:[./-](?:3[01]|[12]\d|0?[1-9]))?)/)?.[1]
   return value ? normalizeDate(value) : ''
 }
 
@@ -387,9 +391,13 @@ function parseAcademicDegree(text: string): string {
 
 function parseUnlabelledMajor(text: string, level: string): string {
   if (!level) return ''
-  const match = text.match(new RegExp(`${level}\\s+([\\u4e00-\\u9fa5A-Za-z·]{2,30})`))
-  const value = match?.[1]?.trim() ?? ''
-  return /^(?:全日制|非全日制|统招|在读|毕业|学位|学历)$/.test(value) ? '' : value
+  const after = text.match(new RegExp(`${level}\\s+([\\u4e00-\\u9fa5A-Za-z·]{2,30})`))?.[1]?.trim() ?? ''
+  const before = text.match(new RegExp(`([\\u4e00-\\u9fa5A-Za-z·]{2,30})\\s+${level}`))?.[1]?.trim() ?? ''
+  const value = after || before
+  return /^(?:全日制|非全日制|统招|在读|毕业|学位|学历)$/.test(value)
+    || /(?:大学|学院|学校)$/.test(value)
+    ? ''
+    : value
 }
 
 function parsePeriod(text: string): { start: string; end: string } {
