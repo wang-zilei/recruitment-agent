@@ -71,6 +71,22 @@ export function createBackground(api: typeof chrome) {
 
 
   async function handleMessage(message: BackgroundMessage, sender: chrome.runtime.MessageSender): Promise<BackgroundResponse> {
+    // Content refresh/fill requests call this worker again; never hold the storage queue while waiting for them.
+    if (message?.op === 'ACTIVATE_TAB' || message?.op === 'START_FILL') {
+      try {
+        if (!trustedPanel(sender)) throw new ClientError('panel_only', 403)
+        const tabs = await api.tabs.query({ active: true, currentWindow: true })
+        const tab = tabs[0]
+        if (tab?.id === undefined || !/^https?:/.test(tab.url || '')) throw new ClientError('tab_unavailable')
+        await activate(tab.id)
+        if (message.op === 'ACTIVATE_TAB') return { ok: true, data: { activated: true } }
+        const response = await api.tabs.sendMessage(tab.id, { source: 'recruitment-background', op: 'START_FILL' })
+        if (!response?.ok) throw new ClientError(response?.error || 'runtime_failed')
+        return { ok: true, data: { started: true, pageUrl: safePageUrl(tab.url || '') } }
+      } catch (error) {
+        return { ok: false, error: error instanceof ClientError ? error.code : 'page_activation_failed', ...(error instanceof ClientError ? { status: error.status } : {}) }
+      }
+    }
     return exclusive(async () => {
       let state = await read()
       try {
@@ -192,20 +208,6 @@ export function createBackground(api: typeof chrome) {
             const { resumeId, text } = z.object({ resumeId: idSchema, text: z.string().max(50000) }).strict().parse(message.payload)
             if (!state.cache.resumes.some(resume => resume.id === resumeId)) throw new ClientError('resume_not_cached', 404)
             state.drafts[resumeId] = text; data = { stored: true }; break
-          }
-          case 'ACTIVATE_TAB': {
-            const tabs = await api.tabs.query({ active: true, currentWindow: true })
-            if (tabs[0]?.id === undefined || !/^https?:/.test(tabs[0].url || '')) throw new ClientError('tab_unavailable')
-            await activate(tabs[0].id); data = { activated: true }; break
-          }
-          case 'START_FILL': {
-            const tabs = await api.tabs.query({ active: true, currentWindow: true })
-            const tab = tabs[0]
-            if (tab?.id === undefined || !/^https?:/.test(tab.url || '')) throw new ClientError('tab_unavailable')
-            await activate(tab.id)
-            const response = await api.tabs.sendMessage(tab.id, { source: 'recruitment-background', op: 'START_FILL' })
-            if (!response?.ok) throw new ClientError(response?.error || 'runtime_failed')
-            data = { started: true, pageUrl: safePageUrl(tab.url || '') }; break
           }
           case 'AUTHORIZE_ALL': {
 

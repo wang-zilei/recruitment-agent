@@ -134,6 +134,25 @@ test('popup one-click start injects the active tab, refreshes content, and start
   assert.equal(opened.ok, true)
 })
 
+test('page activation releases the worker state queue for nested content workspace requests', async () => {
+  const { worker, bridge } = await connectedHarness()
+  await bridge.request('CONNECT', connection)
+  worker.activeTab = { id: 41, url: `${webOrigin}/fixture`, windowId: 7 }
+  const sender = { id: extensionId, url: `${webOrigin}/fixture`, frameId: 0, tab: { id: 41, url: `${webOrigin}/fixture` } }
+  const nested: string[] = []
+  worker.tabMessageHandler = async (_tabId, message) => {
+    const response = await worker.send({ op: 'WORKSPACE' }, sender)
+    assert.equal(response.ok, true)
+    assert.equal(response.data.resumes[0].id, 'synthetic-resume')
+    nested.push(message.op)
+    return { ok: true }
+  }
+  assert.equal((await worker.send({ op: 'START_FILL' })).ok, true)
+  assert.deepEqual(nested, ['REFRESH', 'START_FILL'])
+  assert.equal((await worker.send({ op: 'ACTIVATE_TAB' })).ok, true)
+  assert.equal(nested.length, 3)
+})
+
 test('actual content/background CONNECT and SYNC persist only confirmed workspace data', async () => {
   const { worker, bridge } = await connectedHarness()
   const response = await bridge.request('CONNECT', connection)
