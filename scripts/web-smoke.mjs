@@ -25,6 +25,13 @@ await page.fill('#resume-name', testName)
 await page.click('loc=role:button[name="创建草稿"]')
 const editorSections = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="profile-"]')].map(node => node.getAttribute('data-testid')))
 assert.deepEqual(editorSections, ['profile-basic', 'profile-education', 'profile-work', 'profile-internships', 'profile-projects', 'profile-papers', 'profile-languages', 'profile-portfolio', 'profile-awards', 'profile-selfEvaluation'])
+const basicFieldOrder = await page.evaluate(() => [...document.querySelectorAll('#profile-section-basic .field')].map(node => node.getAttribute('data-field-path')))
+assert.deepEqual(basicFieldOrder, [
+  'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.ethnicity', 'basic.nationality',
+  'basic.phone', 'basic.email', 'basic.idType', 'basic.idNumber', 'basic.politicalStatus',
+  'basic.nativePlace', 'basic.currentLocation', 'basic.currentAddress', 'basic.targetPosition',
+  'basic.emergencyContact', 'basic.emergencyPhone', 'basic.emergencyRelationship',
+])
 await page.fill('loc=role:textbox[name="姓名"]', 'TEST_NAME')
 await page.click('[data-testid=save-resume]')
 await page.waitForFunction(() => document.querySelector('[data-testid=save-resume]').disabled && !document.querySelector('[data-testid=save-resume] .spin') && document.body.textContent.includes('已确认资料'), undefined, { timeout: 10000 })
@@ -44,6 +51,15 @@ await page.click('#profile-section-education button:has-text("添加第一条记
 await page.fill('loc=role:textbox[name="学校"]', 'TEST_SCHOOL')
 await page.selectOption('loc=role:combobox[name="学历"]', '本科')
 await page.selectOption('loc=role:combobox[name="学位"]', '学士学位')
+const educationFieldOrder = await page.evaluate(() => [...document.querySelectorAll('#profile-section-education .field')].map(node => node.getAttribute('data-field-path')))
+assert.deepEqual(educationFieldOrder, [
+  'education[].start', 'education[].end', 'education[].school', 'education[].major',
+  'education[].studyLength', 'education[].schoolLocation', 'education[].academicDegree',
+  'education[].level', 'education[].studyMode', 'education[].schoolType', 'education[].college',
+  'education[].courses', 'education[].researchDirection', 'education[].gpa',
+  'education[].classRanking', 'education[].majorRanking', 'education[].majorCategory',
+  'education[].tutorName', 'education[].isHighestDegree',
+])
 await page.click('[data-testid=save-resume]')
 await page.waitForFunction(() => document.querySelector('[data-testid=save-resume]').disabled && !document.querySelector('[data-testid=save-resume] .spin'), undefined, { timeout: 10000 })
 const education = await page.evaluate(async id => {

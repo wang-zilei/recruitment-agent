@@ -56,7 +56,7 @@ export function ProfileField({ field, value, onChange }: { field: CatalogField; 
   if (field.path === 'languages[].name') options = ['英语', '日语', '韩语', '法语', '德语', '西班牙语', '俄语', '中文', '其他']
   const string = String(value ?? '')
   const region = key === 'nativePlace' || key === 'currentLocation' || key === 'schoolLocation'
-  return <div className={`field ${region || field.kind === 'textarea' ? 'full-width' : ''}`}>
+  return <div className={`field ${region || field.kind === 'textarea' ? 'full-width' : ''}`} data-field-path={field.path}>
     <label htmlFor={id}>{field.label}{field.sensitive && <span className="sensitive-label">敏感</span>}</label>
     {region ? <RegionInput id={id} label={field.label} value={value as RegionValue} onChange={onChange} />
       : field.kind === 'textarea' ? <textarea id={id} rows={4} maxLength={12000} value={string} onChange={event => onChange(event.target.value)} />

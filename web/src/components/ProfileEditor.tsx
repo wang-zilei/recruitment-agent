@@ -9,6 +9,40 @@ import { IconButton, Dialog } from './ui'
 export type ProfileGroup = 'basic' | RepeatableKey | 'selfEvaluation'
 const icons = { basic: UserRound, education: GraduationCap, work: BriefcaseBusiness, internships: BriefcaseBusiness, projects: FolderKanban, papers: BookOpen, languages: Languages, portfolio: Link, awards: Award, selfEvaluation: FileText }
 export const profileGroups: ProfileGroup[] = ['basic', ...repeatableKeys, 'selfEvaluation']
+const fieldOrder: Record<ProfileGroup, string[]> = {
+  basic: [
+    'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.ethnicity', 'basic.nationality',
+    'basic.phone', 'basic.email', 'basic.idType', 'basic.idNumber', 'basic.politicalStatus',
+    'basic.nativePlace', 'basic.currentLocation', 'basic.currentAddress', 'basic.targetPosition',
+    'basic.emergencyContact', 'basic.emergencyPhone', 'basic.emergencyRelationship',
+  ],
+  education: [
+    'education[].start', 'education[].end', 'education[].school', 'education[].major',
+    'education[].studyLength', 'education[].schoolLocation', 'education[].academicDegree',
+    'education[].level', 'education[].studyMode', 'education[].schoolType', 'education[].college',
+    'education[].courses', 'education[].researchDirection', 'education[].gpa',
+    'education[].classRanking', 'education[].majorRanking', 'education[].majorCategory',
+    'education[].tutorName', 'education[].isHighestDegree', 'education[].degree', 'education[].ranking',
+  ],
+  work: [
+    'work[].start', 'work[].end', 'work[].organization', 'work[].department', 'work[].industry',
+    'work[].location', 'work[].role', 'work[].description', 'work[].achievements',
+  ],
+  internships: [
+    'internships[].start', 'internships[].end', 'internships[].organization',
+    'internships[].department', 'internships[].industry', 'internships[].location',
+    'internships[].role', 'internships[].description', 'internships[].achievements',
+  ],
+  projects: [
+    'projects[].start', 'projects[].end', 'projects[].role', 'projects[].name',
+    'projects[].description', 'projects[].responsibilities', 'projects[].achievements', 'projects[].url',
+  ],
+  papers: ['papers[].publishedAt', 'papers[].venue', 'papers[].title', 'papers[].details', 'papers[].authorOrder'],
+  languages: ['languages[].name', 'languages[].certificate', 'languages[].score', 'languages[].proficiency'],
+  portfolio: ['portfolio[].name', 'portfolio[].url', 'portfolio[].fileName', 'portfolio[].fileType', 'portfolio[].fileSize'],
+  awards: ['awards[].date', 'awards[].name', 'awards[].level'],
+  selfEvaluation: ['selfEvaluation'],
+}
 const sectionTips: Record<ProfileGroup, string[]> = {
   basic: ['先核对姓名、联系方式和证件信息。', '缺失值保持为空，不按常见信息补全。'],
   education: ['学校、学院、学历、专业和起止时间分别核对。', '学院名称不要与学校名称混填。'],
@@ -28,6 +62,11 @@ function sectionFields(profile: Profile, group: ProfileGroup): CatalogField[] {
       ? field.path === group
       : field.path.startsWith(group === 'basic' ? 'basic.' : `${group}[].`)
     return inGroup && (!field.legacy || profile.education.some(row => !!(row as unknown as Record<string, unknown>)[field.path.split('.').at(-1)!]))
+  }).sort((a, b) => {
+    const order = fieldOrder[group]
+    const aIndex = order.indexOf(a.path)
+    const bIndex = order.indexOf(b.path)
+    return (aIndex < 0 ? Number.MAX_SAFE_INTEGER : aIndex) - (bIndex < 0 ? Number.MAX_SAFE_INTEGER : bIndex)
   })
 }
 
