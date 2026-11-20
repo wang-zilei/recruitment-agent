@@ -86,3 +86,41 @@ test('records with company, role and dates on separate lines keep their own resp
   assert.deepEqual(profile.internships.map(item => item.organization), ['字节跳动', '腾讯'])
   assert.deepEqual(profile.internships.map(item => item.description), ['负责需求分析', '负责用户研究'])
 })
+
+test('college lines stay inside the dated education record and compact date ranges are parsed', () => {
+  const profile = parseResumeText('姓名：测试用户\n教育经历\n浙江大学\n计算机学院\n本科 软件工程\n2018.09-2022.06\n复旦大学\n信息学院\n硕士 计算机技术\n2022.09-至今')
+  assert.equal(profile.education.length, 2)
+  assert.equal(profile.education[0].school, '浙江大学')
+  assert.equal(profile.education[0].college, '计算机学院')
+  assert.equal(profile.education[0].major, '软件工程')
+  assert.equal(profile.education[0].start, '2018-09')
+  assert.equal(profile.education[0].end, '2022-06')
+  assert.equal(profile.education[1].school, '复旦大学')
+  assert.equal(profile.education[1].college, '信息学院')
+  assert.equal(profile.education[1].start, '2022-09')
+  assert.equal(profile.education[1].end, '至今')
+})
+
+test('duty lines ending in role words do not create extra enterprise records', () => {
+  const profile = parseResumeText('姓名：测试用户\n工作经历\n甲公司\n产品经理\n2020.09-2022.06\n负责商业化运营\n乙公司\n产品经理\n2022.07-2024.06\n负责用户运营')
+  assert.deepEqual(profile.work.map(item => item.organization), ['甲公司', '乙公司'])
+  assert.deepEqual(profile.work.map(item => item.description), ['负责商业化运营', '负责用户运营'])
+  assert.deepEqual(profile.work.map(item => item.start), ['2020-09', '2022-07'])
+})
+
+test('project role and description exclude the date line', () => {
+  const profile = parseResumeText('姓名：测试用户\n项目经历\n招聘填写助手\n产品负责人\n2023.01-2024.06\n负责表单识别和字段映射')
+  assert.equal(profile.projects.length, 1)
+  assert.equal(profile.projects[0].name, '招聘填写助手')
+  assert.equal(profile.projects[0].role, '产品负责人')
+  assert.equal(profile.projects[0].description, '负责表单识别和字段映射')
+  assert.equal(profile.projects[0].start, '2023-01')
+  assert.equal(profile.projects[0].end, '2024-06')
+})
+
+test('unlabelled school cities do not become current location or native place', () => {
+  const profile = parseResumeText('姓名：测试用户\n教育经历\n浙江大学\n本科\n2018.09-2022.06')
+  assert.deepEqual(profile.basic.nativePlace, { province: '', city: '', district: '' })
+  assert.deepEqual(profile.basic.currentLocation, { province: '', city: '', district: '' })
+  assert.equal(profile.basic.fullName, '测试用户')
+})

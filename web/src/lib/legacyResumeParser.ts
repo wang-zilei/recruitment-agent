@@ -12,9 +12,10 @@ type SectionKey = 'education' | 'work' | 'intern' | 'project' | 'paper' | 'award
 type LabeledRecord = Record<string, unknown>
 
 const DATE_TOKEN = '(?:19|20)\\d{2}(?:[年./-](?:0?[1-9]|1[0-2]))?(?:[月./-](?:0?[1-9]|[12]\\d|3[01]))?日?'
-const DATE_RANGE = new RegExp(`(${DATE_TOKEN})\\s*(?:~|至|到|—|–|－|\\s-\\s)\\s*(${DATE_TOKEN}|至今|现在|present)`, 'i')
+const DATE_RANGE = new RegExp(`(${DATE_TOKEN})\\s*(?:~|至|到|—|–|－|-)\\s*(${DATE_TOKEN}|至今|现在|present)`, 'i')
 const YEAR = /(?:19|20)\d{2}/
-const ROLE_SUFFIX = /(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|产品经理|项目经理|PM|BD|HR)$/i
+const ROLE_SUFFIX = /(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|产品经理|项目经理|负责人|PM|BD|HR)$/i
+const DUTY_PREFIX = /梳理|针对|熟悉|搭建|设计|负责|实现|优化|调研|承接|参与|主导|协助|完成|推动|支持|分析|撰写|协同|沟通|推进|合作|管理|维护|制定|落地/
 
 const newEducation = () => emptyRecord('education') as Education
 const newExperience = () => emptyRecord('work') as Experience
@@ -122,7 +123,9 @@ function parseBirthDate(text: string): string {
 function parseName(lines: string[], email: string): string {
   const labeled = lines.join('\n').match(/(?:姓名|名字)[:：]?\s*([\u4e00-\u9fa5]{2,4})/)
   if (labeled) return labeled[1]
-  const first = lines.find(line => /^[\u4e00-\u9fa5]{2,4}$/.test(line) && !/简历|个人|求职/.test(line) && !classifyHeading(line))
+  const first = lines.find(line => /^[\u4e00-\u9fa5]{2,4}$/.test(line)
+    && !/简历|个人|求职|大学|学院|学校|公司|集团|银行|研究院|事务所/.test(line)
+    && !classifyHeading(line))
   if (first) return first
   const local = email.split('@')[0]
   return local && /[\u4e00-\u9fa5]/.test(local) ? local : ''
@@ -130,8 +133,9 @@ function parseName(lines: string[], email: string): string {
 
 function parseRegion(text: string, label?: RegExp): RegionValue {
   const labeled = label ? text.match(new RegExp(`(?:${label.source})[:：]?\\s*([^\\n|｜]{2,60})`))?.[1] ?? '' : ''
-  const raw = labeled || text
+  const raw = label ? labeled : text
   const value = { province: '', city: '', district: '' }
+  if (!raw) return value
   const province = provinces.find(item => raw.includes(item) || raw.includes(item.replace(/省|市|自治区|特别行政区/g, '')))
   if (!province) return value
   value.province = province
@@ -178,7 +182,11 @@ function classifyHeading(line: string): SectionKey | null {
 }
 
 function parseEducation(lines: string[]): Education[] {
-  return chunkRecords(lines, [/(?:^|[:：])(?:学校名称|学校|毕业院校|就读院校|院校)(?:[:：]|$)|(?:大学|学院|学校)$/]).map(chunk => {
+  return chunkRecords(
+    lines,
+    [/(?:^|[:：])(?:学校名称|学校|毕业院校|就读院校|院校)(?:[:：]|$)|(?:大学|学校)$/],
+    [/(?:本科|硕士|博士|专科|大专|高中|中专)/, YEAR],
+  ).map(chunk => {
     const text = chunk.join(' ')
     const fields = labeledFields(chunk, 'education')
     const item = newEducation()
@@ -186,8 +194,8 @@ function parseEducation(lines: string[]): Education[] {
     item.college = textOf(fields.college) || matchOne(text, /[\u4e00-\u9fa5]{2,16}学院/) || ''
     item.majorCategory = textOf(fields.majorCategory)
     item.tutorName = textOf(fields.tutorName)
-    item.major = textOf(fields.major)
     item.level = textOf(fields.level) || pickOption(text, ['博士', '硕士', '本科', '专科', '大专', '高中', '中专'])
+    item.major = textOf(fields.major) || parseUnlabelledMajor(text, item.level)
     item.academicDegree = textOf(fields.academicDegree) || parseAcademicDegree(text)
     const period = parsePeriod(text)
     item.start = period.start
@@ -209,9 +217,12 @@ function parseEducation(lines: string[]): Education[] {
 function parseExperiences(workLines: string[], internLines: string[]): { work: Experience[]; internships: Experience[] } {
   const internFromWork = internLines.length ? internLines : workLines.filter(line => /实习/.test(line))
   const workOnly = internLines.length ? workLines : workLines.filter(line => !/实习/.test(line))
+  const workHeaders = [/(?:公司名称|公司|工作单位|任职公司|雇主)[:：]|(?:有限公司|集团|银行|研究院|事务所|工作室|中心)$/]
+  const internHeaders = [/(?:实习公司|公司名称|实习单位)[:：]|(?:有限公司|集团|银行|研究院|事务所|工作室|中心)$/]
+  const workFields = [ROLE_SUFFIX, YEAR]
   return {
-    work: chunkRecords(workOnly, [/(?:公司名称|公司|工作单位|任职公司|雇主)[:：]|(?:有限公司|集团|银行|研究院|事务所)$|实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|PM$|BD$|HR$/]).map(chunk => toExperience(chunk, 'work')).filter(item => item.organization || item.role),
-    internships: chunkRecords(internFromWork, [/(?:实习公司|公司名称|实习单位)[:：]|(?:有限公司|集团|银行|研究院|事务所)$|实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|PM$|BD$|HR$/]).map(chunk => toExperience(chunk, 'internships')).filter(item => item.organization || item.role),
+    work: chunkRecords(workOnly, workHeaders, workFields).map(chunk => toExperience(chunk, 'work')).filter(item => item.organization || item.role),
+    internships: chunkRecords(internFromWork, internHeaders, workFields).map(chunk => toExperience(chunk, 'internships')).filter(item => item.organization || item.role),
   }
 }
 
@@ -247,34 +258,35 @@ function parseExperienceHeader(header: string): { organization: string; role: st
 }
 
 function findRole(value: string): string {
-  const match = value.match(/((?:AI\s*)?(?:[\u4e00-\u9fa5A-Za-z]{1,18})?(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|PM|BD|HR))(?:\s|$)/i)
+  const match = value.match(/((?:AI\s*)?(?:[\u4e00-\u9fa5A-Za-z]{1,18})?(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|负责人|PM|BD|HR))(?:\s|$)/i)
   return match?.[1]?.trim() ?? ''
 }
 
 function isDutyLike(value: string): boolean {
-  return !value || /梳理|针对|熟悉|搭建|设计|负责|实现|优化|调研|承接|参与|主导|协助|完成|推动|支持/.test(value)
+  return !value || DUTY_PREFIX.test(value)
 }
 
 function parseProjects(lines: string[]): Project[] {
-  return chunkRecords(lines, [/(?:项目名称|项目)[:：]|(?:项目|平台|系统|产品)$/]).map(chunk => {
+  return chunkRecords(lines, [/(?:项目名称|项目)[:：]|(?:项目|平台|系统|产品)$/], [YEAR]).map(chunk => {
     const text = chunk.join(' ')
     const fields = labeledFields(chunk, 'projects')
     const item = newProject()
     item.name = textOf(fields.name) || chunk[0]?.replace(/^[•·\-\d.、]+\s*/, '') || ''
-    item.role = textOf(fields.role) || text.match(/(?:角色|职责)[:：]?\s*([^\s]{2,16})/)?.[1] || ''
+    item.role = textOf(fields.role) || text.match(/(?:角色|职责)[:：]?\s*([^\s]{2,16})/)?.[1] || findRole(chunk.slice(1).join(' '))
     const period = parsePeriod(text)
     item.start = period.start
     item.end = period.end
     item.responsibilities = textOf(fields.responsibilities)
     item.achievements = textOf(fields.achievements)
     item.url = textOf(fields.url) || text.match(/https?:\/\/[^\s|｜]+/)?.[0] || ''
-    item.description = formatDutyText(chunk.slice(1).join('\n'))
+    const dateIndex = chunk.findIndex(line => !!parsePeriod(line).start)
+    item.description = formatDutyText(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1).filter(line => !/^[^:：]{1,20}[:：]/.test(line)).join('\n'))
     return item
   }).filter(item => item.name)
 }
 
 function parsePapers(lines: string[]): Paper[] {
-  return chunkRecords(lines, [/(?:论文标题|论文名称|文章标题|论文)[:：]/]).map(chunk => {
+  return chunkRecords(lines, [/(?:论文标题|论文名称|文章标题|论文)[:：]/], [YEAR]).map(chunk => {
     const text = chunk.join(' ')
     const fields = labeledFields(chunk, 'papers')
     const item = newPaper()
@@ -288,7 +300,7 @@ function parsePapers(lines: string[]): Paper[] {
 }
 
 function parseAwards(lines: string[]): Profile['awards'] {
-  return chunkRecords(lines, [/(?:奖项名称|荣誉名称|奖励名称)[:：]/]).map(chunk => {
+  return chunkRecords(lines, [/(?:奖项名称|荣誉名称|奖励名称)[:：]/], [YEAR]).map(chunk => {
     const text = chunk.join(' ')
     const fields = labeledFields(chunk, 'awards')
     const item = newAward()
@@ -323,7 +335,7 @@ function parseLanguages(section: string[], joined: string): Profile['languages']
 }
 
 function parsePortfolio(lines: string[]): Profile['portfolio'] {
-  return chunkRecords(lines, [/(?:作品名称|作品集名称)[:：]/]).map(chunk => {
+  return chunkRecords(lines, [/(?:作品名称|作品集名称)[:：]/], [YEAR]).map(chunk => {
     const text = chunk.join(' ')
     const fields = labeledFields(chunk, 'portfolio')
     const item = newPortfolio()
@@ -373,14 +385,21 @@ function parseAcademicDegree(text: string): string {
   } as Record<string, string>)[pickOption(text, ['博士', '硕士', '本科'])] || ''
 }
 
+function parseUnlabelledMajor(text: string, level: string): string {
+  if (!level) return ''
+  const match = text.match(new RegExp(`${level}\\s+([\\u4e00-\\u9fa5A-Za-z·]{2,30})`))
+  const value = match?.[1]?.trim() ?? ''
+  return /^(?:全日制|非全日制|统招|在读|毕业|学位|学历)$/.test(value) ? '' : value
+}
+
 function parsePeriod(text: string): { start: string; end: string } {
   const match = text.match(DATE_RANGE)
   if (!match) return { start: '', end: '' }
   return { start: normalizeDate(match[1]), end: normalizeDate(match[2]) }
 }
 
-/** Old 小填填 rule: a new dated chunk starts only after the current chunk already has a date. */
-function chunkRecords(lines: string[], primaryPatterns: RegExp[]): string[][] {
+/** Date changes define the old record boundary; repeated labelled headers keep undated imports usable. */
+function chunkRecords(lines: string[], headerPatterns: RegExp[], fieldPatterns: RegExp[] = headerPatterns): string[][] {
   const chunks: string[][] = []
   let current: string[] = []
   for (const [index, line] of lines.entries()) {
@@ -388,17 +407,24 @@ function chunkRecords(lines: string[], primaryPatterns: RegExp[]): string[][] {
     const currentText = current.join('\n')
     const currentHasDate = YEAR.test(currentText)
     const lineHasDate = YEAR.test(line)
-    const currentHasPrimary = current.some(item => primaryPatterns.some(pattern => pattern.test(item.replace(/\s+/g, ''))))
-    const lineHasPrimary = primaryPatterns.some(pattern => pattern.test(line.replace(/\s+/g, '')))
-    const repeatedPrimary = currentHasPrimary && lineHasPrimary
+    const currentHasHeader = current.some(item => headerPatterns.some(pattern => pattern.test(item.replace(/\s+/g, ''))))
+    const lineHasHeader = headerPatterns.some(pattern => pattern.test(line.replace(/\s+/g, '')))
+    const repeatedHeader = currentHasHeader && lineHasHeader && isRecordTitleLike(line)
     const next = lines[index + 1]?.replace(/\s+/g, '') || ''
-    const nextStartsPrimary = !!next && primaryPatterns.some(pattern => pattern.test(next))
-    const startsHeaderBeforePrimary = currentHasDate && !lineHasDate && !lineHasPrimary && nextStartsPrimary && line.length <= 40 && !isDutyLike(line) && !/^[•·*\-]|[:：]|。|；/.test(line.trim())
-    if (current.length && ((lineHasDate && currentHasDate) || repeatedPrimary || startsHeaderBeforePrimary)) {
+    const nextStartsField = !!next && fieldPatterns.some(pattern => pattern.test(next))
+    const startsHeaderBeforeField = currentHasDate && !lineHasDate && !lineHasHeader && nextStartsField && isRecordTitleLike(line)
+    if (current.length && ((lineHasDate && currentHasDate) || repeatedHeader || startsHeaderBeforeField)) {
       chunks.push(current)
       current = [line]
     } else current.push(line)
   }
   if (current.length) chunks.push(current)
   return chunks
+}
+
+function isRecordTitleLike(line: string): boolean {
+  const trimmed = line.trim()
+  return trimmed.length <= 48
+    && !isDutyLike(trimmed)
+    && !/^[•·*\-]|。|；|;/.test(trimmed)
 }
