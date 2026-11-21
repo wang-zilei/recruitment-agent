@@ -15,6 +15,10 @@ const DATE_TOKEN = '(?:19|20)\\d{2}(?:[年./-](?:1[0-2]|0?[1-9]))?(?:[月./-](?:
 const DATE_RANGE = new RegExp(`(${DATE_TOKEN})\\s*(?:~|至|到|—|–|－|-)\\s*(${DATE_TOKEN}|至今|现在|present)`, 'i')
 const YEAR = /(?:19|20)\d{2}/
 const ROLE_SUFFIX = /(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|产品经理|项目经理|负责人|PM|BD|HR)$/i
+const ROLE_CORE = /(?:首席|资深|高级|初级|助理)?(?:产品|项目|用户|运营|数据|市场|品牌|内容|增长|战略|商务|渠道|人力|人事|HR|BD|法务|财务|风控|咨询|投资|研发|软件|前端|后端|算法|测试|运维|设计|视觉|交互|媒介|公关|行政|销售|客户|供应链|分析|研究|开发|架构|技术|工程)?(?:经理|主管|总监|专员|助理|顾问|分析师|研究员|工程师|设计师|架构师|开发者|负责人|PM|BD|HR)|实习生/
+const ROLE_PREFIXES = ['首席', '资深', '高级', '初级', '助理', '产品', '项目', '用户', '运营', '数据', '市场', '品牌', '内容', '增长', '战略', '商务', '渠道', '人力', '人事', 'hr', 'bd', '法务', '财务', '风控', '咨询', '投资', '研发', '软件', '前端', '后端', '算法', '测试', '运维', '设计', '视觉', '交互', '媒介', '公关', '行政', '销售', '客户', '供应链', '分析', '研究', '开发', '架构', '技术', '工程']
+const ORGANIZATION_SUFFIX = /(?:股份有限公司|有限责任公司|有限公司|集团公司|集团|银行|研究院|事务所|工作室|中心|公司)/
+const DEPARTMENT_MARKERS = /(?:部|中心|组|处|院|所|室|公司|集团|银行|有限|股份)/
 const DUTY_PREFIX = /梳理|针对|熟悉|搭建|设计|负责|实现|优化|调研|承接|参与|主导|协助|完成|推动|支持|分析|撰写|协同|沟通|推进|合作|管理|维护|制定|落地/
 
 const newEducation = () => emptyRecord('education') as Education
@@ -188,21 +192,22 @@ function parseEducation(lines: string[]): Education[] {
     [/(?:本科|硕士|博士|专科|大专|高中|中专)/, YEAR],
   ).map(chunk => {
     const text = chunk.join(' ')
+    const content = stripPeriod(text)
     const fields = labeledFields(chunk, 'education')
     const item = newEducation()
-    item.school = textOf(fields.school) || matchOne(text, /[\u4e00-\u9fa5A-Za-z0-9（）()]{2,40}(?:大学|学院|学校)/) || ''
-    item.college = textOf(fields.college) || matchOne(text, /[\u4e00-\u9fa5]{2,16}学院/) || ''
+    item.school = textOf(fields.school) || matchOne(content, /[\u4e00-\u9fa5A-Za-z0-9（）()]{2,40}?(?:大学|学院|学校)/) || ''
+    item.college = textOf(fields.college) || parseCollege(content, item.school) || ''
     item.majorCategory = textOf(fields.majorCategory)
     item.tutorName = textOf(fields.tutorName)
-    item.level = textOf(fields.level) || pickOption(text, ['博士', '硕士', '本科', '专科', '大专', '高中', '中专'])
-    item.major = textOf(fields.major) || parseUnlabelledMajor(text, item.level)
-    item.academicDegree = textOf(fields.academicDegree) || parseAcademicDegree(text)
+    item.level = textOf(fields.level) || pickOption(content, ['博士', '硕士', '本科', '专科', '大专', '高中', '中专'])
+    item.academicDegree = textOf(fields.academicDegree) || parseAcademicDegree(content)
+    item.major = textOf(fields.major) || parseUnlabelledMajor(content, item.school, item.college, item.level, item.academicDegree)
     const period = parsePeriod(text)
     item.start = period.start
     item.end = period.end
-    item.gpa = textOf(fields.gpa) || text.match(/(?:GPA|绩点|成绩)[:：]?\s*([0-9.]+(?:\s*\/\s*[0-9.]+)?)/i)?.[1] || ''
-    item.classRanking = textOf(fields.classRanking) || (text.includes('班级排名') ? pickOption(text, ['前5%', '前10%', '前20%']) : '')
-    item.majorRanking = textOf(fields.majorRanking) || (text.includes('专业排名') ? pickOption(text, ['前5%', '前10%', '前20%']) : '')
+    item.gpa = textOf(fields.gpa) || content.match(/(?:GPA|绩点|成绩)[:：]?\s*([0-9.]+(?:\s*\/\s*[0-9.]+)?)/i)?.[1] || ''
+    item.classRanking = textOf(fields.classRanking) || (content.includes('班级排名') ? pickOption(content, ['前5%', '前10%', '前20%']) : '')
+    item.majorRanking = textOf(fields.majorRanking) || (content.includes('专业排名') ? pickOption(content, ['前5%', '前10%', '前20%']) : '')
     item.isHighestDegree = textOf(fields.isHighestDegree)
     item.studyMode = textOf(fields.studyMode) || pickOption(text, ['全日制', '非全日制'])
     item.studyLength = textOf(fields.studyLength)
@@ -233,8 +238,15 @@ function toExperience(chunk: string[], group: 'work' | 'internships'): Experienc
   const allText = chunk.join(' ')
   const period = parsePeriod(allText)
   const item = newExperience()
-  item.organization = textOf(fields.organization) || parsed.organization
-  item.role = textOf(fields.role) || parsed.role || findRole(allText)
+  const inferred = !parsed.organization && !parsed.role
+    ? {
+        ...parsed,
+        organization: chunk.find(line => !parsePeriod(line).start && !isDutyLike(line) && !findRole(line)) || '',
+        role: findRole(allText),
+      }
+    : parsed
+  item.organization = textOf(fields.organization) || inferred.organization
+  item.role = textOf(fields.role) || inferred.role || findRole(allText)
   item.start = period.start || parsed.start
   item.end = period.end || parsed.end
   item.department = textOf(fields.department) || parsed.department
@@ -248,21 +260,66 @@ function toExperience(chunk: string[], group: 'work' | 'internships'): Experienc
 
 function parseExperienceHeader(header: string): { organization: string; department: string; role: string; start: string; end: string } {
   const period = parsePeriod(header)
-  const withoutDate = header.replace(DATE_RANGE, '').replace(/\s+/g, ' ').trim()
+  const withoutDate = stripPeriod(header)
   const parts = withoutDate.split(/\s*[|｜]\s*/).filter(Boolean)
-  let role = findRole(withoutDate)
-  let organization = parts.length > 1 ? parts[0] : role ? withoutDate.slice(0, withoutDate.length - role.length) : withoutDate
-  if (parts.length > 1) role = parts.find(part => ROLE_SUFFIX.test(part.trim())) || role
+  let organization = parts[0]?.match(new RegExp(`^[\\s|｜]*([\\u4e00-\\u9fa5A-Za-z0-9（）()·、]{2,80}?${ORGANIZATION_SUFFIX.source})`))?.[1] || ''
+  let remainder = organization ? withoutDate.slice(withoutDate.indexOf(organization) + organization.length) : withoutDate
+  let role = findRole(remainder) || findRole(withoutDate)
+  let department = ''
+  if (organization && role) {
+    department = removeFirst(remainder, role)
+  } else if (organization) {
+    const segments = remainder.split(/\s*[|｜]\s*/).map(part => part.trim()).filter(Boolean)
+    department = segments.length > 1 ? segments[0] : ''
+  } else if (parts.length > 1) {
+    organization = parts[0]
+    role = parts.find(part => ROLE_SUFFIX.test(part.trim())) || role
+  }
   organization = organization.replace(/[-—|/]+$/g, '').trim()
-  const split = organization.match(/^(.{2,80}?(?:有限公司|集团|银行|研究院|事务所|工作室|中心))\s+(.+)$/)
-  const department = split?.[2]?.trim() ?? ''
-  if (split) organization = split[1].trim()
+  department = department.replace(/[-—|/]+$/g, '').trim()
   return { organization: isDutyLike(organization) ? '' : organization, department, role, start: period.start, end: period.end }
 }
 
+function stripPeriod(text: string): string {
+  return text.replace(DATE_RANGE, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function removeFirst(text: string, value: string): string {
+  const index = text.indexOf(value)
+  return index < 0 ? text.trim() : (text.slice(0, index) + text.slice(index + value.length)).trim()
+}
+
+function parseCollege(text: string, school: string): string {
+  if (!school) return matchOne(text, /[\u4e00-\u9fa5]{2,16}学院/) || ''
+  const index = text.indexOf(school)
+  if (index < 0) return ''
+  const remainder = text.slice(index + school.length).replace(/^[\s|｜,，、-]+/, '')
+  const match = remainder.match(/^[\u4e00-\u9fa5A-Za-z0-9（）()]{2,16}?(?:学院|研究院|系)/)
+  return match?.[0]?.trim() || ''
+}
+
 function findRole(value: string): string {
-  const match = value.match(/((?:AI\s*)?(?:[\u4e00-\u9fa5A-Za-z]{1,18})?(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|负责人|PM|BD|HR))(?:\s|$)/i)
-  return match?.[1]?.trim() ?? ''
+  const suffixes = [...value.matchAll(new RegExp(ROLE_CORE.source, 'gi'))]
+  let best: { role: string; score: number; length: number } | undefined
+  for (const suffix of suffixes) {
+    const end = (suffix.index ?? 0) + suffix[0].length
+    for (let length = 0; length <= Math.min(12, suffix.index ?? 0); length++) {
+      if (length < suffix[0].length) continue
+      const role = value.slice(end - length, end).trim()
+      if (!role || !ROLE_SUFFIX.test(role)) continue
+      const prefix = role.slice(0, role.length - suffix[0].length).toLowerCase()
+      if (/\s/.test(prefix)) continue
+      if (DEPARTMENT_MARKERS.test(prefix)) continue
+      if (prefix.length === 1) continue
+      const score = ROLE_PREFIXES.some(item => prefix === item) ? 3
+        : ROLE_PREFIXES.some(item => prefix.endsWith(item)) ? 3
+        : prefix.length >= 2 ? 2
+        : 1
+      const candidate = { role, score, length: role.length }
+      if (!best || candidate.score > best.score || candidate.score === best.score && candidate.length > best.length) best = candidate
+    }
+  }
+  return best?.role ?? ''
 }
 
 function isDutyLike(value: string): boolean {
@@ -272,9 +329,10 @@ function isDutyLike(value: string): boolean {
 function parseProjects(lines: string[]): Project[] {
   return chunkRecords(lines, [/(?:项目名称|项目)[:：]|(?:项目|平台|系统|产品)$/], [YEAR]).map(chunk => {
     const text = chunk.join(' ')
+    const content = stripPeriod(text)
     const fields = labeledFields(chunk, 'projects')
     const item = newProject()
-    item.role = textOf(fields.role) || text.match(/(?:角色|职责)[:：]?\s*([^\s]{2,16})/)?.[1] || findRole(text)
+    item.role = textOf(fields.role) || content.match(/(?:角色|职责)[:：]?\s*([^\s]{2,16})/)?.[1] || findRole(content)
     const header = chunk[0]?.replace(DATE_RANGE, '').replace(/^[•·\-\d.、]+\s*/, '').replace(/\s+/g, ' ').trim() || ''
     item.name = textOf(fields.name) || (item.role ? header.replace(item.role, '').trim() : header)
     const period = parsePeriod(text)
@@ -389,11 +447,14 @@ function parseAcademicDegree(text: string): string {
   } as Record<string, string>)[pickOption(text, ['博士', '硕士', '本科'])] || ''
 }
 
-function parseUnlabelledMajor(text: string, level: string): string {
-  if (!level) return ''
-  const after = text.match(new RegExp(`${level}\\s+([\\u4e00-\\u9fa5A-Za-z·]{2,30})`))?.[1]?.trim() ?? ''
-  const before = text.match(new RegExp(`([\\u4e00-\\u9fa5A-Za-z·]{2,30})\\s+${level}`))?.[1]?.trim() ?? ''
-  const value = after || before
+function parseUnlabelledMajor(text: string, school: string, college: string, level: string, degree: string): string {
+  let value = text
+  for (const known of [school, college, degree, level]) {
+    if (!known) continue
+    const index = value.indexOf(known)
+    if (index >= 0) value = value.slice(0, index) + ' ' + value.slice(index + known.length)
+  }
+  value = value.replace(/[\s|｜,，、:：-]+/g, ' ').trim()
   return /^(?:全日制|非全日制|统招|在读|毕业|学位|学历)$/.test(value)
     || /(?:大学|学院|学校)$/.test(value)
     ? ''
