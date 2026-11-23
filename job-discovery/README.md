@@ -1,5 +1,50 @@
 # 岗位发现与招聘源采集
 
+## 纯 HTTP 采集器（2026-11-24）
+
+已实现独立的 Node.js/TypeScript CLI，不调用浏览器、Playwright、Ego、模型或浏览器登录态。所有入口由来源注册表限制，结果每完成一家公司就原子写入本地 checkpoint。
+
+```bash
+cd job-discovery
+npm ci --ignore-scripts
+npm run collect -- --out data/pilot.json --transport curl --max-jobs 2 --max-pages 1
+npm run typecheck
+npm test
+npm run export -- data/pilot.json outputs/<thread-id>/公司与岗位底表_HTTP.xlsx
+```
+
+1. `fetch` 是默认传输，`curl` 是可显式选择的无状态 HTTP 传输；两者均不读取 Cookie、浏览器资料或动态签名。`curl --disable` 禁止加载用户 `.curlrc`。
+2. Excel 导出需要 Codex bundled `@oai/artifact-tool`，不属于采集运行时依赖。可用 `CODEX_WORKSPACE_NODE_MODULES` 指定 bundled 模块目录；普通终端仍能采集和输出 JSON。
+3. `--companies pdd,baidu` 限定来源；`--max-jobs`、`--max-pages`、`--max-requests`、`--per-source-requests`、`--interval-ms`、`--timeout-ms`、`--deadline-ms` 限制请求与耗时。
+4. 同配置下添加 `--resume` 可跳过已经处理的公司，包括受限记录。复测失败来源应使用新的输出文件，不自动绕过或反复重试。
+5. 403、429、登录重定向、HTTP 200 `NotLogin`、非预期 HTML 均不算成功。输出只保留标准化公开岗位、请求状态和响应 SHA256，不保存原始响应、Cookie 或凭证。
+6. 岗位稳定 ID 为 `company_id + source_job_id` 的哈希；内容哈希用于比较变化。本版去重仅限同来源 ID，跨站归并和失效检测尚未实现。
+
+### 10 家来源实测
+
+最终无浏览器运行：14 次 HTTP 请求，13 条岗位。默认每公司最多 2 条、1 页，仅验证连通和字段提取，不代表全量采集。证据见 `docs/http-pilot-verification.md`。
+
+| 来源 | 已验证范围 | 尚未完成 |
+|---|---|---|
+| 百度 | HTML 内嵌 SSR 数据，首屏 2 条岗位 | 列表翻页 |
+| 蚂蚁集团 | 匿名列表 JSON，2 条岗位 | 多页实测、招聘批次过滤 |
+| 拼多多 | 匿名列表及详情 JSON，2 条岗位 | 列表页参数尚未验证，当前只取首屏 |
+| 美团 | 匿名列表及详情 JSON，2 条岗位 | 校招筛选参数与多页实测 |
+| 快手 | 匿名列表 JSON，2 条岗位 | 多页实测、类别字典 |
+| Shopee | `curl` 获取全球列表 JSON，2 条岗位 | Node fetch 超时；地点/部门字典、地区过滤未核实 |
+| 腾讯 | 匿名详情 JSON，1 条岗位 | 只有已知岗位 ID 刷新，列表发现未打通 |
+| 字节跳动 | 返回猎头平台 HTML，停止 | 未完成无浏览器公开接口 |
+| 阿里巴巴 | 详情接口 403，停止 | 未完成无浏览器公开接口 |
+| 京东 | 返回 `NotLogin`，停止 | 当前无登录态不能采集 |
+
+### 数据口径
+
+1. 描述和要求保存官方原文，不用旧 Excel 内容填充本轮 HTTP 成功结果。
+2. 专业和学历保存明确的原文证据；没有写出的字段为空，不能把“未明确”当成“不限”。
+3. 发布、更新日期分别读取原始字段。百度 `publishDate/updateDate`、快手 `releaseTime/updateTime`、美团 `firstPostTime/refreshTime` 不互相替代。
+4. 公司性质和行业当前只是旧种子分类，统一标为 `seed_unverified`；本轮没有重新完成工商主体核验。
+5. `observed` 只表示本轮收到岗位数据，不证明持续在招。列表分页、跨源去重、下架检测、计划刷新和标准 ATS 通用适配器仍需后续实现。
+
 ## 目标
 
 本子项目负责为公司官网、聚合招聘平台和竞品线索建立可追溯的岗位数据链路，向 Web 产品提供准确的招聘页面、岗位事实和有效期。
