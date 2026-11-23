@@ -26,6 +26,7 @@ export function RegionField({
       value={value.province}
       options={provinces}
       placeholder="省 / 直辖市"
+      searchable
       scrollTo={value.province}
       onChange={province => {
         const skip = shouldSkipCity(province)
@@ -37,6 +38,7 @@ export function RegionField({
       value={value.city}
       options={cityOptions}
       placeholder="市"
+      searchable
       disabled={!value.province}
       scrollTo={value.city}
       onChange={city => onChange({ province: value.province, city, district: '' })}
@@ -46,6 +48,7 @@ export function RegionField({
       value={value.district}
       options={districtOptions}
       placeholder="区 / 县"
+      searchable
       disabled={!value.province || (!skipCity && !value.city)}
       scrollTo={value.district}
       onChange={district => onChange({ province: value.province, city: canonicalCity, district })}

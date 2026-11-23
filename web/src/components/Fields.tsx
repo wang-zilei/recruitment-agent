@@ -6,12 +6,21 @@ import { DateField } from './DateField'
 import { LanguageCertificateField } from './LanguageCertificateField'
 import { RegionField } from './RegionField'
 import { SelectField } from './SelectField'
+import {
+  emergencyRelationshipOptions,
+  idTypeOptions,
+  majorCategoryOptions,
+  nationalityOptions,
+  rankingOptions,
+  studyLengthOptions,
+} from '../lib/profileOptions'
 
 const enums: Record<string, string[]> = {
   gender: ['男', '女', '其他', '不愿透露'], ethnicity: ['汉族', '蒙古族', '回族', '藏族', '维吾尔族', '苗族', '彝族', '壮族', '满族', '其他'],
   politicalStatus: ['中共党员', '中共预备党员', '共青团员', '民主党派', '群众', '不愿透露'],
   degree: ['高中', '中专', '专科', '本科', '硕士', '博士', '其他'], studyMode: ['全日制', '非全日制', '其他'], isHighestDegree: ['是', '否'],
-  majorCategory: ['哲学', '经济学', '法学', '教育学', '文学', '历史学', '理学', '工学', '农学', '医学', '管理学', '艺术学', '交叉学科', '其他'],
+  idType: idTypeOptions, nationality: nationalityOptions, emergencyRelationship: emergencyRelationshipOptions,
+  studyLength: studyLengthOptions, majorRanking: rankingOptions, majorCategory: majorCategoryOptions,
   schoolType: ['985', '211', '双一流', '普通本科', '海外院校', '其他'],
   authorOrder: ['第一作者', '共同第一作者', '通讯作者', '第二作者', '其他'],
   name: [], proficiency: ['母语', '精通', '熟练', '良好', '一般'], level: ['国家级', '省级', '市级', '校级', '其他'],
@@ -32,7 +41,7 @@ export function ProfileField({ field, value, record, onChange }: { field: Catalo
       : field.kind === 'textarea' ? <textarea id={id} rows={4} maxLength={12000} value={string} onChange={event => onChange(event.target.value)} />
       : field.path === 'languages[].certificate' ? <LanguageCertificateField id={id} language={String(record?.name || '')} value={string} onChange={onChange} />
       : field.kind === 'date' || field.kind === 'month' ? <DateField id={id} label={field.label} value={string} monthOnly={field.kind === 'month'} allowPresent={key === 'end'} onChange={onChange} />
-      : options?.length ? <SelectField triggerId={id} ariaLabel={field.label} value={string} options={options} placeholder="未填写" onChange={onChange} />
+      : options?.length ? <SelectField triggerId={id} ariaLabel={field.label} value={string} options={options} placeholder="未填写" searchable={key === 'nationality' || key === 'majorCategory'} onChange={onChange} />
       : <input id={id} type={field.kind === 'number' ? 'number' : field.kind === 'url' ? 'url' : key === 'email' ? 'email' : key === 'phone' ? 'tel' : key === 'idNumber' ? 'password' : 'text'} min={field.kind === 'number' ? 0 : undefined} autoComplete="off" maxLength={12000} value={string} onChange={event => onChange(field.kind === 'number' ? Math.max(0, Number(event.target.value) || 0) : event.target.value)} />}
   </div>
 }

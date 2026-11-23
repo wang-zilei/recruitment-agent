@@ -1,7 +1,7 @@
 /** 文件作用：网页端共享下拉选择控件，统一菜单定位、键盘和关闭行为。 */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 
 export type SelectOption = string | { value: string; label: string }
 type SelectVariant = 'default' | 'compact' | 'bare'
@@ -35,6 +35,8 @@ export function SelectField({
   variant = 'default',
   className = '',
   dataTestId,
+  searchable = false,
+  searchPlaceholder,
 }: {
   value: string
   options: SelectOption[]
@@ -49,20 +51,30 @@ export function SelectField({
   variant?: SelectVariant
   className?: string
   dataTestId?: string
+  searchable?: boolean
+  searchPlaceholder?: string
 }) {
   const [open, setOpen] = useState(false)
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, width: 0, maxHeight: 240 })
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
+  const [query, setQuery] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const menuId = useId()
   const normalized = normalizeOptions(options)
   if (includeCurrent && value && !normalized.some(option => option.value === value)) normalized.push({ value, label: value })
   const selected = normalized.find(option => option.value === value)
+  const supportsSearch = searchable || normalized.length >= 12
+  const normalizedQuery = query.trim().toLocaleLowerCase('zh-CN').replace(/\s+/g, '')
+  const filtered = normalizedQuery
+    ? normalized.filter(option => `${option.label}${option.value}`.toLocaleLowerCase('zh-CN').replace(/\s+/g, '').includes(normalizedQuery))
+    : normalized
 
   const close = useCallback((restoreFocus = false) => {
     setOpen(false)
+    setQuery('')
     releaseSelect(close)
     if (restoreFocus) window.setTimeout(() => triggerRef.current?.focus(), 0)
   }, [])
@@ -86,6 +98,7 @@ export function SelectField({
 
   const openMenu = () => {
     if (disabled) return
+    setQuery('')
     setPortalRoot(rootRef.current?.closest('dialog') ?? document.body)
     setOpen(true)
   }
@@ -94,12 +107,25 @@ export function SelectField({
     if (!open) return
     updatePosition()
     claimSelect(close)
-    const target = value || scrollTo
-    const option = target ? menuRef.current?.querySelector<HTMLElement>(`[data-option-value="${CSS.escape(target)}"]`) : null
-    const focusTarget = option || menuRef.current?.querySelector<HTMLElement>('[role="option"]')
-    focusTarget?.focus({ preventScroll: true })
-    focusTarget?.scrollIntoView({ block: 'center' })
-  }, [open, value, scrollTo, close, updatePosition])
+    const frame = window.requestAnimationFrame(() => {
+      const target = value || scrollTo
+      const option = target ? menuRef.current?.querySelector<HTMLElement>(`[data-option-value="${CSS.escape(target)}"]`) : null
+      if (supportsSearch) {
+        searchRef.current?.focus({ preventScroll: true })
+        option?.scrollIntoView({ block: 'center' })
+      } else {
+        const focusTarget = option || menuRef.current?.querySelector<HTMLElement>('[role="option"]')
+        focusTarget?.focus({ preventScroll: true })
+        focusTarget?.scrollIntoView({ block: 'center' })
+      }
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [open, value, scrollTo, close, updatePosition, supportsSearch])
+
+  useEffect(() => {
+    if (!open || !query) return
+    menuRef.current?.querySelector<HTMLElement>('.ui-select-list')?.scrollTo({ top: 0 })
+  }, [open, query])
 
   useEffect(() => {
     if (!open) return
@@ -136,6 +162,7 @@ export function SelectField({
     const current = buttons.indexOf(document.activeElement as HTMLButtonElement)
     const next = direction === 'first' ? 0
       : direction === 'last' ? buttons.length - 1
+      : current < 0 ? (direction === 1 ? 0 : buttons.length - 1)
       : (current + direction + buttons.length) % buttons.length
     buttons[next]?.focus()
   }
@@ -150,27 +177,45 @@ export function SelectField({
       ref={menuRef}
       id={menuId}
       className="ui-select-menu"
-      role="listbox"
       style={{ top: menuPosition.top, left: menuPosition.left, width: menuPosition.width, maxHeight: menuPosition.maxHeight }}
       onKeyDown={event => {
-        if (event.key === 'ArrowDown') { event.preventDefault(); moveFocus(1) }
-        else if (event.key === 'ArrowUp') { event.preventDefault(); moveFocus(-1) }
-        else if (event.key === 'Home') { event.preventDefault(); moveFocus('first') }
-        else if (event.key === 'End') { event.preventDefault(); moveFocus('last') }
+        const onSearch = document.activeElement === searchRef.current
+        if (event.key === 'ArrowDown') { event.preventDefault(); moveFocus(onSearch ? 'first' : 1) }
+        else if (event.key === 'ArrowUp') { event.preventDefault(); moveFocus(onSearch ? 'last' : -1) }
+        else if (!onSearch && event.key === 'Home') { event.preventDefault(); moveFocus('first') }
+        else if (!onSearch && event.key === 'End') { event.preventDefault(); moveFocus('last') }
+        else if (event.key === 'Enter' && onSearch && filtered[0]) {
+          event.preventDefault()
+          choose(filtered[0].value)
+        }
         else if (event.key === 'Escape') { event.preventDefault(); close(true) }
         else if (event.key === 'Tab') close()
       }}
     >
-      {allowEmpty ? <button type="button" role="option" aria-selected={!value} className={`ui-select-option ${!value ? 'active' : ''}`} data-option-value="" onClick={() => choose('')}>{placeholder}</button> : null}
-      {normalized.map(option => <button
-        type="button"
-        role="option"
-        key={option.value}
-        aria-selected={option.value === value}
-        className={`ui-select-option ${option.value === value ? 'active' : ''}`}
-        data-option-value={option.value}
-        onClick={() => choose(option.value)}
-      >{option.label}</button>)}
+      {supportsSearch ? <div className="ui-select-search"><Search size={15} aria-hidden="true" /><input
+        ref={searchRef}
+        type="search"
+        aria-label={`搜索${ariaLabel || '选项'}`}
+        aria-controls={menuId}
+        autoComplete="off"
+        data-testid="select-search"
+        placeholder={searchPlaceholder || `搜索${ariaLabel || '选项'}`}
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+      /></div> : null}
+      <div id={menuId} className="ui-select-list" role="listbox" aria-label={ariaLabel}>
+        {allowEmpty && !normalizedQuery ? <button type="button" role="option" aria-selected={!value} className={`ui-select-option ${!value ? 'active' : ''}`} data-option-value="" onClick={() => choose('')}>{placeholder}</button> : null}
+        {filtered.map(option => <button
+          type="button"
+          role="option"
+          key={option.value}
+          aria-selected={option.value === value}
+          className={`ui-select-option ${option.value === value ? 'active' : ''}`}
+          data-option-value={option.value}
+          onClick={() => choose(option.value)}
+        >{option.label}</button>)}
+        {!filtered.length ? <div className="ui-select-empty">没有匹配选项</div> : null}
+      </div>
     </div>,
     portalRoot,
   ) : null
@@ -185,6 +230,7 @@ export function SelectField({
       aria-label={ariaLabel}
       aria-expanded={open}
       aria-haspopup="listbox"
+      aria-autocomplete={supportsSearch ? 'list' : undefined}
       aria-controls={open ? menuId : undefined}
       disabled={disabled}
       data-testid={dataTestId}

@@ -5,9 +5,33 @@ const existing = spaces.find(space => space.name === '招聘 Agent 本地 Demo �
 if (existing && existing.ownership !== 'agent') throw new Error('验收空间已交给用户。请先明确授权继续使用同一空间，不会新建空间绕过用户控制。')
 const task = await taskSpace(existing ? existing.id : '招聘 Agent 本地 Demo 验收')
 const page = task.page('p1')
+async function centerSelect(label) {
+  await page.evaluate(ariaLabel => {
+    const trigger = [...document.querySelectorAll('[role="combobox"]')].find(node => node.getAttribute('aria-label') === ariaLabel)
+    trigger?.scrollIntoView({ block: 'center' })
+  }, label)
+  await page.waitForTimeout(50)
+}
+async function clickCentered(selector) {
+  await page.evaluate(targetSelector => {
+    document.querySelector(targetSelector)?.scrollIntoView({ block: 'center' })
+  }, selector)
+  await page.waitForTimeout(50)
+  await page.click(selector)
+}
 async function choose(label, option) {
+  await centerSelect(label)
   await page.click(`loc=role:combobox[name="${label}"]`)
   await page.click(`loc=role:option[name="${option}"]`)
+}
+async function searchChoose(label, query, option, submitWithEnter = false) {
+  await centerSelect(label)
+  await page.click(`loc=role:combobox[name="${label}"]`)
+  await page.waitForSelector('[data-testid=select-search]', { state: 'visible' })
+  await page.fill('[data-testid=select-search]', query)
+  await page.waitForSelector(`[data-option-value="${option}"]`, { state: 'visible' })
+  if (submitWithEnter) await page.keyboard.press('Enter')
+  else await page.click(`[data-option-value="${option}"]`)
 }
 await page.cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 960, deviceScaleFactor: 1, mobile: false })
 await page.goto('http://127.0.0.1:5186/#profiles')
@@ -36,10 +60,19 @@ assert.deepEqual(basicFieldOrder, [
   'basic.nativePlace', 'basic.currentLocation', 'basic.currentAddress', 'basic.targetPosition',
   'basic.emergencyContact', 'basic.emergencyPhone', 'basic.emergencyRelationship',
 ])
+const optionFieldRoles = await page.evaluate(paths => paths.map(path => ({
+  path,
+  role: document.querySelector(`[data-field-path="${path}"] [role="combobox"]`)?.getAttribute('role'),
+})), ['basic.idType', 'basic.nationality', 'basic.emergencyRelationship'])
+assert.ok(optionFieldRoles.every(item => item.role === 'combobox'))
 await page.fill('loc=role:textbox[name="姓名"]', 'TEST_NAME')
+await choose('证件类型', '港澳居民来往内地通行证')
+await searchChoose('国籍', '美国', '美国', true)
+await choose('与紧急联系人关系', '母亲')
 await page.focus('loc=role:combobox[name="性别"]')
 await page.keyboard.press('ArrowDown')
 await page.waitForSelector('.ui-select-menu', { state: 'visible', timeout: 3000 })
+await page.waitForFunction(() => document.activeElement?.matches('[role="option"][data-option-value=""]'), undefined, { timeout: 3000 })
 await page.keyboard.press('ArrowDown')
 await page.keyboard.press('ArrowDown')
 await page.keyboard.press('Enter')
@@ -54,23 +87,49 @@ const confirmed = await page.evaluate(async name => {
   const workspace = await response.json()
   const resume = workspace.resumes.find(item => item.name === name)
   window.WebAcceptance = { id: resume?.id }
-  return { exists: !!resume, id: resume?.id, name: resume?.profile.basic.fullName, gender: resume?.profile.basic.gender, birthDate: resume?.profile.basic.birthDate, revision: resume?.revision }
+  return {
+    exists: !!resume,
+    id: resume?.id,
+    name: resume?.profile.basic.fullName,
+    gender: resume?.profile.basic.gender,
+    birthDate: resume?.profile.basic.birthDate,
+    idType: resume?.profile.basic.idType,
+    nationality: resume?.profile.basic.nationality,
+    emergencyRelationship: resume?.profile.basic.emergencyRelationship,
+    revision: resume?.revision,
+  }
 }, testName)
 assert.equal(confirmed.exists, true)
 assert.equal(confirmed.name, 'TEST_NAME')
 assert.equal(confirmed.gender, '女')
 assert.equal(confirmed.birthDate, '1998-05-12')
+assert.equal(confirmed.idType, '港澳居民来往内地通行证')
+assert.equal(confirmed.nationality, '美国')
+assert.equal(confirmed.emergencyRelationship, '母亲')
 console.log('Web acceptance: save readback')
 await page.click('.resume-nav > button >> nth=1')
 await page.click('#profile-section-education button:has-text("添加第一条记录")')
 await page.fill('loc=role:textbox[name="学校"]', 'TEST_SCHOOL')
 await choose('学历', '本科')
 await choose('学位', '学士学位')
-await choose('入学时间年份', '2020')
+await choose('学制', '2年')
+await choose('专业排名', '前10%')
+await searchChoose('入学时间年份', '2020', '2020', true)
 await choose('入学时间月份', '9月')
-await choose('学校所在地省份', '江苏省')
-await choose('学校所在地城市', '南京市')
-await choose('学校所在地区县', '鼓楼区')
+await searchChoose('学校所在地省份', '江苏', '江苏省')
+await searchChoose('学校所在地城市', '南京', '南京市')
+await searchChoose('学校所在地区县', '鼓楼', '鼓楼区')
+await page.click('loc=role:combobox[name="专业类别"]')
+await page.fill('[data-testid=select-search]', '计算机')
+await page.waitForSelector('[data-option-value="计算机类"]', { state: 'visible' })
+const searchMenuDesktop = await page.evaluate(() => {
+  const menu = document.querySelector('.ui-select-menu')
+  const rect = menu?.getBoundingClientRect()
+  return { left: Math.round(rect?.left || 0), right: Math.round(rect?.right || 0), width: Math.round(rect?.width || 0), viewport: innerWidth }
+})
+assert.ok(searchMenuDesktop.left >= 0 && searchMenuDesktop.right <= searchMenuDesktop.viewport)
+await page.screenshot({ path: '/Users/admin/Documents/ChatGPT/recruitment-agent/docs/screenshots/workspace-desktop-search-controls.png' })
+await page.click('[data-option-value="计算机类"]')
 await page.click('.resume-nav > button >> nth=6')
 await page.click('#profile-section-languages button:has-text("添加第一条记录")')
 await choose('语言', '英语')
@@ -97,6 +156,9 @@ assert.equal(savedCollections.education.level, '本科')
 assert.equal(savedCollections.education.academicDegree, '学士学位')
 assert.equal(savedCollections.education.degree, '')
 assert.equal(savedCollections.education.start, '2020-09')
+assert.equal(savedCollections.education.studyLength, '2年')
+assert.equal(savedCollections.education.majorRanking, '前10%')
+assert.equal(savedCollections.education.majorCategory, '计算机类')
 assert.deepEqual(savedCollections.education.schoolLocation, { province: '江苏省', city: '南京市', district: '鼓楼区' })
 assert.equal(savedCollections.language.name, '英语')
 assert.equal(savedCollections.language.certificate, 'CET-6')
@@ -111,6 +173,16 @@ const mobileProfile = await page.evaluate(() => ({ width: innerWidth, scroll: do
 assert.equal(mobileProfile.width, mobileProfile.scroll)
 assert.ok(mobileProfile.saveBottom <= 844)
 await page.screenshot({ path: '/Users/admin/Documents/ChatGPT/recruitment-agent/docs/screenshots/workspace-mobile-profile.png' })
+await page.click('loc=role:combobox[name="专业类别"]')
+await page.fill('[data-testid=select-search]', '计算机')
+const searchMenuMobile = await page.evaluate(() => {
+  const menu = document.querySelector('.ui-select-menu')
+  const rect = menu?.getBoundingClientRect()
+  return { left: Math.round(rect?.left || 0), right: Math.round(rect?.right || 0), viewport: innerWidth }
+})
+assert.ok(searchMenuMobile.left >= 0 && searchMenuMobile.right <= searchMenuMobile.viewport)
+await page.screenshot({ path: '/Users/admin/Documents/ChatGPT/recruitment-agent/docs/screenshots/workspace-mobile-search-controls.png' })
+await page.keyboard.press('Escape')
 await page.cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 960, deviceScaleFactor: 1, mobile: false })
 await page.click('.resume-nav > button >> nth=0')
 await page.fill('loc=role:textbox[name="姓名"]', 'TEST_DRAFT_NAME')
@@ -119,7 +191,7 @@ await page.reload()
 if ((await page.info()).dialog) await page.acceptDialog()
 await page.waitForFunction(() => Array.from(document.querySelectorAll('input')).some(input => input.value === 'TEST_DRAFT_NAME'), undefined, { timeout: 10000 })
 console.log('Web acceptance: draft reload')
-await page.click('[data-testid=cancel-draft]')
+await clickCentered('[data-testid=cancel-draft]')
 await page.click('loc=role:button[name="确认取消草稿"]')
 await page.waitForFunction(() => Array.from(document.querySelectorAll('input')).some(input => input.value === 'TEST_NAME'), undefined, { timeout: 5000 })
 await page.click('loc=role:button[name="重命名简历"]')
@@ -129,7 +201,7 @@ await page.click('[data-testid=save-resume]')
 await page.waitForFunction(() => document.querySelector('[data-testid=save-resume]').disabled && !document.querySelector('[data-testid=save-resume] .spin'), undefined, { timeout: 10000 })
 await page.click('loc=role:button[name="复制简历"]')
 await page.waitForFunction(() => document.body.textContent.includes('副本'), undefined, { timeout: 3000 })
-await page.click('[data-testid=cancel-draft]')
+await clickCentered('[data-testid=cancel-draft]')
 await page.click('loc=role:button[name="确认取消草稿"]')
 await page.click('#resume-select')
 await page.click(`[data-option-value="${confirmed.id}"]`)

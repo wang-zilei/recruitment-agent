@@ -82,6 +82,7 @@ export function DateField({
       value={year}
       options={YEAR_OPTIONS}
       placeholder="年"
+      searchable
       scrollTo={year || String(currentYear - 22)}
       disabled={isPresent}
       onChange={next => setPart('year', next)}
@@ -91,6 +92,7 @@ export function DateField({
       value={month ? `${month}月` : ''}
       options={MONTH_OPTIONS}
       placeholder="月"
+      searchable
       disabled={isPresent || !year}
       onChange={next => setPart('month', next.replace('月', ''))}
     />
@@ -99,6 +101,7 @@ export function DateField({
       value={parsed.day ? `${parsed.day}日` : ''}
       options={dayOptions}
       placeholder="日"
+      searchable
       disabled={isPresent || !year || !month}
       onChange={next => setPart('day', next.replace('日', ''))}
     /> : null}
