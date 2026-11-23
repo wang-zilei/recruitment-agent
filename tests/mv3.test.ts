@@ -137,6 +137,17 @@ test('side panel one-click start injects the active tab, refreshes content, and 
   assert.equal(opened.ok, true)
 })
 
+test('side panel fill does not depend on tab URL being visible to background', async () => {
+  const worker = new ChromeHarness(await readManifest())
+  worker.activeTab = { id: 42, windowId: 7, active: true }
+  const messages: string[] = []
+  worker.tabMessageHandler = async (_tabId, message) => { messages.push(message.op); return { ok: true } }
+  await worker.start()
+  const started = await worker.send({ op: 'START_FILL' })
+  assert.equal(started.ok, true)
+  assert.deepEqual(messages, ['REFRESH', 'START_FILL'])
+})
+
 test('side panel auto-connects from the open Web workspace without requesting another manual handshake', async () => {
   const worker = new ChromeHarness(await readManifest())
   worker.activeTab = { id: 51, url: `${webOrigin}/#connection`, windowId: 7, active: true }

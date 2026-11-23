@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "简历小填填",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArbXAL3YQPhvn/GEZ6jnKRfg8jCTibhjEJqkcMqjKf8ZoG+hEkM0DiT1TKIeXZzB4KEPZNdjyx2W2O5gCLaNTOJhdDB/Mp3ktP/EJ+JYuodznSTagUGLnmLWd47GHO82jHLixMbnmaLvawMZL1fjGeFQYNcCLRxIceXPmoFuZzeZTghXPvav7lE5QJRl6K66DfZ2ldf0AKYbOKNwN1g8G54G8uVZKil0rkQvoW84RQWjwfuzCuez/ZuhIVJsIEE6LCBZ41sAwd7OXt3aMzvKhHL28oxYHnIJ4ax9xeDxWHMERg1knlnMMxrsue01IIzVkyA2G29414FgKTtLDzDI6VwIDAQAB",
   "description": "从简历小填填网页端同步已确认资料，在招聘网页自动填写并提供字段复制兜底。不会自动提交申请。",
   "permissions": ["storage", "activeTab", "scripting", "sidePanel", "alarms"],

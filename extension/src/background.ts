@@ -74,6 +74,16 @@ export function createBackground(api: typeof chrome) {
     if (created.id === undefined) throw new ClientError('tab_unavailable')
     return created.id
   }
+  async function activeBrowserTab(): Promise<number> {
+    for (const query of [
+      { active: true, lastFocusedWindow: true },
+      { active: true, currentWindow: true },
+    ]) {
+      const tabs = await api.tabs.query(query)
+      if (tabs[0]?.id !== undefined) return tabs[0].id
+    }
+    throw new ClientError('tab_unavailable')
+  }
   async function readWebCredentials(tabId: number): Promise<z.infer<typeof webCredentialsSchema>> {
     for (let attempt = 0; attempt < 24; attempt++) {
       try {
@@ -102,14 +112,12 @@ export function createBackground(api: typeof chrome) {
     if (message?.op === 'ACTIVATE_TAB' || message?.op === 'START_FILL') {
       try {
         if (!trustedPanel(sender)) throw new ClientError('panel_only', 403)
-        const tabs = await api.tabs.query({ active: true, currentWindow: true })
-        const tab = tabs[0]
-        if (tab?.id === undefined || !/^https?:/.test(tab.url || '')) throw new ClientError('tab_unavailable')
-        await activate(tab.id)
+        const tabId = await activeBrowserTab()
+        await activate(tabId)
         if (message.op === 'ACTIVATE_TAB') return { ok: true, data: { activated: true } }
-        const response = await api.tabs.sendMessage(tab.id, { source: 'recruitment-background', op: 'START_FILL' })
+        const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'START_FILL' })
         if (!response?.ok) throw new ClientError(response?.error || 'runtime_failed')
-        return { ok: true, data: { started: true, pageUrl: safePageUrl(tab.url || '') } }
+        return { ok: true, data: { started: true } }
       } catch (error) {
         return { ok: false, error: error instanceof ClientError ? error.code : 'page_activation_failed', ...(error instanceof ClientError ? { status: error.status } : {}) }
       }
@@ -262,9 +270,8 @@ export function createBackground(api: typeof chrome) {
             data = { opened: true }; break
           }
           case 'READ_PAGE': {
-            const tabs = await api.tabs.query({ active: true, currentWindow: true })
-            if (tabs[0]?.id === undefined) throw new ClientError('tab_unavailable')
-            const response = await api.tabs.sendMessage(tabs[0].id, { source: 'recruitment-background', op: 'CAPTURE' })
+            const tabId = await activeBrowserTab()
+            const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'CAPTURE' })
             data = scrubSnapshot(pageSnapshotSchema.parse(response?.snapshot)); break
           }
           case 'RETRY_QUEUE': await drain(state); data = { pending: state.queue.filter(item => item.ended).length }; break

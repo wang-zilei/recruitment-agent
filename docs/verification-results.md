@@ -7,9 +7,10 @@
 1. `AUTO_CONNECT` 只允许扩展页面调用，从已打开的本地 Web 标签页读取匿名工作区凭证，再通过窄接口 `/v1/extension-context` 同步确认简历。
 2. 没有 Web 标签页时，background 在后台打开本地 Web 连接页并轮询匿名工作区初始化；成功后侧栏自动显示简历名称和复制字段。
 3. 连接失败时侧栏显示“打开网页端、确认保存简历后重试”，不再只显示“还没有确认简历”。
-4. 插件版本提升至 `0.1.1`。
-5. `npm run check` 通过：类型检查、142/142 自动测试、三端构建和 20 份 JSON 校验。36 项插件测试与 30 项 MV3 测试覆盖已有 Web 标签、无 Web 标签自动打开、缓存 revision 读回和 Content Script 越权拒绝。
-6. 本结果仍需用户重新加载 `extension/dist` 后，在真实 Chrome 中确认 Web 与招聘页连接。
+4. 插件版本提升至 `0.1.2`。
+5. 针对真实 Chrome 的 `tab_unavailable` 修复当前页执行入口：background 只依赖活动标签页 ID，不要求读取已隐藏的 `tab.url`；侧栏首次点击“自动填写当前页”直接申请招聘网站访问权限，避免切换页面后 `activeTab` 失效。
+6. `npm run check` 通过：类型检查、143/143 自动测试、三端构建和 20 份 JSON 校验。36 项插件测试与 31 项 MV3 测试覆盖已有 Web 标签、无 Web 标签自动打开、缓存 revision 读回、缺少 tab URL 时启动填写和 Content Script 越权拒绝。
+7. 本结果仍需用户重新加载 `extension/dist` 后，在真实 Chrome 中确认 Web 与招聘页连接。
 
 ## 2026-11-23 插件侧栏入口
 
