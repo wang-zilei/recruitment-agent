@@ -30,6 +30,12 @@ export function summarize(results: FieldResult[]): FillSummary {
   return summary
 }
 
+/** A record can advance when every attempted action was filled and verified; manual fields remain user work. */
+export function recordTaskCanAdvance(targetCount: number, attempted: FieldResult[]): boolean {
+  const executed = attempted.filter(result => result.status !== 'manual')
+  return targetCount > 0 && executed.length > 0 && executed.every(result => result.status === 'filled' && result.verified)
+}
+
 
 export class RecruitmentRuntime {
   readonly captureEngine: PageCapture
@@ -192,8 +198,8 @@ export class RecruitmentRuntime {
             if (batch.length) break
             const fieldIds = new Set(snapshot.fields.filter(field => field.sectionId === group.sectionId && field.recordIndex === index && !field.semanticRole).map(field => field.fieldId))
             const attempted = results.filter(result => fieldIds.has(result.fieldId))
-            const unresolved = plan.manualFields.some(manual => fieldIds.has(manual.fieldId) && snapshot.fields.find(field => field.fieldId === manual.fieldId)?.required)
-            if (task.targetCount > 0 && (!attempted.length || unresolved || attempted.some(result => result.status !== 'filled' || !result.verified))) { blockedGroups.add(task.groupId); break }
+            // Manual fields stay user-filled. Moka createBlock() does not validate the current record, so they must not block the next structural expansion.
+            if (!recordTaskCanAdvance(task.targetCount, attempted)) { blockedGroups.add(task.groupId); break }
             completeRecords.add(key)
           }
           if (batch.length) break

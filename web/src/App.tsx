@@ -143,7 +143,7 @@ export function App() {
     persist(snapshot)
     const result = await controller.saveResume(snapshot.resume, snapshot.baseRevision)
     if (result === 'saved') {
-      setEditor(null); setDrafts(readDrafts(scope)); notify('资料已确认保存，并从服务端回读核实。')
+      setEditor(null); setDrafts(readDrafts(scope)); notify('资料已确认保存，并设为当前简历。')
     } else notify('资料已保存在本机，服务端暂未连接。重连后可在顶部同步待传资料。')
   })
   const cancel = () => {

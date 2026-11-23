@@ -50,3 +50,18 @@ test('multiple planned additions for one button coexist with manual results, but
   const name = next.plan.actions.find(action => action.fieldId === 'name')!
   await h.request(`${next.path}/client-event`, next.sessionToken, { event: 'filled', results: [{ actionId: name.actionId, fieldId: 'name', status: 'filled', verified: true }, { actionId: 'manual:name', fieldId: 'name', status: 'manual', verified: false }] }, 'POST', 400)
 })
+
+test('two projects plan one structural addition when the page starts with one record', async t => {
+  const h = await harness(t)
+  const profile = structuredClone(h.resume.profile)
+  profile.projects = [profile.projects[0], { ...profile.projects[0], id: 'test-project-2', name: 'TEST_PROJECT_2' }]
+  await h.request(`/v1/profiles/${h.resume.id}`, h.auth.token, { ...h.resume, profile }, 'PUT')
+  const page = snapshot([field('name', '姓名')])
+  page.sections.push({ sectionId: 'projects', label: '项目经历', canonicalGroup: 'projects' })
+  page.repeatableGroups = [{ groupId: 'projects', sectionId: 'projects', label: '项目经历', canonicalGroup: 'projects', recordCount: 1, addButtonId: 'projects_add' }]
+  const ready = await h.ready(page)
+  const additions = ready.plan.actions.filter(action => action.type === 'add_record' && action.groupId === 'projects')
+  assert.equal(additions.length, 1)
+  assert.equal(additions[0].recordIndex, 1)
+  assert.equal(ready.plan.recordTasks?.find(task => task.groupId === 'projects')?.targetCount, 2)
+})

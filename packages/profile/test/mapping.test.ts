@@ -26,6 +26,7 @@ test('aliases map many-to-one without prefix stealing or crossing sections', () 
   assert.equal(matchProfileField(field('个人爱好'), 'basic'), 'basic.hobbies')
   assert.equal(matchProfileField(field('听说能力'), 'languages'), 'languages[].proficiency')
   assert.equal(matchProfileField(field('读写能力'), 'languages'), 'languages[].proficiency')
+  assert.equal(matchProfileField(field('是否有获得校级以上奖学金'), 'awards'), 'derived.hasScholarship')
   assert.equal(matchProfileField(field('职位名称'), 'internships'), 'internships[].role')
   assert.equal(matchProfileField(field('工作职责'), 'internships'), 'internships[].description')
   assert.equal(matchProfileField(field('职务'), 'projects'), 'projects[].role')
@@ -67,6 +68,17 @@ test('phone country code derives only from explicit or unambiguous confirmed pho
   assert.equal(resolveProfileFact(profile, 'derived.phoneCountryCode')?.value, '+86')
   profile.basic.phone = '00000000000'
   assert.equal(resolveProfileFact(profile, 'derived.phoneCountryCode'), undefined)
+})
+
+test('scholarship gate answers yes only from an award that names a scholarship', () => {
+  const profile = testProfile()
+  profile.awards = [{ ...profile.awards[0], id: 'award-scholarship', name: '国家励志奖学金' }]
+  assert.deepEqual(resolveProfileFact(profile, 'derived.hasScholarship'), {
+    value: '是',
+    source: { type: 'derived', path: 'derived.hasScholarship', inputPaths: ['awards[].name'], recordIds: ['award-scholarship'] },
+  })
+  profile.awards = [{ ...profile.awards[0], id: 'award-honor', name: '优秀学生干部' }]
+  assert.equal(resolveProfileFact(profile, 'derived.hasScholarship'), undefined)
 })
 
 test('unknown levels, multiple highest markers and ambiguous legacy values never become facts', () => {

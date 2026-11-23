@@ -7,7 +7,7 @@ import { actionAllowed, forbiddenControl, safeAddButton, scrubSnapshot } from '.
 import { excludedPage } from '../src/detector.js'
 import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
-import { summarize } from '../src/runtime.js'
+import { recordTaskCanAdvance, summarize } from '../src/runtime.js'
 import { isRecordGateLabel, isRecordContainer, compoundDateType, mokaDateGroupKind, readBinding } from '../src/capture.js'
 
 const field = (overrides: Partial<FieldSnapshot> = {}): FieldSnapshot => fieldSnapshotSchema.parse({ fieldId: 'f', label: '姓名', controlType: 'text', ...overrides })
@@ -64,7 +64,19 @@ test('ambiguous options stay manual and summaries retain partial results', () =>
   const options = [{ id: 'one', label: '硕士', value: 'master' }, { id: 'two', label: '硕士', value: 'graduate' }]
   assert.equal(localOption(options, '硕士'), undefined)
   assert.equal(localOption([{ id: 'one', label: '河海大学成人教育学院', value: '' }], '河海大学'), undefined)
+  assert.equal(localOption([{ id: 'id', label: '居民身份证', value: '居民身份证' }], '身份证')?.label, '居民身份证')
   assert.deepEqual(summarize([{ actionId: 'a', fieldId: 'f', status: 'filled', verified: true }, { actionId: 'b', fieldId: 'g', status: 'failed', verified: false }, { actionId: 'c', fieldId: 'h', status: 'manual', verified: false }]), { filled: 1, failed: 1, manual: 1, skipped: 0 })
+})
+
+test('a record advances on verified actions even when required manual fields remain', () => {
+  const filled = { actionId: 'a', fieldId: 'f', status: 'filled' as const, verified: true }
+  const manual = { actionId: 'b', fieldId: 'g', status: 'manual' as const, verified: false }
+  assert.equal(recordTaskCanAdvance(2, [filled]), true)
+  assert.equal(recordTaskCanAdvance(2, [filled, manual]), true)
+  assert.equal(recordTaskCanAdvance(2, []), false)
+  assert.equal(recordTaskCanAdvance(2, [{ ...filled, status: 'failed' }]), false)
+  assert.equal(recordTaskCanAdvance(2, [{ ...filled, verified: false }]), false)
+  assert.equal(recordTaskCanAdvance(0, [filled]), false)
 })
 
 test('record gates are recognized without treating ordinary experience headings as controls', () => {

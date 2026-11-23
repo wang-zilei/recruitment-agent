@@ -2,7 +2,7 @@
 import { diagnosticLogSchema, extensionContextSchema, fillPlanSchema, pageModelSchema, type DiagnosticLog, type ExtensionContext, type FieldResult, type FillPlan, type FillSummary, type PageModel, type PageOption, type PageSnapshot, type Resume } from '@recruitment/contracts'
 import { scrubSnapshot } from './safety'
 
-export const VERSION = '0.1.12'
+export const VERSION = '0.1.13'
 export type Connection = { serverUrl: string; token: string; workspaceId: string }
 export type WorkspaceCache = { resumes: Resume[]; activeResumeId: string | null; installId: string; connected: boolean; offline: boolean; reason?: string }
 export type SessionInput = { installId: string; extensionVersion: string; hostname: string; pageUrl: string; company: string; position: string; resumeId: string }

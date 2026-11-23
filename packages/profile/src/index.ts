@@ -94,7 +94,7 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-24.1'
+export const FIELD_CATALOG_VERSION = '2026-11-24.2'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'beisen-education-study-mode', revision: 1, platform: 'beisen', group: 'education', label: '学历性质', path: 'education[].studyMode' },
@@ -123,6 +123,7 @@ export const derivedFields = [
   { path: 'derived.highestGraduation', label: '最高学历毕业时间', aliases: ['最高学历毕业时间', '最高学历毕业日期', '毕业时间', '毕业时间（月）', '毕业年月'] },
   { path: 'derived.bachelorSchool', label: '本科毕业院校', aliases: ['本科毕业院校', '本科院校', '本科学校'] },
   { path: 'derived.bachelorMajor', label: '本科专业', aliases: ['本科专业', '本科所学专业'] },
+  { path: 'derived.hasScholarship', label: '是否有获得校级以上奖学金', aliases: ['是否有获得校级以上奖学金', '是否获得校级以上奖学金', '奖学金'] },
 ] as const
 
 /** Normalize label decoration, never remove words that distinguish business facts. */
@@ -144,7 +145,7 @@ export function matchProfileField(field: Pick<FieldSnapshot, 'label' | 'ariaLabe
     const owner = item.path.split(/[.[]/)[0]
     return group ? owner === group || item.path === 'selfEvaluation' : !item.path.includes('[]')
   })
-  const derived = (!group || group === 'basic') ? derivedFields : []
+  const derived = (!group || group === 'basic' || group === 'awards') ? derivedFields : []
   const exact = [...candidates, ...derived].filter(item => [item.label, ...item.aliases].some(alias => labels.includes(normalizeFieldLabel(alias))))
   const paths = [...new Set(exact.map(item => item.path))]
   if (paths.length) return paths.length === 1 ? paths[0] : null
@@ -196,6 +197,11 @@ export function resolveProfileFact(profile: Profile, path: string, recordIndex =
       const code = phoneCountryCode(profile.basic.phone)
       if (!code) return undefined
       return { value: code, source: { type: 'derived', path, inputPaths: ['basic.phone'] } }
+    }
+    if (path === 'derived.hasScholarship') {
+      const scholarships = profile.awards.filter(row => /奖学金/.test(String(row.name || '')))
+      if (!scholarships.length) return undefined
+      return { value: '是', source: { type: 'derived', path, inputPaths: ['awards[].name'], recordIds: scholarships.map(row => row.id) } }
     }
     const bachelor = path.startsWith('derived.bachelor')
     const ranks = [/^小学$/, /^初中$/, /^(高中|中专)$/, /^(大专|专科)$/, /^本科$/, /^硕士(?:研究生)?$/, /^博士(?:研究生)?$/]

@@ -107,7 +107,7 @@ export function useWorkspace() {
         const readback = verified.resumes.find(item => item.id === saved.id)
         if (!readback || JSON.stringify(readback.profile) !== JSON.stringify(saved.profile) || readback.name !== saved.name) throw new Error('保存请求已返回，但回读不一致。请刷新核对，不要重复创建。')
 
-        if (!verified.activeResumeId) await request('/v1/workspace', workspaceSchema, auth, 'PATCH', { activeResumeId: saved.id })
+        if (verified.activeResumeId !== saved.id) await request('/v1/workspace', workspaceSchema, auth, 'PATCH', { activeResumeId: saved.id })
       })
       const remaining = (readStored(outboxKey(scope), z.array(draftSchema)) || []).filter(item => item.resume.id !== resume.id)
       writeStored(outboxKey(scope), remaining); setQueued(remaining)

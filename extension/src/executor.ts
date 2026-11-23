@@ -10,7 +10,7 @@ export type PopupDecision = (fieldId: string, value: string | string[], options:
 type CandidateMatcher = (options: PageOption[], value: string) => PageOption | undefined
 const normalized = (value: string) => value.trim().toLowerCase().replace(/[\s/／]/g, '')
 const joined = (value: string | string[]) => Array.isArray(value) ? value.join(' / ') : value
-const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', 'bachelor'], ['学士', "bachelor's degree"], ['硕士', 'master'], ['博士', 'phd'], ['是', '有', '具备', 'yes', 'true'], ['否', '无', '没有', '不具备', 'no', 'false']]
+const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', '大学本科', 'bachelor'], ['学士', '学士学位', "bachelor's degree"], ['硕士', '硕士研究生', '硕士学位', 'master'], ['博士', '博士研究生', '博士学位', 'phd'], ['身份证', '居民身份证'], ['是', '有', '具备', 'yes', 'true'], ['否', '无', '没有', '不具备', 'no', 'false']]
 
 
 /** Sugar Design binds option clicks to the inner menu item, not its visible wrapper. */
