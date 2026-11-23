@@ -1,4 +1,4 @@
-/* 文件作用：网页端模块，负责资料工作台、任务记录、候选审核和插件连接。 */
+/* 文件作用：网页端模块，负责资料工作台、任务记录和插件连接。 */
 :root { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; color: #24272e; background: #fff; font-synthesis: none; --surface: #fff; --canvas: #f7f8fa; --line: #e9eaee; --muted: #737782; --ink: #24272e; --accent: #245de0; --accent-soft: #edf2ff; --green: #23835c; --green-soft: #edf7f1; --red: #c04444; --red-soft: #fff2f2; --radius: 6px; letter-spacing: 0; color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; font-size: 14px; line-height: 1.55; }
@@ -192,19 +192,6 @@ button.task-row:hover { background: #f7faf9; }
 .field-results > div > .muted { grid-column: 1 / -1; }
 .task-detail-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; margin-top: 19px; padding-top: 12px; border-top: 1px solid var(--line); }
 .task-detail-meta span { display: flex; align-items: center; gap: 5px; }
-.candidate-list { display: grid; }
-.candidate-row { display: flex; align-items: center; gap: 18px; justify-content: space-between; border-bottom: 1px solid var(--line); background: #fff; padding: 22px 0; }
-.candidate-row:first-child { border-top: 1px solid var(--line); }
-.candidate-main { min-width: 0; flex: 1; }
-.candidate-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.candidate-title h2 { font-size: 14px; font-weight: 600; }
-.candidate-value { display: flex; align-items: center; gap: 8px; margin: 10px 0 7px; font-size: 14px; min-height: 30px; overflow-wrap: anywhere; }
-.candidate-value > span { flex: 1; }
-.candidate-meta { display: flex; gap: 13px; flex-wrap: wrap; color: var(--muted); font-size: 11px; }
-.candidate-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
-.candidate-review { display: grid; grid-template-columns: 85px 1fr; gap: 10px 13px; margin: 0; font-size: 13px; }
-.candidate-review dt { color: var(--muted); }
-.candidate-review dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .checkbox-line { display: flex; align-items: flex-start; gap: 8px; margin-top: 20px; font-size: 12px; }
 .checkbox-line input { width: 16px; height: 16px; min-height: 0; flex: 0 0 auto; margin: 1px 0 0; accent-color: var(--accent); }
 .connection-banner { display: flex; align-items: center; gap: 15px; border-block: 1px solid var(--line); background: #fafbfc; padding: 22px 18px; margin-bottom: 24px; }
@@ -303,9 +290,6 @@ button.task-row:hover { background: #f7faf9; }
   .task-row > span:nth-child(4) { grid-column: 1; }
   .task-row > svg { grid-column: 2; grid-row: 3; }
   .table-heading { display: none; }
-  .candidate-row { flex-wrap: wrap; gap: 12px; }
-  .candidate-main { flex-basis: 100%; }
-  .candidate-actions { width: 100%; }
   .connection-banner { flex-wrap: wrap; padding: 18px 12px; gap: 12px; }
   .connection-banner > .badge { margin-left: 61px; }
   .connection-banner > div:nth-child(2) { flex-basis: calc(100% - 65px); }
@@ -315,7 +299,6 @@ button.task-row:hover { background: #f7faf9; }
   .task-detail-status, .task-detail-meta { flex-wrap: wrap; }
   .diagnostic-row { grid-template-columns: 1fr; }
   .diagnostic-counts { justify-content: flex-start; }
-  .candidate-review { grid-template-columns: 75px minmax(0, 1fr); }
   .icon-button { width: 40px; height: 40px; }
 }
 @media (max-width: 480px) {

@@ -6,6 +6,7 @@ recruitment-agent/
 ├── web/                 # 公开产品入口、简历管理与任务状态
 ├── server/              # 鉴权、状态机、PageModel、FillPlan 与诊断
 ├── extension/           # MV3 入口、页面采集、执行器、回读与离线缓存
+│   └── src/platforms/   # 目标：Moka/北森/大易适配器分目录（设计见 docs/ats-platform-routing.md）
 ├── packages/contracts/  # 跨端 Schema 与 TypeScript 类型
 ├── packages/profile/    # Profile 模型、字段目录与映射规则
 ├── job-discovery/       # 岗位来源台账、官网/ATS 与聚合平台采集
@@ -37,10 +38,11 @@ recruitment-agent/
 ```
 用户登录 Web 并创建多版本简历
 → 上传 PDF/Word 后识别、核对和补充
-→ Web 确认简历成为唯一填写基准
+→ Web 确认简历成为唯一填写基准，并自动设为当前简历
 → 插件同步最小资料上下文
 → 侧栏读取 Web 匿名工作区，或后台打开 Web 后自动连接
 → 用户点击浏览器侧栏“自动填写当前页”
+→ 平台适配器识别 ATS、区块、记录和控件
 → 插件只读采集记录门控、详情依赖和复合控件
 → 服务端生成含门控/增栏前置条件的 PageModel/FillPlan
 → 门控展开或增栏后再采集、再规划；当前记录回读后才增下一条
@@ -48,15 +50,24 @@ recruitment-agent/
 → 用户核对和补填；本轮结束后不生成学习快照或候选
 ```
 
+## ATS 平台路由
+
+1. 平台识别使用多信号；冲突时回 `generic`，不猜测。
+2. Moka、北森、大易各自适配器目录，不互相 import。
+3. 通用采集/计划/执行/回读只依赖 `PlatformAdapter`，不写 `platform === 'moka'` 分支。
+4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
+5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
+6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
+
 ## 目标态与现状
 - 长期目标态允许用户登录、多版本简历、PDF/Word 导入、插件字段展示与复制、招聘页识别和由用户明确启动填写。
 - 当前版本固定使用右侧栏作为生产入口，不向招聘页挂载浮层；Web、API 和插件可本地运行。
-- v0.1.7 已在真实 Moka 页面验证 6 类选择控件，但整表仍为 25 filled、2 failed、62 manual、4 skipped。
-- v0.1.9 已移除被动学习、候选审核和离线学习队列；v0.1.10 补上 Moka `date_group_info` 联合写入，v0.1.11 修复仅含门控的空白记录计数。
+- Moka v0.1.13 本地检查通过；v0.1.11 真实 Session 为 49 filled、1 failed、48 manual、2 skipped，已确认 4 条实习和 1 条项目增栏。
+- Moka 暂停；北森尚未开始，目标页待用户授权取证。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 
 ## 表单覆盖与 AI 边界
-1. 标准 ATS：北森、Moka、大易，优先打磨通用准确率。
+1. 标准 ATS：先 Moka，再北森，后大易；优先打磨通用准确率。
 2. 自研站点：大厂、央国企、银行等，持续增加平台/租户规则和适配器。
 3. 未知表单：前两层稳定后再设计服务端无法识别时的兜底。
 4. AI 只在规则、字段目录和适配器覆盖不足时启用，输出结构化结果，不执行 DOM。

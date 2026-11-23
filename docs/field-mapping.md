@@ -21,7 +21,7 @@
 
 插件生成只含结构的 PageSnapshot，由服务端产生 FillPlan，再由本地 FormExecutor 执行。断网仍只使用已确认缓存。旧引擎直接选择值并整页填写的入口已关闭，旧文件保留作迁移来源，不再宣称旧站点能力已自动继承。
 
-1. `extension/src/platforms.ts` 以多信号识别北森 Phoenix、Moka 和大易，缺失或同时命中多个平台回到 generic。大易只检查资源 URL 标记和 DOM，不读取 bundle 内容。
+1. `extension/src/platforms.ts` 以多信号识别北森 Phoenix、Moka 和大易，缺失或同时命中多个平台回到 generic。大易只检查资源 URL 标记和 DOM，不读取 bundle 内容。平台适配器分目录和迁移顺序见 `docs/ats-platform-routing.md`。
 2. `capture.ts` 识别控件壳并排除其内层 input 的重复采集。搜索输入的查询文字不当成已选值，最终以已提交选中值回读。
 3. `popups.ts` 提取校招帮研究中有价值的弹层归属与候选消歧行为，以 TypeScript 独立实现：显式 aria/data 绑定优先，再接受触发器内的唯一展开层或靠近触发器的唯一新弹层；旧弹层不得成为新字段候选。选中后必须等待弹层关闭，仍未关闭则按失败处理。
 4. 大易学校/专业使用专用字典模态步骤，按简历学历区分带层级后缀的候选，精确唯一时才选择，并点击模态中的“选择”。该动作不是保存申请或提交申请，其他按钮不自动点击。
@@ -31,4 +31,4 @@
 
 `npm test` 验证字段/映射/资料来源；`npm run test:e2e` 验证本地 56 字段链路；`npm run test:platform` 验证平台控件；`npm run test:moka` 验证按记录重规划及菜单阻断；`npm run test:panel` 验证侧栏阶段；`npm run test:web` 验证资料管理。浏览器脚本共用一个 TaskSpace，必须串行执行。
 
-已有真实 Moka v0.1.4 失败日志，尚未通过真实 Chrome 全链路验收，证据见 `docs/moka-v014-log-review.md`。不能将文件名、平台指纹或合成回归当作平台已支持。未支持控件留空或返回失败；不会自动登录、上传、同意条款、保存或提交申请。
+Moka 已完成 v0.1.13 本地检查，真实复验待用户；历史失败证据见 `docs/moka-v014-log-review.md`、`docs/moka-v016-quality-review.md`、`docs/moka-v017-quality-review.md`，可复用经验见 `docs/ats-moka-lessons.md`。不能将文件名、平台指纹或合成回归当作平台已支持。未支持控件留空或返回失败；不会自动登录、上传、同意条款、保存或提交申请。

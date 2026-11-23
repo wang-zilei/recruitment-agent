@@ -1,0 +1,25 @@
+# 文档索引
+
+## 当前入口
+
+- `ats-platform-routing.md`：ATS 路由、适配器契约和迁移顺序。
+- `ats-moka-lessons.md`：Moka 可复用经验、检查清单和已知缺口。
+- `beisen-handoff.md`：北森下一次对话的交接清单。
+- `moka-field-alignment-2026-11-24.md`：Moka 字段对齐和 v0.1.13 修复。
+- `verification-results.md`：完整验收记录。
+
+## 参考
+
+- `field-mapping.md`：标准资料、字段目录和匹配顺序。
+- `integration.md`：三端集成说明。
+- `manual-test-workflow.md`：手动测试流程。
+- `site-source-capture.md`：开发期源码/DOM 采集。
+- `verification-plan.md`：验收计划。
+
+## 历史证据
+
+以下文件只保留对应版本的证据，不代表当前状态：
+
+- `moka-v014-log-review.md`
+- `moka-v016-quality-review.md`
+- `moka-v017-quality-review.md`
