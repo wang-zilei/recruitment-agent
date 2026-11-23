@@ -8,6 +8,7 @@ recruitment-agent/
 ├── extension/           # MV3 入口、页面采集、执行器、回读与离线缓存
 ├── packages/contracts/  # 跨端 Schema 与 TypeScript 类型
 ├── packages/profile/    # Profile 模型、字段目录与映射规则
+├── job-discovery/       # 岗位来源台账、官网/ATS 与聚合平台采集
 ├── fixtures/            # 脱敏招聘表单样本
 └── Guidance/            # 项目状态与架构档案
 ```
@@ -68,3 +69,4 @@ recruitment-agent/
 - 服务端只接收清洗后的页面结构和最小必要资料。
 - 执行成功必须有回读证据；失败字段保持原状。
 - 真实 Chrome 与真实招聘页面验收尚未完成。
+- 岗位发现子项目独立维护 `OfficialSource -> JobPosting` 链路；官网为主源，聚合平台只作补充发现源。
