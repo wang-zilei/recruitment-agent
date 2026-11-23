@@ -8,6 +8,7 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
 .phoenix-selectList__listItem { padding: 8px; cursor: pointer; } [hidden] { display: none !important; }
 .school-wrap { position: fixed; inset: 100px 20%; background: white; border: 1px solid #999; padding: 24px; }
 .school-item { display: block; padding: 8px; cursor: pointer; } .active { background: #e0f2f1; }
+.sd-Tag-container-test { display: inline-block; padding: 4px 8px; border: 1px solid #999; cursor: pointer; }
 </style></head>
 <body>
   <main id="fixture"></main>
@@ -52,7 +53,7 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
             </label>
             <div class="sd-Dropdown-dropdown-test" hidden>
               <div class="sd-Select-menu-test">
-                ${values.map(value => `<div class="sd-Select-common-item-test" data-value="${value}">${value}</div>`).join('')}
+                ${values.map(value => `<div class="sd-Select-common-item-test"><div class="sd-Menu-container-test" data-value="${value}">${value}</div></div>`).join('')}
               </div>
             </div>
           </div>
@@ -65,7 +66,7 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
           </label>
           <div class="sd-Dropdown-dropdown-test" hidden>
             <div class="sd-Select-menu-test">
-              ${values.map(value => `<div class="sd-Select-common-item-test" data-value="${value}">${value}</div>`).join('')}
+              ${values.map(value => `<div class="sd-Select-common-item-test"><div class="sd-Menu-container-test" data-value="${value}">${value}</div></div>`).join('')}
             </div>
           </div>
         </div>`;
@@ -77,6 +78,20 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
             ${datePart('开始月', ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'])}
             ${datePart('结束年', ['2019', '2022', '2023', '2024', '2025', '2026', '至今'])}
             ${datePart('结束月', ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'])}
+          </div>
+        </div>`;
+      const locationSelect = () => `
+        <div class="ctrl-test apply-field-test location_info-test">
+          <div class="title-test">籍贯</div>
+          <div class="sd-Dropdown-container-test location-dropdown-test" tabindex="0">
+            <label class="sd-Input-container-test">
+              <span class="sd-Input-tag-container-test"></span>
+              <span class="sd-Input-addon-test"></span>
+            </label>
+            <div class="sd-Dropdown-dropdown-test location-menu-test" hidden>
+              <span class="sd-Tag-container-test" data-value="TEST_PROVINCE">TEST_PROVINCE</span>
+              <button type="button" class="location-confirm-test">确认</button>
+            </div>
           </div>
         </div>`;
       const educationRecord = `
@@ -95,6 +110,7 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
             <div class="ctrl-test apply-field-test string_info-test"><div class="title-test">姓名</div><input class="sd-Input-input-test" autocomplete="new_password" placeholder="姓名"></div>
             ${select('性别', ['男', '女'], 'Select-test')}
             <div class="ctrl-test apply-field-test string_info-test"><div class="title-test">邮箱</div><input class="sd-Input-input-test" autocomplete="new_password" placeholder="邮箱"></div>
+            ${locationSelect()}
           </div>
         </section>
         <section data-nav-id="block-educationInfo" class="apply-block-test">
@@ -131,10 +147,44 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
         if (menu) menu.hidden = false;
       });
       fixture.addEventListener('click', event => {
-        const option = event.target.closest('.sd-Select-common-item-test');
+        const locationTag = event.target.closest('.sd-Tag-container-test');
+        if (locationTag) {
+          const dropdown = locationTag.closest('.location-dropdown-test');
+          const menu = locationTag.closest('.location-menu-test');
+          const selected = dropdown.dataset.selected ? dropdown.dataset.selected.split('|') : [];
+          const level = Number(dropdown.dataset.level || 0);
+          selected[level] = locationTag.dataset.value || '';
+          dropdown.dataset.selected = selected.join('|');
+          dropdown.dataset.level = String(level + 1);
+          const next = [['TEST_CITY'], ['TEST_DISTRICT'], ['TEST_DISTRICT']][Math.min(level, 2)];
+          menu.querySelectorAll('.sd-Tag-container-test').forEach(node => node.remove());
+          next.forEach(value => {
+            const tag = document.createElement('span');
+            tag.className = 'sd-Tag-container-test';
+            tag.dataset.value = value;
+            tag.textContent = value;
+            menu.prepend(tag);
+          });
+          return;
+        }
+        const locationConfirm = event.target.closest('.location-confirm-test');
+        if (locationConfirm) {
+          const dropdown = locationConfirm.closest('.location-dropdown-test');
+          const menu = locationConfirm.closest('.location-menu-test');
+          const selected = (dropdown.dataset.selected || '').split('|').filter(Boolean);
+          if (selected.length === 3) {
+            const display = dropdown.querySelector('.sd-Input-tag-container-test');
+            display.textContent = selected.join(' / ');
+            dropdown.setAttribute('aria-valuetext', display.textContent);
+            menu.hidden = true;
+          }
+          return;
+        }
+        const option = event.target.closest('.sd-Menu-container-test');
         if (option) {
-          const dropdown = option.closest('.sd-Dropdown-container-test');
-          const menu = option.closest('.sd-Dropdown-dropdown-test');
+          const wrapper = option.closest('.sd-Select-common-item-test');
+          const dropdown = wrapper?.closest('.sd-Dropdown-container-test');
+          const menu = wrapper?.closest('.sd-Dropdown-dropdown-test');
           const display = dropdown.querySelector('.sd-Input-display-value-test');
           const input = dropdown.querySelector('input');
           const value = option.dataset.value || option.textContent.trim();
@@ -142,13 +192,20 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
           input.value = value;
           dropdown.setAttribute('aria-valuetext', value);
           const closeMode = new URL(location.href).searchParams.get('close');
-          if (closeMode !== 'outside' && closeMode !== 'stuck' && !(closeMode === 'gate-stuck' && dropdown.closest('.bool_info-test'))) setTimeout(() => { menu.hidden = true; }, 100);
+          const gate = dropdown.closest('.bool_info-test');
+          if (closeMode !== 'outside' && closeMode !== 'stuck' && closeMode !== 'gate-uncloseable' && !(closeMode === 'gate-stuck' && gate)) setTimeout(() => { menu.hidden = true; }, 100);
           const details = dropdown.closest('.record')?.querySelector('.record-details-test');
           if (details && /是否有/.test(dropdown.closest('.apply-field-test')?.querySelector('.title-test')?.textContent || '')) details.hidden = value !== '是';
           return;
         }
+        if (event.target.matches('input') && !event.isTrusted) return;
         const dropdown = event.target.closest('.sd-Dropdown-container-test');
-        if (dropdown && !event.target.closest('.sd-Dropdown-dropdown-test')) dropdown.querySelector('.sd-Dropdown-dropdown-test').hidden = false;
+        if (dropdown && !event.target.closest('.sd-Dropdown-dropdown-test')) {
+          const menu = dropdown.querySelector('.sd-Dropdown-dropdown-test');
+          const closeMode = new URL(location.href).searchParams.get('close');
+          if (closeMode === 'gate-uncloseable' && dropdown.closest('.bool_info-test') && !menu.hidden) return;
+          menu.hidden = !menu.hidden;
+        }
         const add = event.target.closest('[data-add-record]');
         if (!add || !['education', 'internships', 'projects'].includes(add.dataset.addRecord)) return;
         const section = add.closest('section');

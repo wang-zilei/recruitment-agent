@@ -1,8 +1,8 @@
 /** Popup ownership and conservative candidate disambiguation, independent of resume values. */
 import { visible } from './dom'
 
-export const popupSelector = '[role="listbox"],[role="dialog"],dialog[open],.common-unmodeled-layer,.phoenix-selectList,.ant-select-dropdown,.el-select-dropdown,.next-overlay-wrapper,[class*="sd-Dropdown-panel"],[class*="sd-Select-menu-"],[class*="sd-Menu-container-"],.ant-modal-wrap.school-wrap'
-export const optionSelector = '[role="option"],.phoenix-selectList__listItem,.list-item-container,.area-item-name,.ant-select-item-option,.el-select-dropdown__item,.next-menu-item,[class*="sd-Select-common-item-"],[class*="sd-Menu-content-item-"],.school-item,.subject-item'
+export const popupSelector = '[role="listbox"],[role="dialog"],dialog[open],.common-unmodeled-layer,.phoenix-selectList,.ant-select-dropdown,.el-select-dropdown,.next-overlay-wrapper,[class*="sd-Dropdown-dropdown-"],[class*="sd-Dropdown-panel"],[class*="sd-Select-menu-"],[class*="sd-Cascader-panel-"],[class*="sd-Cascader-menuContainer-"],[class*="sd-Menu-container-"],.ant-modal-wrap.school-wrap'
+export const optionSelector = '[role="option"],.phoenix-selectList__listItem,.list-item-container,.area-item-name,.ant-select-item-option,.el-select-dropdown__item,.next-menu-item,[class*="sd-Select-common-item-"],[class*="sd-Tag-container-"],[class*="sd-Cascader-menu-item-"],[class*="sd-Menu-content-item-"],.school-item,.subject-item'
 
 /** Mounted menus can be closed by CSS without leaving the DOM. */
 export function popupOpen(element: Element): boolean {
@@ -26,9 +26,9 @@ export function ownedPopup(trigger: HTMLElement, previous: Set<Element>): Elemen
     const matches = fresh.filter(node => node.getAttribute('data-nc-input-id') === ncId)
     if (matches.length === 1) return matches[0]
   }
-  const contained = fresh.filter(node => trigger.contains(node))
-  if (contained.length === 1) return contained[0]
   const outer = fresh.filter(node => !fresh.some(parent => parent !== node && parent.contains(node)))
+  const contained = outer.filter(node => trigger.contains(node))
+  if (contained.length === 1) return contained[0]
   const rect = trigger.getBoundingClientRect()
   const near = outer.filter(node => {
     const box = node.getBoundingClientRect()

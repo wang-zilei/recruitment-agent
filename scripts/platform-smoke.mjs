@@ -52,6 +52,7 @@ const moka = await page.evaluate(async modules => {
   const capture = new PageCapture(document.body)
   const initial = capture.capture()
   const profile = testProfile()
+  profile.basic.nativePlace = { province: 'TEST_PROVINCE', city: 'TEST_CITY', district: 'TEST_DISTRICT' }
   profile.projects[0].end = '至今'
   const runtime = new RecruitmentRuntime(document.body, { loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }), selectResume: async () => {}, learning: async () => ({ pending: false }), saveLog: async () => {} })
   await runtime.init()
@@ -74,6 +75,7 @@ const moka = await page.evaluate(async modules => {
     values: {
       name: document.querySelector('[placeholder="姓名"]').value,
       gender: field('性别').querySelector('.sd-Input-display-value-test').textContent.trim(),
+      nativePlace: field('籍贯').querySelector('.sd-Input-tag-container-test').textContent.trim(),
       email: document.querySelector('[placeholder="邮箱"]').value,
       schools: [...document.querySelectorAll('[data-nav-id="block-educationInfo"] .record')].map(record => record.querySelector('[placeholder="输入学校"]').value),
       majors: [...document.querySelectorAll('[data-nav-id="block-educationInfo"] .record')].map(record => record.querySelector('[placeholder="输入专业"]').value),
@@ -87,7 +89,7 @@ const moka = await page.evaluate(async modules => {
   }
 }, modules)
 assert.equal(moka.platform, 'moka')
-assert.equal(moka.initialFields, 6)
+assert.equal(moka.initialFields, 7)
 assert.equal(moka.fields.filter(field => field.label === '性别').length, 1)
 assert.equal(moka.fields.filter(field => field.label.startsWith('是否有')).length, 4)
 assert.equal(moka.groups.find(group => group.key === 'education')?.count, 2)
@@ -102,6 +104,7 @@ assert.equal(moka.results.every(result => result.status === 'filled'), true)
 assert.equal(moka.values.name, 'TEST_NAME')
 assert.equal(moka.values.gender, '女')
 assert.equal(moka.values.email, 'test@example.invalid')
+assert.equal(moka.values.nativePlace, 'TEST_PROVINCE / TEST_CITY / TEST_DISTRICT')
 assert.deepEqual(moka.values.schools, ['TEST_SCHOOL_A', 'TEST_SCHOOL_B'])
 assert.deepEqual(moka.values.majors, ['TEST_MAJOR', 'TEST_MAJOR'])
 assert.deepEqual(moka.values.educationDates, [['2019', '09', '2023', '06'], ['2023', '09', '2026', '06']])

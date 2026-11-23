@@ -7,7 +7,7 @@ const task = await taskSpace(existing ? existing.id : '招聘 Agent 本地 Demo 
 const page = task.page('p1')
 console.log({ spaceId: task.spaceId })
 const modules = '/@fs/Users/admin/Documents/ChatGPT/recruitment-agent/'
-for (const close of ['normal', 'outside', 'gate-stuck', 'online']) {
+for (const close of ['normal', 'outside', 'gate-stuck', 'gate-uncloseable', 'online']) {
   await page.goto(`http://127.0.0.1:5186/fixtures/platform-adapters.html?mode=moka&close=${close}`)
   await page.evaluate(async ({ modules, close }) => {
     const { RecruitmentRuntime } = await import(modules + 'extension/src/runtime.ts')
@@ -49,7 +49,7 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'online']) {
     return output
   })
   assert.ok(result.initialAnalyzed)
-  if (close === 'gate-stuck') {
+  if (close === 'gate-uncloseable') {
     assert.equal(result.status, 'blocked')
     assert.equal(result.adds.length, 0)
     assert.equal(result.results.some(result => result.reason?.startsWith('popup_not_closed')), true)
@@ -66,10 +66,11 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'online']) {
   }
   if (close === 'online') {
     assert.equal(result.saved.status, 'closed')
-    assert.equal(result.saved.resultCount, 20)
+    assert.equal(result.saved.resultCount, 21)
     assert.equal(result.saved.summary.filled, 20)
+    assert.equal(result.saved.summary.manual, 1)
     assert.ok(result.saved.analysisRounds >= 5)
   }
   console.log(JSON.stringify({ close, ...result }, null, 2))
 }
-console.log('Moka stateful runtime passed: analyze first, fill/readback before add, outside close and stuck-menu blocking')
+console.log('Moka stateful runtime passed: analyze first, fill/readback before add, trigger-close recovery and uncloseable-menu blocking')

@@ -20,6 +20,7 @@
     "test:platform": "ego-browser nodejs < scripts/platform-smoke.mjs",
     "test:moka": "ego-browser nodejs < scripts/moka-flow-smoke.mjs",
     "test:panel": "ego-browser nodejs < scripts/panel-flow-smoke.mjs",
+    "capture:site-source": "tsx scripts/capture-site-source.ts",
     "schemas": "tsx scripts/export-schemas.ts",
     "test:http": "tsx scripts/http-smoke.ts",
     "start": "tsx server/src/index.ts"
@@ -42,6 +43,7 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.0",
     "esbuild": "^0.25.0",
+    "playwright": "^1.64.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
     "vite": "^7.1.0"

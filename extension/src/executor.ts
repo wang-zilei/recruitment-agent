@@ -12,6 +12,13 @@ const normalized = (value: string) => value.trim().toLowerCase().replace(/[\s/�
 const joined = (value: string | string[]) => Array.isArray(value) ? value.join(' / ') : value
 const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', 'bachelor'], ['学士', "bachelor's degree"], ['硕士', 'master'], ['博士', 'phd'], ['是', '有', '具备', 'yes', 'true'], ['否', '无', '没有', '不具备', 'no', 'false']]
 
+
+/** Sugar Design binds option clicks to the inner menu item, not its visible wrapper. */
+export function optionClickTarget(option: HTMLElement): HTMLElement {
+  if (!option.matches('[class*="sd-Select-common-item-"]')) return option
+  return option.querySelector<HTMLElement>(':scope > [class*="sd-Menu-container-"]') || option
+}
+
 function checkCancelled(signal?: AbortSignal) {
   if (signal?.aborted) throw new Error('operation_cancelled')
 }
@@ -47,6 +54,23 @@ export function localOption(options: PageOption[], value: string): PageOption | 
   const aliases = equivalents.find(group => group.map(normalized).includes(normalized(value))) || [value]
   const found = options.filter(option => aliases.some(alias => normalized(option.label) === normalized(alias) || normalized(option.value) === normalized(alias) || option.id === value))
   return found.length === 1 ? found[0] : undefined
+}
+
+function regionName(value: string): string {
+  return normalized(value).replace(/(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市|地区|盟|县|区)$/, '')
+}
+
+
+/** Region menus commonly omit the final administrative suffix from each option. */
+export function regionOption(options: PageOption[], value: string): PageOption | undefined {
+  const exact = localOption(options, value)
+  if (exact) return exact
+  const wanted = regionName(value)
+  if (!wanted) return undefined
+  const matches = options.filter(option => regionName(option.label) === wanted || regionName(option.value) === wanted)
+  const uniqueLabels = new Set(matches.map(option => normalized(option.label)))
+  const uniqueValues = new Set(matches.map(option => normalized(option.value)))
+  return matches.length && uniqueLabels.size === 1 && uniqueValues.size === 1 ? matches[0] : undefined
 }
 
 
@@ -122,6 +146,7 @@ export class FormExecutor {
     if (binding.element.hasAttribute('disabled') || binding.element.hasAttribute('readonly') || binding.element.getAttribute('aria-disabled') === 'true') return result('manual', 'not_editable')
     if (action.type === 'read_field') return result('skipped', 'read_only_action', true)
     const before = readBinding(binding)
+    let selectedLabels: string[] = []
     const searchBefore = binding.element.matches(selectShellSelector) ? binding.element.querySelector<HTMLInputElement>('input:not([readonly]):not([type="password"]):not([type="file"])') : null
     const queryBefore = searchBefore?.value
     let expected = joined(action.value)
@@ -189,19 +214,24 @@ export class FormExecutor {
         checkCancelled(signal)
         changed = true
         if (binding.field.adapterId === 'dayee-dictionary') await this.selectDictionary(binding, action.value, action.selectionContext?.educationLevel, signal)
-        else await this.selectCustom(binding, action.value, signal)
+        else selectedLabels = await this.selectCustom(binding, action.value, signal)
+        if (selectedLabels.length === 1) expected = selectedLabels[0]
         checkCancelled(signal)
       } else throw new Error('unsupported_action')
       const verified = await waitFor(this.capture.root, () => {
         const current = this.capture.resolve(action.fieldId)
-        return current && normalized(readBinding(current)) === normalized(expected) ? true : false
+        if (!current) return false
+        const currentValue = normalized(readBinding(current))
+        return selectedLabels.length > 1 ? selectedLabels.every(label => currentValue.includes(normalized(label))) : currentValue === normalized(expected)
       }, 650, signal)
       checkCancelled(signal)
       if (!verified) throw new Error('readback_mismatch')
       if (binding.element.matches(selectShellSelector)) {
         await pause(this.capture.root, 180, signal)
         const settled = this.capture.resolve(action.fieldId)
-        if (!settled || normalized(readBinding(settled)) !== normalized(expected)) throw new Error('readback_mismatch')
+        const settledValue = settled ? normalized(readBinding(settled)) : ''
+        const stable = selectedLabels.length > 1 ? selectedLabels.every(label => settledValue.includes(normalized(label))) : settledValue === normalized(expected)
+        if (!stable) throw new Error('readback_mismatch')
       }
       if (action.purpose === 'record_gate' && action.waitFor === 'record_details' && action.groupId && !await this.waitForRecordDetails(action.groupId, action.recordIndex || 0, signal)) throw new Error('gate_details_unavailable')
       return result('filled', 'verified', true)
@@ -318,7 +348,7 @@ export class FormExecutor {
     }
   }
 
-  private async selectCustom(binding: FieldBinding, value: string | string[], signal?: AbortSignal, candidate: CandidateMatcher = localOption): Promise<void> {
+  private async selectCustom(binding: FieldBinding, value: string | string[], signal?: AbortSignal, candidate: CandidateMatcher = localOption): Promise<string[]> {
     checkCancelled(signal)
     const element = binding.element
     if (dangerousButton.test(binding.field.label) || forbiddenControl(element, binding.field.label)) throw new Error('unsafe_option')
@@ -329,6 +359,7 @@ export class FormExecutor {
     const parts = Array.isArray(value) ? value : binding.field.controlType === 'cascade' ? value.split(/\s*[/／]\s*/) : [value]
     let popup: Element | undefined
     let popupAfterTyping: Element | undefined
+    const selectedLabels: string[] = []
     try {
       if (element.tagName === 'INPUT') {
         checkCancelled(signal)
@@ -343,9 +374,12 @@ export class FormExecutor {
         const rowClass = binding.element.closest<HTMLElement>('[class*="apply-field-"]')?.className || ''
         const searchable = !/(?:Select-|select_info|bool_info)/.test(rowClass)
         if (search && searchable) {
+          const trigger = binding.element.querySelector<HTMLElement>('[class*="sd-Select-container-"], input') || binding.element
+          trigger.click()
+          checkCancelled(signal)
           nativeWrite(search, parts[0])
           checkCancelled(signal)
-          popupAfterTyping = await waitFor(document, () => ownedPopup(binding.element, beforePopups) || false, 500, signal)
+          popupAfterTyping = await waitFor(document, () => ownedPopup(binding.element, beforePopups) || false, 1200, signal)
           checkCancelled(signal)
         }
       }
@@ -370,19 +404,19 @@ export class FormExecutor {
       }, 1000, signal)
       checkCancelled(signal)
       if (!dialog) throw new Error('popup_unavailable')
-      const visitedLists = new Set<Element>()
+      const matcher = binding.field.controlType === 'cascade' ? regionOption : candidate
       for (const part of parts) {
         checkCancelled(signal)
         const choices = await waitFor(document, () => {
           const all = this.capture.popupOptions(binding, popup).filter(option => {
             const node = binding.options.get(option.id)
-            return node && !visitedLists.has(node.closest('[role="listbox"]') || node.parentElement!)
+            return node?.isConnected && visible(node)
           })
           return all.length ? all : false
         }, 1000, signal)
         checkCancelled(signal)
         if (!choices) throw new Error('popup_option_not_found')
-        let choice = candidate(choices, part)
+        let choice = matcher(choices, part)
         if (!choice && this.popupDecision) {
           try {
             const decision = await this.popupDecision(binding.field.fieldId, value, choices)
@@ -394,20 +428,30 @@ export class FormExecutor {
         if (!choice) throw new Error('option_not_found')
         const option = binding.options.get(choice.id)
         if (!option || !option.isConnected || !visible(option) || (option.getAttribute('role') !== 'option' && !option.matches(optionSelector)) || option.getAttribute('type') === 'submit' || option.tagName === 'BUTTON' && (option as HTMLButtonElement).type === 'submit' || dangerousButton.test(choice.label)) throw new Error('unsafe_option')
-        visitedLists.add(option.closest('[role="listbox"]') || option.parentElement!)
         checkCancelled(signal)
-        if (typeof ownerWindow(option).PointerEvent === 'function') option.dispatchEvent(new (ownerWindow(option).PointerEvent)('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, composed: true }))
-        if (typeof ownerWindow(option).MouseEvent === 'function') {
-          option.dispatchEvent(new (ownerWindow(option).MouseEvent)('mousedown', { bubbles: true, button: 0, composed: true }))
-          option.dispatchEvent(new (ownerWindow(option).MouseEvent)('mouseup', { bubbles: true, button: 0, composed: true }))
+        const target = optionClickTarget(option)
+        if (target !== option) target.click()
+        else {
+          if (typeof ownerWindow(option).PointerEvent === 'function') option.dispatchEvent(new (ownerWindow(option).PointerEvent)('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, composed: true }))
+          if (typeof ownerWindow(option).MouseEvent === 'function') {
+            option.dispatchEvent(new (ownerWindow(option).MouseEvent)('mousedown', { bubbles: true, button: 0, composed: true }))
+            option.dispatchEvent(new (ownerWindow(option).MouseEvent)('mouseup', { bubbles: true, button: 0, composed: true }))
+          }
+          option.click()
         }
         checkCancelled(signal)
-        option.click()
+        selectedLabels.push(choice.label)
         checkCancelled(signal)
         await pause(element, 60, signal)
         checkCancelled(signal)
       }
-      if (popup) await this.closeMenu(binding, popup, signal)
+      const confirm = popup ? Array.from(popup.querySelectorAll<HTMLButtonElement>('button')).find(button => visible(button) && !button.disabled && button.textContent?.trim() === '确认') : undefined
+      if (confirm) {
+        checkCancelled(signal)
+        confirm.click()
+        checkCancelled(signal)
+        if (!await waitFor(element, () => !popupOpen(popup!) || false, 1200, signal)) throw new Error('popup_not_closed')
+      } else if (popup) await this.closeMenu(binding, popup, signal)
     } finally {
       popup ||= Array.from(tree.querySelectorAll('dialog[open],[role="dialog"]')).find(item => visible(item) && !beforeDialogs.has(item))
       if (popup?.tagName === 'DIALOG' && popup.hasAttribute('open')) (popup as HTMLDialogElement).close()
@@ -423,12 +467,18 @@ export class FormExecutor {
         }
       } else if (popup && visible(popup)) popup.dispatchEvent(new (ownerWindow(element).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }))
     }
+    return selectedLabels
   }
 
   private async closeMenu(binding: FieldBinding, popup: Element, signal?: AbortSignal): Promise<void> {
     if (await waitFor(binding.element, () => !popupOpen(popup) || false, 350, signal)) return
     const view = ownerWindow(binding.element)
     const document = binding.element.ownerDocument
+    const trigger = binding.element.matches('[class*="sd-Dropdown-container"]')
+      ? binding.element.querySelector<HTMLElement>('[class*="sd-Select-container-"],label[class*="sd-Input-container-"]')
+      : binding.element
+    trigger?.click()
+    if (await waitFor(binding.element, () => !popupOpen(popup) || false, 500, signal)) return
     for (const target of [binding.element.querySelector('input'), binding.element, document]) {
       target?.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, composed: true }))
     }

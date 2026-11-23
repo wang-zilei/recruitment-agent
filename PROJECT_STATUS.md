@@ -12,6 +12,19 @@
 4. BOSS、猎聘无面向第三方的公开职位搜索 API；内部页面接口依赖登录态、动态参数和风控，`boss-agent-cli` 仅作为 BOSS 只读连接器参考实现。
 5. 公众号暂不进入当前范围。完整框架、数据字段、边界和待办见 `job-discovery/README.md`。
 
+## 2026-11-23 Moka v0.1.7 选择控件源码修复（目标控件真实通过，整体待复验）
+
+已按真实 CATL Moka `20261119-1551-ba7fe-release` 的源码、Source Map、运行态 DOM 和交互结果修复选择控件。
+
+1. 根因是 Sugar Design 实际点击节点在 `sd-Select-common-item` 内部的 `sd-Menu-container`，旧执行器点击外层包装，值不会更新。
+2. 弹层根改为识别 `sd-Dropdown-dropdown`；弹层归属先按最外层新层判断，避免父子节点同时命中导致遗漏。
+3. 学校、专业搜索前先打开组件；籍贯支持省/市/区后缀归一化、三级标签选择和“确认”提交。
+4. 籍贯回读兼容只读 input 与空标签壳；残留菜单优先通过触发器点击关闭，仍不关闭则 blocked。
+5. 真实 Chrome 当前页验证：性别、民族、籍贯、学校、专业、首条教育起止时间均回读一致，残留菜单 0，未 blocked。
+6. 开发期源码采集器已加入，可保存脱敏运行态 DOM、JS/CSS/Source Map 和交互轨迹到 Git 忽略的 `.local/`。
+7. `npm run test:platform`、`npm run test:moka`、`npm run test:panel` 和 `npm run check` 均通过；`npm run check` 为 156/156、类型检查、三端构建和 45 份 JSON 校验。
+8. 本轮没有完成整份 52 字段表单的全量回读，也不能据此宣称映射覆盖率或所有 Moka 租户已兼容。
+
 ## 2026-11-23 Moka v0.1.6 真实填写质量复核（未达标）
 
 用户手动运行后链路可启动并正常关闭，但仅 5 回读、4 失败、36 人工、14 跳过。完整证据和硬约束见 `docs/moka-v016-quality-review.md`。

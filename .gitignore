@@ -1,4 +1,5 @@
 node_modules/
+.local/
 web/dist/
 extension/dist/
 server/data/

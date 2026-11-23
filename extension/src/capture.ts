@@ -118,10 +118,11 @@ function mokaLabel(element: HTMLElement, label: string): string {
 function controlText(element: HTMLElement): string {
   if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') return (element as HTMLInputElement).value.trim()
   if (element.matches(selectShellSelector)) {
-    const selected = element.querySelector('.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label],[class*="sd-Input-display-value-"]')
+    const selected = element.querySelector('.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label],[class*="sd-Input-display-value-"],[class*="sd-Input-tag-container-"]')
     const readonly = element.querySelector<HTMLInputElement>('input[readonly]')
     const nested = element.querySelector<HTMLInputElement>('input:not([type="file"]):not([type="password"])')
-    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || (selected ? selected.getAttribute('data-selected-label') || selected.textContent || '' : readonly?.value || nested?.value || '')).trim()
+    const selectedText = selected?.getAttribute('data-selected-label') || selected?.textContent?.trim() || ''
+    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || selectedText || readonly?.value || nested?.value || '').trim()
   }
   return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || element.textContent || '').trim()
 }
