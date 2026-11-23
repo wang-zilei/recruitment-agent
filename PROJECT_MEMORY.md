@@ -73,8 +73,8 @@
 
 ## 当前未完成
 
-1. 真实 Chrome 曾加载 `0.1.3` 并完成 Web 工作区同步和真实 Moka 页面结构采集；`0.1.4` 仍需重载后在真实申请页完成字段级验收。
-2. 宁德时代 Moka 页此前已验证文本、Sugar Design 下拉、教育增栏和回读；新增门控与复合日期只在脱敏合成页回归，真实租户现场尚未重跑。
+1. 真实 `0.1.4` 已运行但未通过：9 项回读、8 项失败、6 项跳过、41 项人工；证据见 `docs/moka-v014-log-review.md`。
+2. 需将门控与详情依赖纳入计划，禁止残留弹层时继续；记录仍先增栏后批量填写，结果回传另有重复 fieldId 问题。
 3. 北森、Moka、大易真实租户仍需逐站点回归；Moka 地区级联、虚拟列表和不同日期选择器变体未完成。
 4. 复杂无标签简历仍需要更多脱敏样本验证解析效果。
 5. 未做真实付费模型验收，当前主要是规则和 Mock 模式。
@@ -83,7 +83,7 @@
 
 1. 读取 `AGENTS.md`、本文、`PROJECT_STATUS.md` 和最新验收记录。
 2. 核对 `git status`、最新提交、`127.0.0.1:5186` 和 `127.0.0.1:4318/health`。
-3. 在 `chrome://extensions` 重载 `/Users/admin/Documents/ChatGPT/recruitment-agent/extension/dist`，确认版本为 `0.1.4`。
+3. 先读取 `docs/moka-v014-log-review.md` 定位已知失败；不能把用户实测失败再次归因于未重载插件。
 4. 按 `docs/manual-test-workflow.md` 只使用脱敏本地表单完成真实 Chrome 验收。
 5. 真实页面失败先按 `detect / capture / analyze / plan / fill / readback / learning / transport` 定位，再补脱敏 Fixture 和回归。
 
