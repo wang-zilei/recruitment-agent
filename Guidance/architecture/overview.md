@@ -65,6 +65,7 @@ recruitment-agent/
 - 插件负责 DOM 操作，模型不直接操作浏览器。
 - 服务端只接收清洗后的页面结构和最小必要资料。
 - 执行成功必须有回读证据；失败字段保持原状。
+- 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码。
 - 真实 Chrome 与真实招聘页面验收尚未完成。
 - 岗位发现子项目独立维护 `OfficialSource -> JobPosting` 链路；官网为主源，聚合平台只作补充发现源。
 - `job-discovery` 使用独立 HTTP CLI、Zod、Cheerio/Acorn 解析、JSON checkpoint 和 Excel 导出；不使用浏览器。
