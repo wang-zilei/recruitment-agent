@@ -103,7 +103,7 @@ async function learningHarness() {
   return { clock, dom, stages, finishes, observer, setValue: (value: string) => { latest = snapshot(value) } }
 }
 
-test('manifest gates automatic content injection to exact local web origins', async () => {
+test('manifest grants persistent site access while static injection stays limited to local Web', async () => {
   const manifest = await readManifest()
   assert.equal(manifest.manifest_version, 3)
   assert.equal(manifest.background.type, 'module')
@@ -112,7 +112,9 @@ test('manifest gates automatic content injection to exact local web origins', as
   assert.ok(!manifest.externally_connectable, 'web bridge must not expose a second external runtime ingress')
   const matches = manifest.content_scripts.flatMap((script: any) => script.matches).sort()
   assert.deepEqual(matches, ['http://127.0.0.1:5186/*', 'http://localhost:5186/*'])
-  assert.deepEqual([...manifest.host_permissions].sort(), ['http://127.0.0.1:4318/*', 'http://127.0.0.1:5186/*', 'http://localhost:4318/*', 'http://localhost:5186/*'])
+  assert.deepEqual([...manifest.host_permissions].sort(), ['http://*/*', 'https://*/*'])
+  assert.equal(manifest.optional_host_permissions, undefined)
+  assert.equal(manifest.permissions.includes('activeTab'), false)
   assert.equal(manifest.content_security_policy.extension_pages, "script-src 'self'; object-src 'self'")
   assert.equal(manifest.action.default_popup, undefined)
   assert.equal(manifest.side_panel.default_path, 'sidepanel.html')
@@ -170,6 +172,18 @@ test('panel status stays scoped to the started tab and content cannot invoke it'
   assert.equal(response.ok, true)
   assert.equal(response.data.tabId, 41)
   assert.equal((await worker.send({ op: 'PAGE_STATUS', payload: { tabId: 41 } }, { id: extensionId, url: 'https://jobs.example.test/', tab: { id: 41 } })).ok, false)
+})
+
+test('auto recognition toggles without runtime permission requests', async () => {
+  const worker = new ChromeHarness(await readManifest())
+  await worker.start()
+  const enabled = await worker.send({ op: 'AUTO_RECOGNITION', payload: { enabled: true } })
+  assert.equal(enabled.ok, true)
+  assert.equal(worker.registeredScripts.length, 1)
+  assert.deepEqual(worker.registeredScripts[0].matches, ['https://*/*', 'http://*/*'])
+  const disabled = await worker.send({ op: 'AUTO_RECOGNITION', payload: { enabled: false } })
+  assert.equal(disabled.ok, true)
+  assert.equal(worker.registeredScripts.length, 0)
 })
 
 test('side panel auto-connects from the open Web workspace without requesting another manual handshake', async () => {
@@ -538,7 +552,7 @@ test('background runtime rejects forged sender, subframe, foreign bridge origin 
     { message: { op: 'CONNECT', payload: connection }, sender: { ...local, url: 'https://attacker.example' } },
     { message: { op: 'PANEL_STATE' }, sender: local },
     { message: { op: 'AUTO_CONNECT' }, sender: local },
-    { message: { op: 'AUTHORIZE_ALL' }, sender: local },
+    { message: { op: 'AUTO_RECOGNITION', payload: { enabled: true } }, sender: local },
     { message: { op: 'RETRY_QUEUE' }, sender: local },
     { message: { op: 'CONNECT', payload: { ...connection, serverUrl: 'https://attacker.example' } }, sender: local },
   ]

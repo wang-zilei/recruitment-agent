@@ -18,9 +18,9 @@ await page.evaluate(async () => {
   const profile = emptyProfile()
   window.PanelCheck = { requests: [], phase: 'analyzing', starts: 0, statuses: [] }
   Object.defineProperty(window, 'chrome', { configurable: true, value: {
-    permissions: { contains: async () => true, request: async input => { window.PanelCheck.requests.push(input); return true } },
+    scripting: { getRegisteredContentScripts: async () => [] },
     runtime: { sendMessage: async message => {
-      if (message.op === 'PANEL_STATE') return { ok: true, data: { resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1 }], activeResumeId: 'test', installId: 'test', connected: true, offline: false, version: '0.1.5', logs: [], drafts: {}, queue: [] } }
+      if (message.op === 'PANEL_STATE') return { ok: true, data: { resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1 }], activeResumeId: 'test', installId: 'test', connected: true, offline: false, version: '0.1.6', logs: [], drafts: {}, queue: [] } }
       if (message.op === 'START_FILL') { window.PanelCheck.starts++; return { ok: true, data: { started: true, tabId: 41 } } }
       if (message.op === 'PAGE_STATUS') {
         window.PanelCheck.statuses.push(message.payload.tabId)

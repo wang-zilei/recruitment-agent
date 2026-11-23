@@ -20,7 +20,7 @@ const webCredentialsSchema = z.object({ workspaceId: z.string().min(1).max(200),
 const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
 const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), status: z.string().max(100), summary: summarySchema, results: z.array(fieldResultSchema).max(2000), diagnostics: z.array(diagnosticLogSchema).max(500).optional() }).strict()
 const idSchema = z.string().min(1).max(200)
-const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'START_FILL', 'AUTHORIZE_ALL', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'RETRY_QUEUE', 'CLEAR_LOGS'])
+const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'RETRY_QUEUE', 'CLEAR_LOGS'])
 
 
 export function createBackground(api: typeof chrome) {
@@ -106,7 +106,7 @@ export function createBackground(api: typeof chrome) {
     try { current = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' }) } catch { /* No content script in this document yet. */ }
     if (!current?.ok || current.version !== VERSION) {
       try { await api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES }) }
-      catch (error) { throw new ClientError(error instanceof Error && /permission|access|scripted/i.test(error.message) ? 'page_access_required' : 'page_activation_failed') }
+      catch { throw new ClientError('page_activation_failed') }
       for (let attempt = 0; attempt < 20; attempt++) {
         try {
           const ready = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' })
@@ -275,12 +275,11 @@ export function createBackground(api: typeof chrome) {
             if (!state.cache.resumes.some(resume => resume.id === resumeId)) throw new ClientError('resume_not_cached', 404)
             state.drafts[resumeId] = text; data = { stored: true }; break
           }
-          case 'AUTHORIZE_ALL': {
-
-            if (!await api.permissions.contains({ origins: ['https://*/*', 'http://*/*'] })) throw new ClientError('permission_required')
+          case 'AUTO_RECOGNITION': {
+            const { enabled } = z.object({ enabled: z.boolean() }).strict().parse(message.payload)
             await api.scripting.unregisterContentScripts({ ids: ['recruitment-authorized'] }).catch(() => {})
-            await api.scripting.registerContentScripts([{ id: 'recruitment-authorized', matches: ['https://*/*', 'http://*/*'], excludeMatches: ['http://127.0.0.1:5186/*', 'http://localhost:5186/*'], js: LEGACY_CONTENT_FILES, runAt: 'document_idle', allFrames: false, persistAcrossSessions: true }])
-            data = { registered: true }; break
+            if (enabled) await api.scripting.registerContentScripts([{ id: 'recruitment-authorized', matches: ['https://*/*', 'http://*/*'], excludeMatches: ['http://127.0.0.1:5186/*', 'http://localhost:5186/*'], js: LEGACY_CONTENT_FILES, runAt: 'document_idle', allFrames: false, persistAcrossSessions: true }])
+            data = { enabled }; break
           }
           case 'OPEN_WEB': {
             await api.tabs.create({ url: 'http://127.0.0.1:5186/#connection' })

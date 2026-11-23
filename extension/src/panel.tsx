@@ -5,7 +5,6 @@ import { Clipboard, Copy, FileSearch, KeyRound, RefreshCw, ShieldCheck, Save, Pl
 import { clipboardEntries, type Profile } from '@recruitment/profile'
 import type { RuntimeLog, WorkspaceCache } from './client'
 import type { RuntimeState } from './runtime'
-import { startAuthorizedPage } from './pageAccess'
 
 type PanelState = WorkspaceCache & { version: string; logs: RuntimeLog[]; drafts: Record<string, string>; queue: { id: string; ended: boolean; reason?: string }[] }
 type PageRead = { snapshotVersion: 1; capturedAt: string; page: { url: string; title: string; hostname: string }; sections: { label: string; canonicalGroup: string | null }[]; fields: { fieldId: string; label: string; controlType: string; required: boolean; editable: boolean; currentValue: string }[]; repeatableGroups: { label: string; canonicalGroup: string; recordCount: number }[] }
@@ -47,9 +46,6 @@ function Panel() {
     if (code === 'network_unavailable') return '服务暂时不可用，当前确认缓存仍可使用。'
     if (code === 'tab_unavailable') return '无法读取当前标签页。请切换到招聘表单页面后重试。'
     if (code === 'page_activation_failed') return '无法访问当前页面。请刷新招聘页、确认网站权限后重试。'
-    if (code === 'current_page_access_unavailable') return '请在当前招聘页点击工具栏中的插件图标，授予当前页访问权后重试。'
-    if (code === 'page_permission_denied') return '尚未获得当前招聘网站的访问权限。'
-    if (code === 'page_access_required') return '需要当前招聘网站的访问权限。'
     return code || fallback
   }
   const reload = async (refreshWorkspace = false) => {
@@ -99,7 +95,7 @@ function Panel() {
   }, [running, runningTab])
   const resume = state.resumes.find(item => item.id === state.activeResumeId)
   useEffect(() => { setDraft(resume ? state.drafts[resume.id] || '' : '') }, [resume?.id, state.drafts])
-  useEffect(() => { void chrome.permissions.contains({ origins: ['https://*/*', 'http://*/*'] }).then(setAllSites) }, [])
+  useEffect(() => { void chrome.scripting.getRegisteredContentScripts({ ids: ['recruitment-authorized'] }).then(scripts => setAllSites(scripts.length > 0)).catch(() => setAllSites(false)) }, [])
   const entries = useMemo(() => resume ? clipboardEntries(resume.profile as Profile, includeSensitive) : [], [resume, includeSensitive])
   const copy = async (path: string, value: string) => {
     try { if (!navigator.clipboard) throw new Error('clipboard_unavailable'); await navigator.clipboard.writeText(value); setCopied(path); setTimeout(() => setCopied(''), 1500) }
@@ -121,7 +117,7 @@ function Panel() {
     try {
       setError('')
       setNotice('')
-      const started = await startAuthorizedPage(chrome, () => send<{ tabId: number }>('START_FILL'))
+      const started = await send<{ tabId: number }>('START_FILL')
       setRunningTab(started.tabId)
       setExecution({ status: 'analyzing', progress: { completed: 0, total: 0 }, summary: { filled: 0, failed: 0, manual: 0, skipped: 0 } })
       setRunning(true)
@@ -139,25 +135,22 @@ function Panel() {
     const link = document.createElement('a'); link.href = url; link.download = 'recruitment-field-logs.json'; link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  const authorize = async (enabled: boolean) => {
+  const setAutoRecognition = async (enabled: boolean) => {
     try {
       if (enabled) {
-        const granted = await chrome.permissions.request({ origins: ['https://*/*', 'http://*/*'] })
-        if (!granted) return
-        await send('AUTHORIZE_ALL')
+        await send('AUTO_RECOGNITION', { enabled: true })
       } else {
-        await chrome.scripting.unregisterContentScripts({ ids: ['recruitment-authorized'] })
-        await chrome.permissions.remove({ origins: ['https://*/*', 'http://*/*'] })
+        await send('AUTO_RECOGNITION', { enabled: false })
       }
       setAllSites(enabled)
-    } catch { setError('页面授权未完成') }
+    } catch { setError('自动识别设置失败') }
   }
   const readPage = async () => {
     try { setError(''); await send('ACTIVATE_TAB'); setPage(await send<PageRead>('READ_PAGE')); setTab('page') } catch (reason) { setError(reason instanceof Error ? reason.message : '页面读取失败') }
   }
   const status = state.connected ? '已连接' : state.offline ? '离线缓存' : '未连接'
   return <div className="shell"><style>{css}</style><style>{`body{width:auto;min-width:300px}.shell{max-width:420px;margin:0 auto}textarea.draft{height:100px;resize:vertical;line-height:1.5}.field-detail{margin-top:8px;font-size:11px}.field-detail ul{padding-left:16px;line-height:1.7}.field-detail li{overflow-wrap:anywhere}.clipboard>div,.log>div{min-width:0;flex:1}.notice>svg{flex-shrink:0}.btn{white-space:nowrap}@media(max-width:320px){.body{padding:12px}.top{padding:12px}.brand h1{font-size:13px}}`}</style><header className="top"><div className="brand"><span className="brand-mark"><Clipboard size={16} /></span><div><h1>简历小填填</h1><small>浏览器侧栏 · v{state.version || '0.1.0'}</small></div></div><span className={`connection${state.offline ? ' offline' : ''}`}>{state.offline ? <WifiOff size={13} /> : <ShieldCheck size={13} />}{status}</span></header><nav className="tabs" aria-label="侧栏模块"><button className={`tab${tab === 'resume' ? ' active' : ''}`} onClick={() => setTab('resume')}>资料</button><button className={`tab${tab === 'page' ? ' active' : ''}`} onClick={() => setTab('page')}>页面读取</button><button className={`tab${tab === 'logs' ? ' active' : ''}`} onClick={() => setTab('logs')}>日志</button><button className={`tab${tab === 'clipboard' ? ' active' : ''}`} onClick={() => setTab('clipboard')}>剪贴板</button></nav><main className="body">{error && <div className="notice offline"><WifiOff size={15} />{error}</div>}{notice && <div className="notice">{notice}</div>}
-    {tab === 'resume' && <><section className="section"><h2>当前确认资料</h2>{state.resumes.length ? <label className="select">选择简历<select value={state.activeResumeId || ''} onChange={event => void perform('SELECT_RESUME', { id: event.target.value })}>{state.resumes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty">还没有确认简历。请在网页端确认保存后，点击“连接并同步简历”。</div>}<div className="row"><button className="btn" onClick={() => void syncWeb()}><RefreshCw size={14} />{state.connected ? '同步确认资料' : '连接并同步简历'}</button><button className="btn" onClick={() => void perform('OPEN_WEB')}><ExternalLink size={14} />打开网页端</button></div></section><section className="section"><div className="row"><h2>当前页面</h2><button className="btn icon" aria-label="读取当前页面" title="读取当前页面" onClick={() => void readPage()}><FileSearch size={15} /></button></div><button className="btn primary" disabled={!resume} onClick={() => void startCurrentPage()}><Play size={14} />自动填写当前页</button><div className="meta">只填写当前页；失败字段保留原状并记录原因。</div><label className="check"><input type="checkbox" checked={allSites} onChange={event => void authorize(event.target.checked)} />已授权页面自动识别</label></section>{resume && <section className="section"><h2>本地草稿</h2><textarea className="draft" aria-label="本地草稿" value={draft} maxLength={50000} onChange={event => { setDraft(event.target.value); setNotice('') }} /><div className="row"><span className="meta">未确认，不参与填写</span><button className="btn icon" title="保留本地草稿" aria-label="保留本地草稿" onClick={() => void saveDraft()}><Save size={15} /></button></div></section>}<section className="section"><h2>本地队列</h2><div className="meta">{state.queue.length ? `${state.queue.length} 条学习快照待处理` : '没有待处理学习快照'}</div><button className="btn" onClick={() => void perform('RETRY_QUEUE')}><RefreshCw size={14} />重试同步</button></section></>}
+    {tab === 'resume' && <><section className="section"><h2>当前确认资料</h2>{state.resumes.length ? <label className="select">选择简历<select value={state.activeResumeId || ''} onChange={event => void perform('SELECT_RESUME', { id: event.target.value })}>{state.resumes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty">还没有确认简历。请在网页端确认保存后，点击“连接并同步简历”。</div>}<div className="row"><button className="btn" onClick={() => void syncWeb()}><RefreshCw size={14} />{state.connected ? '同步确认资料' : '连接并同步简历'}</button><button className="btn" onClick={() => void perform('OPEN_WEB')}><ExternalLink size={14} />打开网页端</button></div></section><section className="section"><div className="row"><h2>当前页面</h2><button className="btn icon" aria-label="读取当前页面" title="读取当前页面" onClick={() => void readPage()}><FileSearch size={15} /></button></div><button className="btn primary" disabled={!resume} onClick={() => void startCurrentPage()}><Play size={14} />自动填写当前页</button><div className="meta">只填写当前页；失败字段保留原状并记录原因。</div><label className="check"><input type="checkbox" checked={allSites} onChange={event => void setAutoRecognition(event.target.checked)} />页面加载后自动识别</label></section>{resume && <section className="section"><h2>本地草稿</h2><textarea className="draft" aria-label="本地草稿" value={draft} maxLength={50000} onChange={event => { setDraft(event.target.value); setNotice('') }} /><div className="row"><span className="meta">未确认，不参与填写</span><button className="btn icon" title="保留本地草稿" aria-label="保留本地草稿" onClick={() => void saveDraft()}><Save size={15} /></button></div></section>}<section className="section"><h2>本地队列</h2><div className="meta">{state.queue.length ? `${state.queue.length} 条学习快照待处理` : '没有待处理学习快照'}</div><button className="btn" onClick={() => void perform('RETRY_QUEUE')}><RefreshCw size={14} />重试同步</button></section></>}
     {tab === 'page' && (page ? <PageReport page={page} /> : <div className="empty">点击“资料”页的页面读取按钮获取当前结构。</div>)}
     {tab === 'logs' && <section className="section"><div className="row"><h2>运行日志</h2><button className="btn icon" aria-label="刷新日志" title="刷新日志" onClick={() => void reload()}><RefreshCw size={15} /></button></div>{state.logs.length ? <div className="cards">{[...state.logs].reverse().map((log, index) => <article className="item log" key={`${log.at}-${index}`}><div><strong>{log.status}</strong><div className="meta">{new Date(log.at).toLocaleString()} · {log.hostname || '当前页面'}</div><div className="stat"><div><strong>{log.summary.filled}</strong><span>回读</span></div><div><strong>{log.summary.manual}</strong><span>人工</span></div><div><strong>{log.summary.failed}</strong><span>失败</span></div><div><strong>{log.summary.skipped}</strong><span>跳过</span></div></div><details className="field-detail"><summary>字段回读 · {log.results.length}</summary><ul>{log.results.map(result => <li key={result.actionId}>{result.label || '未识别字段'} · {result.status} · {result.verified ? '已验证' : '未验证'}{result.reason ? ` · ${result.reason}` : ''}</li>)}</ul></details></div><code>{log.sessionId ? 'session' : 'offline'}</code></article>)}</div> : <div className="empty">还没有运行记录。</div>}</section>}
     {tab === 'clipboard' && <section className="section"><div className="row"><h2>复制兜底</h2><button className="btn icon" aria-label="刷新资料" title="刷新资料" onClick={() => void reload()}><RefreshCw size={15} /></button></div><label className="check"><input type="checkbox" checked={includeSensitive} onChange={event => setIncludeSensitive(event.target.checked)} />显示敏感字段</label>{entries.length ? <div className="list">{entries.map(entry => <div className="clipboard" key={`${entry.path}-${entry.recordIndex}`}><div><small>{entry.label}</small><code>{entry.value}</code></div><button className="btn icon" aria-label={`复制${entry.label}`} title={copied === entry.path ? '已复制' : '复制'} onClick={() => void copy(entry.path, entry.value)}><Copy size={14} /></button></div>)}</div> : <div className="empty">当前资料没有可复制内容。</div>}<div className="notice"><KeyRound size={15} />敏感字段默认隐藏，仅在本面板明确勾选后可复制。</div></section>}

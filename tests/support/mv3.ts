@@ -189,9 +189,9 @@ export class ChromeHarness {
       scripting: {
         executeScript: async (details: Message) => details.func ? [{ result: this.scriptResult }] : [],
         registerContentScripts: async (scripts: Message[]) => { this.registeredScripts.push(...copy(scripts)) },
-        unregisterContentScripts: async () => {},
+        unregisterContentScripts: async ({ ids }: Message = {}) => { for (let index = this.registeredScripts.length - 1; index >= 0; index--) if (!ids?.length || ids.includes(this.registeredScripts[index].id)) this.registeredScripts.splice(index, 1) },
+        getRegisteredContentScripts: async ({ ids }: Message = {}) => this.registeredScripts.filter(script => !ids?.length || ids.includes(script.id)),
       },
-      permissions: { contains: async () => false, request: async () => false },
     }
     this.api.runtime.sendMessage = (message: Message, callback?: Listener) => this.send(message).then(result => { callback?.(result); return result })
   }
