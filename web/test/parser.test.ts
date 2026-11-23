@@ -151,6 +151,55 @@ test('compact experience lines map each fact to its own field', () => {
   assert.equal(profile.internships[1].role, '咨询实习生')
 })
 
+test('company names, business headings and campus sections stay in their own fields', () => {
+  const profile = parseResumeText([
+    '姓名：测试用户',
+    '教育背景',
+    '测试大学 国际商务（985） 2025.09-2027.06',
+    '示例大学 工商管理（211） 2021.09-2025.06',
+    '示例大学优秀学生标兵、优秀学生干部、国家励志奖学金、科技创新奖学金、英语六级 593 分、剑桥商务英语中级',
+    '实习经历',
+    '测试科技 AI 产品经理实习生 2026.07-2026.11',
+    'Agent 评测平台建设：负责评测功能设计',
+    '销售与解决方案支持：负责项目交付支持',
+    '示例数据 数据产品经理实习生 2025.11-2026.02',
+    '数据资产监控体系建设：负责看板设计',
+    '校园经历',
+    '示例大学商学院学生会 学生会主席 2023.09-2024.09',
+    '项目统筹与交付：负责校园活动落地',
+    '《示例项目》 课程项目组长 2026.03-2026.05',
+    '市场分析：负责市场机会评估',
+    '个人优势',
+    '工作经验丰富：具备业务实操经验',
+    '综合素养突出：擅长跨部门协同',
+  ].join('\n'))
+
+  assert.equal(profile.education.length, 2)
+  assert.equal(profile.education[0].school, '测试大学')
+  assert.equal(profile.education[0].major, '国际商务')
+  assert.equal(profile.education[0].schoolType, '985')
+  assert.equal(profile.education[1].school, '示例大学')
+  assert.equal(profile.education[1].major, '工商管理')
+  assert.equal(profile.education[1].schoolType, '211')
+  assert.doesNotMatch(profile.education[1].major, /奖学金|优秀学生/)
+
+  assert.deepEqual(profile.internships.map(item => item.organization), ['测试科技', '示例数据'])
+  assert.deepEqual(profile.internships.map(item => item.role), ['AI 产品经理实习生', '数据产品经理实习生'])
+  assert.match(profile.internships[0].description, /Agent 评测平台建设/)
+  assert.match(profile.internships[0].description, /销售与解决方案支持/)
+  assert.match(profile.internships[1].description, /数据资产监控体系建设/)
+
+  assert.deepEqual(profile.projects.map(item => item.name), ['示例大学商学院学生会', '《示例项目》'])
+  assert.deepEqual(profile.projects.map(item => item.role), ['学生会主席', '课程项目组长'])
+  assert.match(profile.projects[0].description, /项目统筹与交付/)
+  assert.match(profile.projects[1].description, /市场分析/)
+
+  assert.ok(profile.awards.some(item => item.name.includes('国家励志奖学金')))
+  assert.ok(profile.languages.some(item => item.certificate === 'CET-6' && item.score === '593'))
+  assert.match(profile.selfEvaluation, /工作经验丰富/)
+  assert.match(profile.selfEvaluation, /综合素养突出/)
+})
+
 test('October to December dates retain the full month', () => {
   const profile = parseResumeText('姓名：测试用户\n工作经历\n测试有限公司\n产品经理\n2023.06-2023.12\n负责年度规划')
   assert.equal(profile.work.length, 1)

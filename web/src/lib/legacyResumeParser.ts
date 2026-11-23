@@ -14,12 +14,17 @@ type LabeledRecord = Record<string, unknown>
 const DATE_TOKEN = '(?:19|20)\\d{2}(?:[年./-](?:1[0-2]|0?[1-9]))?(?:[月./-](?:3[01]|[12]\\d|0?[1-9]))?日?'
 const DATE_RANGE = new RegExp(`(${DATE_TOKEN})\\s*(?:~|至|到|—|–|－|-)\\s*(${DATE_TOKEN}|至今|现在|present)`, 'i')
 const YEAR = /(?:19|20)\d{2}/
-const ROLE_SUFFIX = /(?:实习生|工程师|经理|设计师|分析师|研究员|顾问|运营|主管|总监|专员|助理|架构师|开发者|产品经理|项目经理|负责人|PM|BD|HR)$/i
-const ROLE_CORE = /(?:首席|资深|高级|初级|助理)?(?:产品|项目|用户|运营|数据|市场|品牌|内容|增长|战略|商务|渠道|人力|人事|HR|BD|法务|财务|风控|咨询|投资|研发|软件|前端|后端|算法|测试|运维|设计|视觉|交互|媒介|公关|行政|销售|客户|供应链|分析|研究|开发|架构|技术|工程)?(?:经理|主管|总监|专员|助理|顾问|分析师|研究员|工程师|设计师|架构师|开发者|负责人|PM|BD|HR)|实习生/
+const ROLE_WORD = '副主席|副会长|副部长|副队长|秘书长|实习生|工程师|设计师|分析师|研究员|架构师|开发者|产品经理|项目经理|负责人|经理|顾问|运营|主管|总监|专员|助理|主席|会长|部长|队长|组长|干事|班长|PM|BD|HR'
+const ROLE_SUFFIX = new RegExp(`(?:${ROLE_WORD})$`, 'i')
+const ROLE_CORE = new RegExp(`(?:首席|资深|高级|初级|助理)?(?:产品|项目|用户|运营|数据|市场|品牌|内容|增长|战略|商务|渠道|人力|人事|HR|BD|法务|财务|风控|咨询|投资|研发|软件|前端|后端|算法|测试|运维|设计|视觉|交互|媒介|公关|行政|销售|客户|供应链|分析|研究|开发|架构|技术|工程)?(?:经理|主管|总监|专员|助理|顾问|分析师|研究员|工程师|设计师|架构师|开发者|负责人|PM|BD|HR)|${ROLE_WORD}`, 'i')
+const HEADER_ROLE = new RegExp(`((?:AI\\s*)?(?:[\\u4e00-\\u9fa5A-Za-z]{2,12})?(?:${ROLE_WORD}))$`, 'i')
 const ROLE_PREFIXES = ['首席', '资深', '高级', '初级', '助理', '产品', '项目', '用户', '运营', '数据', '市场', '品牌', '内容', '增长', '战略', '商务', '渠道', '人力', '人事', 'hr', 'bd', '法务', '财务', '风控', '咨询', '投资', '研发', '软件', '前端', '后端', '算法', '测试', '运维', '设计', '视觉', '交互', '媒介', '公关', '行政', '销售', '客户', '供应链', '分析', '研究', '开发', '架构', '技术', '工程']
 const ORGANIZATION_SUFFIX = /(?:股份有限公司|有限责任公司|有限公司|集团公司|集团|银行|研究院|事务所|工作室|中心|公司)/
 const DEPARTMENT_MARKERS = /(?:部|中心|组|处|院|所|室|公司|集团|银行|有限|股份)/
 const DUTY_PREFIX = /梳理|针对|熟悉|搭建|设计|负责|实现|优化|调研|承接|参与|主导|协助|完成|推动|支持|分析|撰写|协同|沟通|推进|合作|管理|维护|制定|落地/
+const EDUCATION_HIGHLIGHT = /(?:奖学金|优秀学生|优秀干部|三好学生|标兵|英语(?:四|六)级|CET-?[46]|剑桥商务英语|IELTS|TOEFL)/i
+const SCHOOL_TYPE_MARKER = /(?:^|[\s（(])(985|211|双一流|一流大学|一流学科)(?=$|[\s）)、/,，])/i
+const AWARD_HIGHLIGHT = /(?:奖学金|优秀学生|优秀干部|三好学生|标兵|先进个人)/
 
 const newEducation = () => emptyRecord('education') as Education
 const newExperience = () => emptyRecord('work') as Experience
@@ -76,7 +81,7 @@ export function parseResumeText(text: string): Profile {
   profile.internships = experiences.internships
   profile.projects = parseProjects(sections.project)
   profile.papers = parsePapers(sections.paper)
-  profile.awards = parseAwards(sections.award)
+  profile.awards = mergeAwards(parseAwards(sections.award), parseInlineAwards(lines.filter(line => !sections.award.includes(line))))
   profile.languages = parseLanguages(sections.language, joined)
   profile.portfolio = parsePortfolio(sections.portfolio)
   profile.selfEvaluation = formatDutyText(sections.self.join('\n'))
@@ -176,12 +181,12 @@ function classifyHeading(line: string): SectionKey | null {
   if (/教育经历|教育背景|教育$/.test(compact) && compact.length < 12) return 'education'
   if (/实习经历|实习背景/.test(compact) && compact.length < 12) return 'intern'
   if (/工作经历|工作经验|职业经历/.test(compact) && compact.length < 12) return 'work'
-  if (/项目经历|项目经验|项目$/.test(compact) && compact.length < 12) return 'project'
+  if (/项目经历|项目经验|校园经历|校园实践|校园项目|项目$/.test(compact) && compact.length < 12) return 'project'
   if (/论文|期刊|发表/.test(compact) && compact.length < 12) return 'paper'
   if (/荣誉|奖项|奖励/.test(compact) && compact.length < 12) return 'award'
   if (/作品集|作品/.test(compact) && compact.length < 12) return 'portfolio'
   if (/语言能力|语言$|英语/.test(compact) && compact.length < 10) return 'language'
-  if (/自我评价|个人评价|自我介绍|个人简介/.test(compact) && compact.length < 12) return 'self'
+  if (/自我评价|个人评价|自我介绍|个人简介|个人优势|个人总结|核心优势/.test(compact) && compact.length < 12) return 'self'
   return null
 }
 
@@ -191,7 +196,8 @@ function parseEducation(lines: string[]): Education[] {
     [/(?:^|[:：])(?:学校名称|学校|毕业院校|就读院校|院校)(?:[:：]|$)|(?:大学|学校)$/],
     [/(?:本科|硕士|博士|专科|大专|高中|中专)/, YEAR],
   ).map(chunk => {
-    const text = chunk.join(' ')
+    const facts = chunk.filter(line => !isEducationHighlightLine(line))
+    const text = facts.join(' ')
     const content = stripPeriod(text)
     const fields = labeledFields(chunk, 'education')
     const item = newEducation()
@@ -211,7 +217,7 @@ function parseEducation(lines: string[]): Education[] {
     item.isHighestDegree = textOf(fields.isHighestDegree)
     item.studyMode = textOf(fields.studyMode) || pickOption(text, ['全日制', '非全日制'])
     item.studyLength = textOf(fields.studyLength)
-    item.schoolType = textOf(fields.schoolType)
+    item.schoolType = textOf(fields.schoolType) || parseSchoolType(content)
     item.courses = textOf(fields.courses)
     item.researchDirection = textOf(fields.researchDirection)
     item.schoolLocation = regionValue(fields.schoolLocation)
@@ -254,8 +260,19 @@ function toExperience(chunk: string[], group: 'work' | 'internships'): Experienc
   item.location = textOf(fields.location)
   item.achievements = textOf(fields.achievements)
   const dateIndex = chunk.findIndex(line => !!parsePeriod(line).start)
-  item.description = formatDutyText(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1).filter(line => !/^[^:：]{1,20}[:：]/.test(line)).join('\n'))
+  item.description = formatDutyText(descriptionLines(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1), group).join('\n'))
   return item
+}
+
+function descriptionLines(lines: string[], group: string): string[] {
+  return lines.filter(line => {
+    const pair = line.match(/^([^:：]{1,20})[:：]\s*(.*)$/)
+    if (!pair) return true
+    const path = matchProfileField({ label: pair[1].trim(), name: '', ariaLabel: '', controlType: 'text' }, group)
+    if (!path?.startsWith(`${group}[].`)) return true
+    const tail = path.slice(`${group}[].`.length)
+    return tail === 'description' || tail === 'responsibilities' || tail === 'achievements'
+  })
 }
 
 function parseExperienceHeader(header: string): { organization: string; department: string; role: string; start: string; end: string } {
@@ -264,13 +281,20 @@ function parseExperienceHeader(header: string): { organization: string; departme
   const parts = withoutDate.split(/\s*[|｜]\s*/).filter(Boolean)
   let organization = parts[0]?.match(new RegExp(`^[\\s|｜]*([\\u4e00-\\u9fa5A-Za-z0-9（）()·、]{2,80}?${ORGANIZATION_SUFFIX.source})`))?.[1] || ''
   let remainder = organization ? withoutDate.slice(withoutDate.indexOf(organization) + organization.length) : withoutDate
-  let role = findRole(remainder) || findRole(withoutDate)
+  let role = organization
+    ? findRole(remainder)
+    : withoutDate.match(HEADER_ROLE)?.[1]?.trim() || findRole(withoutDate)
   let department = ''
   if (organization && role) {
     department = removeFirst(remainder, role)
   } else if (organization) {
     const segments = remainder.split(/\s*[|｜]\s*/).map(part => part.trim()).filter(Boolean)
     department = segments.length > 1 ? segments[0] : ''
+  } else if (role) {
+    // The old plugin treated everything before the anchored role as the company
+    // name, including companies without a legal suffix.
+    const roleIndex = withoutDate.lastIndexOf(role)
+    organization = withoutDate.slice(0, roleIndex).replace(/[\s|｜,，、-]+$/g, '').trim()
   } else if (parts.length > 1) {
     organization = parts[0]
     role = parts.find(part => ROLE_SUFFIX.test(part.trim())) || role
@@ -328,8 +352,11 @@ function isDutyLike(value: string): boolean {
 
 function parseProjects(lines: string[]): Project[] {
   return chunkRecords(lines, [/(?:项目名称|项目)[:：]|(?:项目|平台|系统|产品)$/], [YEAR]).map(chunk => {
+    const dateIndex = chunk.findIndex(line => !!parsePeriod(line).start)
+    const titleLines = chunk.slice(0, dateIndex >= 0 ? dateIndex + 1 : 1)
     const text = chunk.join(' ')
-    const content = stripPeriod(text)
+    const titleText = titleLines.join(' ')
+    const content = stripPeriod(titleText)
     const fields = labeledFields(chunk, 'projects')
     const item = newProject()
     item.role = textOf(fields.role) || content.match(/(?:角色|职责)[:：]?\s*([^\s]{2,16})/)?.[1] || findRole(content)
@@ -341,8 +368,7 @@ function parseProjects(lines: string[]): Project[] {
     item.responsibilities = textOf(fields.responsibilities)
     item.achievements = textOf(fields.achievements)
     item.url = textOf(fields.url) || text.match(/https?:\/\/[^\s|｜]+/)?.[0] || ''
-    const dateIndex = chunk.findIndex(line => !!parsePeriod(line).start)
-    item.description = formatDutyText(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1).filter(line => !/^[^:：]{1,20}[:：]/.test(line)).join('\n'))
+    item.description = formatDutyText(descriptionLines(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1), 'projects').join('\n'))
     return item
   }).filter(item => item.name)
 }
@@ -378,19 +404,56 @@ function parseAwardDate(text: string): string {
   return value ? normalizeDate(value) : ''
 }
 
+function parseInlineAwards(lines: string[]): Profile['awards'] {
+  const items: Profile['awards'] = []
+  for (const line of lines) {
+    for (const fragment of line.split(/[、,，;；]/)) {
+      const name = fragment.trim().replace(/^[•·*\-]+\s*/, '')
+      if (!name || !AWARD_HIGHLIGHT.test(name)) continue
+      const item = newAward()
+      item.name = name
+      item.date = parseAwardDate(name)
+      item.level = pickOption(name, ['国家级', '省级', '市级', '校级', '其他'])
+      items.push(item)
+    }
+  }
+  return items
+}
+
+function mergeAwards(...groups: Profile['awards'][]): Profile['awards'] {
+  const seen = new Set<string>()
+  return groups.flat().filter(item => {
+    const key = `${item.name}\n${item.date}\n${item.level}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 function parseLanguages(section: string[], joined: string): Profile['languages'] {
-  const source = section.length ? section : joined.split('\n')
+  const source = (section.length ? section : joined.split('\n')).flatMap(line => line.split(/[、,，;；]/))
   const items: Profile['languages'] = []
   for (const line of source) {
     const fields = labeledFields([line], 'languages')
     const name = textOf(fields.name) || pickOption(line, ['英语', '日语', '韩语', '法语', '德语', '西班牙语', '俄语', '中文'])
-    const certificate = textOf(fields.certificate) || pickOption(line, ['CET-6', 'CET-4', 'TEM-8', 'TEM-4', 'IELTS', 'TOEFL', 'JLPT N1', 'JLPT N2'])
+    const chineseCertificate = line.match(/英语(?:四级|六级|专业四级|专业八级)/)?.[0] || ''
+    const normalizedChineseCertificate = ({
+      英语四级: 'CET-4',
+      英语六级: 'CET-6',
+      英语专业四级: 'TEM-4',
+      英语专业八级: 'TEM-8',
+    } as Record<string, string>)[chineseCertificate] || ''
+    const businessEnglish = line.match(/剑桥商务英语(?:初级|中级|高级)?/)?.[0] || ''
+    const certificate = textOf(fields.certificate)
+      || pickOption(line, ['CET-6', 'CET-4', 'TEM-8', 'TEM-4', 'IELTS', 'TOEFL', 'JLPT N1', 'JLPT N2'])
+      || normalizedChineseCertificate
+      || businessEnglish
     if (!name && !certificate) continue
     const item = newLanguage()
-    item.name = name || (/CET|IELTS|TOEFL/.test(certificate) ? '英语' : '')
+    item.name = name || (/CET|IELTS|TOEFL|TEM|剑桥商务英语/.test(certificate) ? '英语' : '')
     item.proficiency = textOf(fields.proficiency) || pickOption(line, ['母语', '精通', '熟练', '良好', '一般'])
     item.certificate = certificate
-    item.score = textOf(fields.score) || line.match(/(?:CET-?[46]|IELTS|TOEFL|TEM-?[48]|JLPT\s*N[1-5])[:：]?\s*([0-9.]+)/i)?.[1] || ''
+    item.score = textOf(fields.score) || line.match(/(?:CET-?[46]|英语[四六]级|IELTS|TOEFL|TEM-?[48]|JLPT\s*N[1-5])[:：]?\s*([0-9.]+)/i)?.[1] || ''
     items.push(item)
   }
   return items
@@ -439,6 +502,14 @@ function regionValue(value: unknown): RegionValue {
   return value && typeof value === 'object' ? { ...(value as RegionValue) } : { province: '', city: '', district: '' }
 }
 
+function isEducationHighlightLine(line: string): boolean {
+  return !YEAR.test(line) && EDUCATION_HIGHLIGHT.test(line)
+}
+
+function parseSchoolType(text: string): string {
+  return text.match(SCHOOL_TYPE_MARKER)?.[1] || ''
+}
+
 function parseAcademicDegree(text: string): string {
   return pickOption(text, ['学士学位', '硕士学位', '博士学位', '无学位']) || ({
     博士: '博士学位',
@@ -449,6 +520,8 @@ function parseAcademicDegree(text: string): string {
 
 function parseUnlabelledMajor(text: string, school: string, college: string, level: string, degree: string): string {
   let value = text
+  value = value.replace(/[（(]\s*(?:985|211|双一流|一流大学|一流学科)(?:\s*[/、,，]\s*(?:985|211|双一流|一流大学|一流学科))*\s*[）)]/gi, ' ')
+  value = value.replace(/(?:^|[\s|｜])(?:985|211|双一流|一流大学|一流学科)(?=$|[\s|｜])/gi, ' ')
   for (const known of [school, college, degree, level]) {
     if (!known) continue
     const index = value.indexOf(known)
