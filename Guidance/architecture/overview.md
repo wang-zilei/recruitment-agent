@@ -52,7 +52,7 @@ recruitment-agent/
 - 长期目标态允许用户登录、多版本简历、PDF/Word 导入、插件字段展示与复制、招聘页识别和由用户明确启动填写。
 - 当前版本固定使用右侧栏作为生产入口，不向招聘页挂载浮层；Web、API 和插件可本地运行。
 - v0.1.7 已在真实 Moka 页面验证 6 类选择控件，但整表仍为 25 filled、2 failed、62 manual、4 skipped。
-- v0.1.9 已移除被动学习、候选审核和离线学习队列；v0.1.10 补上 Moka `date_group_info` 与“至今”复选框的联合写入和回读。
+- v0.1.9 已移除被动学习、候选审核和离线学习队列；v0.1.10 补上 Moka `date_group_info` 联合写入，v0.1.11 修复仅含门控的空白记录计数。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 
 ## 表单覆盖与 AI 边界
@@ -67,3 +67,4 @@ recruitment-agent/
 - 执行成功必须有回读证据；失败字段保持原状。
 - 真实 Chrome 与真实招聘页面验收尚未完成。
 - 岗位发现子项目独立维护 `OfficialSource -> JobPosting` 链路；官网为主源，聚合平台只作补充发现源。
+- `job-discovery` 使用独立 HTTP CLI、Zod、Cheerio/Acorn 解析、JSON checkpoint 和 Excel 导出；不使用浏览器。

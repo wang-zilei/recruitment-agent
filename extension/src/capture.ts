@@ -49,9 +49,17 @@ export function canonicalGroup(element: Element): RepeatableKey | null {
 function recordContainers(element: HTMLElement): HTMLElement[] {
   const explicit = Array.from(element.querySelectorAll<HTMLElement>('[data-record-index]')).filter(record => !record.parentElement?.closest('[data-record-index]') && record.closest('[data-repeat-group]') === element)
   if (explicit.length) return explicit
-  const candidates = Array.from(element.querySelectorAll<HTMLElement>(`.record,.experience-item,.record-item,.model_list,fieldset,${platformRecordSelector}`)).filter(record => record.querySelectorAll('input,select,textarea,[role="combobox"]').length >= 2 && !record.matches('.date-range,.inline') && !record.querySelector('.record,.record-item,.experience-item,.model_list'))
+  const candidates = Array.from(element.querySelectorAll<HTMLElement>(`.record,.experience-item,.record-item,.model_list,fieldset,${platformRecordSelector}`)).filter(isRecordContainer)
   if (candidates.length) return candidates
   return element.querySelector(controlSelector) ? [element] : []
+}
+
+/** A blank Moka conditional record is valid with only its record-gate control. */
+export function isRecordContainer(record: HTMLElement): boolean {
+  if (record.matches('.date-range,.inline') || record.querySelector('.record,.record-item,.experience-item,.model_list')) return false
+  const controls = record.querySelectorAll<HTMLElement>('input,select,textarea,[role="combobox"]')
+  if (controls.length >= 2) return true
+  return Array.from(record.querySelectorAll<HTMLElement>(controlSelector)).some(element => isRecordGateLabel(labelOf(element)))
 }
 
 

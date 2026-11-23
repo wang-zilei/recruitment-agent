@@ -19,6 +19,11 @@ export function optionClickTarget(option: HTMLElement): HTMLElement {
   return option.querySelector<HTMLElement>(':scope > [class*="sd-Menu-container-"]') || option
 }
 
+/** Sugar Design can keep the add handler on the button while the visible click target is its content. */
+export function addButtonContentTarget(button: HTMLElement): HTMLElement | undefined {
+  return button.querySelector<HTMLElement>('[class*="sd-Button-content"]') || undefined
+}
+
 function checkCancelled(signal?: AbortSignal) {
   if (signal?.aborted) throw new Error('operation_cancelled')
 }
@@ -128,12 +133,25 @@ export class FormExecutor {
     if (action.type === 'add_record') {
       if (action.waitFor !== 'record_count' || action.recordIndex === undefined || !action.groupId) return result('manual', 'record_plan_required')
       if (action.afterRecordIndex !== -1 && !completedRecords.has(`${action.groupId}:${action.afterRecordIndex}`)) return result('manual', 'record_readback_required')
+      // Field updates can replace Moka block nodes. Resolve the add button from a fresh capture.
+      this.capture.capture()
       const group = this.capture.groups.get(action.groupId)
       if (!group?.button || !safeAddButton(group.button, group.key) || !visible(group.button) || action.fieldId !== `${group.groupId}_add` || group.records.length !== action.recordIndex) return result('manual', 'record_add_unavailable')
       try {
         checkCancelled(signal)
+        group.button.focus()
         group.button.click()
-        const count = await waitFor(this.capture.root, () => this.capture.capture().repeatableGroups.find(item => item.groupId === action.groupId)?.recordCount === action.recordIndex! + 1 || false, 1800, signal)
+        const readCount = () => this.capture.capture().repeatableGroups.find(item => item.groupId === action.groupId)?.recordCount === action.recordIndex! + 1 || false
+        let count = await waitFor(this.capture.root, readCount, 600, signal)
+        if (!count) {
+          const current = this.capture.groups.get(action.groupId)
+          const content = current?.button ? addButtonContentTarget(current.button) : undefined
+          if (content && content !== current?.button && visible(content)) {
+            checkCancelled(signal)
+            content.click()
+          }
+          count = await waitFor(this.capture.root, readCount, 2200, signal)
+        }
         return result(count ? 'filled' : 'failed', count ? 'record_count_increased' : 'record_count_unchanged', !!count)
       } catch (error) {
         if (signal?.aborted) return result('failed', 'operation_cancelled:rollback_unverified')

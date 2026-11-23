@@ -8,7 +8,7 @@ import { excludedPage } from '../src/detector.js'
 import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
 import { summarize } from '../src/runtime.js'
-import { isRecordGateLabel, compoundDateType, mokaDateGroupKind, readBinding } from '../src/capture.js'
+import { isRecordGateLabel, isRecordContainer, compoundDateType, mokaDateGroupKind, readBinding } from '../src/capture.js'
 
 const field = (overrides: Partial<FieldSnapshot> = {}): FieldSnapshot => fieldSnapshotSchema.parse({ fieldId: 'f', label: '姓名', controlType: 'text', ...overrides })
 const snapshot = (values: Record<string, string>): PageSnapshot => ({ snapshotVersion: 1, capturedAt: '2026-10-11T00:00:00.000Z', page: { url: 'http://127.0.0.1:5186/fixture', title: '招聘申请', hostname: '127.0.0.1' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], fields: Object.entries(values).map(([fieldId, currentValue]) => field({ fieldId, currentValue })), repeatableGroups: [], iframes: [] })
@@ -71,6 +71,16 @@ test('record gates are recognized without treating ordinary experience headings 
   assert.equal(isRecordGateLabel('是否有相关实习经历'), true)
   assert.equal(isRecordGateLabel('是否具备项目经历'), true)
   assert.equal(isRecordGateLabel('实习经历'), false)
+})
+
+test('a blank conditional record is valid with only its record gate', () => {
+  const gate = documentLike('input', { 'data-field-label': '是否有实习经历' })
+  const blank = {
+    matches: () => false,
+    querySelector: () => null,
+    querySelectorAll: (selector: string) => selector.includes('input') || selector.includes('sd-Dropdown') ? [gate] : [],
+  } as unknown as HTMLElement
+  assert.equal(isRecordContainer(blank), true)
 })
 
 test('one year-month selector is not confused with a date range', () => {

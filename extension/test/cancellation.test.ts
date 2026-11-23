@@ -6,7 +6,7 @@ import { testProfile } from '../../tests/support/profile'
 import { PageCapture, type FieldBinding } from '../src/capture.js'
 import { type ClientEvent, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from '../src/client.js'
 import { controlSelector } from '../src/dom.js'
-import { FormExecutor } from '../src/executor.js'
+import { addButtonContentTarget, FormExecutor } from '../src/executor.js'
 import { planOffline } from '../src/planner.js'
 import { RecruitmentRuntime } from '../src/runtime.js'
 
@@ -163,6 +163,40 @@ test('planned add checks cancellation after a successful count wait before the n
   abort.abort()
   await executing
   assert.equal(button.clicks, 1)
+  fixture.clean()
+})
+
+test('planned add refreshes a stale group button before clicking', async () => {
+  const fixture = dom()
+  const capture = new PageCapture(fixture.document)
+  const oldButton = new FakeElement(fixture.document, 'BUTTON', { type: 'button' })
+  oldButton.textContent = '添加'
+  const currentButton = new FakeElement(fixture.document, 'BUTTON', { type: 'button' })
+  currentButton.textContent = '添加'
+  let count = 1
+  currentButton.onClick = () => { count++ }
+  capture.groups.set('education', { groupId: 'education', key: 'education', element: currentButton as unknown as HTMLElement, records: [] as HTMLElement[], button: oldButton as unknown as HTMLElement })
+  capture.capture = () => {
+    capture.groups.set('education', { groupId: 'education', key: 'education', element: currentButton as unknown as HTMLElement, records: [new FakeElement(fixture.document) as unknown as HTMLElement], button: currentButton as unknown as HTMLElement })
+    return { repeatableGroups: [{ groupId: 'education', canonicalGroup: 'education', recordCount: count, label: 'education', addButtonId: 'education_add' }] } as PageSnapshot
+  }
+  const results = await new FormExecutor(capture).executeAction(
+    { ...action('education_add', 'add_record'), groupId: 'education', recordIndex: 1, afterRecordIndex: 0, waitFor: 'record_count' },
+    undefined,
+    new Set(['education:0']),
+  )
+  assert.equal(results.status, 'filled')
+  assert.equal(oldButton.clicks, 0)
+  assert.equal(currentButton.clicks, 1)
+  fixture.clean()
+})
+
+test('Sugar Design add fallback targets the inner visible content', () => {
+  const fixture = dom()
+  const button = new FakeElement(fixture.document, 'BUTTON', { type: 'button' })
+  const content = new FakeElement(fixture.document, 'SPAN')
+  Object.defineProperty(button, 'querySelector', { value: (selector: string) => selector.includes('sd-Button-content') ? content : null })
+  assert.equal(addButtonContentTarget(button as unknown as HTMLElement), content as unknown as HTMLElement)
   fixture.clean()
 })
 
