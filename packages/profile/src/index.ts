@@ -25,6 +25,9 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'basic.currentAddress', label: '现居住详细地址', aliases: ['现居住详细地址', '现居详细地址'], sensitive: true },
   { path: 'basic.idType', label: '证件类型', aliases: ['证件类型', '证件号码类型', '身份证件类型'], sensitive: true },
   { path: 'basic.nationality', label: '国籍', aliases: ['国籍', '国籍/地区', '国家或地区', '国籍（国家或地区）'], sensitive: true },
+  { path: 'basic.wechat', label: '微信号', aliases: ['微信号', '微信', 'wechat'], sensitive: true },
+  { path: 'basic.skills', label: '其它技能', aliases: ['其它技能', '其他技能', '技能', 'skills'], kind: 'textarea' },
+  { path: 'basic.hobbies', label: '个人爱好', aliases: ['个人爱好', '兴趣爱好', '爱好', 'hobbies'], kind: 'textarea' },
   { path: 'basic.emergencyContact', label: '紧急联系人', aliases: ['紧急联系人', '紧急联系人姓名'], sensitive: true },
   { path: 'basic.emergencyPhone', label: '紧急联系人电话', aliases: ['紧急联系人电话', '紧急人联系电话', '紧急联系电话', '紧急联系人手机号'], sensitive: true },
   { path: 'basic.emergencyRelationship', label: '与紧急联系人关系', aliases: ['与紧急联系人关系', '紧急联系人关系'], sensitive: true },
@@ -48,6 +51,7 @@ export const fieldCatalog: CatalogField[] = [
     { path: `${group}[].end`, label: group === 'education' ? '毕业时间' : '结束时间', aliases: ['结束时间', '截止日期', 'end date', ...(group === 'education' ? ['毕业时间'] : [])], kind: 'month' as const },
   ]),
   { path: 'papers[].publishedAt', label: '发表时间', aliases: ['发表日期', '发表时间'], kind: 'month' },
+  { path: 'languages[].certificateDate', label: '证书获得时间', aliases: ['英语证书获得时间', '证书获得时间', '证书时间', '获得时间'], kind: 'month' },
   { path: 'awards[].date', label: '获奖日期', aliases: ['获奖时间', '获得时间'], kind: 'date' },
   { path: 'selfEvaluation', label: '自我评价', aliases: ['自我评价', '个人介绍', '自我介绍', '个人优势', 'self introduction'], kind: 'textarea' },
   { path: 'education[].degree', label: '原学历/学位（待核对）', aliases: [], legacy: true },
@@ -90,7 +94,7 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-23.2'
+export const FIELD_CATALOG_VERSION = '2026-11-24.1'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'beisen-education-study-mode', revision: 1, platform: 'beisen', group: 'education', label: '学历性质', path: 'education[].studyMode' },

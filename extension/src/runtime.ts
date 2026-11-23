@@ -158,7 +158,7 @@ export class RecruitmentRuntime {
         this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: 'native-v2', counts: { fields: snapshot.fields.length, mapped }, details: snapshot.fields.map(field => {
           const manual = next.manualFields.find(item => item.fieldId === field.fieldId)
           const action = next.actions.find(item => item.fieldId === field.fieldId)
-          return { field: field.label || '未识别字段', status: action ? 'mapped' : manual ? 'manual' : 'ignored', reason: manual?.reason, recordIndex: field.recordIndex, section: sectionLabels.get(field.sectionId) || field.sectionId, controlType: field.controlType }
+          return { field: field.label || '未识别字段', status: action ? 'mapped' : manual ? 'manual' : 'ignored', reason: manual?.reason, recordIndex: field.recordIndex, section: sectionLabels.get(field.sectionId) || field.sectionId, controlType: field.controlType, placeholder: field.placeholder || undefined, name: field.name || undefined }
         }) })
         this.addDiagnostic({ phase: 'plan', level: 'info', code: 'fill_plan_ready', message: '已生成包含门控与增栏条件的填写计划', parser: 'native-v2', counts: { fields: next.actions.length, manual: next.manualFields.length } })
         return next
@@ -237,7 +237,7 @@ export class RecruitmentRuntime {
       this.update({ results, summary, fieldSummary: summarize(results.filter(result => !structureIds.has(result.actionId))), currentField: undefined, reason: executor.blocked ? 'page_popup_blocked' : this.state.reason })
       this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: 'native-v2', counts: summary, details: results.map(result => {
         const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
-        return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType }
+        return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType, placeholder: field?.placeholder || undefined, name: field?.name || undefined }
       }) })
       if (signal.aborted || this.disposed) return this.getState()
       let resultError: string | undefined

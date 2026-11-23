@@ -123,6 +123,21 @@
               "type": "string",
               "maxLength": 12000
             },
+            "wechat": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
+            "skills": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
+            "hobbies": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
             "emergencyContact": {
               "default": "",
               "type": "string",
@@ -154,6 +169,9 @@
             "currentAddress",
             "idType",
             "nationality",
+            "wechat",
+            "skills",
+            "hobbies",
             "emergencyContact",
             "emergencyPhone",
             "emergencyRelationship"
@@ -597,6 +615,11 @@
                 "type": "string",
                 "maxLength": 12000
               },
+              "certificateDate": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
               "score": {
                 "default": "",
                 "type": "string",
@@ -608,6 +631,7 @@
               "name",
               "proficiency",
               "certificate",
+              "certificateDate",
               "score"
             ],
             "additionalProperties": false
