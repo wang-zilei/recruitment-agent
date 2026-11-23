@@ -200,6 +200,21 @@ test('company names, business headings and campus sections stay in their own fie
   assert.match(profile.selfEvaluation, /综合素养突出/)
 })
 
+test('embedded private-use bullet markers produce numbered duty lines', () => {
+  const bullet = '\uF06C'
+  const profile = parseResumeText([
+    '姓名：测试用户',
+    '实习经历',
+    '测试科技 AI 产品经理实习生 2026.03-2026.06',
+    `${bullet}数分 Agent 设计：负责取数与归因能力${bullet}评测与效果：负责效果评估`,
+  ].join('\n'))
+
+  assert.equal(profile.internships[0].description, [
+    '1. 数分 Agent 设计：负责取数与归因能力',
+    '2. 评测与效果：负责效果评估',
+  ].join('\n'))
+})
+
 test('October to December dates retain the full month', () => {
   const profile = parseResumeText('姓名：测试用户\n工作经历\n测试有限公司\n产品经理\n2023.06-2023.12\n负责年度规划')
   assert.equal(profile.work.length, 1)

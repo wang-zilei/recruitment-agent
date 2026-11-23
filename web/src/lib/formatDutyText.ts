@@ -4,12 +4,14 @@
  * 副作用：无。
  */
 const BULLET_PREFIX =
-  /^(?:[\u00B7\u2022\u2023\u2043\u2219\u25A0\u25A1\u25B6\u25B8\u25CF\u25CB\u25C6\u25C7\u25E6\u2610-\u2612\u2713\u2714\u2715-\u2718\uF000-\uF8FF•·●○■□◆◇➢➤►▪▫‣⁃✓✔✕✖✗✘☒☑☐]\s+|[*\-–—]\s+|\d{1,2}[.)、]\s*|[一二三四五六七八九十][、.．]\s*[、.]?\s*|（\d{1,2}）\s*|\(\d{1,2}\)\s*)/
+  /^(?:[\u00B7\u2022\u2023\u2043\u2219\u25A0\u25A1\u25B6\u25B8\u25CF\u25CB\u25C6\u25C7\u25E6\u2610-\u2612\u2713\u2714\u2715-\u2718\uF000-\uF8FF•·●○■□◆◇➢➤►▪▫‣⁃✓✔✕✖✗✘☒☑☐]\s*|[*\-–—]\s+|\d{1,2}[.)、]\s*|[一二三四五六七八九十][、.．]\s*[、.]?\s*|（\d{1,2}）\s*|\(\d{1,2}\)\s*)/
+const INLINE_BULLET = /([^\n])(?=[\u00B7\u2022\u2023\u2043\u2219\u25A0\u25A1\u25B6\u25B8\u25CF\u25CB\u25C6\u25C7\u25E6\u2610-\u2612\u2713\u2714\u2715-\u2718\uF000-\uF8FF•·●○■□◆◇➢➤►▪▫‣⁃✓✔✕✖✗✘☒☑☐])/g
 
 export function formatDutyText(input: string): string {
   const lines = input
     .replace(/\r/g, '')
     .replace(/\u00a0/g, ' ')
+    .replace(INLINE_BULLET, '$1\n')
     .split('\n')
     .map((line) => line.replace(/[ \t]+/g, ' ').trim())
     .filter(Boolean)
