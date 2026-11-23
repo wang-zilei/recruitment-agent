@@ -1,4 +1,4 @@
-/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
+/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FieldSnapshot, FillAction, PageSnapshot } from '@recruitment/contracts'
 
 export const forbiddenLabel = /密码|验证码|验证代码|校验码|短信码|同意.*(条款|协议|隐私)|隐私.*同意|登录|登陆|password|captcha|verification\s*code|one.?time|terms|consent|agree|sign.?in|log.?in/i
@@ -31,10 +31,10 @@ export function actionAllowed(action: FillAction, field: FieldSnapshot): boolean
 }
 
 
-export function scrubSnapshot(snapshot: PageSnapshot, learning = false): PageSnapshot {
+export function scrubSnapshot(snapshot: PageSnapshot): PageSnapshot {
   return { ...snapshot, page: { ...snapshot.page, url: safePageUrl(snapshot.page.url) }, fields: snapshot.fields.map(field => {
     const { domPath: _reference, ...metadata } = field
-    return { ...metadata, currentValue: learning && safeField(field) ? field.currentValue : '' }
+    return { ...metadata, currentValue: '' }
   }) }
 }
 

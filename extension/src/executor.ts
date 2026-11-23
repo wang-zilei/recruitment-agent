@@ -1,4 +1,4 @@
-/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
+/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillAction, FillPlan, FieldResult, PageOption } from '@recruitment/contracts'
 import { PageCapture, readBinding, type FieldBinding } from './capture'
 import { nativeWrite, ownerWindow, visible } from './dom'
@@ -301,13 +301,22 @@ export class FormExecutor {
     const [startYear, startMonth] = monthParts(start)
     await this.selectCustom(this.memberBinding(binding, binding.members[0]), startYear, signal, dateOption)
     await this.selectCustom(this.memberBinding(binding, binding.members[1]), startMonth, signal, dateOption)
-    if (/^至今$|^present$/i.test(end)) {
+    const current = this.capture.resolve(binding.field.fieldId) || binding
+    const ongoing = /^至今$|^present$/i.test(end)
+    if (current.ongoing) {
+      if (current.ongoing.checked !== ongoing) {
+        checkCancelled(signal)
+        current.ongoing.click()
+        checkCancelled(signal)
+      }
+      if (ongoing) return
+    } else if (ongoing) {
       await this.selectCustom(this.memberBinding(binding, binding.members[2]), end, signal, dateOption)
-    } else {
-      const [endYear, endMonth] = monthParts(end)
-      await this.selectCustom(this.memberBinding(binding, binding.members[2]), endYear, signal, dateOption)
-      await this.selectCustom(this.memberBinding(binding, binding.members[3]), endMonth, signal, dateOption)
+      return
     }
+    const [endYear, endMonth] = monthParts(end)
+    await this.selectCustom(this.memberBinding(binding, binding.members[2]), endYear, signal, dateOption)
+    await this.selectCustom(this.memberBinding(binding, binding.members[3]), endMonth, signal, dateOption)
   }
 
 

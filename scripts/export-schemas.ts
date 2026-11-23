@@ -4,4 +4,4 @@ import { jsonSchemas } from '@recruitment/contracts'
 const directory = new URL('../packages/contracts/schemas/', import.meta.url)
 await mkdir(directory, { recursive: true })
 for (const [name, schema] of Object.entries(jsonSchemas())) await writeFile(new URL(`${name}.schema.json`, directory), `${JSON.stringify(schema, null, 2)}\n`)
-console.log('Exported seven shared JSON Schemas')
+console.log('Exported six shared JSON Schemas')

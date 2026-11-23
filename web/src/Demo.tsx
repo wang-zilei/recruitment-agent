@@ -1,4 +1,4 @@
-/** 文件作用：网页端模块，负责资料工作台、任务记录、候选审核和插件连接。 */
+/** 文件作用：网页端模块，负责资料工作台、任务记录和插件连接。 */
 import { useEffect, useRef, useState } from 'react'
 import { FlaskConical, RotateCcw, ExternalLink, AlertCircle } from 'lucide-react'
 import type { WorkspaceController } from './hooks/useWorkspace'
@@ -39,7 +39,7 @@ export function Demo({ controller, onProfiles }: { controller: WorkspaceControll
   return <section className="demo-view" data-testid="demo-view"><div className="page-heading"><div><h1>本地体验</h1></div><button className="button secondary" onClick={() => { setLoaded(false); setRuntimeReady(false); setError(''); setGeneration(value => value + 1) }}><RotateCcw size={16} />重置申请表</button></div>
     <div className="demo-toolbar"><span className="badge"><FlaskConical size={14} />本地模拟执行端</span><span className="muted" role="status">{state}</span><span className={`badge ${runtimeReady ? 'green' : ''}`}>{controller.workspace.resumes.find(resume => resume.id === controller.workspace.activeResumeId)?.name || '尚无当前简历'}</span></div>
     {!controller.workspace.activeResumeId && <div className="notice"><AlertCircle size={16} /><span>请先确认保存一份简历，并设为当前简历。</span><button className="text-button" onClick={onProfiles}>前往简历资料<ExternalLink size={14} /></button></div>}
-    {!controller.online && <p className="error-text">服务未连接。已有确认缓存可用于离线填写，学习快照将保留到重连。</p>}
+    {!controller.online && <p className="error-text">服务未连接。已有确认缓存仍可用于离线填写。</p>}
     {error && <p role="alert" className="error-text demo-error">{error}</p>}
     <iframe key={generation} ref={iframe} src="/fixtures/application.html" title="本地招聘表单" data-testid="demo-frame" className="demo-frame" onLoad={() => setLoaded(true)} />
   </section>

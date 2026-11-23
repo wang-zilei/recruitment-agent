@@ -18,6 +18,6 @@ test('versioned snapshot refuses unknown control types', () => {
   assert.equal(pageSnapshotSchema.safeParse({ snapshotVersion: 1, fields: [{ controlType: 'javascript' }] }).success, false)
 })
 test('JSON Schema artifacts are available for all named contracts', () => {
-  assert.deepEqual(Object.keys(jsonSchemas()), ['Profile', 'ProfileContext', 'PageSnapshot', 'PageModel', 'FillPlan', 'LearningSnapshot', 'AgentSession'])
+  assert.deepEqual(Object.keys(jsonSchemas()), ['Profile', 'ProfileContext', 'PageSnapshot', 'PageModel', 'FillPlan', 'AgentSession'])
   assert.equal(jsonSchemas().FillPlan.type, 'object')
 })

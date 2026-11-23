@@ -5,11 +5,10 @@ import { fieldSnapshotSchema, fillPlanSchema, type FieldSnapshot, type PageSnaps
 import { testProfile } from '../../tests/support/profile'
 import { actionAllowed, forbiddenControl, safeAddButton, scrubSnapshot } from '../src/safety.js'
 import { excludedPage } from '../src/detector.js'
-import { learningDiff } from '../src/learning.js'
 import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
 import { summarize } from '../src/runtime.js'
-import { isRecordGateLabel, compoundDateType } from '../src/capture.js'
+import { isRecordGateLabel, compoundDateType, mokaDateGroupKind, readBinding } from '../src/capture.js'
 
 const field = (overrides: Partial<FieldSnapshot> = {}): FieldSnapshot => fieldSnapshotSchema.parse({ fieldId: 'f', label: '姓名', controlType: 'text', ...overrides })
 const snapshot = (values: Record<string, string>): PageSnapshot => ({ snapshotVersion: 1, capturedAt: '2026-10-11T00:00:00.000Z', page: { url: 'http://127.0.0.1:5186/fixture', title: '招聘申请', hostname: '127.0.0.1' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], fields: Object.entries(values).map(([fieldId, currentValue]) => field({ fieldId, currentValue })), repeatableGroups: [], iframes: [] })
@@ -28,15 +27,6 @@ test('safety allows business combobox but refuses ordinary buttons and dangerous
   assert.equal(forbiddenControl(documentLike('button', { type: 'button', role: 'checkbox' }), '同意隐私条款'), true)
   assert.equal(forbiddenControl(documentLike('input', { type: 'text', autocomplete: 'new_password' }), '姓名'), false)
   assert.equal(forbiddenControl(documentLike('input', { type: 'password', autocomplete: 'current-password' }), '密码'), true)
-})
-
-test('learning diff only reports ordinary changed fields and scrubs capture values by default', () => {
-  const baseline = snapshot({ name: '', phone: '' })
-  const latest = snapshot({ name: '用户补填', phone: '13900000000' })
-  assert.deepEqual(learningDiff(baseline, latest), ['name', 'phone'])
-  const clean = scrubSnapshot(latest)
-  assert.equal(clean.fields.every(item => item.currentValue === ''), true)
-  assert.equal(scrubSnapshot(latest, true).fields[0].currentValue, '用户补填')
 })
 
 test('offline path mapping is scoped to the declared section', () => {
@@ -91,11 +81,30 @@ test('one year-month selector is not confused with a date range', () => {
   assert.equal(compoundDateType('其他日期', 4), 'readonly')
 })
 
-test('analysis and learning never expose protected current values', () => {
+test('Moka date groups include the checkbox-backed range variant', () => {
+  assert.equal(mokaDateGroupKind('apply-field date_info'), 'date')
+  assert.equal(mokaDateGroupKind('apply-field date_group_info'), 'date')
+  assert.equal(mokaDateGroupKind('apply-field day_info'), 'date')
+  assert.equal(mokaDateGroupKind('apply-field select_info'), null)
+})
+
+test('Moka ongoing checkbox is part of the date range readback', () => {
+  const input = (value: string, type = 'text') => ({
+    tagName: 'INPUT', value, checked: type === 'checkbox', id: '',
+    getAttribute: (name: string) => name === 'type' ? type : null,
+    hasAttribute: () => false,
+    closest: () => null,
+  }) as unknown as HTMLInputElement
+  const members = ['2023', '07', '', ''].map(value => input(value))
+  const field = fieldSnapshotSchema.parse({ fieldId: 'range', label: '起止时间', controlType: 'date_range', editable: true })
+  assert.equal(readBinding({ field, element: members[0], members, ongoing: input('', 'checkbox'), options: new Map(), scope: documentLike('div') as unknown as HTMLElement }), '2023-07 / 至今')
+})
+
+test('analysis never exposes current field values', () => {
   const data = snapshot({})
   data.page.url += '?token=synthetic#credential'
   data.fields = ['file', 'captcha', 'consent', 'readonly'].map((controlType, index) => field({ fieldId: `p${index}`, label: controlType, controlType: controlType as FieldSnapshot['controlType'], currentValue: 'never_export', editable: true }))
-  const clean = scrubSnapshot(data, true)
+  const clean = scrubSnapshot(data)
   assert.equal(clean.fields.every(item => item.currentValue === ''), true)
   assert.equal(clean.page.url, 'http://127.0.0.1:5186/fixture')
 })

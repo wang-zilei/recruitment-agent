@@ -54,7 +54,7 @@ const moka = await page.evaluate(async modules => {
   const profile = testProfile()
   profile.basic.nativePlace = { province: 'TEST_PROVINCE', city: 'TEST_CITY', district: 'TEST_DISTRICT' }
   profile.projects[0].end = '至今'
-  const runtime = new RecruitmentRuntime(document.body, { loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }), selectResume: async () => {}, learning: async () => ({ pending: false }), saveLog: async () => {} })
+  const runtime = new RecruitmentRuntime(document.body, { loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }), selectResume: async () => {}, saveLog: async () => {} })
   await runtime.init()
   const state = await runtime.startFill()
   const snapshot = runtime.capture()
@@ -120,7 +120,7 @@ const emptyMoka = await page.evaluate(async modules => {
   const { emptyProfile } = await import(modules + 'packages/profile/src/index.ts')
   const capture = new PageCapture(document.body)
   const profile = emptyProfile()
-  const runtime = new RecruitmentRuntime(document.body, { loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }), selectResume: async () => {}, learning: async () => ({ pending: false }), saveLog: async () => {} })
+  const runtime = new RecruitmentRuntime(document.body, { loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }), selectResume: async () => {}, saveLog: async () => {} })
   await runtime.init()
   const state = await runtime.startFill()
   const results = state.results.filter(result => result.label?.startsWith('是否有'))

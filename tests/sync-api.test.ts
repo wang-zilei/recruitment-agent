@@ -25,7 +25,6 @@ test('real worker uses the narrow API, refreshes remote revisions and preserves 
   assert.equal(current.resumes[0].revision, saved.revision)
   assert.equal(current.resumes[0].profile.basic.fullName, edited.profile.basic.fullName)
   assert.ok(worker.network.calls.every(call => new URL(call.url).pathname === '/v1/extension-context'))
-  assert.ok(!('candidates' in connected.payload))
   assert.ok(!('sessions' in connected.payload))
   worker.network.handler = () => { throw new Error('synthetic-offline') }
   const offline = await (await worker.transport()).loadWorkspace()

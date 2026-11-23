@@ -1,4 +1,4 @@
-/** 文件作用：网页端模块，负责资料工作台、任务记录、候选审核和插件连接。 */
+/** 文件作用：网页端模块，负责资料工作台、任务记录和插件连接。 */
 import { useEffect, useRef, useState } from 'react'
 import { Search, RefreshCw, ChevronRight, ListChecks, XCircle, CheckCircle2, Circle, Clock3, Bug } from 'lucide-react'
 import type { AgentSession } from '@recruitment/contracts'
@@ -7,10 +7,10 @@ import { Dialog, formatTime } from '../components/ui'
 import { SelectField } from '../components/SelectField'
 
 export const statusLabels: Record<AgentSession['status'], string> = {
-  created: '已创建', page_analyzed: '页面已识别', values_ready: '答案已就绪', client_filling: '正在填写', learning: '等待补填 / 观察中', closed: '已结束',
-  analysis_failed: '页面分析失败', answer_failed: '答案生成失败', client_timeout: '执行端超时', learning_failed: '学习快照失败',
+  created: '已创建', page_analyzed: '页面已识别', values_ready: '答案已就绪', client_filling: '正在填写', closed: '已结束',
+  analysis_failed: '页面分析失败', answer_failed: '答案生成失败', client_timeout: '执行端超时',
 }
-const stages: AgentSession['status'][] = ['created', 'page_analyzed', 'values_ready', 'client_filling', 'learning', 'closed']
+const stages: AgentSession['status'][] = ['created', 'page_analyzed', 'values_ready', 'client_filling', 'closed']
 export const isTaskFailure = (status: AgentSession['status']) => status.endsWith('_failed') || status === 'client_timeout'
 
 

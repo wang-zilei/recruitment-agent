@@ -1,5 +1,26 @@
 # Demo 验收记录
 
+## 2026-11-24 Moka v0.1.10 实习日期组修复：本地自动验证通过，真实页面待手动复验
+
+本轮依据用户提供的真实 Moka 展开态 outerHTML 定位问题，不使用浏览器自动化，也不包含个人答案值。
+
+1. 真实 DOM 中实习日期行类名为 `date_group_info-*`，现有代码只匹配 `day_info`/`date_info`，导致四个日期下拉被拆成普通字段。
+2. “至今”位于同一日期组内的 `input[type=checkbox]`；旧实现会把它采集为独立字段，无法与结束时间一起写入和回读。
+3. v0.1.10 将 `date_group_info` 识别为复合日期组，并把“至今”复选框纳入日期范围绑定；结束值为“至今”时勾选复选框，否则取消并选择结束年月。
+4. 日期范围回读现在同时校验开始年月和“至今”状态，不会把只写了开始年份当作完成。
+5. `npm run typecheck` 通过；`npm test` 通过 143/143；三端构建通过；47 份 JSON 校验通过。
+6. 未执行真实 Chrome 或 ego-browser 验收。用户手动操作 `extension/dist` 后，仍需确认两段实习的记录数、日期回读和最终 Session 结果。
+
+## 2026-11-23 Moka v0.1.9 移除被动学习链路：本地自动验证通过，真实页面待复验
+
+用户确认补填观察、学习快照和候选审核当前没有产品价值，本轮删除整条链路，不保留可切换开关。
+
+1. 删除插件学习观察器、学习快照、离线学习队列、重试 alarm 和侧栏队列入口。
+2. 删除服务端 `/v1/sessions/:id/learning-snapshot`、`/v1/memories`、候选存储字段和候选应用逻辑。
+3. 删除 Web 学习候选页、导航入口、候选控制器和候选状态逻辑。
+4. `filled` 结果现在直接将 Session 转为 `closed`；旧数据库的 learning 状态和旧候选字段通过兼容迁移清理。
+5. 插件版本提升至 `0.1.9`，权限移除不再使用的 `alarms`；真实招聘页复验尚未完成。
+
 ## 2026-11-23 Moka v0.1.8 字段映射与诊断增强：本地自动验证通过，真实页面待复验
 
 本轮基于 v0.1.7 真实 Session 的字段级复盘，只补充确定性映射和脱敏诊断；没有猜测真实 Moka 选择器，也没有在复盘中操作招聘页面。完整证据边界见 `docs/moka-v017-quality-review.md`。
@@ -235,7 +256,7 @@
 | `npm test` | 104/104，零失败，零跳过 | 共享资料、服务端、插件、网页、MV3 VM、取消与真实 API 同步组合 |
 | `npm run build` | server/web/extension 均通过 | 可运行 API、网页和可加载 MV3 产物 |
 | `node scripts/validate-json.mjs` | 20 份 JSON 通过 | manifest、package、七份 JSON Schema 等 |
-| `npm run schemas` | 七份契约导出成功 | Profile、ProfileContext、PageSnapshot、PageModel、FillPlan、LearningSnapshot、AgentSession |
+| `npm run schemas` | 六份契约导出成功 | Profile、ProfileContext、PageSnapshot、PageModel、FillPlan、AgentSession |
 | `npm run test:http` | 通过 | 真实 HTTP 鉴权隔离、生命周期、学习与确认读回 |
 | `npm run test:e2e` | 上一轮通过；本轮未重跑 | 浏览器字段级回读、动态记录、复合控件、异常与学习 |
 | `npm run test:web` | 上一轮通过；本轮未重跑 | 网页 CRUD、草稿恢复/取消、文本导入及响应式 |

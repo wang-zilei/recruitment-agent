@@ -20,7 +20,7 @@ await page.evaluate(async () => {
   Object.defineProperty(window, 'chrome', { configurable: true, value: {
     scripting: { getRegisteredContentScripts: async () => [] },
     runtime: { sendMessage: async message => {
-      if (message.op === 'PANEL_STATE') return { ok: true, data: { resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1 }], activeResumeId: 'test', installId: 'test', connected: true, offline: false, version: '0.1.6', logs: [], drafts: {}, queue: [] } }
+      if (message.op === 'PANEL_STATE') return { ok: true, data: { resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1 }], activeResumeId: 'test', installId: 'test', connected: true, offline: false, version: '0.1.8', logs: [], drafts: {} } }
       if (message.op === 'START_FILL') { window.PanelCheck.starts++; return { ok: true, data: { started: true, tabId: 41 } } }
       if (message.op === 'PAGE_STATUS') {
         window.PanelCheck.statuses.push(message.payload.tabId)

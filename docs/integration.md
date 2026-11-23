@@ -10,15 +10,12 @@
 
 - `POST /v1/auth/anonymous` body `{}`，返回 `{workspaceId, token}`，浏览器持久保存匿名凭证。可带 `{token}` 恢复，仅服务端验证有效性后返回。
 - 以下请求以 `Authorization: Bearer <workspace token>` 鉴权。
-- `GET /v1/workspace` -> `{resumes, activeResumeId, candidates, sessions}`。
+- `GET /v1/workspace` -> `{resumes, activeResumeId, sessions, diagnostics}`。
 - `GET /v1/field-catalog` -> `{version,fields,derivedFields,mappings}`。需工作区鉴权，元数据不含用户资料。
-- `GET /v1/extension-context` -> `{workspaceId, resumes, activeResumeId}`。仅同步确认资料，排除任务、候选和凭证；插件校验工作区标识与连接一致。
+- `GET /v1/extension-context` -> `{workspaceId, resumes, activeResumeId}`。仅同步确认资料，排除任务和凭证；插件校验工作区标识与连接一致。
 - `PUT /v1/profiles/:id` body Resume -> Resume。草稿仅网页本地保存，确认保存才上传。Profile 不含 raw resume text。
 - `DELETE /v1/profiles/:id` -> `{ok:true}`。
 - `PATCH /v1/workspace` body `{activeResumeId}` -> Workspace。
-- `GET /v1/memories` -> `{candidates}`。
-- `PATCH /v1/memories/:id` body `{status:'confirmed'|'rejected', applyToProfile?:boolean}` -> `{candidate, resume?}`。稳定事实只有显式 apply 才写正式资料；应用级记忆不得覆盖资料。
-- `DELETE /v1/memories/:id` -> `{ok:true}`。
 - `GET /v1/sessions` -> `{sessions}`，含脱敏结果，不返回答案值。
 - `GET /v1/sessions/:id` workspace 凭证 -> AgentSession。
 - `GET /health` -> `{ok:true, modelMode:'mock'|'configured', version}`。
@@ -34,9 +31,9 @@
 - `POST /v1/sessions/:id/build-plan` body `{pageModel,profileContext?:ProfileContext,company?,position?}` -> FillPlan。服务端优先使用本 session 所选的已确认简历，不信任模型路径。只投影所需字段。
 - `POST /v1/sessions/:id/client-event` body `{event:'started'|'filled'|'timeout'|'closed',summary?,results?}` -> AgentSession。
 - `POST /v1/sessions/:id/popup-decision` body `{fieldId,value,options:PageOption[]}` -> `{optionId:string|null,path?:string[]}`。
-- `POST /v1/sessions/:id/learning-snapshot` body LearningSnapshot -> `{candidates,status:'closed'}`。仅 learning 状态；重复请求幂等。候选不直接覆盖简历。
-- Session lifecycle `created -> page_analyzed -> values_ready -> client_filling -> learning -> closed`，失败如共享状态枚举。
-- 不允许上传 password/captcha/file/consent 的值；分析快照 currentValue 清空，学习阶段只允许普通字段。日志只记录 label/status/reason/计数，不含值。
+- 被动学习、学习快照 API 和候选 API 已移除；`filled` 结果提交后 Session 直接进入 `closed`。
+- Session lifecycle `created -> page_analyzed -> values_ready -> client_filling -> closed`，失败如共享状态枚举。
+- 不允许上传 password/captcha/file/consent 的值；分析快照 currentValue 清空。日志只记录 label/status/reason/计数，不含值。
 
 ## 手动测试排障
 
@@ -46,13 +43,13 @@
 2. `capture`：读取到多少控件、字段和重复记录，哪些字段未映射。
 3. `analyze` / `plan`：服务端页面建模和填写计划是否成功。
 4. `fill` / `readback`：逐字段执行、失败、人工处理和回读结果。
-5. `transport` / `learning`：服务连接、Session、学习快照和离线队列问题。
+5. `transport`：服务连接和 Session 问题。
 
 旧插件资产保留在 `extension/legacy/`，但其整页直填入口已关闭，避免绕过新 FillPlan。当前统一使用 PageCapture/FillPlan/FormExecutor，平台结构与控件能力逐步迁入新链路。历史站点能力不等于已在新链路验收。
 
 填写值只来自所选已确认简历及其确定性派生值。任务岗位和历史答案不再替代缺值；派生值带 `inputPaths/recordIds`，不回写简历。学历/学位与排名的旧值兼容和字段目录版本见 `docs/field-mapping.md`。未知表单模型补充默认关闭，构造 `buildApp` 时显式启用 `unknownFormFallback` 才调用旧模型映射层。
 
-手动测试建议按“页面识别 -> 页面读取 -> 开始填写 -> 回读 -> 用户补填 -> 结束学习”的顺序执行。失败后先在网页端查看 `code`、`phase`、`parser` 和字段详情，再判断是页面兼容、字段映射、控件执行还是服务连接问题。日志不保存答案值，不能仅凭“页面打开”或“API 返回成功”判断填写成功。
+手动测试建议按“页面识别 -> 页面读取 -> 开始填写 -> 回读 -> 用户补填或复制兜底”的顺序执行。失败后先在网页端查看 `code`、`phase`、`parser` 和字段详情，再判断是页面兼容、字段映射、控件执行还是服务连接问题。日志不保存答案值，不能仅凭“页面打开”或“API 返回成功”判断填写成功。
 
 ## 插件桥接
 

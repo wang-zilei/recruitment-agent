@@ -1,4 +1,4 @@
-/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
+/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { ExtensionTransport, VERSION } from './client'
 import { RecruitmentRuntime } from './runtime'
 
@@ -43,7 +43,7 @@ export async function mountContent(view: Window = window) {
     if (message.op === 'CAPTURE') { respond({ snapshot: runtime.capture() }); return }
     if (message.op === 'REFRESH') { void runtime.refresh().then(() => respond({ ok: true })); return true }
     if (message.op === 'START_FILL') {
-      const filling = runtime.getState().status === 'learning' ? runtime.stopLearning('stop').then(() => runtime.startFill()) : runtime.startFill()
+      const filling = runtime.startFill()
       void filling.catch(() => {})
       respond({ ok: true, started: true }); return
     }

@@ -1,16 +1,15 @@
-/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
+/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { z } from 'zod'
-import { diagnosticLogSchema, fieldResultSchema, fillPlanSchema, learningSnapshotSchema, optionSchema, pageModelSchema, pageSnapshotSchema, summarySchema, type LearningSnapshot, type PageModel } from '@recruitment/contracts'
-import { ClientError, readExtensionContext, requestJson, validateConnection, VERSION, type ClientEvent, type Connection, type RuntimeLog, type SessionInput, type WorkspaceCache } from './client'
+import { diagnosticLogSchema, fieldResultSchema, fillPlanSchema, optionSchema, pageModelSchema, pageSnapshotSchema, summarySchema } from '@recruitment/contracts'
+import { ClientError, readExtensionContext, requestJson, validateConnection, VERSION, type Connection, type RuntimeLog, type WorkspaceCache } from './client'
 import { scrubSnapshot, safePageUrl } from './safety'
 
 export const STORAGE_KEY = 'recruitment.extension.v1'
 export const WEB_ORIGINS = new Set(['http://127.0.0.1:5186', 'http://localhost:5186'])
 export const WEB_TAB_PATTERNS = ['http://127.0.0.1:5186/*', 'http://localhost:5186/*']
 export const LEGACY_CONTENT_FILES = ['legacy/profile.js', 'legacy/mapping.js', 'legacy/antd.js', 'legacy/form-executor.js', 'legacy/jd-adapter.js', 'legacy/site-adapters.js', 'legacy/audited-adapters.js', 'legacy/companies/bytedance.js', 'legacy/companies/alibaba.js', 'legacy/companies/pdd.js', 'legacy/companies/tencent.js', 'legacy/companies/meituan.js', 'legacy/companies/baidu.js', 'legacy/companies/antgroup.js', 'legacy/companies/xiaohongshu.js', 'legacy/form-engine.js', 'content.js']
-type SavedTask = { sessionId: string; sessionToken: string; tabId: number; pageUrl: string; workspaceId: string; status: string; event?: ClientEvent }
-type QueueEntry = { id: string; tabId: number; workspaceId: string; sessionId: string | null; sessionToken?: string; snapshot: LearningSnapshot; ended: boolean; input?: SessionInput; event?: ClientEvent; reason?: string; lastAttempt?: number; phase?: 'created' | 'page_analyzed' | 'values_ready' | 'client_filling' | 'learning'; model?: PageModel }
-type SavedState = { installId: string; connection?: Connection; cache: WorkspaceCache; tasks: Record<string, SavedTask>; queue: QueueEntry[]; logs: RuntimeLog[]; drafts: Record<string, string>; lastDrain: number }
+type SavedTask = { sessionId: string; sessionToken: string; tabId: number; pageUrl: string; workspaceId: string; status: string }
+type SavedState = { installId: string; connection?: Connection; cache: WorkspaceCache; tasks: Record<string, SavedTask>; logs: RuntimeLog[]; drafts: Record<string, string> }
 export type BackgroundMessage = { source?: string; op: string; payload?: unknown }
 export type BackgroundResponse = { ok: true; data: unknown } | { ok: false; error: string; status?: number }
 
@@ -20,7 +19,7 @@ const webCredentialsSchema = z.object({ workspaceId: z.string().min(1).max(200),
 const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
 const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), status: z.string().max(100), summary: summarySchema, results: z.array(fieldResultSchema).max(2000), diagnostics: z.array(diagnosticLogSchema).max(500).optional() }).strict()
 const idSchema = z.string().min(1).max(200)
-const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'RETRY_QUEUE', 'CLEAR_LOGS'])
+const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS'])
 
 
 export function createBackground(api: typeof chrome) {
@@ -32,7 +31,7 @@ export function createBackground(api: typeof chrome) {
   }
   const fresh = (): SavedState => {
     const installId = crypto.randomUUID()
-    return { installId, cache: { resumes: [], activeResumeId: null, installId, connected: false, offline: false }, tasks: {}, queue: [], logs: [], drafts: {}, lastDrain: 0 }
+    return { installId, cache: { resumes: [], activeResumeId: null, installId, connected: false, offline: false }, tasks: {}, logs: [], drafts: {} }
   }
   async function read(): Promise<SavedState> {
     const stored = (await api.storage.local.get(STORAGE_KEY))[STORAGE_KEY] as SavedState | undefined
@@ -224,11 +223,8 @@ export function createBackground(api: typeof chrome) {
           case 'CLIENT_EVENT': {
             const { sessionId, input } = z.object({ sessionId: idSchema, input: eventSchema }).strict().parse(message.payload)
             const scope = scoped(state, sessionId, tabId)
-            if (input.event === 'filled') state.tasks[sessionId].event = input
-            await write(state)
             await requestJson(scope, `/v1/sessions/${encodeURIComponent(sessionId)}/client-event`, input)
-            state.tasks[sessionId].status = input.event === 'filled' ? 'learning' : input.event === 'started' ? 'client_filling' : input.event === 'timeout' ? 'client_timeout' : 'closed'
-            delete state.tasks[sessionId].event
+            state.tasks[sessionId].status = input.event === 'started' ? 'client_filling' : input.event === 'timeout' ? 'client_timeout' : 'closed'
             data = { status: state.tasks[sessionId].status }; break
           }
           case 'POPUP': {
@@ -238,29 +234,6 @@ export function createBackground(api: typeof chrome) {
 
             data = { optionId: input.options.some(option => option.id === result.optionId) ? result.optionId : null, ...(result.path?.every(part => typeof part === 'string') ? { path: result.path.slice(0, 3) } : {}) }; break
           }
-          case 'LEARNING': {
-            const input = z.object({ sessionId: idSchema.nullable(), snapshot: learningSnapshotSchema, ended: z.boolean(), input: sessionInputSchema.optional() }).strict().parse(message.payload)
-            const task = input.sessionId ? state.tasks[input.sessionId] : undefined
-            if (input.sessionId) scoped(state, input.sessionId, tabId)
-            const snapshot = { ...input.snapshot, baseline: scrubSnapshot(input.snapshot.baseline, true), final: scrubSnapshot(input.snapshot.final, true) }
-            if (snapshot.baseline.page.url !== snapshot.final.page.url || snapshot.resumeId !== input.input?.resumeId && input.input) throw new ClientError('learning_scope_forbidden', 403)
-            const workspaceId = task?.workspaceId || state.connection?.workspaceId
-            if (!workspaceId) throw new ClientError('not_connected', 401)
-            const id = input.sessionId || `offline:${tabId}:${snapshot.baseline.capturedAt}`
-            const entry: QueueEntry = { id, tabId, workspaceId, sessionId: input.sessionId, sessionToken: task?.sessionToken, snapshot, ended: input.ended, input: input.input, event: task?.event }
-            const previous = state.queue.findIndex(item => item.id === id)
-            if (previous < 0) state.queue.push(entry)
-            else {
-              const wasEnded = state.queue[previous].ended
-              const exitReason = state.queue[previous].snapshot.reason
-              state.queue[previous] = { ...state.queue[previous], ...entry, ended: wasEnded || entry.ended }
-              if (wasEnded && !entry.ended) state.queue[previous].snapshot.reason = exitReason
-            }
-            await write(state)
-            if (input.ended) await drain(state)
-            const remaining = state.queue.find(item => item.id === id)
-            data = { pending: !!remaining, ...(remaining?.reason ? { reason: remaining.reason } : {}) }; break
-          }
           case 'LOG': {
             const log = logSchema.parse(message.payload)
 
@@ -268,7 +241,7 @@ export function createBackground(api: typeof chrome) {
             if (state.connection) for (const diagnostic of log.diagnostics || []) await requestJson(state.connection, '/v1/diagnostics', diagnostic).catch(() => {})
             state.logs = state.logs.slice(-200); data = { stored: true }; break
           }
-          case 'PANEL_STATE': data = { ...publicCache(state), version: VERSION, logs: state.logs, drafts: state.drafts, queue: state.queue.map(({ id, ended, reason }) => ({ id, ended, reason })) }; break
+          case 'PANEL_STATE': data = { ...publicCache(state), version: VERSION, logs: state.logs, drafts: state.drafts }; break
           case 'CLEAR_LOGS': state.logs = []; data = { cleared: true }; break
           case 'DRAFT': {
             const { resumeId, text } = z.object({ resumeId: idSchema, text: z.string().max(50000) }).strict().parse(message.payload)
@@ -290,7 +263,6 @@ export function createBackground(api: typeof chrome) {
             const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'CAPTURE' })
             data = scrubSnapshot(pageSnapshotSchema.parse(response?.snapshot)); break
           }
-          case 'RETRY_QUEUE': await drain(state); data = { pending: state.queue.filter(item => item.ended).length }; break
           default: throw new ClientError('unknown_operation', 400)
         }
         await write(state)
@@ -304,77 +276,13 @@ export function createBackground(api: typeof chrome) {
   }
 
 
-  async function recover(state: SavedState, entry: QueueEntry): Promise<void> {
-    const connection = connected(state)
-    if (entry.workspaceId !== connection.workspaceId || !entry.input) throw new ClientError('reconnect_required', 401)
-    const input = { ...entry.input, installId: state.installId, extensionVersion: VERSION }
-    if (!entry.phase) {
-      const created = await requestJson<{ sessionId: string; sessionToken: string }>(connection, '/v1/sessions', input)
-      entry.sessionId = created.sessionId; entry.sessionToken = created.sessionToken; entry.phase = 'created'; delete entry.event
-      await write(state)
-    }
-    const scope = { serverUrl: connection.serverUrl, token: entry.sessionToken! }
-    const path = `/v1/sessions/${encodeURIComponent(entry.sessionId!)}`
-    if (entry.phase === 'created') {
-      entry.model = pageModelSchema.parse(await requestJson(scope, `${path}/analyze-page`, scrubSnapshot(entry.snapshot.baseline)))
-      entry.phase = 'page_analyzed'; await write(state)
-    }
-    if (entry.phase === 'page_analyzed') {
-      const plan = fillPlanSchema.parse(await requestJson(scope, `${path}/build-plan`, { pageModel: entry.model, company: input.company, position: input.position }))
-      const results = plan.actions.map(action => ({ actionId: action.actionId, fieldId: action.fieldId, status: 'skipped' as const, verified: false, reason: 'offline_learning_replay' }))
-      entry.event = { event: 'filled', results, summary: { filled: 0, failed: 0, manual: plan.manualFields.length, skipped: results.length } }
-      entry.phase = 'values_ready'; await write(state)
-    }
-    if (entry.phase === 'values_ready') { await requestJson(scope, `${path}/client-event`, { event: 'started' }); entry.phase = 'client_filling'; await write(state) }
-    if (entry.phase === 'client_filling') { await requestJson(scope, `${path}/client-event`, entry.event); entry.phase = 'learning'; delete entry.event; await write(state) }
-  }
-  async function drain(state: SavedState): Promise<void> {
-    if (!state.queue.some(entry => entry.ended && entry.workspaceId === state.connection?.workspaceId)) return
-    if (Date.now() - state.lastDrain < 10000) return
-    state.lastDrain = Date.now()
-    await write(state)
-    for (const entry of [...state.queue].filter(item => item.ended)) {
-      if (!state.connection || entry.workspaceId !== state.connection.workspaceId) { entry.reason = 'reconnect_required'; continue }
-      try {
-        if (!entry.sessionId || !entry.sessionToken || entry.phase) await recover(state, entry)
-        const scope = { serverUrl: state.connection.serverUrl, token: entry.sessionToken! }
-        const path = `/v1/sessions/${encodeURIComponent(entry.sessionId!)}`
-        if (entry.event) await requestJson(scope, `${path}/client-event`, entry.event)
-        await requestJson(scope, `${path}/learning-snapshot`, entry.snapshot)
-        state.queue.splice(state.queue.indexOf(entry), 1)
-        if (entry.sessionId) delete state.tasks[entry.sessionId]
-      } catch (error) {
-        entry.reason = error instanceof ClientError && error.status === 401 ? 'session_expired_reconnect_required' : 'queued_retry'
-        if (error instanceof ClientError && error.code === 'session_expired') { entry.sessionId = null; delete entry.sessionToken; delete entry.phase; delete entry.model }
-      }
-      await write(state)
-    }
-    await write(state)
-  }
-
-
-  async function endTab(tabId: number, reason: LearningSnapshot['reason'], newUrl?: string): Promise<void> {
-    return exclusive(async () => {
-      const state = await read()
-      for (const entry of state.queue.filter(item => item.tabId === tabId && !item.ended)) {
-        if (newUrl && safePageUrl(newUrl) === entry.snapshot.baseline.page.url) continue
-        entry.ended = true; entry.snapshot.reason = reason; entry.snapshot.capturedAt = new Date().toISOString()
-      }
-      await write(state)
-      await drain(state)
-    })
-  }
-
-
   async function initialize(): Promise<void> {
     await api.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
     await api.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })
     const state = await read()
     await write(state)
-    await api.alarms.create('recruitment-learning-retry', { periodInMinutes: 0.5 })
   }
-  function drainQueue() { return exclusive(async () => { const state = await read(); await drain(state) }) }
-  return { handleMessage, initialize, endTab, drainQueue }
+  return { handleMessage, initialize }
 }
 
 
@@ -385,7 +293,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
     void initialized.then(() => background.handleMessage(message, sender)).then(respond).catch(() => respond({ ok: false, error: 'storage_unavailable' }))
     return true
   })
-  chrome.tabs.onRemoved.addListener(tabId => { void initialized.then(() => background.endTab(tabId, 'close')).catch(() => {}) })
-  chrome.tabs.onUpdated.addListener((tabId, change) => { if (change.url) void initialized.then(() => background.endTab(tabId, 'navigation', change.url)).catch(() => {}) })
-  chrome.alarms.onAlarm.addListener(alarm => { if (alarm.name === 'recruitment-learning-retry') void initialized.then(() => background.drainQueue()).catch(() => {}) })
 }

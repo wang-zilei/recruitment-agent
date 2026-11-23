@@ -3,7 +3,7 @@ import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { diagnosticLogSchema, memoryCandidateSchema, pageModelSchema, pageSnapshotSchema, resumeSchema, sessionSchema } from '@recruitment/contracts'
+import { diagnosticLogSchema, pageModelSchema, pageSnapshotSchema, resumeSchema, sessionSchema } from '@recruitment/contracts'
 import { ApiError } from './security.js'
 import { pruneOptions, CATALOG_VERSION } from './knowledge.js'
 
@@ -11,16 +11,33 @@ const savedSessionSchema = z.object({
   workspaceId: z.string(), tokenHash: z.string().regex(/^[a-f0-9]{64}$/), extensionVersion: z.string(), session: sessionSchema,
   snapshot: pageSnapshotSchema.optional(), pageModel: pageModelSchema.optional(),
   actions: z.array(z.object({ actionId: z.string(), fieldId: z.string(), type: z.string().optional() })).default([]), manualFieldIds: z.array(z.string()).default([]),
-  learningDigest: z.string().optional(), learningCandidateIds: z.array(z.string()).optional(),
-  candidateTargets: z.record(z.string(), z.object({ recordId: z.string().optional(), recordIndex: z.number().optional(), applied: z.boolean().optional() })).default({}),
 })
-const savedWorkspaceSchema = z.object({ workspaceId: z.string(), tokenHash: z.string().regex(/^[a-f0-9]{64}$/), createdAt: z.string(), resumes: z.array(resumeSchema), activeResumeId: z.string().nullable(), candidates: z.array(memoryCandidateSchema), diagnostics: z.array(diagnosticLogSchema).default([]) })
+const savedWorkspaceSchema = z.object({ workspaceId: z.string(), tokenHash: z.string().regex(/^[a-f0-9]{64}$/), createdAt: z.string(), resumes: z.array(resumeSchema), activeResumeId: z.string().nullable(), diagnostics: z.array(diagnosticLogSchema).default([]) })
 const optionCacheSchema = z.object({ hostname: z.string(), signature: z.string(), catalogVersion: z.string(), options: z.array(z.object({ label: z.string(), value: z.string(), path: z.array(z.string()).optional() })), expiresAt: z.number() })
 const databaseSchema = z.object({ version: z.literal(1), catalogVersion: z.string().default(CATALOG_VERSION), optionCache: z.array(optionCacheSchema).default([]), workspaces: z.array(savedWorkspaceSchema), sessions: z.array(savedSessionSchema) })
 export type Database = z.infer<typeof databaseSchema>
 export type SavedSession = z.infer<typeof savedSessionSchema>
 export type SavedWorkspace = z.infer<typeof savedWorkspaceSchema>
 const queues = new Map<string, Promise<unknown>>()
+
+/** Remove the retired passive-learning state from old local databases before validation. */
+function migrateLegacyDatabase(input: unknown): unknown {
+  if (!input || typeof input !== 'object') return input
+  const db = input as { workspaces?: Array<Record<string, unknown>>; sessions?: Array<Record<string, unknown>> }
+  for (const workspace of db.workspaces || []) delete workspace.candidates
+  for (const saved of db.sessions || []) {
+    const session = saved.session as Record<string, unknown> | undefined
+    if (!session) continue
+    if (session.status === 'learning' || session.status === 'learning_failed') { session.status = 'closed'; delete session.error }
+    for (const event of Array.isArray(session.events) ? session.events as Array<Record<string, unknown>> : []) {
+      if (event.status === 'learning' || event.status === 'learning_failed') event.status = 'closed'
+    }
+    delete saved.learningDigest; delete saved.learningCandidateIds; delete saved.candidateTargets
+  }
+  const diagnostics = db.workspaces?.flatMap(workspace => Array.isArray(workspace.diagnostics) ? workspace.diagnostics as Array<Record<string, unknown>> : []) || []
+  for (const diagnostic of diagnostics) if (diagnostic.phase === 'learning') diagnostic.phase = 'readback'
+  return db
+}
 
 async function diskLock(file: string): Promise<() => Promise<void>> {
   const lock = `${file}.lock`
@@ -61,7 +78,7 @@ export class JsonStore {
       const temp = `${this.file}.${randomUUID()}.tmp`
       try {
         let db: Database
-        try { db = databaseSchema.parse(JSON.parse(await readFile(this.file, 'utf8'))) }
+        try { db = databaseSchema.parse(migrateLegacyDatabase(JSON.parse(await readFile(this.file, 'utf8')))) }
         catch (error) {
           if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new ApiError(503, 'storage_invalid')
           db = { version: 1, catalogVersion: CATALOG_VERSION, optionCache: [], workspaces: [], sessions: [] }

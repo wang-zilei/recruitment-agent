@@ -1,11 +1,10 @@
-/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
-import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillSummary, type LearningSnapshot, type PageSnapshot, type Resume, type FillAction, type FillPlan } from '@recruitment/contracts'
+/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
+import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan } from '@recruitment/contracts'
 import { PageCapture } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
 import { detectPage, watchDetection, type Detection } from './detector'
 import { ownerWindow, type ScanRoot } from './dom'
 import { FormExecutor } from './executor'
-import { LearningObserver } from './learning'
 import { planOffline } from './planner'
 import { safePageUrl } from './safety'
 import { popupOpen, popupSelector } from './popups'
@@ -14,13 +13,13 @@ function detectRuntime(root: ScanRoot): Detection {
   return detectPage(root)
 }
 
-export type RuntimeStatus = 'loading' | 'unconnected' | 'ready' | 'preparing' | 'analyzing' | 'filling' | 'blocked' | 'learning' | 'stopping' | 'closed' | 'failed'
+export type RuntimeStatus = 'loading' | 'unconnected' | 'ready' | 'preparing' | 'analyzing' | 'filling' | 'blocked' | 'closed' | 'failed'
 export type RuntimeState = {
   status: RuntimeStatus; sessionId: string | null; connected: boolean; offline: boolean; eligible: boolean; detection: Detection;
   resumes: { id: string; name: string; revision: number }[]; activeResumeId: string | null; company: string; position: string;
   progress: { completed: number; total: number }; summary: FillSummary; results: FieldResult[]; repeatResults: FieldResult[];
   analysis?: { fields: number; mapped: number; groups: number }; currentField?: string; fieldSummary?: FillSummary;
-  log: RuntimeLog[]; learning: { changes: number; pending: boolean }; reason?: string; mode: 'rules' | 'mock' | 'configured';
+  log: RuntimeLog[]; reason?: string; mode: 'rules' | 'mock' | 'configured';
 }
 const zeroSummary = (): FillSummary => ({ filled: 0, failed: 0, manual: 0, skipped: 0 })
 
@@ -36,8 +35,6 @@ export class RecruitmentRuntime {
   readonly captureEngine: PageCapture
   private workspace?: WorkspaceCache
   private selectedResumeId?: string
-  private observer?: LearningObserver
-  private learningStarted = false
   private unwatch?: () => void
   private disposed = false
   private busy = false
@@ -46,13 +43,12 @@ export class RecruitmentRuntime {
   private diagnostics: DiagnosticLog[] = []
   private closingSessions = new Map<string, Promise<void>>()
   private listeners = new Set<(state: RuntimeState) => void>()
-  private input?: SessionInput
   private state: RuntimeState
   constructor(readonly root: ScanRoot, readonly transport: RuntimeTransport) {
     this.captureEngine = new PageCapture(root)
     const detection = detectRuntime(root)
     const document = root.nodeType === 9 ? root as Document : root.ownerDocument!
-    this.state = { status: 'loading', sessionId: null, connected: false, offline: false, eligible: detection.eligible, detection, resumes: [], activeResumeId: null, company: '', position: document.title.match(/([^·|]+)(?:申请表|招聘)/)?.[1]?.trim() || '', progress: { completed: 0, total: 0 }, summary: zeroSummary(), results: [], repeatResults: [], log: [], learning: { changes: 0, pending: false }, mode: 'rules' }
+    this.state = { status: 'loading', sessionId: null, connected: false, offline: false, eligible: detection.eligible, detection, resumes: [], activeResumeId: null, company: '', position: document.title.match(/([^·|]+)(?:申请表|招聘)/)?.[1]?.trim() || '', progress: { completed: 0, total: 0 }, summary: zeroSummary(), results: [], repeatResults: [], log: [], mode: 'rules' }
   }
 
 
@@ -72,11 +68,11 @@ export class RecruitmentRuntime {
       const { resumes, activeResumeId, connected, offline, reason } = this.workspace
       if (this.selectedResumeId && !resumes.some(resume => resume.id === this.selectedResumeId)) this.selectedResumeId = undefined
       const selected = this.selectedResumeId || activeResumeId
-      this.update({ resumes: resumes.map(({ id, name, revision }) => ({ id, name, revision })), activeResumeId: resumes.some(resume => resume.id === selected) ? selected : resumes[0]?.id || null, connected, offline, reason, ...(!this.busy && !['learning', 'stopping'].includes(this.state.status) ? { status: resumes.length ? 'ready' : 'unconnected' } : {}) })
+      this.update({ resumes: resumes.map(({ id, name, revision }) => ({ id, name, revision })), activeResumeId: resumes.some(resume => resume.id === selected) ? selected : resumes[0]?.id || null, connected, offline, reason, ...(!this.busy ? { status: resumes.length ? 'ready' : 'unconnected' } : {}) })
     } catch {
       if (this.disposed) return
       const cached = !!this.workspace?.resumes.length
-      this.update({ connected: false, offline: cached, reason: 'extension_unavailable', ...(!this.busy && !['learning', 'stopping'].includes(this.state.status) ? { status: cached ? 'ready' : 'unconnected' } : {}) })
+      this.update({ connected: false, offline: cached, reason: 'extension_unavailable', ...(!this.busy ? { status: cached ? 'ready' : 'unconnected' } : {}) })
     }
   }
 
@@ -87,7 +83,7 @@ export class RecruitmentRuntime {
   capture() { return this.captureEngine.capture() }
 
   async configure(input: { resumeId?: string; company?: string; position?: string }): Promise<void> {
-    if (this.disposed || this.operation || this.busy || ['learning', 'stopping'].includes(this.state.status)) return
+    if (this.disposed || this.operation || this.busy) return
     if (input.resumeId) {
       if (!this.workspace?.resumes.some(resume => resume.id === input.resumeId)) throw new ClientError('resume_not_cached')
       await this.transport.selectResume(input.resumeId)
@@ -100,7 +96,7 @@ export class RecruitmentRuntime {
 
 
   startFill(): Promise<RuntimeState> {
-    if (this.disposed || this.operation || this.busy || ['learning', 'stopping'].includes(this.state.status)) return Promise.resolve(this.getState())
+    if (this.disposed || this.operation || this.busy) return Promise.resolve(this.getState())
     const operation = new AbortController()
     this.operation = operation
     return this.fill(operation.signal).finally(() => { if (this.operation === operation) this.operation = undefined; this.busy = false })
@@ -120,12 +116,10 @@ export class RecruitmentRuntime {
       return this.getState()
     }
     this.busy = true
-    this.observer = undefined
-    this.learningStarted = false
-    this.update({ status: 'analyzing', sessionId: null, reason: undefined, analysis: undefined, currentField: undefined, fieldSummary: zeroSummary(), summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [], learning: { changes: 0, pending: false } })
+    this.update({ status: 'analyzing', sessionId: null, reason: undefined, analysis: undefined, currentField: undefined, fieldSummary: zeroSummary(), summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [] })
     if (signal.aborted || this.disposed) return this.getState()
     const first = this.captureEngine.capture()
-    this.input = { installId: this.workspace!.installId, extensionVersion: VERSION, hostname: first.page.hostname, pageUrl: first.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
+    const sessionInput = { installId: this.workspace!.installId, extensionVersion: VERSION, hostname: first.page.hostname, pageUrl: first.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
     const executor = new FormExecutor(this.captureEngine, (fieldId, value, options) => {
       if (signal.aborted || this.disposed || !this.state.sessionId || !this.state.connected) return Promise.resolve({ optionId: null })
       return this.transport.popup(this.state.sessionId, fieldId, value, options)
@@ -139,7 +133,7 @@ export class RecruitmentRuntime {
       const structureIds = new Set<string>()
       if (this.state.connected) {
         try {
-          const sessionId = await this.transport.createSession(this.input)
+          const sessionId = await this.transport.createSession(sessionInput)
           this.update({ sessionId })
           if (signal.aborted || this.disposed) { await this.closeSession(sessionId); return this.getState() }
         } catch { this.update({ connected: false, offline: true, reason: 'offline_cached_plan' }) }
@@ -240,42 +234,31 @@ export class RecruitmentRuntime {
         actionFields.add(manual.fieldId)
       }
       const summary = summarize(results)
-      const postFillBaseline = this.captureEngine.capture(true)
       this.update({ results, summary, fieldSummary: summarize(results.filter(result => !structureIds.has(result.actionId))), currentField: undefined, reason: executor.blocked ? 'page_popup_blocked' : this.state.reason })
       this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: 'native-v2', counts: summary, details: results.map(result => {
         const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
         return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType }
       }) })
       if (signal.aborted || this.disposed) return this.getState()
+      let resultError: string | undefined
       if (this.state.sessionId && this.state.connected) {
         try { await this.transport.event(this.state.sessionId, { event: 'filled', results, summary }) }
-        catch (error) { this.update({ learning: { changes: 0, pending: true }, reason: error instanceof ClientError ? `result_ack_${error.code}` : 'filled_event_pending' }); this.addDiagnostic({ phase: 'transport', level: 'error', code: 'filled_event_pending', message: '结果尚未被服务端确认', parser: 'native-v2' }) }
+        catch (error) { resultError = error instanceof ClientError ? `result_ack_${error.code}` : 'filled_event_pending'; this.addDiagnostic({ phase: 'transport', level: 'error', code: 'filled_event_pending', message: '结果尚未被服务端确认', parser: 'native-v2' }) }
       }
       if (signal.aborted || this.disposed) return this.getState()
       if (executor.blocked) {
-        if (this.state.sessionId && !this.state.learning.pending) await this.closeSession(this.state.sessionId)
+        if (this.state.sessionId && this.state.connected) await this.closeSession(this.state.sessionId)
         this.update({ status: 'blocked' })
         await this.recordLog()
         return this.getState()
       }
-      this.beginLearning(resume, postFillBaseline, signal)
-      if (signal.aborted || this.disposed) return this.getState()
-      this.update({ status: 'learning' })
+      this.update(resultError ? { status: 'failed', reason: resultError } : { status: 'closed' })
       await this.recordLog()
     } catch (error) {
-      if (!signal.aborted && !this.disposed) { this.addDiagnostic({ phase: 'transport', level: 'error', code: 'runtime_failed', message: error instanceof ClientError ? `运行失败：${error.code}` : '运行时执行异常', parser: 'native-v2' }); this.update({ status: 'failed', reason: error instanceof ClientError ? error.code : 'runtime_failed' }); if (this.state.sessionId && !this.learningStarted) await this.closeSession(this.state.sessionId); await this.recordLog().catch(() => {}) }
+      if (!signal.aborted && !this.disposed) { this.addDiagnostic({ phase: 'transport', level: 'error', code: 'runtime_failed', message: error instanceof ClientError ? `运行失败：${error.code}` : '运行时执行异常', parser: 'native-v2' }); this.update({ status: 'failed', reason: error instanceof ClientError ? error.code : 'runtime_failed' }); if (this.state.sessionId) await this.closeSession(this.state.sessionId); await this.recordLog().catch(() => {}) }
     } finally {
-      if ((signal.aborted || this.disposed) && this.state.sessionId && !this.learningStarted) await this.closeSession(this.state.sessionId)
+      if ((signal.aborted || this.disposed) && this.state.sessionId) await this.closeSession(this.state.sessionId)
     }
-    return this.getState()
-  }
-
-  async stopLearning(reason: LearningSnapshot['reason'] = 'stop'): Promise<RuntimeState> {
-    if (!this.observer || this.state.status !== 'learning') return this.getState()
-    this.update({ status: 'stopping' })
-    try { await this.observer.stop(reason); this.addDiagnostic({ phase: 'learning', level: 'info', code: 'learning_snapshot_staged', message: '用户补填变化已生成学习快照', parser: 'native-v1', counts: { fields: this.state.learning.changes } }); this.update({ status: 'closed' }) }
-    catch { this.addDiagnostic({ phase: 'learning', level: 'warning', code: 'learning_snapshot_pending', message: '学习快照暂存本地，等待重试同步', parser: 'native-v1' }); this.update({ status: 'closed', learning: { ...this.state.learning, pending: true }, reason: 'learning_queue_unavailable' }) }
-    await this.recordLog().catch(() => {})
     return this.getState()
   }
 
@@ -290,15 +273,8 @@ export class RecruitmentRuntime {
     return this.destroying
   }
   private async finishDestroy(): Promise<void> {
-    if (this.observer) {
-
-      this.update({ status: 'stopping' })
-      try { await this.observer.stop('close') }
-      catch { this.update({ learning: { ...this.state.learning, pending: true }, reason: 'learning_queue_unavailable' }) }
-      this.observer = undefined
-    }
     this.update({ status: 'closed', ...(this.busy || this.operation ? { reason: 'operation_cancelled' } : {}) })
-    if (this.state.sessionId && !this.learningStarted) await this.closeSession(this.state.sessionId)
+    if (this.state.sessionId) await this.closeSession(this.state.sessionId)
     await this.recordLog().catch(() => {})
   }
   private closeSession(sessionId: string): Promise<void> {
@@ -307,18 +283,6 @@ export class RecruitmentRuntime {
     const closing = this.transport.event(sessionId, { event: 'closed' }).catch(() => { this.update({ reason: 'session_close_pending' }) })
     this.closingSessions.set(sessionId, closing)
     return closing
-  }
-  private beginLearning(resume: Resume, postFillBaseline: PageSnapshot, signal: AbortSignal) {
-    if (signal.aborted || this.disposed) return
-    const sessionId = this.state.sessionId
-    const input = this.input
-    const deliver = async (snapshot: LearningSnapshot, ended: boolean) => {
-      const delivery = await this.transport.learning(sessionId, snapshot, ended, input)
-      if (ended) this.update({ status: 'closed', learning: { ...this.state.learning, pending: delivery.pending }, ...(delivery.reason ? { reason: delivery.reason } : {}) })
-    }
-    this.observer = new LearningObserver(this.captureEngine, resume.id, snapshot => deliver(snapshot, false), snapshot => deliver(snapshot, true), changes => this.update({ learning: { ...this.state.learning, changes } }))
-    this.learningStarted = true
-    this.observer.start(postFillBaseline)
   }
   private async recordLog() {
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!

@@ -1,4 +1,4 @@
-/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
+/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillPlan, PageModel, PageSnapshot, Profile, FieldSnapshot } from '@recruitment/contracts'
 import { formatValue, matchProfileField, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
 import { safeField } from './safety'

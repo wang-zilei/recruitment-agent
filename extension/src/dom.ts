@@ -1,4 +1,4 @@
-/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
+/** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 export type ScanRoot = Document | HTMLElement | ShadowRoot
 export type DOMContext = { root: ScanRoot; framePath: number[] }
 export const controlSelector = 'input,select,textarea,[role="combobox"],[role="radiogroup"],[role="checkbox"],[role="radio"],[aria-haspopup="dialog"],[data-date-range],.ant-picker-range,.el-date-editor--daterange,.phoenix-select,.ant-select,.el-select,.next-select,[class*="sd-Select-container"],[class*="sd-Dropdown-container"]'

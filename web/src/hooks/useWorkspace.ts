@@ -1,13 +1,12 @@
-/** 文件作用：网页端模块，负责资料工作台、任务记录、候选审核和插件连接。 */
+/** 文件作用：网页端模块，负责资料工作台、任务记录和插件连接。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
-import { workspaceSchema, resumeSchema, sessionSchema, memoryCandidateSchema, type Resume, type Workspace } from '@recruitment/contracts'
+import { workspaceSchema, resumeSchema, sessionSchema, type Resume, type Workspace } from '@recruitment/contracts'
 import { ApiError, authenticate, request } from '../lib/api'
 import { authKey, cacheKey, cacheSchema, draftSchema, outboxKey, readCredentials, readStored, removeDraft, writeStored, type Credentials, type Draft } from '../lib/storage'
 
-const emptyWorkspace: Workspace = { resumes: [], activeResumeId: null, candidates: [], sessions: [], diagnostics: [] }
+const emptyWorkspace: Workspace = { resumes: [], activeResumeId: null, sessions: [], diagnostics: [] }
 export const configSchema = z.object({ modelMode: z.enum(['mock', 'configured']), modelConfigured: z.boolean() })
-const candidateResultSchema = z.object({ candidate: memoryCandidateSchema, resume: resumeSchema.optional() })
 
 
 export function useWorkspace() {
@@ -136,23 +135,6 @@ export function useWorkspace() {
       await request(`/v1/profiles/${encodeURIComponent(id)}`, z.object({ ok: z.literal(true) }), auth, 'DELETE')
       const readback = await request('/v1/workspace', workspaceSchema, auth)
       if (readback.resumes.some(item => item.id === id)) throw new Error('删除后仍能读到资料，请刷新核对。')
-    }),
-    decideCandidate: (id: string, status: 'confirmed' | 'rejected', applyToProfile = false) => perform(async auth => {
-      const result = await request(`/v1/memories/${encodeURIComponent(id)}`, candidateResultSchema, auth, 'PATCH', { status, applyToProfile })
-      if (applyToProfile) {
-        if (!result.resume) throw new Error('候选没有返回资料应用结果，尚未确认写入。')
-        const readbackWorkspace = await request('/v1/workspace', workspaceSchema, auth)
-        const resume = readbackWorkspace.resumes.find(item => item.id === result.resume!.id)
-        if (!resume || JSON.stringify(resume.profile) !== JSON.stringify(result.resume.profile) || resume.revision !== result.resume.revision) throw new Error('候选应用后的资料回读不一致，请刷新核对。')
-      }
-      const readback = await request('/v1/memories', z.object({ candidates: z.array(memoryCandidateSchema) }), auth)
-      if (readback.candidates.find(item => item.id === id)?.status !== status) throw new Error('候选状态回读不一致，请刷新核对。')
-      return result
-    }),
-    deleteCandidate: (id: string) => perform(async auth => {
-      await request(`/v1/memories/${encodeURIComponent(id)}`, z.object({ ok: z.literal(true) }), auth, 'DELETE')
-      const readback = await request('/v1/memories', z.object({ candidates: z.array(memoryCandidateSchema) }), auth)
-      if (readback.candidates.some(item => item.id === id)) throw new Error('候选删除未核实，请刷新核对。')
     }),
     getSession: (id: string) => request(`/v1/sessions/${encodeURIComponent(id)}`, sessionSchema, authorized()),
   }

@@ -28,11 +28,11 @@ test('open introduction answers accept exact supplied facts only; invented exper
   const profile = testProfile(), page = snapshot([field('intro', '请用一段话介绍自己', { controlType: 'textarea' })]), model = analyze(page)
   let answer = profile.selfEvaluation
   const gateway = new ModelGateway({ baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ answers: [{ fieldId: 'intro', value: answer, sourcePath: 'selfEvaluation' }] }) } }] })) })
-  const accepted = await gateway.supplementAnswers(page, model, profile, plan(page, model, profile, '', [], 'configured'))
+  const accepted = await gateway.supplementAnswers(page, model, profile, plan(page, model, profile, '', 'configured'))
   assert.equal(accepted.actions[0]?.source.type, 'model')
   assert.equal(accepted.actions[0]?.value, profile.selfEvaluation)
   answer = '拥有十年大型团队管理经验'
-  const rejected = await gateway.supplementAnswers(page, model, profile, plan(page, model, profile, '', [], 'configured'))
+  const rejected = await gateway.supplementAnswers(page, model, profile, plan(page, model, profile, '', 'configured'))
   assert.equal(rejected.actions.length, 0)
   assert.equal(rejected.manualFields.length, 1)
 })

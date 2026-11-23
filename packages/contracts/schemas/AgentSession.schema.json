@@ -12,12 +12,10 @@
         "page_analyzed",
         "values_ready",
         "client_filling",
-        "learning",
         "closed",
         "analysis_failed",
         "answer_failed",
-        "client_timeout",
-        "learning_failed"
+        "client_timeout"
       ]
     },
     "installId": {
@@ -130,12 +128,10 @@
               "page_analyzed",
               "values_ready",
               "client_filling",
-              "learning",
               "closed",
               "analysis_failed",
               "answer_failed",
-              "client_timeout",
-              "learning_failed"
+              "client_timeout"
             ]
           },
           "at": {

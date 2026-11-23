@@ -8,8 +8,8 @@ import { harness, snapshot } from './helpers.js'
 test('every permitted and rejected state-machine edge is explicit', () => {
   const edges: Record<AgentSession['status'], string[]> = {
     created: ['page_analyzed', 'analysis_failed', 'client_timeout', 'closed'], page_analyzed: ['page_analyzed', 'values_ready', 'analysis_failed', 'answer_failed', 'client_timeout', 'closed'],
-    values_ready: ['page_analyzed', 'values_ready', 'client_filling', 'answer_failed', 'client_timeout', 'closed'], client_filling: ['page_analyzed', 'learning', 'client_timeout', 'closed'], learning: ['closed', 'learning_failed', 'client_timeout'],
-    closed: [], analysis_failed: ['page_analyzed', 'closed'], answer_failed: ['values_ready', 'page_analyzed', 'closed'], client_timeout: ['closed'], learning_failed: ['closed'],
+    values_ready: ['page_analyzed', 'values_ready', 'client_filling', 'answer_failed', 'client_timeout', 'closed'], client_filling: ['page_analyzed', 'client_timeout', 'closed'],
+    closed: [], analysis_failed: ['page_analyzed', 'closed'], answer_failed: ['values_ready', 'page_analyzed', 'closed'], client_timeout: ['closed'],
   }
   for (const from of sessionStatuses) for (const to of sessionStatuses) {
     const session: AgentSession = { sessionId: 'test', status: from, installId: 'test', company: '', position: '', hostname: 'example.com', pageUrl: 'https://example.com/apply', createdAt: '', updatedAt: '', expiresAt: '', events: [] }
@@ -34,7 +34,7 @@ test('API lifecycle is ordered, duplicate events are idempotent, timeout and clo
   await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'closed' })
   await h.request(`${ready.path}/analyze-page`, ready.sessionToken, snapshot(), 'POST', 409)
   const history = await h.request(ready.path, h.auth.token)
-  assert.deepEqual(history.events.map((event: { status: string }) => event.status), ['created', 'page_analyzed', 'values_ready', 'client_filling', 'learning', 'closed'])
+  assert.deepEqual(history.events.map((event: { status: string }) => event.status), ['created', 'page_analyzed', 'values_ready', 'client_filling', 'closed'])
   const timed = await h.ready()
   await h.request(`${timed.path}/client-event`, timed.sessionToken, { event: 'timeout' })
   await h.request(`${timed.path}/build-plan`, timed.sessionToken, { pageModel: timed.model }, 'POST', 409)

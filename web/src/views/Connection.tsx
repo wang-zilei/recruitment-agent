@@ -1,4 +1,4 @@
-/** 文件作用：网页端模块，负责资料工作台、任务记录、候选审核和插件连接。 */
+/** 文件作用：网页端模块，负责资料工作台、任务记录和插件连接。 */
 import { useEffect, useRef, useState } from 'react'
 import { Plug, Unplug, RefreshCw, CheckCircle2, LoaderCircle } from 'lucide-react'
 import { extensionRequest, type Connection } from '../lib/bridge'

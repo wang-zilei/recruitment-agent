@@ -1,6 +1,6 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
 import { fieldCatalog, derivedFields, groupLabels, formatValue, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
-import { repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type MemoryCandidate, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
+import { repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
 const regions = ['basic.currentLocation', 'basic.nativePlace', 'education[].schoolLocation']
@@ -107,7 +107,7 @@ function dateValue(raw: string, control: 'month' | 'date'): string | null {
 }
 
 
-export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile, _position: string, _candidates: MemoryCandidate[], mode: FillPlan['modelMode'] = 'mock'): FillPlan {
+export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile, _position: string, mode: FillPlan['modelMode'] = 'mock'): FillPlan {
   const structure = planRecordStructure(snapshot, profile)
   const actions: FillAction[] = [...structure.actions]
   const manualFields: FillPlan['manualFields'] = []

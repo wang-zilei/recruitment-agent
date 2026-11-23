@@ -27,7 +27,7 @@ test('hidden record gates appear in the analyzed structure and generate derived 
   const company = next.actions.find((item: { fieldId: string }) => item.fieldId === 'company')!
   await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'filled', results: [{ actionId: action.actionId, fieldId: 'gate', status: 'filled', verified: true }, { actionId: company.actionId, fieldId: 'company', status: 'filled', verified: true }] })
   const saved = await h.request(ready.path, h.auth.token)
-  assert.equal(saved.status, 'learning')
+  assert.equal(saved.status, 'closed')
   assert.equal(saved.summary.filled, 2)
 })
 
@@ -44,7 +44,7 @@ test('multiple planned additions for one button coexist with manual results, but
   assert.equal(results.filter(result => result.fieldId === 'internships_add').length, 3)
   await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'started' })
   await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'filled', results: [...results, { actionId: 'manual:unknown', fieldId: 'unknown', status: 'manual', verified: false }] })
-  assert.equal((await h.request(ready.path, h.auth.token)).status, 'learning')
+  assert.equal((await h.request(ready.path, h.auth.token)).status, 'closed')
   const next = await h.ready(page)
   await h.request(`${next.path}/client-event`, next.sessionToken, { event: 'started' })
   const name = next.plan.actions.find(action => action.fieldId === 'name')!

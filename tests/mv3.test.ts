@@ -1,7 +1,7 @@
 /** 文件作用：跨端集成测试，在内存中运行真实模块和模拟浏览器接口。 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import type { FillPlan, LearningSnapshot, PageModel, PageSnapshot, Resume, Workspace } from '@recruitment/contracts'
+import type { FillPlan, PageModel, PageSnapshot, Resume, Workspace } from '@recruitment/contracts'
 import { emptyProfile } from '@recruitment/profile'
 import type { RuntimeTransport, SessionInput } from '../extension/src/client'
 import { ChromeHarness, Clock, bridgeWindow, contentHarness, extensionId, readManifest, runBundle, serverOrigin, settle, webOrigin } from './support/mv3'
@@ -13,7 +13,7 @@ function workspace(revision = 1): Workspace {
   const profile = emptyProfile()
   profile.basic.fullName = `Synthetic confirmed ${revision}`
   const resume: Resume = { id: 'synthetic-resume', name: 'Synthetic resume', profile, revision, updatedAt: '2026-10-11T00:00:00.000Z' }
-  return { resumes: [resume], activeResumeId: resume.id, candidates: [], sessions: [], diagnostics: [] }
+  return { resumes: [resume], activeResumeId: resume.id, sessions: [], diagnostics: [] }
 }
 
 
@@ -53,8 +53,7 @@ async function queueHarness() {
     assert.equal(call.headers.authorization, `Bearer ${sessionToken}`, 'session operations must not use broad workspace credentials')
     if (call.url.endsWith('/analyze-page')) return pageModel()
     if (call.url.endsWith('/build-plan')) return fillPlan()
-    if (call.url.endsWith('/client-event')) return { sessionId, status: call.body.event === 'filled' ? 'learning' : 'client_filling' }
-    if (call.url.endsWith('/learning-snapshot')) return { candidates: [], status: 'closed' }
+    if (call.url.endsWith('/client-event')) return { sessionId, status: call.body.event === 'filled' ? 'closed' : 'client_filling' }
     throw new Error(`unexpected_mock_request:${call.url}`)
   }
   const transport: RuntimeTransport = await worker.transport()
@@ -63,8 +62,7 @@ async function queueHarness() {
   await transport.plan(sessionId, model, input.company, input.position)
   await transport.event(sessionId, { event: 'started' })
   await transport.event(sessionId, { event: 'filled', results: [], summary: { filled: 0, failed: 0, manual: 0, skipped: 0 } })
-  const learning: LearningSnapshot = { baseline: snapshot(), final: snapshot('synthetic-user-edit'), resumeId: input.resumeId, reason: 'close', capturedAt: '2026-10-11T00:00:10.000Z' }
-  return { worker, bridge, transport, input, sessionId, sessionToken, learning }
+  return { worker, bridge, transport, input, sessionId, sessionToken }
 }
 
 
@@ -91,24 +89,11 @@ function fillPlan(): FillPlan {
 }
 
 
-async function learningHarness() {
-  const clock = new Clock()
-  const dom = bridgeWindow(clock, `${webOrigin}/fixture`)
-  const stages: LearningSnapshot[] = []
-  const finishes: LearningSnapshot[] = []
-  let latest = snapshot()
-  const { exports } = await runBundle('extension/src/learning.ts', clock.globals())
-  assert.equal(typeof exports.LearningObserver, 'function', 'real LearningObserver export is required')
-  const observer = new exports.LearningObserver({ root: dom.document, capture: () => structuredClone(latest) }, 'synthetic-resume', async (data: LearningSnapshot) => { stages.push(structuredClone(data)) }, async (data: LearningSnapshot) => { finishes.push(structuredClone(data)) })
-  return { clock, dom, stages, finishes, observer, setValue: (value: string) => { latest = snapshot(value) } }
-}
-
 test('manifest grants persistent site access while static injection stays limited to local Web', async () => {
   const manifest = await readManifest()
   assert.equal(manifest.manifest_version, 3)
   assert.equal(manifest.background.type, 'module')
   assert.ok(manifest.permissions.includes('storage'))
-  assert.ok(manifest.permissions.includes('alarms'))
   assert.ok(!manifest.externally_connectable, 'web bridge must not expose a second external runtime ingress')
   const matches = manifest.content_scripts.flatMap((script: any) => script.matches).sort()
   assert.deepEqual(matches, ['http://127.0.0.1:5186/*', 'http://localhost:5186/*'])
@@ -267,7 +252,7 @@ test('actual content/background CONNECT and SYNC persist only confirmed workspac
   assert.equal(status.payload.installId, response.payload.installId)
   assert.equal(worker.network.calls.length, callCount, 'PING must read local connection without inference or network')
 })
-test('panel log cleanup removes audit logs only, preserving confirmed cache and queued learning', async () => {
+test('panel log cleanup removes audit logs only, preserving confirmed cache', async () => {
   const { worker, bridge } = await connectedHarness()
   await bridge.request('CONNECT', connection)
   const log = { at: '2026-10-11T00:00:00.000Z', sessionId: null, hostname: 'example.com', status: 'closed', summary: { filled: 1, failed: 0, manual: 0, skipped: 0 }, results: [{ actionId: 'synthetic', fieldId: 'name', status: 'filled', verified: true, label: '姓名' }] }
@@ -412,134 +397,6 @@ test('real connection validator refuses credential forwarding to non-service ori
   assert.equal(exports.validateConnection({ ...connection, serverUrl: 'http://localhost:4318/' }).serverUrl, 'http://localhost:4318')
 })
 
-test('actual worker staging persists learning snapshots without online inference or premature delivery', async () => {
-  const harness = await queueHarness()
-  const calls = harness.worker.network.calls.length
-  const delivery = await harness.transport.learning(harness.sessionId, harness.learning, false, harness.input)
-  assert.equal(delivery.pending, true)
-  assert.match(JSON.stringify(harness.worker.storage.snapshot()), /synthetic-user-edit/, 'staged snapshot must be acknowledged only after durable persistence')
-  assert.equal(harness.worker.network.calls.length, calls, 'staging must not analyze, build a plan or finalize the session')
-  harness.learning.final = snapshot('synthetic-user-edit-later')
-  await harness.transport.learning(harness.sessionId, harness.learning, false, harness.input)
-  assert.match(JSON.stringify(harness.worker.storage.snapshot()), /synthetic-user-edit-later/)
-  assert.equal(harness.worker.network.calls.length, calls)
-  await harness.worker.retryAlarms()
-  assert.equal(harness.worker.network.calls.length, calls, 'retry alarms must leave an active staged learning session local')
-})
-
-for (const trigger of ['tab-close', 'tab-navigation'] as const) {
-  test(`actual worker ${trigger} finalizes only its own tab's staged learning snapshot`, async () => {
-    const harness = await queueHarness()
-    await harness.transport.learning(harness.sessionId, harness.learning, false, harness.input)
-    const index = harness.worker.network.calls.length
-    harness.worker.onRemoved.emit(42, { windowId: 1, isWindowClosing: false })
-    harness.worker.onUpdated.emit(42, { url: `${webOrigin}/elsewhere` }, { id: 42, url: `${webOrigin}/elsewhere` })
-    await settle(16)
-    assert.equal(harness.worker.network.calls.length, index, 'another tab must not finalize this session')
-    assert.ok(harness.worker.onRemoved.hasListeners(), 'tab-close listener is required')
-    assert.ok(harness.worker.onUpdated.hasListeners(), 'navigation listener is required')
-    if (trigger === 'tab-close') harness.worker.onRemoved.emit(41, { windowId: 1, isWindowClosing: false })
-    else harness.worker.onUpdated.emit(41, { url: `${webOrigin}/elsewhere`, status: 'loading' }, { id: 41, url: `${webOrigin}/elsewhere` })
-    await settle(16)
-    const finalizations = harness.worker.network.calls.slice(index).filter(call => call.url.endsWith('/learning-snapshot'))
-    assert.equal(finalizations.length, 1, 'unrelated tab events with no eligible ended entries must not consume the drain budget')
-    assert.equal(finalizations[0].body.final.fields[0].currentValue, 'synthetic-user-edit')
-    assert.equal(finalizations[0].body.reason, trigger === 'tab-close' ? 'close' : 'navigation')
-    assert.equal(finalizations[0].headers.authorization, `Bearer ${harness.sessionToken}`)
-    assert.ok(!JSON.stringify(harness.worker.storage.snapshot()).includes('synthetic-user-edit'), 'successful acknowledgement removes delivered queue entry')
-    await harness.worker.clock.advance(10000)
-    await harness.worker.retryAlarms()
-    assert.equal(harness.worker.network.calls.slice(index).filter(call => call.url.endsWith('/learning-snapshot')).length, 1, 'later retry alarm must not duplicate acknowledged exit delivery')
-  })
-}
-
-test('actual worker failed finalization survives restart and retries without regenerating answers', async () => {
-  const harness = await queueHarness()
-  harness.worker.network.handler = () => { throw new Error('synthetic-offline') }
-  const delivery = await harness.transport.learning(harness.sessionId, { ...harness.learning, reason: 'stop' }, true, harness.input)
-  assert.equal(delivery.pending, true)
-  assert.match(JSON.stringify(harness.worker.storage.snapshot()), /synthetic-user-edit/)
-  const restarted = new ChromeHarness(harness.worker.manifest, harness.worker.storage)
-  restarted.network.handler = call => {
-    assert.equal(call.url, `${serverOrigin}/v1/sessions/${harness.sessionId}/learning-snapshot`)
-    assert.equal(call.headers.authorization, `Bearer ${harness.sessionToken}`)
-    assert.equal(call.body.final.fields[0].currentValue, 'synthetic-user-edit')
-    return { candidates: [], status: 'closed' }
-  }
-  await restarted.start()
-  await restarted.clock.advance(9999)
-  await restarted.retryAlarms()
-  assert.equal(restarted.network.calls.length, 0, 'real ten-second retry throttle survives worker restart')
-  await restarted.clock.advance(1)
-  await restarted.retryAlarms()
-  assert.equal(restarted.network.calls.length, 1)
-  assert.ok(!JSON.stringify(restarted.storage.snapshot()).includes('synthetic-user-edit'))
-  await restarted.retryAlarms()
-  assert.equal(restarted.network.calls.length, 1, 'acknowledged snapshot must not deliver again')
-})
-
-test('actual worker retains unauthorized queue data and never falls back to workspace authorization', async () => {
-  const harness = await queueHarness()
-  const index = harness.worker.network.calls.length
-  harness.worker.network.handler = () => Response.json({ error: { code: 'unauthorized' } }, { status: 401 })
-  const delivery = await harness.transport.learning(harness.sessionId, harness.learning, true, harness.input)
-  assert.equal(delivery.pending, true)
-  assert.match(JSON.stringify(harness.worker.storage.snapshot()), /synthetic-user-edit/, 'expired session does not imply deletion of local changes')
-  assert.ok(harness.worker.network.calls.length > index, 'test must actually attempt delivery')
-  for (const call of harness.worker.network.calls.slice(index)) assert.equal(call.headers.authorization, `Bearer ${harness.sessionToken}`)
-})
-
-test('explicitly expired task recovers via a new scoped session and skipped replay, never broad authorization on the old session', async () => {
-  const harness = await queueHarness()
-  harness.worker.network.handler = call => {
-    assert.equal(call.url, `${serverOrigin}/v1/sessions/${harness.sessionId}/learning-snapshot`)
-    assert.equal(call.headers.authorization, `Bearer ${harness.sessionToken}`)
-    return Response.json({ error: { code: 'session_expired' } }, { status: 401 })
-  }
-  assert.equal((await harness.transport.learning(harness.sessionId, harness.learning, true, harness.input)).pending, true)
-  const newSession = 'synthetic-recovery-session'
-  const newToken = 'synthetic-recovery-token'
-  const calls = harness.worker.network.calls.length
-  const browserMessages = harness.worker.tabMessages.length
-  harness.worker.network.handler = call => {
-    if (call.url === `${serverOrigin}/v1/extension-context`) return extensionContext()
-    if (call.url === `${serverOrigin}/v1/sessions`) {
-      assert.equal(call.headers.authorization, `Bearer ${connection.token}`, 'workspace token may create a replacement session')
-      assert.equal(call.body.resumeId, harness.input.resumeId)
-      return { sessionId: newSession, sessionToken: newToken, status: 'created' }
-    }
-    assert.ok(call.url.startsWith(`${serverOrigin}/v1/sessions/${newSession}/`), 'recovery must never use broad credentials against the expired session')
-    assert.equal(call.headers.authorization, `Bearer ${newToken}`)
-    if (call.url.endsWith('/analyze-page')) {
-      assert.ok(call.body.fields.every((field: { currentValue: string; domPath?: string }) => field.currentValue === '' && field.domPath === undefined))
-      return pageModel()
-    }
-    if (call.url.endsWith('/build-plan')) return fillPlan()
-    if (call.url.endsWith('/client-event')) {
-      if (call.body.event === 'filled') {
-        assert.deepEqual(call.body.summary, { filled: 0, failed: 0, manual: fillPlan().manualFields.length, skipped: fillPlan().actions.length })
-        assert.equal(call.body.results.length, 1)
-        assert.equal(call.body.results[0].status, 'skipped')
-        assert.equal(call.body.results[0].verified, false)
-        assert.equal(call.body.results[0].reason, 'offline_learning_replay')
-        assert.ok(!('value' in call.body.results[0]))
-      }
-      return { sessionId: newSession, status: call.body.event === 'filled' ? 'learning' : 'client_filling' }
-    }
-    assert.ok(call.url.endsWith('/learning-snapshot'))
-    assert.equal(call.body.final.fields[0].currentValue, 'synthetic-user-edit')
-    assert.equal(call.body.final.fields[1].currentValue, '')
-    return { candidates: [], status: 'closed' }
-  }
-  await harness.worker.clock.advance(10000)
-  await harness.worker.retryAlarms()
-  assert.deepEqual(harness.worker.network.calls.slice(calls).map(call => new URL(call.url).pathname), ['/v1/sessions', `/v1/sessions/${newSession}/analyze-page`, `/v1/sessions/${newSession}/build-plan`, `/v1/sessions/${newSession}/client-event`, `/v1/sessions/${newSession}/client-event`, `/v1/sessions/${newSession}/learning-snapshot`])
-  assert.ok(!JSON.stringify(harness.worker.storage.snapshot()).includes('synthetic-user-edit'))
-  assert.equal(harness.worker.tabMessages.length, browserMessages, 'replay sends no browser execution messages')
-  const current = await harness.transport.loadWorkspace()
-  assert.deepEqual(current.resumes, workspace().resumes, 'learning recovery cannot rewrite confirmed profile')
-})
-
 test('background runtime rejects forged sender, subframe, foreign bridge origin and panel-only escalation', async () => {
   const { worker, bridge } = await connectedHarness()
   await bridge.request('CONNECT', connection)
@@ -553,7 +410,6 @@ test('background runtime rejects forged sender, subframe, foreign bridge origin 
     { message: { op: 'PANEL_STATE' }, sender: local },
     { message: { op: 'AUTO_CONNECT' }, sender: local },
     { message: { op: 'AUTO_RECOGNITION', payload: { enabled: true } }, sender: local },
-    { message: { op: 'RETRY_QUEUE' }, sender: local },
     { message: { op: 'CONNECT', payload: { ...connection, serverUrl: 'https://attacker.example' } }, sender: local },
   ]
   for (const { message, sender } of requests) {
@@ -571,81 +427,7 @@ test('worker rejects cross-tab session use and mismatched page identity before s
   const other: RuntimeTransport = await harness.worker.transport(42)
   const index = harness.worker.network.calls.length
   await assert.rejects(other.analyze(harness.sessionId, snapshot()))
-  await assert.rejects(other.learning(harness.sessionId, harness.learning, true, harness.input))
   await assert.rejects(harness.transport.createSession({ ...harness.input, pageUrl: `${webOrigin}/another-page` }))
   await assert.rejects(harness.transport.createSession({ ...harness.input, hostname: 'attacker.example' }))
   assert.equal(harness.worker.network.calls.length, index)
-})
-
-test('real observer to ExtensionTransport to worker stages passively, then sends only a scrubbed final snapshot', async () => {
-  const harness = await queueHarness()
-  const dom = bridgeWindow(harness.worker.clock, `${webOrigin}/fixture`)
-  let latest = snapshot()
-  const { exports } = await runBundle('extension/src/learning.ts', harness.worker.clock.globals())
-  const observer = new exports.LearningObserver({ root: dom.document, capture: () => structuredClone(latest) }, harness.input.resumeId, (data: LearningSnapshot) => harness.transport.learning(harness.sessionId, data, false, harness.input), (data: LearningSnapshot) => harness.transport.learning(harness.sessionId, data, true, harness.input))
-  const index = harness.worker.network.calls.length
-  observer.start()
-  await settle(16)
-  latest = snapshot('synthetic-end-to-end-edit')
-  await harness.worker.clock.advance(10000)
-  assert.equal(harness.worker.network.calls.length, index, 'five-second local observation and staging never run online inference')
-  assert.match(JSON.stringify(harness.worker.storage.snapshot()), /synthetic-end-to-end-edit/)
-  await observer.stop('stop')
-  const calls = harness.worker.network.calls.slice(index)
-  assert.equal(calls.length, 1)
-  assert.equal(calls[0].url, `${serverOrigin}/v1/sessions/${harness.sessionId}/learning-snapshot`)
-  assert.equal(calls[0].body.final.fields[0].currentValue, 'synthetic-end-to-end-edit')
-  assert.equal(calls[0].body.final.fields[1].currentValue, '')
-  assert.equal(calls[0].body.final.page.url, `${webOrigin}/fixture`)
-  assert.ok(!('domPath' in calls[0].body.final.fields[0]))
-  assert.deepEqual((await harness.transport.loadWorkspace()).resumes, workspace().resumes)
-})
-
-test('real LearningObserver stages a scrubbed baseline; five-second observation does not finish or infer', async () => {
-  const harness = await learningHarness()
-  harness.observer.start()
-  await settle()
-  assert.equal(harness.stages.length, 1, 'baseline must be durable before a tab can close')
-  harness.setValue('synthetic-edit')
-  await harness.clock.advance(5000)
-  assert.equal(harness.stages.length, 1, 'staging is throttled to ten seconds')
-  await harness.clock.advance(5000)
-  assert.equal(harness.stages.length, 2)
-  assert.equal(harness.finishes.length, 0, 'passive observation must not send finalization')
-  assert.equal(harness.stages[1].baseline.fields[0].currentValue, 'synthetic-baseline')
-  assert.equal(harness.stages[1].final.fields[0].currentValue, 'synthetic-edit')
-  assert.equal(harness.stages[1].final.fields[1].currentValue, '')
-  assert.ok(!('domPath' in harness.stages[1].final.fields[0]))
-  assert.equal(harness.stages[1].final.page.url, `${webOrigin}/fixture`)
-  await harness.observer.stop()
-})
-
-for (const [event, reason] of [['pagehide', 'pagehide'], ['popstate', 'navigation'], ['hashchange', 'navigation']] as const) {
-  test(`real LearningObserver finalizes once on ${event} and detaches all timers/listeners`, async () => {
-    const harness = await learningHarness()
-    harness.observer.start()
-    await settle()
-    harness.setValue('synthetic-last-edit')
-    await harness.dom.emit(event)
-    await harness.dom.emit(event)
-    await harness.observer.stop()
-    await harness.clock.advance(20000)
-    assert.equal(harness.finishes.length, 1)
-    assert.equal(harness.finishes[0].reason, reason)
-    assert.equal(harness.finishes[0].final.fields[0].currentValue, 'synthetic-last-edit')
-    assert.equal(harness.stages.length, 1)
-    for (const name of ['pagehide', 'popstate', 'hashchange']) assert.equal(harness.dom.listeners.get(name)?.size, 0)
-  })
-}
-
-test('real LearningObserver catches SPA URL changes at the next passive tick', async () => {
-  const harness = await learningHarness()
-  harness.observer.start()
-  await settle()
-  harness.setValue('synthetic-route-edit')
-  harness.dom.location.pathname = '/another-route'
-  await harness.clock.advance(5000)
-  assert.equal(harness.finishes.length, 1)
-  assert.equal(harness.finishes[0].reason, 'navigation')
-  assert.equal(harness.finishes[0].final.fields[0].currentValue, 'synthetic-route-edit')
 })

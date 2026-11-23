@@ -49,17 +49,15 @@ summary 的 filled/failed/skipped 必须等于逐动作结果计数。manual 可
 
 任意客户端 reason/label 不进入审计历史。历史标签从服务端分析元数据读取，reason 变成固定代码。不存计划答案值或原始 HTML；分析时清除 currentValue 和 domPath。页面 URL 不保留 query/hash 或用户凭证。
 
-## 存储与学习
+## 存储与任务结果
 
 匿名 workspace token 长期保存在浏览器，服务端只存 SHA-256 摘要。session token 仅能访问所属任务，1 小时有效。workspace 凭证只能读取自己的历史；不能替代 session token 推进任务。
 
-JSON 写入使用进程内队列、跨进程独占锁、临时文件 fsync、原子 rename 和目录 fsync。文件权限为 `0600`，目录为 `0700`。每个事务重新读取磁盘，避免两个实例覆盖。锁所属进程退出后可恢复；损坏数据库返回稳定错误，不静默清空。任务元数据保留 30 天；过期或结束会清除表单元数据。Profile 与学习候选本身包含用户资料，属于用户数据，不是脱敏审计日志；生产环境仍需真实账号、数据库、加密与权限治理。
+JSON 写入使用进程内队列、跨进程独占锁、临时文件 fsync、原子 rename 和目录 fsync。文件权限为 `0600`，目录为 `0700`。每个事务重新读取磁盘，避免两个实例覆盖。锁所属进程退出后可恢复；损坏数据库返回稳定错误，不静默清空。任务元数据保留 30 天；过期或结束会清除表单元数据。Profile 本身包含用户资料，属于用户数据，不是脱敏审计日志；生产环境仍需真实账号、数据库、加密与权限治理。
 
-插件同步使用 `GET /v1/extension-context`，以 workspace bearer token 鉴权，仅返回 `{workspaceId,resumes,activeResumeId}`。网页工作台仍使用 `/v1/workspace` 读取任务和候选。插件必须验证返回的 workspaceId 与已连接工作区相符，不把调用成功当作归属证明。
+插件同步使用 `GET /v1/extension-context`，以 workspace bearer token 鉴权，仅返回 `{workspaceId,resumes,activeResumeId}`。网页工作台仍使用 `/v1/workspace` 读取任务和诊断。插件必须验证返回的 workspaceId 与已连接工作区相符，不把调用成功当作归属证明。
 
-baseline 必须是填写完成后的基线，5 秒观察与节流均由客户端完成。服务端只比较结束时的 baseline/final。稳定资料候选绑定服务端分析的 canonicalPath 和原记录 ID；新的未知字段只能产生申请级候选。文件、验证码、密码、同意条款的非空值被拒绝。
-
-confirm 不等于写资料；必须 `applyToProfile: true` 才应用稳定事实。申请/站点答案不能覆盖 Profile。reject 不写资料且不可复活；重复 apply 幂等。确认期间资料已被另行修改会返回 `409`，重复记录重排按 record ID 定位。候选目标超过任务 30 天保留期后不能自动应用，需用户在网页中手工编辑。
+被动学习、学习快照 API、候选存储和候选应用逻辑已移除。客户端提交 `filled` 结果后，服务端保存逐字段结果和汇总并直接结束任务。文件、验证码、密码、同意条款的非空值仍被拒绝。
 
 ## 契约待确认
 

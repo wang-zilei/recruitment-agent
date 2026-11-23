@@ -3,9 +3,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { diagnosticLogSchema, fieldResultSchema, fillPlanSchema, learningSnapshotSchema, optionSchema, pageModelSchema, pageSnapshotSchema, profileContextSchema, resumeSchema, summarySchema, type AgentSession, type Workspace } from '@recruitment/contracts'
+import { diagnosticLogSchema, fieldResultSchema, fillPlanSchema, optionSchema, pageModelSchema, pageSnapshotSchema, profileContextSchema, resumeSchema, summarySchema, type AgentSession, type Workspace } from '@recruitment/contracts'
 import { analyze, chooseOption, fact, plan } from './planner.js'
-import { applyCandidate, learn, learningDigest } from './learning.js'
 import { ModelGateway, type ModelOptions } from './model.js'
 import { allowedPath, ApiError, auditLabel, cleanUrl, Limiter, newToken, prohibited, sanitizeSnapshot, tokenHash, tokenMatches, validate } from './security.js'
 import { JsonStore, prune, type Database, type SavedSession, type SavedWorkspace } from './store.js'
@@ -22,7 +21,6 @@ const createSessionSchema = z.object({ installId: z.string().min(1).max(200), ex
 const buildSchema = z.object({ pageModel: pageModelSchema, profileContext: profileContextSchema.optional(), company: z.string().max(300).optional(), position: z.string().max(300).optional() }).strict()
 const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
 const popupSchema = z.object({ fieldId: z.string().min(1).max(200), value: z.union([z.string().max(12000), z.array(z.string().max(300)).max(3)]), options: z.array(optionSchema).max(500) }).strict()
-const memoryPatchSchema = z.object({ status: z.enum(['confirmed', 'rejected']), applyToProfile: z.boolean().optional() }).strict()
 const diagnosticInputSchema = diagnosticLogSchema.omit({ id: true }).extend({ id: z.string().optional() }).strict()
 
 
@@ -60,7 +58,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     return saved
   }
   function view(db: Database, saved: SavedWorkspace): Workspace {
-    return { resumes: saved.resumes, activeResumeId: saved.activeResumeId, candidates: saved.candidates, sessions: db.sessions.filter(item => item.workspaceId === saved.workspaceId).map(item => item.session), diagnostics: saved.diagnostics }
+    return { resumes: saved.resumes, activeResumeId: saved.activeResumeId, sessions: db.sessions.filter(item => item.workspaceId === saved.workspaceId).map(item => item.session), diagnostics: saved.diagnostics }
   }
   function transaction<T>(operation: (db: Database) => T | Promise<T>): Promise<T> {
     return store.transaction(db => { prune(db, now()); return operation(db) })
@@ -107,7 +105,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
         return { workspaceId: saved.workspaceId, token: input.token }
       }
       const token = newToken('workspace'), workspaceId = randomUUID()
-      db.workspaces.push({ workspaceId, tokenHash: tokenHash(token), createdAt: iso(), resumes: [], activeResumeId: null, candidates: [], diagnostics: [] })
+      db.workspaces.push({ workspaceId, tokenHash: tokenHash(token), createdAt: iso(), resumes: [], activeResumeId: null, diagnostics: [] })
       return { workspaceId, token }
     })
   })
@@ -150,44 +148,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     const saved = workspace(db, request), id = validate(idSchema, request.params).id
     if (!saved.resumes.some(resume => resume.id === id)) throw new ApiError(404, 'resume_not_found')
     saved.resumes = saved.resumes.filter(resume => resume.id !== id)
-    saved.candidates = saved.candidates.filter(candidate => candidate.resumeId !== id)
     if (saved.activeResumeId === id) saved.activeResumeId = saved.resumes[0]?.id ?? null
     for (const task of db.sessions.filter(item => item.workspaceId === saved.workspaceId && item.session.resumeId === id)) {
       if (task.session.status !== 'closed') transition(task.session, 'closed', iso(), 'resume_deleted')
-      task.candidateTargets = {}; delete task.snapshot; delete task.pageModel; task.actions = []
+      delete task.snapshot; delete task.pageModel; task.actions = []
     }
-    return { ok: true }
-  }))
-  app.get('/v1/memories', request => transaction(db => ({ candidates: workspace(db, request).candidates })))
-  app.patch('/v1/memories/:id', request => transaction(db => {
-    const saved = workspace(db, request), id = validate(idSchema, request.params).id, input = validate(memoryPatchSchema, request.body)
-    const candidate = saved.candidates.find(item => item.id === id)
-    if (!candidate) throw new ApiError(404, 'candidate_not_found')
-    if (input.status === 'rejected' && input.applyToProfile) throw new ApiError(400, 'rejected_cannot_apply')
-    if (candidate.status === 'rejected' && input.status !== 'rejected') throw new ApiError(409, 'candidate_already_rejected')
-    if (candidate.status === 'confirmed' && input.status === 'rejected') throw new ApiError(409, 'candidate_already_confirmed')
-    let resume
-    if (input.status === 'confirmed' && input.applyToProfile) {
-      const index = saved.resumes.findIndex(item => item.id === candidate.resumeId)
-      if (index < 0) throw new ApiError(404, 'resume_not_found')
-      const task = db.sessions.find(item => item.workspaceId === saved.workspaceId && item.session.sessionId === candidate.sessionId)
-      const current = saved.resumes[index]
-      if (candidate.status === 'confirmed' && candidate.profilePath && task?.candidateTargets[id]) {
-
-        const target = task.candidateTargets[id]
-        if (target.applied) return { candidate, resume: current }
-      }
-      resume = applyCandidate(candidate, task, current, iso()); saved.resumes[index] = resume
-      if (task) task.candidateTargets[id].applied = true
-    }
-    candidate.status = input.status
-    return { candidate, ...(resume ? { resume } : {}) }
-  }))
-  app.delete('/v1/memories/:id', request => transaction(db => {
-    const saved = workspace(db, request), id = validate(idSchema, request.params).id
-    if (!saved.candidates.some(candidate => candidate.id === id)) throw new ApiError(404, 'candidate_not_found')
-    saved.candidates = saved.candidates.filter(candidate => candidate.id !== id)
-    for (const task of db.sessions.filter(item => item.workspaceId === saved.workspaceId)) delete task.candidateTargets[id]
     return { ok: true }
   }))
   app.get('/v1/sessions', request => transaction(db => ({ sessions: view(db, workspace(db, request)).sessions })))
@@ -203,7 +168,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     limiter.take(`install:${saved.workspaceId}:${input.installId}`, 20, now())
     const sessionId = randomUUID(), sessionToken = newToken('session'), at = iso()
     const session: AgentSession = { sessionId, status: 'created', installId: input.installId, resumeId: input.resumeId, hostname: input.hostname, pageUrl: cleanUrl(input.pageUrl, input.hostname), company: auditLabel(input.company), position: input.position, createdAt: at, updatedAt: at, expiresAt: new Date(now() + 3_600_000).toISOString(), events: [{ status: 'created', at, message: 'created' }] }
-    db.sessions.push({ workspaceId: saved.workspaceId, tokenHash: tokenHash(sessionToken), extensionVersion: input.extensionVersion, session, actions: [], manualFieldIds: [], candidateTargets: {} })
+    db.sessions.push({ workspaceId: saved.workspaceId, tokenHash: tokenHash(sessionToken), extensionVersion: input.extensionVersion, session, actions: [], manualFieldIds: [] })
     return { sessionId, sessionToken, status: 'created' }
   }))
   app.post('/v1/sessions/:id/analyze-page', request => transaction(async db => {
@@ -235,7 +200,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     const resume = owner.resumes.find(item => item.id === saved.session.resumeId)
     if (!resume) throw new ApiError(404, 'resume_not_found')
     try {
-      const first = plan(saved.snapshot, saved.pageModel, resume.profile, input.position ?? saved.session.position, owner.candidates.filter(candidate => candidate.resumeId === resume.id), gateway.configured ? 'configured' : 'mock')
+      const first = plan(saved.snapshot, saved.pageModel, resume.profile, input.position ?? saved.session.position, gateway.configured ? 'configured' : 'mock')
       const result = fillPlanSchema.parse(first)
       const ledger = new Map(saved.actions.map(action => [action.actionId, action]))
       for (const { actionId, fieldId, type } of result.actions) ledger.set(actionId, { actionId, fieldId, type })
@@ -252,9 +217,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   }).then(result => { if ('failure' in result) throw new ApiError(502, result.failure ?? 'answer_failed'); return result }))
   app.post('/v1/sessions/:id/client-event', request => transaction(db => {
     const saved = task(db, request), input = validate(eventSchema, request.body)
-    const next: AgentSession['status'] = input.event === 'started' ? 'client_filling' : input.event === 'filled' ? 'learning' : input.event === 'timeout' ? 'client_timeout' : 'closed'
+    const next: AgentSession['status'] = input.event === 'started' ? 'client_filling' : input.event === 'filled' ? 'closed' : input.event === 'timeout' ? 'client_timeout' : 'closed'
+    if (input.event === 'filled' && !['client_filling', 'closed'].includes(saved.session.status)) throw new ApiError(409, 'invalid_session_state')
     if (input.event !== 'filled' && (input.results || input.summary)) throw new ApiError(400, 'results_only_on_filled')
     if (input.event === 'filled') {
+      if (saved.session.status === 'closed') return saved.session
       const results = input.results ?? []
       if (new Set(results.map(result => result.actionId)).size !== results.length) throw new ApiError(400, 'duplicate_result')
       for (const result of results) {
@@ -273,7 +240,6 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
         if (input.summary.filled !== summary.filled || input.summary.failed !== summary.failed || input.summary.skipped !== summary.skipped || input.summary.manual < summary.manual || input.summary.manual > saved.manualFieldIds.length + results.filter(result => result.status === 'manual' && saved.actions.some(action => action.actionId === result.actionId)).length) throw new ApiError(400, 'summary_mismatch')
         summary.manual = input.summary.manual
       }
-      if (saved.session.status === 'learning') return saved.session
       requireTransition(saved.session, next)
       saved.session.summary = summary
       saved.session.results = results.map(result => ({ actionId: saved.actions.some(action => action.actionId === result.actionId) ? result.actionId : `manual_${result.fieldId}`, fieldId: result.fieldId, status: result.status, verified: result.verified, label: auditLabel(saved.snapshot?.fields.find(field => field.fieldId === result.fieldId)?.label ?? 'repeat_record'), ...(result.reason ? { reason: result.status === 'filled' ? 'verified' : 'client_reported' } : {}) }))
@@ -299,27 +265,5 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     const offered = chooseOption(input.options, value as string | string[])
     return offered ? { optionId: offered.id, ...(Array.isArray(value) ? { path: value } : offered.path ? { path: offered.path } : {}) } : { optionId: null }
   }))
-  app.post('/v1/sessions/:id/learning-snapshot', request => transaction(db => {
-    const saved = task(db, request), input = validate(learningSnapshotSchema, request.body), digest = learningDigest(input)
-    if (saved.session.status === 'closed' && saved.learningDigest === digest) {
-      const owner = db.workspaces.find(item => item.workspaceId === saved.workspaceId)!
-      return { candidates: owner.candidates.filter(candidate => saved.learningCandidateIds?.includes(candidate.id)), status: 'closed' }
-    }
-    if (saved.session.status !== 'learning') throw new ApiError(409, 'invalid_session_state')
-    const owner = db.workspaces.find(item => item.workspaceId === saved.workspaceId)!, resume = owner.resumes.find(item => item.id === saved.session.resumeId)
-    if (!resume) throw new ApiError(404, 'resume_not_found')
-    let candidates
-    try { candidates = learn(saved, resume, input, iso()) }
-    catch (error) {
-      if (error instanceof ApiError) throw error
-      transition(saved.session, 'learning_failed', iso())
-      return { failure: 'learning_failed' }
-    }
-    if (owner.candidates.length + candidates.length > 5000) throw new ApiError(409, 'candidate_limit')
-    owner.candidates.push(...candidates); saved.learningDigest = digest; saved.learningCandidateIds = candidates.map(candidate => candidate.id)
-    transition(saved.session, 'closed', iso(), 'learning_candidates_saved')
-    delete saved.snapshot; delete saved.pageModel; saved.actions = []
-    return { candidates, status: 'closed' }
-  }).then(result => { if ('failure' in result) throw new ApiError(502, result.failure ?? 'learning_failed'); return result }))
   return app
 }

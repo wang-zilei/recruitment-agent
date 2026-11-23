@@ -1,6 +1,6 @@
-/** 文件作用：网页端模块，负责资料工作台、任务记录、候选审核和插件连接。 */
+/** 文件作用：网页端模块，负责资料工作台、任务记录和插件连接。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FileText, ListChecks, Lightbulb, Plug, Settings2, FlaskConical, Plus, FileUp, Save, RotateCcw, Copy, Pencil, Trash2, Check, RefreshCw, LoaderCircle, Cloud, CloudOff, X, Layers, ShieldCheck } from 'lucide-react'
+import { FileText, ListChecks, Plug, Settings2, FlaskConical, Plus, FileUp, Save, RotateCcw, Copy, Pencil, Trash2, Check, RefreshCw, LoaderCircle, Cloud, CloudOff, X, Layers, ShieldCheck } from 'lucide-react'
 import { emptyProfile } from '@recruitment/profile'
 import type { Profile, Resume } from '@recruitment/contracts'
 import { useWorkspace } from './hooks/useWorkspace'
@@ -11,15 +11,14 @@ import { Clipboard } from './components/Clipboard'
 import { ImportResume } from './components/ImportResume'
 import { SelectField } from './components/SelectField'
 import { Tasks } from './views/Tasks'
-import { Candidates } from './views/Candidates'
 import { ConnectionView } from './views/Connection'
 import { SettingsView } from './views/Settings'
 import { Demo } from './Demo'
 
-export type View = 'profiles' | 'tasks' | 'candidates' | 'connection' | 'settings' | 'demo'
+export type View = 'profiles' | 'tasks' | 'connection' | 'settings' | 'demo'
 const navigation = [
   { id: 'profiles', label: '简历资料', icon: FileText }, { id: 'tasks', label: '填写任务', icon: ListChecks },
-  { id: 'candidates', label: '学习候选', icon: Lightbulb }, { id: 'connection', label: '插件连接', icon: Plug },
+  { id: 'connection', label: '插件连接', icon: Plug },
   { id: 'settings', label: '设置 / 备份', icon: Settings2 }, { id: 'demo', label: '本地体验', icon: FlaskConical },
 ] as const
 
@@ -57,7 +56,6 @@ export function App() {
   const resume = editor?.resume || remote
   const localDraft = editor || drafts.find(item => item.resume.id === selectedId)
   const resumes = [...workspace.resumes, ...drafts.filter(item => !workspace.resumes.some(saved => saved.id === item.resume.id)).map(item => item.resume)]
-  const pendingCandidates = workspace.candidates.filter(candidate => candidate.status === 'pending').length
 
   const notify = useCallback((message: string, error = false) => setToast({ message, error }), [])
   useEffect(() => {
@@ -162,7 +160,7 @@ export function App() {
         <span className="brand-mark"><FileText size={21} strokeWidth={1.8} /><Check className="brand-check" size={11} strokeWidth={3} /></span>
         <span className="brand-copy"><strong>简历小填填</strong><small>求职资料工作台</small></span>
       </button>
-      <nav className="app-nav" aria-label="主导航">{navigation.map(item => <button type="button" key={item.id} className={`app-nav-item ${view === item.id ? 'active' : ''}`} aria-current={view === item.id ? 'page' : undefined} data-testid={`nav-${item.id}`} onClick={() => changeView(item.id)}><item.icon size={16} /><span>{item.label}</span>{item.id === 'candidates' && pendingCandidates > 0 && <span className="nav-count mono">{pendingCandidates}</span>}</button>)}</nav>
+      <nav className="app-nav" aria-label="主导航">{navigation.map(item => <button type="button" key={item.id} className={`app-nav-item ${view === item.id ? 'active' : ''}`} aria-current={view === item.id ? 'page' : undefined} data-testid={`nav-${item.id}`} onClick={() => changeView(item.id)}><item.icon size={16} /><span>{item.label}</span></button>)}</nav>
       <div className="app-status"><span className={`topbar-status ${online ? 'is-online' : ''}`}>{online ? <Cloud size={15} /> : <CloudOff size={15} />}<span>{loading ? '连接中' : online ? '工作区在线' : '本机缓存可用'}</span></span><IconButton icon={RefreshCw} label="重新连接工作区" disabled={loading} onClick={() => void controller.refresh()} /></div>
     </header>
     <main id="workspace-main" className="workspace-main" tabIndex={-1}>
@@ -176,7 +174,7 @@ export function App() {
         </section>
         <section className="workspace-overview card" aria-label="工作区摘要">
           <div className="overview-lead"><span className="eyebrow">当前工作区</span><strong>{online ? '服务端已连接' : '本机缓存可用'}</strong></div>
-          <dl className="overview-items"><div><dt>已确认简历</dt><dd>{workspace.resumes.length}</dd></div><div><dt>本地草稿</dt><dd>{drafts.length}</dd></div><div><dt>当前简历</dt><dd>{workspace.resumes.find(item => item.id === workspace.activeResumeId)?.name || '尚未选择'}</dd></div><div><dt>待确认候选</dt><dd>{pendingCandidates}</dd></div></dl>
+          <dl className="overview-items"><div><dt>已确认简历</dt><dd>{workspace.resumes.length}</dd></div><div><dt>本地草稿</dt><dd>{drafts.length}</dd></div><div><dt>当前简历</dt><dd>{workspace.resumes.find(item => item.id === workspace.activeResumeId)?.name || '尚未选择'}</dd></div></dl>
         </section>
         {loading && !resumes.length ? <div className="workspace-empty" role="status" aria-live="polite"><LoaderCircle className="spin" size={24} /><span className="muted">正在读取简历资料</span></div> : !resumes.length ? <div className="workspace-empty" data-testid="resume-empty"><div className="empty-document"><FileText size={32} strokeWidth={1.4} /></div><h2>还没有简历资料</h2><div className="empty-actions"><button className="button primary" onClick={() => { setDialogName(''); setDialog('new') }}><Plus size={16} />创建空白简历</button><button className="button secondary" onClick={() => setDialog('import')}><FileUp size={16} />从文件导入</button></div></div>
           : <>
@@ -195,7 +193,6 @@ export function App() {
             /></fieldset> : <div className="empty-inline">请选择一份简历。</div>}
           </>}
       </> : <section className="view-surface card">{view === 'tasks' ? <Tasks controller={controller} />
-        : view === 'candidates' ? <Candidates controller={controller} notify={notify} />
         : view === 'connection' ? <ConnectionView controller={controller} notify={notify} />
         : view === 'settings' ? <SettingsView controller={controller} notify={notify} onImport={items => {
           if (editor) persist(editor)

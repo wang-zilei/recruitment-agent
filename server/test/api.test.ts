@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFile, stat } from 'node:fs/promises'
 import { fieldCatalog } from '@recruitment/profile'
 import { testProfile } from '../../tests/support/profile'
-import { fillPlanSchema, pageModelSchema, repeatableKeys, workspaceSchema, type FieldResult, type MemoryCandidate, type Profile, type Resume } from '@recruitment/contracts'
+import { fillPlanSchema, pageModelSchema, repeatableKeys, workspaceSchema, type FieldResult, type Profile, type Resume } from '@recruitment/contracts'
 import { buildApp } from '../src/app.js'
 import { projectFacts } from '../src/planner.js'
 import { field, harness, snapshot } from './helpers.js'
@@ -25,7 +25,6 @@ test('workspace CRUD, active selection, backup readback and validated anonymous 
   const backup = workspaceSchema.parse(await h.request('/v1/workspace', h.auth.token))
   assert.equal(backup.activeResumeId, h.resume.id)
   assert.deepEqual(backup.resumes[0].profile, h.resume.profile)
-  assert.deepEqual(await h.request('/v1/memories', h.auth.token), { candidates: [] })
   await h.request(`/v1/profiles/${h.resume.id}`, h.auth.token, undefined, 'DELETE')
   assert.equal((await h.request('/v1/workspace', h.auth.token)).activeResumeId, null)
 })
@@ -120,7 +119,7 @@ test('popup choice is bounded to offered IDs and the task fact, not caller-propo
 test('workspace/session token types, cross-workspace and cross-task access cannot cross ownership', async t => {
   const h = await harness(t), first = await h.create(), second = await h.create()
   const other = await h.request('/v1/auth/anonymous', undefined, {})
-  for (const path of ['/v1/workspace', '/v1/memories', '/v1/sessions', `/v1/sessions/${first.sessionId}`]) await h.request(path, first.sessionToken, undefined, 'GET', 401)
+  for (const path of ['/v1/workspace', '/v1/sessions', `/v1/sessions/${first.sessionId}`]) await h.request(path, first.sessionToken, undefined, 'GET', 401)
   await h.request(`/v1/sessions/${first.sessionId}`, other.token, undefined, 'GET', 404)
   await h.request(`/v1/sessions/${second.sessionId}/analyze-page`, first.sessionToken, snapshot(), 'POST', 401)
   await h.request(`/v1/sessions/${first.sessionId}/analyze-page`, h.auth.token, snapshot(), 'POST', 401)
@@ -135,6 +134,12 @@ test('workspace/session token types, cross-workspace and cross-task access canno
   const forged = testProfile(); forged.basic.fullName = '非确认姓名'
   const plan = await h.request(`${ready.path}/build-plan`, ready.sessionToken, { pageModel: ready.model, profileContext: { resumeId: h.resume.id, profile: forged } })
   assert.equal(plan.actions[0].value, h.resume.profile.basic.fullName)
+})
+
+test('retired learning snapshot and memory endpoints are absent', async t => {
+  const h = await harness(t), ready = await h.ready()
+  await h.request('/v1/memories', h.auth.token, undefined, 'GET', 404)
+  await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, { baseline: ready.page, final: ready.page, resumeId: h.resume.id, reason: 'stop', capturedAt: ready.page.capturedAt }, 'POST', 404)
 })
 
 test('TTL denies all task mutations after one hour, but workspace history remains readable', async t => {
@@ -229,82 +234,6 @@ test('history and request audit contain labels/status/counts, not answers, reaso
   }
   assert.ok(!JSON.stringify(audit).includes(ready.sessionId))
   assert.ok(history.includes('姓名'))
-})
-
-test('learning creates separate pending profile/application candidates, explicit apply and rejection do not overwrite', async t => {
-  const h = await harness(t), page = snapshot([field('name', '姓名'), field('adjustment', '是否接受调剂'), field('authorization', '工作授权')]), ready = await h.ready(page)
-  await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'started' })
-  await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'filled' })
-  const baseline = structuredClone(page); baseline.fields[0].currentValue = h.resume.profile.basic.fullName
-  const final = structuredClone(baseline); final.fields[0].currentValue = 'TEST_UPDATED_NAME'; final.fields[1].currentValue = '是'; final.fields[2].currentValue = 'TEST_APPLICATION_NOTE'
-  const body = { baseline, final, resumeId: h.resume.id, reason: 'stop', capturedAt: page.capturedAt }
-  const learned = await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, body)
-  assert.equal(learned.status, 'closed'); assert.equal(learned.candidates.length, 3)
-  assert.deepEqual((await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, body)).candidates, learned.candidates)
-  assert.deepEqual((await h.request('/v1/workspace', h.auth.token)).resumes[0].profile, h.resume.profile)
-  const stable: MemoryCandidate = learned.candidates.find((item: MemoryCandidate) => item.scope === 'profile'), application: MemoryCandidate = learned.candidates.find((item: MemoryCandidate) => item.sourceLabel === '是否接受调剂'), rejected: MemoryCandidate = learned.candidates.find((item: MemoryCandidate) => item.sourceLabel === '工作授权')
-  assert.equal(stable.profilePath, 'basic.fullName'); assert.equal(application.profilePath, null)
-  await h.request(`/v1/memories/${stable.id}`, h.auth.token, { status: 'confirmed' }, 'PATCH')
-  assert.equal((await h.request('/v1/workspace', h.auth.token)).resumes[0].profile.basic.fullName, h.resume.profile.basic.fullName)
-  const applied = await h.request(`/v1/memories/${stable.id}`, h.auth.token, { status: 'confirmed', applyToProfile: true }, 'PATCH')
-  assert.equal(applied.resume.profile.basic.fullName, 'TEST_UPDATED_NAME')
-  assert.equal((await h.request(`/v1/memories/${stable.id}`, h.auth.token, { status: 'confirmed', applyToProfile: true }, 'PATCH')).resume.revision, applied.resume.revision)
-  await h.request(`/v1/memories/${application.id}`, h.auth.token, { status: 'confirmed', applyToProfile: true }, 'PATCH', 409)
-  await h.request(`/v1/memories/${application.id}`, h.auth.token, { status: 'confirmed' }, 'PATCH')
-  await h.request(`/v1/memories/${rejected.id}`, h.auth.token, { status: 'rejected', applyToProfile: true }, 'PATCH', 400)
-  await h.request(`/v1/memories/${rejected.id}`, h.auth.token, { status: 'rejected' }, 'PATCH')
-  await h.request(`/v1/memories/${rejected.id}`, h.auth.token, { status: 'confirmed', applyToProfile: true }, 'PATCH', 409)
-  const newReady = await h.ready(page)
-  assert.equal(newReady.plan.actions.find(action => action.fieldId === 'adjustment'), undefined)
-  assert.ok(!newReady.plan.actions.some(action => action.fieldId === 'authorization'))
-  const other = await h.request('/v1/auth/anonymous', undefined, {})
-  await h.request(`/v1/memories/${stable.id}`, other.token, { status: 'confirmed' }, 'PATCH', 404)
-  await h.request(`/v1/memories/${application.id}`, h.auth.token, undefined, 'DELETE')
-  assert.ok(!(await h.request('/v1/memories', h.auth.token)).candidates.some((item: MemoryCandidate) => item.id === application.id))
-})
-
-test('learning denies prohibited values, caller paths, substituted labels and cross-resume snapshots', async t => {
-  const h = await harness(t), ready = await h.ready()
-  const base = snapshot(); base.fields[0].currentValue = h.resume.profile.basic.fullName
-  const final = structuredClone(base); final.fields[0].currentValue = '用户更正'
-  const body = { baseline: base, final, resumeId: h.resume.id, reason: 'pagehide', capturedAt: base.capturedAt }
-  await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, body, 'POST', 409)
-  await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'started' })
-  await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'filled' })
-  await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, { ...body, resumeId: 'foreign' }, 'POST', 403)
-  const smuggled = structuredClone(body); smuggled.final.fields[0].label = '邮箱'
-  await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, smuggled, 'POST', 400)
-  const withPath = { ...body, profilePath: 'basic.idNumber' }
-  await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, withPath, 'POST', 400)
-  const password = structuredClone(body); password.final.fields.push(field('password', '密码', { currentValue: 'hidden' }))
-  await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, password, 'POST', 400)
-  const learned = await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, body)
-  assert.equal(learned.candidates.length, 1)
-  final.fields[0].currentValue = '另一次不可信变更'
-  await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, body, 'POST', 409)
-})
-
-test('repeat learning applies to stable record ID after reorder and conflicts after an independent edit', async t => {
-  const h = await harness(t), page = snapshot([field('school', '毕业院校', { sectionId: 'education', recordIndex: 1 })])
-  page.sections = [{ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' }]
-  const ready = await h.ready(page)
-  await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'started' }); await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'filled' })
-  const baseline = structuredClone(page); baseline.fields[0].currentValue = h.resume.profile.education[1].school
-  const final = structuredClone(baseline); final.fields[0].currentValue = '用户修正大学'
-  const learned = await h.request(`${ready.path}/learning-snapshot`, ready.sessionToken, { baseline, final, resumeId: h.resume.id, reason: 'stop', capturedAt: page.capturedAt })
-  const reordered = structuredClone(h.resume); reordered.profile.education.reverse()
-  await h.request(`/v1/profiles/${reordered.id}`, h.auth.token, reordered, 'PUT')
-  const applied = await h.request(`/v1/memories/${learned.candidates[0].id}`, h.auth.token, { status: 'confirmed', applyToProfile: true }, 'PATCH')
-  assert.equal(applied.resume.profile.education[0].id, h.resume.profile.education[1].id)
-  assert.equal(applied.resume.profile.education[0].school, '用户修正大学')
-  const next = await h.ready(snapshot()), base = snapshot(); base.fields[0].currentValue = h.resume.profile.basic.fullName
-  const end = structuredClone(base); end.fields[0].currentValue = '候选姓名'
-  await h.request(`${next.path}/client-event`, next.sessionToken, { event: 'started' }); await h.request(`${next.path}/client-event`, next.sessionToken, { event: 'filled' })
-  const pending = await h.request(`${next.path}/learning-snapshot`, next.sessionToken, { baseline: base, final: end, resumeId: h.resume.id, reason: 'stop', capturedAt: page.capturedAt })
-  const latest: Resume = (await h.request('/v1/workspace', h.auth.token)).resumes[0]; latest.profile.basic.fullName = '独立已确认编辑'
-  await h.request(`/v1/profiles/${latest.id}`, h.auth.token, latest, 'PUT')
-  await h.request(`/v1/memories/${pending.candidates[0].id}`, h.auth.token, { status: 'confirmed', applyToProfile: true }, 'PATCH', 409)
-  assert.equal((await h.request('/v1/memories', h.auth.token)).candidates.find((item: MemoryCandidate) => item.id === pending.candidates[0].id).status, 'pending')
 })
 
 test('configured mode falls back safely when model proposes code or new personal facts', async t => {

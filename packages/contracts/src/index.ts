@@ -57,7 +57,7 @@ export type ProfileContext = z.infer<typeof profileContextSchema>
 export const actionTypes = ['set_text', 'select_option', 'set_date', 'set_date_range', 'choose_radio', 'choose_checkbox', 'open_popup', 'select_popup_option', 'add_record', 'read_field'] as const
 export const fillActionSchema = z.object({
   actionId: z.string(), fieldId: z.string(), type: z.enum(actionTypes), value: z.union([z.string().max(12000), z.array(z.string().max(300))]),
-  source: z.object({ type: z.enum(['profile', 'derived', 'memory', 'model', 'rule']), path: z.string().optional(), inputPaths: z.array(z.string()).optional(), recordIds: z.array(z.string()).optional() }), confidence: z.number().min(0).max(1), expected: z.object({ text: z.string() }).optional(),
+  source: z.object({ type: z.enum(['profile', 'derived', 'model', 'rule']), path: z.string().optional(), inputPaths: z.array(z.string()).optional(), recordIds: z.array(z.string()).optional() }), confidence: z.number().min(0).max(1), expected: z.object({ text: z.string() }).optional(),
   groupId: z.string().optional(), recordIndex: z.number().int().nonnegative().optional(),
   purpose: z.literal('record_gate').optional(), waitFor: z.enum(['record_details', 'record_count']).optional(), afterRecordIndex: z.number().int().min(-1).optional(),
   selectionContext: z.object({ educationLevel: z.string().max(100) }).optional(),
@@ -69,33 +69,26 @@ export const fieldResultSchema = z.object({ actionId: z.string(), fieldId: z.str
 export type FieldResult = z.infer<typeof fieldResultSchema>
 export const summarySchema = z.object({ filled: z.number().int().nonnegative(), failed: z.number().int().nonnegative(), manual: z.number().int().nonnegative(), skipped: z.number().int().nonnegative() })
 export type FillSummary = z.infer<typeof summarySchema>
-export const sessionStatuses = ['created', 'page_analyzed', 'values_ready', 'client_filling', 'learning', 'closed', 'analysis_failed', 'answer_failed', 'client_timeout', 'learning_failed'] as const
+export const sessionStatuses = ['created', 'page_analyzed', 'values_ready', 'client_filling', 'closed', 'analysis_failed', 'answer_failed', 'client_timeout'] as const
 export const sessionSchema = z.object({
   sessionId: z.string(), status: z.enum(sessionStatuses), installId: z.string(), resumeId: z.string().optional(), company: z.string(), position: z.string(), hostname: z.string(), pageUrl: z.string(),
   createdAt: z.string(), updatedAt: z.string(), expiresAt: z.string(), summary: summarySchema.optional(), results: z.array(fieldResultSchema).optional(),
   events: z.array(z.object({ status: z.enum(sessionStatuses), at: z.string(), message: z.string() })), error: z.string().optional(),
 })
 export type AgentSession = z.infer<typeof sessionSchema>
-export const learningSnapshotSchema = z.object({ baseline: pageSnapshotSchema, final: pageSnapshotSchema, resumeId: z.string(), reason: z.enum(['stop', 'navigation', 'close', 'pagehide']), capturedAt: z.string() })
-export type LearningSnapshot = z.infer<typeof learningSnapshotSchema>
-export const memoryCandidateSchema = z.object({
-  id: z.string(), sessionId: z.string(), resumeId: z.string(), sourceLabel: z.string(), value: z.string().max(12000), scope: z.enum(['profile', 'application', 'site']), confidence: z.literal('observed'),
-  profilePath: z.string().nullable(), hostname: z.string(), status: z.enum(['pending', 'confirmed', 'rejected']), createdAt: z.string(), previousValue: z.string().optional(),
-})
-export type MemoryCandidate = z.infer<typeof memoryCandidateSchema>
 export const extensionContextSchema = z.object({ workspaceId: z.string().min(1), resumes: z.array(resumeSchema), activeResumeId: z.string().nullable() }).strict()
 export type ExtensionContext = z.infer<typeof extensionContextSchema>
 
 export const diagnosticLogSchema = z.object({
   id: z.string(), at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), pageUrl: z.string().max(2000), pageTitle: z.string().max(300),
-  phase: z.enum(['detect', 'capture', 'analyze', 'plan', 'fill', 'readback', 'learning', 'transport']), level: z.enum(['info', 'warning', 'error']), code: z.string().max(120), message: z.string().max(500),
+  phase: z.enum(['detect', 'capture', 'analyze', 'plan', 'fill', 'readback', 'transport']), level: z.enum(['info', 'warning', 'error']), code: z.string().max(120), message: z.string().max(500),
   adapter: z.string().max(100).optional(), parser: z.string().max(100).optional(), counts: z.object({ controls: z.number().int().nonnegative().optional(), fields: z.number().int().nonnegative().optional(), mapped: z.number().int().nonnegative().optional(), manual: z.number().int().nonnegative().optional(), filled: z.number().int().nonnegative().optional(), failed: z.number().int().nonnegative().optional(), skipped: z.number().int().nonnegative().optional() }).default({}), details: z.array(z.object({ field: z.string().max(300), status: z.string().max(80), reason: z.string().max(240).optional(), recordIndex: z.number().int().nonnegative().optional(), section: z.string().max(300).optional(), controlType: z.enum(controlTypes).optional() })).max(200).default([]),
 }).strict()
 export type DiagnosticLog = z.infer<typeof diagnosticLogSchema>
-export const workspaceSchema = z.object({ resumes: z.array(resumeSchema), activeResumeId: z.string().nullable(), candidates: z.array(memoryCandidateSchema), sessions: z.array(sessionSchema), diagnostics: z.array(diagnosticLogSchema).default([]) })
+export const workspaceSchema = z.object({ resumes: z.array(resumeSchema), activeResumeId: z.string().nullable(), sessions: z.array(sessionSchema), diagnostics: z.array(diagnosticLogSchema).default([]) })
 export type Workspace = z.infer<typeof workspaceSchema>
 
 
 export function jsonSchemas() {
-  return Object.fromEntries(Object.entries({ Profile: profileSchema, ProfileContext: profileContextSchema, PageSnapshot: pageSnapshotSchema, PageModel: pageModelSchema, FillPlan: fillPlanSchema, LearningSnapshot: learningSnapshotSchema, AgentSession: sessionSchema }).map(([name, schema]) => [name, z.toJSONSchema(schema)]))
+  return Object.fromEntries(Object.entries({ Profile: profileSchema, ProfileContext: profileContextSchema, PageSnapshot: pageSnapshotSchema, PageModel: pageModelSchema, FillPlan: fillPlanSchema, AgentSession: sessionSchema }).map(([name, schema]) => [name, z.toJSONSchema(schema)]))
 }

@@ -39,7 +39,6 @@ const execution = await page.evaluate(async () => {
     const binding = capture.resolve(action.fieldId)
     return !binding || normalize(readBinding(binding)) !== normalize(Array.isArray(action.value) ? action.value.join(' / ') : action.value)
   }).map(action => action.fieldId)
-  window.Regression = { runtime, transport, api, profile, resumeId, auth, path, info: () => ({ observed: runtime.getState().learning.changes }) }
   return { status: state.status, reason: state.reason, fields: snapshot.fields.length, groups: snapshot.repeatableGroups.map(group => ({ key: group.canonicalGroup, count: group.recordCount })), actions: plan.actions.length, filled: results.filter(result => result.status === 'filled' && result.verified).length, failed: results.filter(result => result.status === 'failed'), manual: state.summary.manual, additions, badReadbacks, safe: window.FixtureAudit, unknownPreserved: document.querySelector('[name=workAuthorization]').value === 'TEST_EXISTING_VALUE', idEmpty: document.querySelector('[name=idNumber]').value === '', consentUnchecked: !document.querySelector('[name=consent]').checked }
 })
 assert.equal(execution.filled, execution.actions)
@@ -51,24 +50,6 @@ assert.deepEqual(execution.badReadbacks, [])
 assert.deepEqual(execution.failed, [])
 assert.equal(execution.safe.saves + execution.safe.submits + execution.safe.uploads, 0)
 assert.equal(execution.unknownPreserved && execution.idEmpty && execution.consentUnchecked, true)
-await page.selectOption('select[name=adjustment]', '是')
-await page.waitForFunction(() => window.Regression.info().observed === 1, undefined, { timeout: 8000 })
-const learning = await page.evaluate(async () => {
-  const x = window.Regression
-  const before = await x.api('/v1/memories', undefined, x.auth.token, 'GET')
-  await x.runtime.stopLearning()
-  const after = await x.api('/v1/workspace', undefined, x.auth.token, 'GET')
-  const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, child]) => [key, canonical(child)])) : value
-  const output = { before: before.candidates.length, after: after.candidates.length, pending: after.candidates[0]?.status, scope: after.candidates[0]?.scope, profileUnchanged: JSON.stringify(canonical(after.resumes[0].profile)) === JSON.stringify(canonical(x.profile)), status: after.sessions[0]?.status, ...x.info() }
-  await x.runtime.destroy(); x.transport.release()
-  return output
-})
-assert.equal(learning.before, 0)
-assert.equal(learning.after, 1)
-assert.equal(learning.pending, 'pending')
-assert.equal(learning.scope, 'application')
-assert.equal(learning.profileUnchanged, true)
-assert.equal(learning.status, 'closed')
 await page.goto(`${base}/fixtures/controlled.html`)
 const controlled = await page.evaluate(async () => {
   const modules = '/@fs/Users/admin/Documents/ChatGPT/recruitment-agent/'
@@ -102,5 +83,5 @@ assert.ok(compound.results.every(result => result.status === 'filled' && result.
 assert.deepEqual(compound.dates, ['2024-07', '2026-09'])
 assert.deepEqual(compound.cities, ['上海市', '北京市'])
 assert.equal(compound.radio, '女')
-console.log(JSON.stringify({ execution, learning, controlled, compound }, null, 2))
-console.log('Browser regression passed: field-level readback, eight record types, safety, passive learning, redraw and failure preservation')
+console.log(JSON.stringify({ execution, controlled, compound }, null, 2))
+console.log('Browser regression passed: field-level readback, eight record types, safety, redraw and failure preservation')

@@ -1,7 +1,7 @@
 /** 文件作用：浏览器插件测试，使用合成控件和模拟浏览器接口验证执行边界。 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fieldSnapshotSchema, fillPlanSchema, pageModelSchema, type FillAction, type FillPlan, type LearningSnapshot, type PageModel, type PageOption, type PageSnapshot, type Resume } from '@recruitment/contracts'
+import { fieldSnapshotSchema, fillPlanSchema, pageModelSchema, type FillAction, type FillPlan, type PageModel, type PageOption, type PageSnapshot, type Resume } from '@recruitment/contracts'
 import { testProfile } from '../../tests/support/profile'
 import { PageCapture, type FieldBinding } from '../src/capture.js'
 import { type ClientEvent, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from '../src/client.js'
@@ -16,7 +16,6 @@ function deferred<T>() {
   const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no })
   return { promise, resolve, reject }
 }
-async function settle() { for (let i = 0; i < 8; i++) await new Promise<void>(resolve => setImmediate(resolve)) }
 
 class FakeElement {
   readonly nodeType = 1
@@ -43,9 +42,11 @@ class FakeElement {
 }
 class FakeInput extends FakeElement {
   readonly writes: string[] = []
+  checked = false
   private current = 'prefilled'
   get value() { return this.current }
   set value(value: string) { this.current = value; this.writes.push(value) }
+  click() { this.checked = !this.checked; super.click() }
 }
 
 
@@ -79,8 +80,8 @@ function dom() {
   for (const label of ['full name', 'phone', 'email']) inputs.push(new FakeInput(document, 'INPUT', { 'data-field-label': label, name: label }))
   const clean = () => {
     assert.equal(timers.size, 0, 'no execution wait may survive cancellation')
-    assert.equal(intervals.size, 0, 'no detection or learning interval may survive destroy')
-    assert.equal([...listeners.values()].reduce((sum, set) => sum + set.size, 0), 0, 'no learning lifecycle listeners may survive destroy')
+    assert.equal(intervals.size, 0, 'no detection interval may survive destroy')
+    assert.equal([...listeners.values()].reduce((sum, set) => sum + set.size, 0), 0, 'no application lifecycle listeners may survive destroy')
   }
   return { document, inputs, timers, intervals, listeners, clean }
 }
@@ -102,7 +103,6 @@ function fieldCapture(document: Document, element: FakeElement, controlType: Fie
 class TransportStub implements RuntimeTransport {
   readonly calls: string[] = []
   readonly events: ClientEvent[] = []
-  readonly learningCalls: { snapshot: LearningSnapshot; ended: boolean }[] = []
   readonly logs: RuntimeLog[] = []
   readonly inputs: SessionInput[] = []
   snapshot?: PageSnapshot
@@ -119,7 +119,6 @@ class TransportStub implements RuntimeTransport {
   async plan(): Promise<FillPlan> { this.calls.push('plan'); await this.onPlan(); return planOffline(this.snapshot!, this.workspace.resumes.find(item => item.id === this.workspace.activeResumeId)!.profile) }
   async event(_sessionId: string, input: ClientEvent) { this.calls.push(input.event); this.events.push(input); await this.onEvent(input) }
   async popup(_sessionId: string, _fieldId: string, _value: string | string[], _options: PageOption[]) { return { optionId: null } }
-  async learning(_sessionId: string | null, snapshot: LearningSnapshot, ended: boolean) { this.learningCalls.push({ snapshot, ended }); return { pending: false } }
   async saveLog(log: RuntimeLog) { this.logs.push(log) }
 }
 function resume(id: string, fullName: string, revision = 1): Resume {
@@ -227,6 +226,26 @@ test('cancelled date range restores only the changed member without starting its
   fixture.clean()
 })
 
+test('checkbox-backed date range clicks the ongoing control and skips the end dropdowns', async () => {
+  const fixture = dom()
+  const range = new FakeElement(fixture.document, 'DIV')
+  const { capture, binding } = fieldCapture(fixture.document, range, 'date_range')
+  binding.members = Array.from({ length: 4 }, () => new FakeInput(fixture.document) as unknown as HTMLElement)
+  const ongoing = new FakeInput(fixture.document, 'INPUT', { type: 'checkbox' })
+  binding.ongoing = ongoing as unknown as HTMLInputElement
+  capture.resolve = () => binding
+  const selected: string[] = []
+  const executor = new FormExecutor(capture) as unknown as {
+    selectCustom: (_binding: FieldBinding, value: string | string[]) => Promise<string[]>
+    writeDateRange: (binding: FieldBinding, start: string, end: string) => Promise<void>
+  }
+  executor.selectCustom = async (_binding, value) => { selected.push(Array.isArray(value) ? value.join('/') : value); return [] }
+  await executor.writeDateRange(binding, '2023-07', '至今')
+  assert.deepEqual(selected, ['2023', '07'])
+  assert.equal(ongoing.checked, true)
+  fixture.clean()
+})
+
 test('cancellation during popup settling releases its timer and skips all later cascade clicks', async () => {
   const fixture = dom()
   const combo = new FakeElement(fixture.document, 'BUTTON', { type: 'button', role: 'combobox' })
@@ -268,7 +287,7 @@ test('popup decisions returning after cancellation cannot click an option or the
   fixture.clean()
 })
 
-test('runtime destroy cancels executor writes, never starts learning, and is idempotent', async () => {
+test('runtime destroy cancels executor writes, never starts another write, and is idempotent', async () => {
   const fixture = dom()
   const transport = new TransportStub()
   const runtime = new RecruitmentRuntime(fixture.document, transport)
@@ -283,7 +302,6 @@ test('runtime destroy cancels executor writes, never starts learning, and is ide
   assert.equal(runtime.getState().status, 'closed')
   assert.ok(runtime.getState().progress.completed < runtime.getState().progress.total)
   assert.equal(runtime.getState().summary.filled, 0)
-  assert.equal(transport.learningCalls.length, 0)
   assert.equal(fixture.inputs.slice(1).every(input => input.writes.length === 0), true)
   await runtime.init()
   await runtime.startFill()
@@ -302,7 +320,6 @@ test('runtime destroy during refresh prevents session creation and all writes', 
   load.resolve({ ...transport.workspace, connected: true })
   await filling
   assert.equal(transport.inputs.length, 0)
-  assert.equal(transport.learningCalls.length, 0)
   assert.equal(fixture.inputs.every(input => input.writes.length === 0), true)
   assert.equal(runtime.getState().status, 'closed')
   fixture.clean()
@@ -324,13 +341,12 @@ test('runtime explicitly closes a server session that arrives after destroy', as
   await filling
   assert.deepEqual(transport.events.map(event => event.event), ['closed'])
   assert.equal(transport.calls.includes('analyze'), false)
-  assert.equal(transport.learningCalls.length, 0)
   assert.equal(fixture.inputs.every(input => input.writes.length === 0), true)
   fixture.clean()
 })
 
 for (const phase of ['analyze', 'plan', 'started'] as const) {
-  test(`runtime destroy during ${phase} stops the session without any writes or learning`, async () => {
+  test(`runtime destroy during ${phase} stops the session without any writes or result sync`, async () => {
     const fixture = dom()
     const transport = new TransportStub()
     transport.workspace.connected = true
@@ -351,7 +367,6 @@ for (const phase of ['analyze', 'plan', 'started'] as const) {
     assert.equal(transport.events.filter(event => event.event === 'closed').length, 1)
     assert.equal(transport.events.some(event => event.event === 'filled'), false)
     if (phase === 'analyze') assert.equal(transport.calls.includes('plan'), false)
-    assert.equal(transport.learningCalls.length, 0)
     assert.equal(fixture.inputs.every(input => input.writes.length === 0), true)
     assert.equal(runtime.getState().status, 'closed')
     fixture.clean()
@@ -369,8 +384,8 @@ test('runtime analyzes before record preparation and cancellation stops before a
   const added = deferred<void>()
   const button = new FakeElement(fixture.document, 'BUTTON', { type: 'button', 'data-add-record': 'education' })
   button.onClick = () => added.resolve()
-  capture.capture = learning => {
-    const snapshot = originalCapture(learning)
+  capture.capture = () => {
+    const snapshot = originalCapture()
     snapshot.fields = []
     snapshot.repeatableGroups = [{ groupId: 'education', sectionId: 'education', canonicalGroup: 'education', recordCount: 0, label: 'education', addButtonId: 'education_add' }]
     capture.groups.set('education', { groupId: 'education', key: 'education', element: button as unknown as HTMLElement, records: [], button: button as unknown as HTMLElement })
@@ -384,7 +399,6 @@ test('runtime analyzes before record preparation and cancellation stops before a
   assert.equal(button.clicks, 1)
   assert.equal(transport.inputs.length, 1)
   assert.deepEqual(transport.calls.filter(call => ['analyze', 'plan', 'started'].includes(call)), ['analyze', 'plan', 'started'])
-  assert.equal(transport.learningCalls.length, 0)
   assert.equal(runtime.getState().results.length, 1)
   assert.match(runtime.getState().results[0].reason!, /operation_cancelled/)
   assert.equal(fixture.inputs.every(input => input.writes.length === 0), true)
@@ -414,11 +428,10 @@ test('runtime destroy during field readback preserves partial progress and never
   assert.equal(state.progress.total, 3)
   assert.equal(state.summary.filled, 0)
   assert.equal(state.results[0].reason, 'operation_cancelled:restored')
-  assert.equal(transport.learningCalls.length, 0)
   fixture.clean()
 })
 
-test('runtime close during filled acknowledgement cannot start a new learning observer', async () => {
+test('runtime close during filled acknowledgement does not alter the closed result', async () => {
   const fixture = dom()
   const transport = new TransportStub()
   transport.workspace.connected = true
@@ -433,7 +446,6 @@ test('runtime close during filled acknowledgement cannot start a new learning ob
   acknowledgement.resolve()
   await filling
   assert.deepEqual(transport.events.map(event => event.event), ['started', 'filled', 'closed'])
-  assert.equal(transport.learningCalls.length, 0)
   assert.equal(runtime.getState().status, 'closed')
   fixture.clean()
 })
@@ -449,10 +461,8 @@ test('startFill refreshes the formal active resume and revision before selecting
   assert.equal(state.resumes[0].revision, 2)
   assert.equal(fixture.inputs[0].value, 'Fresh Name')
   assert.equal(transport.calls.filter(call => call === 'workspace').length, 2)
-  assert.equal(state.status, 'learning')
+  assert.equal(state.status, 'closed')
   await runtime.destroy()
-  assert.equal(transport.learningCalls.at(-1)?.snapshot.reason, 'close')
-  assert.equal(transport.learningCalls.at(-1)?.ended, true)
   fixture.clean()
 })
 
@@ -485,61 +495,18 @@ test('startFill drops a removed explicit choice and uses the refreshed formal ac
   fixture.clean()
 })
 
-test('refresh failure keeps confirmed values usable offline and stopLearning keeps its existing contract', async () => {
+test('refresh failure keeps confirmed values usable offline', async () => {
   const fixture = dom()
   const transport = new TransportStub()
   const runtime = new RecruitmentRuntime(fixture.document, transport)
   await runtime.init()
   transport.load = async () => { throw new Error('offline') }
   const state = await runtime.startFill()
-  assert.equal(state.status, 'learning')
+  assert.equal(state.status, 'closed')
   assert.equal(state.connected, false)
   assert.equal(state.offline, true)
   assert.equal(fixture.inputs[0].value, 'Old Name')
-  await runtime.stopLearning()
-  assert.equal(transport.learningCalls.at(-1)?.snapshot.reason, 'stop')
   await runtime.destroy()
-  assert.equal(transport.learningCalls.filter(call => call.ended).length, 1)
-  fixture.clean()
-})
-
-test('destroy clears learning listeners immediately even while final queue delivery is pending', async () => {
-  const fixture = dom()
-  const transport = new TransportStub()
-  const runtime = new RecruitmentRuntime(fixture.document, transport)
-  await runtime.init()
-  await runtime.startFill()
-  await settle()
-  const delivery = deferred<{ pending: boolean }>()
-  transport.learning = async (_sessionId, snapshot, ended) => { transport.learningCalls.push({ snapshot, ended }); return ended ? delivery.promise : { pending: false } }
-  const destroying = runtime.destroy()
-  fixture.clean()
-  assert.equal(runtime.destroy(), destroying)
-  delivery.resolve({ pending: true })
-  await destroying
-  assert.equal(runtime.getState().learning.pending, true)
-  assert.equal(runtime.getState().status, 'closed')
-})
-
-test('destroy never clears a live server learning session whose final snapshot is queued offline', async () => {
-  const fixture = dom()
-  const transport = new TransportStub()
-  transport.workspace.connected = true
-  const runtime = new RecruitmentRuntime(fixture.document, transport)
-  await runtime.init()
-  await runtime.startFill()
-  await settle()
-  const pending = deferred<{ pending: boolean }>()
-  transport.learning = async (_sessionId, snapshot, ended) => { transport.learningCalls.push({ snapshot, ended }); return ended ? pending.promise : { pending: false } }
-  const destroying = runtime.destroy()
-  fixture.clean()
-  assert.equal(transport.events.some(event => event.event === 'closed'), false)
-  pending.resolve({ pending: true })
-  await destroying
-  assert.deepEqual(transport.events.map(event => event.event), ['started', 'filled'])
-  assert.equal(transport.learningCalls.filter(call => call.ended).length, 1)
-  assert.equal(transport.learningCalls.at(-1)?.snapshot.reason, 'close')
-  assert.equal(runtime.getState().learning.pending, true)
   fixture.clean()
 })
 

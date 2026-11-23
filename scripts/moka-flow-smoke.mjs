@@ -27,7 +27,7 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'gate-uncloseable', 'onl
     }
     const runtime = new RecruitmentRuntime(document.body, online || {
       loadWorkspace: async () => ({ resumes: [{ id: 'synthetic', name: 'TEST_RESUME', profile, revision: 1, updatedAt: new Date().toISOString() }], activeResumeId: 'synthetic', installId: 'synthetic', connected: false, offline: true }),
-      selectResume: async () => {}, createSession: async () => { throw new Error('offline') }, analyze: async () => { throw new Error('offline') }, plan: async () => { throw new Error('offline') }, event: async () => {}, popup: async () => ({ optionId: null }), learning: async () => ({ pending: false }), saveLog: async log => logs.push(log),
+      selectResume: async () => {}, createSession: async () => { throw new Error('offline') }, analyze: async () => { throw new Error('offline') }, plan: async () => { throw new Error('offline') }, event: async () => {}, popup: async () => ({ optionId: null }), saveLog: async log => logs.push(log),
     })
     runtime.subscribe(state => trace.push({ event: 'state', status: state.status, field: state.currentField }))
     await runtime.init()
@@ -55,7 +55,7 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'gate-uncloseable', 'onl
     assert.equal(result.results.some(result => result.reason?.startsWith('popup_not_closed')), true)
     assert.equal(result.results.filter(result => result.label === '学校名称' && result.status === 'filled').length, 0)
   } else {
-    assert.equal(result.status, 'learning')
+    assert.equal(result.status, 'closed')
     assert.equal(result.summary.failed, 0)
     assert.equal(result.summary.filled, 20)
     assert.equal(result.adds.length, 1)

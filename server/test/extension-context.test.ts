@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { harness } from './helpers'
-test('extension sync excludes task history, candidates and credentials', async t => {
+test('extension sync excludes task history and credentials', async t => {
   const h = await harness(t)
   await h.create()
   const context = await h.request('/v1/extension-context', h.auth.token)
