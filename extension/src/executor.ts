@@ -264,6 +264,7 @@ export class FormExecutor {
     const beforePopups = new Set(Array.from(tree.querySelectorAll(popupSelector)).filter(visible))
     const parts = Array.isArray(value) ? value : binding.field.controlType === 'cascade' ? value.split(/\s*[/／]\s*/) : [value]
     let popup: Element | undefined
+    let popupAfterTyping: Element | undefined
     try {
       if (element.tagName === 'INPUT') {
         checkCancelled(signal)
@@ -273,12 +274,27 @@ export class FormExecutor {
         checkCancelled(signal)
         nativeWrite(binding.element as HTMLInputElement, parts[0])
         checkCancelled(signal)
+      } else if (binding.element.matches('[class*="sd-Dropdown-container"]')) {
+        const search = binding.element.querySelector<HTMLInputElement>('input:not([readonly]):not([disabled]):not([type="file"]):not([type="password"])')
+        const rowClass = binding.element.closest<HTMLElement>('[class*="apply-field-"]')?.className || ''
+        const searchable = !/(?:Select-|select_info|bool_info)/.test(rowClass)
+        if (search && searchable) {
+          nativeWrite(search, parts[0])
+          checkCancelled(signal)
+          popupAfterTyping = await waitFor(document, () => ownedPopup(binding.element, beforePopups) || false, 500, signal)
+          checkCancelled(signal)
+        }
       }
       checkCancelled(signal)
-      binding.element.click()
-      checkCancelled(signal)
+      if (!popupAfterTyping) {
+        const trigger = binding.element.matches('[class*="sd-Dropdown-container"]')
+          ? binding.element.querySelector<HTMLElement>('[class*="sd-Select-container-"], input') || binding.element
+          : binding.element
+        trigger.click()
+        checkCancelled(signal)
+      }
       if (binding.element.matches(selectShellSelector)) {
-        popup = await waitFor(document, () => ownedPopup(binding.element, beforePopups) || false, 1800, signal)
+        popup = popupAfterTyping || await waitFor(document, () => ownedPopup(binding.element, beforePopups) || false, 1800, signal)
         if (!popup) throw new Error('popup_unavailable')
       }
       const dialog = await waitFor(document, () => {

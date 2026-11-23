@@ -42,7 +42,45 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
       search.oninput = () => { list.replaceChildren(); for (const suffix of ['(普通本科)', '(研究生)']) { const item = document.createElement('span'); item.className = 'school-item'; item.textContent = search.value + suffix; item.onclick = () => { selected = search.value; list.querySelectorAll('span').forEach(node => node.classList.remove('active')); item.classList.add('active'); }; list.append(item); } };
       modal.querySelector('button').onclick = () => { if (!selected) return; window.AdapterAudit.dictionaryConfirms++; input.value = selected; modal.hidden = true; };
     } else {
-      fixture.innerHTML = '<section data-nav-id="block-0" class="apply-block-test"><h2 class="blockTitle-test">教育经历</h2><div class="apply-fields-test"><div class="ctrl-test form-item"><label>学校名称</label><div class="sd-Dropdown-container-test"><input aria-label="搜索学校" value="TEST_QUERY_ONLY"></div></div></div></section>';
+      fixture.innerHTML = `
+        <section data-nav-id="block-basicInfo" class="apply-block-test">
+          <div class="blockTitle-test">个人信息</div>
+          <div class="apply-fields-test">
+            <div class="ctrl-test apply-field-test string_info-test"><div class="title-test">姓名</div><input class="sd-Input-input-test" autocomplete="new_password" placeholder="姓名"></div>
+            <div class="ctrl-test apply-field-test Select-test"><div class="title-test">性别</div>
+              <div class="sd-Dropdown-container-test" tabindex="0">
+                <label class="sd-Select-container-test"><span class="sd-Input-display-value-test"></span><input class="sd-Input-input-test" autocomplete="nope" placeholder="请选择"></label>
+                <div class="sd-Dropdown-dropdown-test" hidden><div class="sd-Select-menu-test"><div class="sd-Select-common-item-test">男</div><div class="sd-Select-common-item-test">女</div></div></div>
+              </div>
+            </div>
+            <div class="ctrl-test apply-field-test string_info-test"><div class="title-test">邮箱</div><input class="sd-Input-input-test" autocomplete="new_password" placeholder="邮箱"></div>
+          </div>
+        </section>
+        <section data-nav-id="block-educationInfo" class="apply-block-test">
+          <div class="blockTitle-test">教育背景<button type="button" data-add-record="education">添加</button></div>
+          <div class="apply-fields-test multi-test record" data-record-index="0">
+            <div class="ctrl-test apply-field-test string_info-test"><div class="title-test">学校名称</div><input class="sd-Input-input-test" autocomplete="new_password" placeholder="学校名称"></div>
+            <div class="ctrl-test apply-field-test string_info-test"><div class="title-test">专业名称</div><input class="sd-Input-input-test" autocomplete="new_password" placeholder="专业名称"></div>
+          </div>
+        </section>`;
+      const dropdown = fixture.querySelector('.sd-Dropdown-container-test');
+      const menu = fixture.querySelector('.sd-Dropdown-dropdown-test');
+      const display = fixture.querySelector('.sd-Input-display-value-test');
+      const input = dropdown.querySelector('input');
+      dropdown.onclick = () => { menu.hidden = false; };
+      menu.onclick = event => {
+        if (!event.target.matches('.sd-Select-common-item-test')) return;
+        display.textContent = event.target.textContent;
+        input.value = event.target.textContent;
+        dropdown.setAttribute('aria-valuetext', event.target.textContent);
+        menu.hidden = true;
+      };
+      const add = fixture.querySelector('[data-add-record="education"]');
+      add.onclick = () => {
+        const clone = fixture.querySelector('.record').cloneNode(true);
+        clone.dataset.recordIndex = String(fixture.querySelectorAll('.record').length);
+        fixture.querySelector('[data-nav-id="block-educationInfo"]').append(clone);
+      };
     }
   </script>
 </body></html>

@@ -10,7 +10,7 @@ export type FieldBinding = { field: FieldSnapshot; element: HTMLElement; members
 export type GroupBinding = { groupId: string; key: RepeatableKey; element: HTMLElement; records: HTMLElement[]; button: HTMLElement | null }
 const aliases: Record<RepeatableKey, RegExp> = {
   education: /教育|学历|education/i, work: /工作|任职|employment|work\s*experience/i, internships: /实习|internship/i,
-  projects: /项目|project/i, papers: /论文|期刊|paper|publication/i, languages: /语言|language/i, portfolio: /作品|portfolio/i, awards: /荣誉|奖励|奖项|award|honor/i,
+  projects: /项目|project/i, papers: /论文|期刊|paper|publication/i, languages: /语言|技能|爱好|英语等级|英语分数|language/i, portfolio: /作品|portfolio/i, awards: /荣誉|奖励|奖项|奖学金|award|honor/i,
 }
 
 
@@ -24,6 +24,15 @@ function stableId(prefix: string, signature: string): string {
 export function canonicalGroup(element: Element): RepeatableKey | null {
   const key = element.getAttribute('data-repeat-group') || element.getAttribute('data-section')
   if (repeatableKeys.includes(key as RepeatableKey)) return key as RepeatableKey
+  const navId = element.getAttribute('data-nav-id') || ''
+  if (/education/i.test(navId)) return 'education'
+  if (/practice|internship/i.test(navId)) return 'internships'
+  if (/project/i.test(navId)) return 'projects'
+  if (/work/i.test(navId)) return 'work'
+  if (/paper/i.test(navId)) return 'papers'
+  if (/language/i.test(navId)) return 'languages'
+  if (/portfolio/i.test(navId)) return 'portfolio'
+  if (/award|scholarship|honou?r/i.test(navId)) return 'awards'
   const heading = element.getAttribute('aria-label') || element.querySelector(`:scope > legend,:scope > h2,:scope > h3,:scope > header,:scope > .section-title,${platformHeadingSelector}`)?.textContent || ''
 
   return (['internships', ...repeatableKeys.filter(key => key !== 'internships')] as RepeatableKey[]).find(key => aliases[key].test(heading)) || null
@@ -64,13 +73,33 @@ function controlType(element: Element, label: string): FieldSnapshot['controlTyp
 }
 
 
+function mokaControlType(element: HTMLElement, _label: string): FieldSnapshot['controlType'] | null {
+  const row = element.closest<HTMLElement>('[class*="apply-field-"]')
+  if (!row) return null
+  if (element.matches('[class*="sd-Dropdown-container"]')) {
+    if (/(?:day_info|date_info)/.test(row.className)) return 'readonly'
+    if (/(?:select_info|bool_info|Select-)/.test(row.className)) return 'search_select'
+  }
+  return null
+}
+
+
+function mokaLabel(element: HTMLElement, label: string): string {
+  if (label === '证件号码' && element.matches('[class*="sd-Dropdown-container"]')) return '证件类型'
+  const selected = element.querySelector('[class*="sd-Input-display-value-"]')?.textContent?.trim() || ''
+  if (label === '手机号码' && /^\+\d{1,4}$/.test(selected)) return '手机区号'
+  return label
+}
+
+
 export function readBinding(binding: FieldBinding): string {
   if (!safeField(binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding.field.label))) return ''
   const { element, members, field } = binding
   if (element.matches(selectShellSelector)) {
-    const selected = element.querySelector('.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label]')
+    const selected = element.querySelector('.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label],[class*="sd-Input-display-value-"]')
     const readonly = element.querySelector<HTMLInputElement>('input[readonly]')
-    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || selected?.getAttribute('data-selected-label') || selected?.textContent || readonly?.value || '').trim().slice(0, 12000)
+    const nested = element.querySelector<HTMLInputElement>('input:not([type="file"]):not([type="password"])')
+    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || selected?.getAttribute('data-selected-label') || selected?.textContent || readonly?.value || nested?.value || '').trim().slice(0, 12000)
   }
   if (field.controlType === 'checkbox' && members.length === 1) return String(element.tagName === 'INPUT' ? (element as HTMLInputElement).checked : element.getAttribute('aria-checked') === 'true')
   if (field.controlType === 'radio' || field.controlType === 'checkbox') return members.filter(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true').map(member => member.getAttribute('value') || labelOf(member)).join(' / ')
@@ -115,6 +144,7 @@ export class PageCapture {
       const processed = new Set<Element>()
       for (const element of root.querySelectorAll<HTMLElement>(controlSelector)) {
         if (processed.has(element) || !visible(element) || element.getAttribute('type') === 'hidden' || element.closest('[role="dialog"],dialog')) continue
+        if (element.matches('[class*="sd-Select-container"]') && element.closest('[class*="sd-Dropdown-container"]') !== element) continue
         if (element.closest('[role="combobox"]') !== element && element.closest('[role="combobox"]')) continue
         const shell = element.closest(selectShellSelector)
         if (shell && shell !== element) continue
@@ -126,8 +156,8 @@ export class PageCapture {
         const basic = element.closest('[data-section],section')
         const sectionId = group?.groupId || `${framePath.join('.') || 'top'}_${contextIndex}_${basic?.getAttribute('data-section') || 'basic'}`
         if (!sections.has(sectionId)) sections.set(sectionId, { sectionId, label: basic?.getAttribute('aria-label') || '基本信息', canonicalGroup: 'basic' })
-        let label = labelOf(element)
-        let type = controlType(element, label)
+        let label = mokaLabel(element, labelOf(element))
+        let type = mokaControlType(element, label) || controlType(element, label)
         const dayeeDictionary = platform === 'dayee' && element.matches('input.ant-input') && /^(学校|学校名称|毕业院校|就读院校|专业|专业名称)$/.test(label) && /^请选择/.test(element.getAttribute('placeholder') || '') && !element.closest('.ant-select,.school-wrap') && type === 'text'
         if (dayeeDictionary) type = 'popup'
         let members: HTMLElement[] = [element]
@@ -190,13 +220,17 @@ export class PageCapture {
     const roots = dialog ? [dialog] : controls?.length ? controls : near ? Array.from(near.querySelectorAll('[role="listbox"]')) : []
     const options: PageOption[] = []
     binding.options.clear()
-    for (const root of roots) for (const option of root.querySelectorAll<HTMLElement>(optionSelector)) {
-      if (!visible(option) || option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled')) continue
-      const id = `${binding.field.fieldId}_p${options.length}`
-      const label = (option.textContent || option.getAttribute('aria-label') || '').trim().slice(0, 300)
-      binding.options.set(id, option)
-      options.push({ id, label, value: (option.getAttribute('data-value') || option.getAttribute('value') || label).slice(0, 300) })
-      if (options.length >= 500) break
+    for (const root of roots) {
+      const candidates = Array.from(root.querySelectorAll<HTMLElement>(optionSelector))
+      const nodes = candidates.filter(option => !candidates.some(parent => parent !== option && parent.contains(option)))
+      for (const option of nodes) {
+        if (!visible(option) || option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled')) continue
+        const id = `${binding.field.fieldId}_p${options.length}`
+        const label = (option.textContent || option.getAttribute('aria-label') || '').trim().slice(0, 300)
+        binding.options.set(id, option)
+        options.push({ id, label, value: (option.getAttribute('data-value') || option.getAttribute('value') || label).slice(0, 300) })
+        if (options.length >= 500) break
+      }
     }
     void scope
     return options

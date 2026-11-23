@@ -9,7 +9,7 @@ export function forbiddenControl(element: Element, label = ''): boolean {
   const type = element.getAttribute('type')?.toLowerCase()
   const businessControl = ['combobox', 'radio', 'checkbox'].includes(element.getAttribute('role') || '') || element.getAttribute('aria-haspopup') === 'dialog'
   const implicitSubmit = element.tagName === 'BUTTON' && (element as HTMLButtonElement).type === 'submit'
-  return implicitSubmit || type === 'password' || type === 'file' || /^(submit|reset|hidden|image)$/.test(type || '') || ((type === 'button' || element.tagName === 'BUTTON') && !businessControl) || (businessControl && dangerousButton.test(label)) || forbiddenLabel.test([label, element.getAttribute('name'), element.id, element.getAttribute('autocomplete'), element.getAttribute('aria-label')].join(' '))
+  return implicitSubmit || type === 'password' || type === 'file' || /^(submit|reset|hidden|image)$/.test(type || '') || ((type === 'button' || element.tagName === 'BUTTON') && !businessControl) || (businessControl && dangerousButton.test(label)) || forbiddenLabel.test([label, element.getAttribute('name'), element.id, element.getAttribute('aria-label')].join(' '))
 }
 
 

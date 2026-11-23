@@ -12,7 +12,9 @@ export function mountContent(view: Window = window) {
   const transport = new ExtensionTransport()
 
   const onWeb = webOrigins.has(view.location.origin)
-  const root = onWeb ? view.document.querySelector<HTMLElement>('[data-recruitment-fixture],#application-form') : view.document.body
+  const mokaPage = view.document.querySelector('#moka-version,[data-nav-id^="block-"]')
+  const pageRoot = mokaPage ? view.document.querySelector<HTMLElement>('[class*="apply-form-"],.complete-form,.apply-container') : null
+  const root = onWeb ? view.document.querySelector<HTMLElement>('[data-recruitment-fixture],#application-form') : pageRoot || view.document.body
   const runtime = new RecruitmentRuntime(root || view.document.createElement('div'), transport)
   let destroyed = false
 

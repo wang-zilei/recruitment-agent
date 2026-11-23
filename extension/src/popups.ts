@@ -1,8 +1,8 @@
 /** Popup ownership and conservative candidate disambiguation, independent of resume values. */
 import { visible } from './dom'
 
-export const popupSelector = '[role="listbox"],[role="dialog"],dialog[open],.common-unmodeled-layer,.phoenix-selectList,.ant-select-dropdown,.el-select-dropdown,.next-overlay-wrapper,[class*="sd-Dropdown-panel"],.ant-modal-wrap.school-wrap'
-export const optionSelector = '[role="option"],.phoenix-selectList__listItem,.list-item-container,.area-item-name,.ant-select-item-option,.el-select-dropdown__item,.next-menu-item,.school-item,.subject-item'
+export const popupSelector = '[role="listbox"],[role="dialog"],dialog[open],.common-unmodeled-layer,.phoenix-selectList,.ant-select-dropdown,.el-select-dropdown,.next-overlay-wrapper,[class*="sd-Dropdown-panel"],[class*="sd-Select-menu-"],[class*="sd-Menu-container-"],.ant-modal-wrap.school-wrap'
+export const optionSelector = '[role="option"],.phoenix-selectList__listItem,.list-item-container,.area-item-name,.ant-select-item-option,.el-select-dropdown__item,.next-menu-item,[class*="sd-Select-common-item-"],[class*="sd-Menu-content-item-"],.school-item,.subject-item'
 
 /** Explicit ownership wins; otherwise only a unique new layer close to its trigger is trusted. */
 export function ownedPopup(trigger: HTMLElement, previous: Set<Element>): Element | undefined {

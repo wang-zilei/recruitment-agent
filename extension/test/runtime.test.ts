@@ -25,6 +25,8 @@ test('safety allows business combobox but refuses ordinary buttons and dangerous
   assert.equal(safeAddButton(implicit, 'education'), false)
   assert.equal(forbiddenControl(documentLike('button', { type: 'button', role: 'radio' }), '女'), false)
   assert.equal(forbiddenControl(documentLike('button', { type: 'button', role: 'checkbox' }), '同意隐私条款'), true)
+  assert.equal(forbiddenControl(documentLike('input', { type: 'text', autocomplete: 'new_password' }), '姓名'), false)
+  assert.equal(forbiddenControl(documentLike('input', { type: 'password', autocomplete: 'current-password' }), '密码'), true)
 })
 
 test('learning diff only reports ordinary changed fields and scrubs capture values by default', () => {

@@ -44,13 +44,43 @@ assert.equal(dayee.confirms, 1)
 assert.equal(dayee.context.educationLevel, '本科')
 await page.goto('http://127.0.0.1:5186/fixtures/platform-adapters.html?mode=moka')
 const moka = await page.evaluate(async modules => {
-  const { PageCapture, readBinding } = await import(modules + 'extension/src/capture.ts')
+  const { PageCapture } = await import(modules + 'extension/src/capture.ts')
+  const { FormExecutor } = await import(modules + 'extension/src/executor.ts')
+  const { planOffline } = await import(modules + 'extension/src/planner.ts')
+  const { testProfile } = await import(modules + 'tests/support/profile.ts')
   const capture = new PageCapture(document.body)
+  const initial = capture.capture()
+  const profile = testProfile()
+  const executor = new FormExecutor(capture)
+  const repeats = await executor.ensureRecords(profile)
   const snapshot = capture.capture()
-  return { platform: snapshot.page.platform, fields: snapshot.fields.length, readback: readBinding(capture.fields.get(snapshot.fields[0].fieldId)) }
+  const plan = planOffline(snapshot, profile)
+  const results = await executor.execute(plan)
+  return {
+    platform: snapshot.page.platform,
+    initialFields: initial.fields.length,
+    fields: snapshot.fields.map(field => ({ label: field.label, type: field.controlType })),
+    repeats,
+    actions: plan.actions.map(action => action.type),
+    results,
+    values: {
+      name: document.querySelector('[placeholder="姓名"]').value,
+      gender: document.querySelector('.sd-Input-display-value-test').textContent,
+      email: document.querySelector('[placeholder="邮箱"]').value,
+      schools: [...document.querySelectorAll('.record')].map(record => record.querySelector('[placeholder="学校名称"]').value),
+    },
+  }
 }, modules)
 assert.equal(moka.platform, 'moka')
-assert.equal(moka.fields, 1)
-assert.equal(moka.readback, '')
+assert.equal(moka.initialFields, 5)
+assert.equal(moka.fields.filter(field => field.label === '性别').length, 1)
+assert.equal(moka.repeats[0]?.verified, true)
+assert.equal(moka.actions.every(type => type !== 'set_date_range'), true)
+assert.equal(moka.results.length, moka.actions.length)
+assert.equal(moka.results.every(result => result.status === 'filled'), true)
+assert.equal(moka.values.name, 'TEST_NAME')
+assert.equal(moka.values.gender, '女')
+assert.equal(moka.values.email, 'test@example.invalid')
+assert.deepEqual(moka.values.schools, ['TEST_SCHOOL_A', 'TEST_SCHOOL_B'])
 console.log(JSON.stringify({ beisen, dayee, moka }, null, 2))
-console.log('Platform fixture regression passed: popup ownership, explicit dictionary confirmation, query-only rejection')
+console.log('Platform fixture regression passed: Moka shell dedupe, text writes, menu selection, repeat add and readback')

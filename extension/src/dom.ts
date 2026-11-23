@@ -53,8 +53,8 @@ export function labelOf(element: Element): string {
   const tree = element.getRootNode() as Document | ShadowRoot
   const labelled = element.getAttribute('aria-labelledby')?.split(/\s+/).map(id => tree.getElementById?.(id)?.textContent || '').join(' ')
   const labels = (element as HTMLInputElement).labels
-  const row = element.closest('.form-item,.form-group,.ant-form-item,.el-form-item,.mtd-form-item,[data-field],.field,[class*="fieldItem"],[class*="apply-field-"],[class*="ctrl-"]')
-  const rowLabel = row?.querySelector('label,.label,.ant-form-item-label,.el-form-item__label,.form-item__text,[class*="filed-title-"],[class^="title-"]')
+  const row = element.closest('[class*="apply-field-"]') || element.closest('.form-item,.form-group,.ant-form-item,.el-form-item,.mtd-form-item,[data-field],.field,[class*="fieldItem"],[class*="ctrl-"]')
+  const rowLabel = row?.querySelector('label,.label,.ant-form-item-label,.el-form-item__label,.form-item__text,[class*="filed-title-"],[class*="title-"]')
   const label = labelled || element.getAttribute('aria-label') || (labels?.length ? Array.from(labels).map(labelText).join(' ') : '') || (element.closest('label') ? labelText(element.closest('label')!) : '') || (rowLabel ? labelText(rowLabel) : '') || element.getAttribute('placeholder') || element.getAttribute('name') || ''
   return label.replace(/[\s*：:]+/g, ' ').trim().slice(0, 300)
 }

@@ -57,7 +57,7 @@
 2. 支持多条教育、工作、实习、项目、论文、语言、作品和荣誉记录。
 3. 支持文本、下拉、单选、多选、日期、日期范围、搜索下拉、地区级联和部分平台弹层。
 4. 支持已确认简历缓存、服务端计划、离线规则计划、逐字段回读、诊断日志、学习候选和离线学习队列。
-5. 支持北森、大易、Moka 的合成结构回归；这不等于真实租户已兼容。
+5. 支持北森、大易、Moka 的合成结构回归；宁德时代真实 Moka 申请页已完成结构和核心字段计划验证，但这不等于全部 Moka 租户已兼容。
 6. Web 支持完整日期、年月、省市区级联、枚举和语言证书自绘下拉，键盘与移动端交互已验收。
 7. 插件生产入口为 Chrome 右侧栏，具备 Web 工作区自动连接、确认资料同步、自动填写、逐字段回读和字段复制；招聘页不显示浮层。
 
@@ -72,9 +72,9 @@
 
 ## 当前未完成
 
-1. 真实 Chrome 尚未加载 `extension/dist`；因此真实 MV3 安装、权限授权、侧栏启动和真实招聘网页字段级填写不能标记为已验收。
-2. 用户已明确授权加载插件，但上次 Chrome 被用户操作，Computer Use 中断了标签页切换。
-3. 北森、Moka、大易真实租户仍需逐站点回归；Moka 主世界桥未完成。
+1. 真实 Chrome 已加载插件并完成 Web 工作区同步和真实 Moka 页面结构采集；`0.1.3` 仍需重载后在真实申请页完成字段级验收。
+2. 宁德时代 Moka 页已验证文本、Sugar Design 下拉、教育增栏和回读的脱敏回归；真实租户现场尚未重跑。
+3. 北森、Moka、大易真实租户仍需逐站点回归；Moka 日期、地区级联、虚拟列表和经历门控后的动态记录未完成。
 4. 复杂无标签简历仍需要更多脱敏样本验证解析效果。
 5. 未做真实付费模型验收，当前主要是规则和 Mock 模式。
 
@@ -82,7 +82,7 @@
 
 1. 读取 `AGENTS.md`、本文、`PROJECT_STATUS.md` 和最新验收记录。
 2. 核对 `git status`、最新提交、`127.0.0.1:5186` 和 `127.0.0.1:4318/health`。
-3. 如果 Chrome 可由代理操作，加载 `/Users/admin/Documents/ChatGPT/recruitment-agent/extension/dist`。
+3. 在 `chrome://extensions` 重载 `/Users/admin/Documents/ChatGPT/recruitment-agent/extension/dist`，确认版本为 `0.1.3`。
 4. 按 `docs/manual-test-workflow.md` 只使用脱敏本地表单完成真实 Chrome 验收。
 5. 真实页面失败先按 `detect / capture / analyze / plan / fill / readback / learning / transport` 定位，再补脱敏 Fixture 和回归。
 

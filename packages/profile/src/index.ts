@@ -14,7 +14,7 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'basic.email', label: '邮箱', aliases: ['邮箱', '电子邮箱', 'email', 'email address'], sensitive: true },
   { path: 'basic.gender', label: '性别', aliases: ['性别', 'gender'], options: ['男', '女', '其他', '不愿透露'], sensitive: true },
   { path: 'basic.idNumber', label: '身份证号', aliases: ['身份证号', '证件号码', 'national id'], sensitive: true },
-  { path: 'basic.birthDate', label: '出生日期', aliases: ['出生日期', '生日', 'date of birth', 'birthday'], sensitive: true, kind: 'date' },
+  { path: 'basic.birthDate', label: '出生日期', aliases: ['出生日期', '出生日期（年龄）', '生日', 'date of birth', 'birthday'], sensitive: true, kind: 'date' },
   { path: 'basic.currentLocation', label: '现居地', aliases: ['现居地', '现居住地', '居住地', 'current location'] },
   { path: 'basic.nativePlace', label: '籍贯', aliases: ['籍贯', '祖籍', 'native place'], sensitive: true },
   { path: 'basic.ethnicity', label: '民族', aliases: ['民族', 'ethnicity'], sensitive: true },
@@ -23,18 +23,18 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'basic.targetPosition', label: '意向岗位', aliases: ['意向岗位', '目标岗位', '应聘岗位', '应聘职位', '申请职位', '申请岗位', 'desired position', 'target position'] },
   { path: 'basic.currentAddress', label: '现居住详细地址', aliases: ['现居住详细地址', '现居详细地址'], sensitive: true },
   { path: 'basic.idType', label: '证件类型', aliases: ['证件类型', '证件号码类型', '身份证件类型'], sensitive: true },
-  { path: 'basic.nationality', label: '国籍', aliases: ['国籍', '国家或地区', '国籍（国家或地区）'], sensitive: true },
+  { path: 'basic.nationality', label: '国籍', aliases: ['国籍', '国籍/地区', '国家或地区', '国籍（国家或地区）'], sensitive: true },
   { path: 'basic.emergencyContact', label: '紧急联系人', aliases: ['紧急联系人', '紧急联系人姓名'], sensitive: true },
-  { path: 'basic.emergencyPhone', label: '紧急联系人电话', aliases: ['紧急联系人电话', '紧急联系电话', '紧急联系人手机号'], sensitive: true },
+  { path: 'basic.emergencyPhone', label: '紧急联系人电话', aliases: ['紧急联系人电话', '紧急人联系电话', '紧急联系电话', '紧急联系人手机号'], sensitive: true },
   { path: 'basic.emergencyRelationship', label: '与紧急联系人关系', aliases: ['与紧急联系人关系', '紧急联系人关系'], sensitive: true },
   ...[
-    ['education', 'school', '学校', '学校名称|毕业学校|毕业院校|就读院校|university|school'], ['education', 'college', '学院', '学院（院系）|院系|所在院系|college'], ['education', 'level', '学历', '学历层次|学历水平|education level'], ['education', 'academicDegree', '学位', '所获学位|学位类型|academic degree|degree'], ['education', 'major', '专业', '所学专业|专业名称|major'], ['education', 'schoolLocation', '学校所在地', '院校所在地'], ['education', 'majorCategory', '专业类别', '学科类别'], ['education', 'tutorName', '导师姓名', '导师'], ['education', 'studyMode', '学习形式', '学习方式|培养方式'], ['education', 'isHighestDegree', '是否最高学历', '是否为最高学历|最高学历标记'], ['education', 'gpa', '绩点', 'GPA'],
+    ['education', 'school', '学校', '学校名称|毕业学校|毕业院校|就读院校|university|school'], ['education', 'college', '学院', '学院（院系）|院系|所在院系|college'], ['education', 'level', '学历', '学历层次|学历水平|education level'], ['education', 'academicDegree', '学位', '所获学位|学位类型|academic degree|degree'], ['education', 'major', '专业', '所学专业|专业名称|major'], ['education', 'schoolLocation', '学校所在地', '院校所在地'], ['education', 'majorCategory', '专业类别', '学科类别'], ['education', 'tutorName', '导师姓名', '导师'], ['education', 'studyMode', '学习形式', '学习方式|培养方式|受教育类型'], ['education', 'isHighestDegree', '是否最高学历', '是否为最高学历|最高学历标记'], ['education', 'gpa', '绩点', 'GPA'],
     ['education', 'classRanking', '班级排名', '班级成绩排名'], ['education', 'majorRanking', '专业排名', '专业成绩排名'], ['education', 'studyLength', '学制', '学习年限'], ['education', 'schoolType', '学校类别', '院校类别|学校类型'], ['education', 'courses', '专业课程', '主修课程'], ['education', 'researchDirection', '研究方向', '研究领域'],
     ['work', 'organization', '公司名称', '工作单位|任职公司|company|employer'], ['work', 'role', '职位', '职务|岗位|job title'], ['work', 'description', '工作内容', '工作职责|职责描述'],
     ['internships', 'organization', '实习公司', '实习单位|公司名称'], ['internships', 'role', '实习职位', '实习岗位|职位'], ['internships', 'description', '实习内容', '实习职责'],
     ['projects', 'name', '项目名称', 'project name'], ['projects', 'role', '项目角色', '承担角色'], ['projects', 'description', '项目描述', '项目内容'],
     ['papers', 'title', '论文标题', '论文名称|文章标题'], ['papers', 'authorOrder', '作者排序', '作者顺序'], ['papers', 'venue', '发表刊物', '期刊|会议'], ['papers', 'details', '论文详情', '论文摘要'],
-    ['languages', 'name', '语言', '语种'], ['languages', 'proficiency', '熟练程度', '语言水平'], ['languages', 'certificate', '语言证书', '考试名称'], ['languages', 'score', '语言成绩', '考试成绩'],
+    ['languages', 'name', '语言', '语种|语言能力'], ['languages', 'proficiency', '熟练程度', '语言水平|听说能力|读写能力'], ['languages', 'certificate', '语言证书', '考试名称|英语等级'], ['languages', 'score', '语言成绩', '考试成绩|英语分数'],
     ['portfolio', 'name', '作品名称', '作品集名称'], ['portfolio', 'url', '作品链接', '作品集链接|portfolio url'], ['portfolio', 'fileName', '文件名称', '本地文件名称'], ['portfolio', 'fileType', '文件类型', '本地文件类型'], ['portfolio', 'fileSize', '文件大小', '本地文件大小'],
     ['awards', 'name', '奖项名称', '荣誉名称'], ['awards', 'level', '奖项级别', '荣誉级别'],
     ...['work', 'internships'].flatMap(group => [
@@ -89,7 +89,7 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-19.1'
+export const FIELD_CATALOG_VERSION = '2026-11-23.1'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'beisen-education-study-mode', revision: 1, platform: 'beisen', group: 'education', label: '学历性质', path: 'education[].studyMode' },
