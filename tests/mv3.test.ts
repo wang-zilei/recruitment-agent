@@ -114,14 +114,17 @@ test('manifest gates automatic content injection to exact local web origins', as
   assert.deepEqual(matches, ['http://127.0.0.1:5186/*', 'http://localhost:5186/*'])
   assert.deepEqual([...manifest.host_permissions].sort(), ['http://127.0.0.1:4318/*', 'http://127.0.0.1:5186/*', 'http://localhost:4318/*', 'http://localhost:5186/*'])
   assert.equal(manifest.content_security_policy.extension_pages, "script-src 'self'; object-src 'self'")
+  assert.equal(manifest.action.default_popup, undefined)
+  assert.equal(manifest.side_panel.default_path, 'sidepanel.html')
 })
 
-test('popup one-click start injects the active tab, refreshes content, and starts filling', async () => {
+test('side panel one-click start injects the active tab, refreshes content, and starts filling', async () => {
   const worker = new ChromeHarness(await readManifest())
   worker.activeTab = { id: 41, url: 'https://jobs.example.test/application/42', windowId: 7 }
   const messages: string[] = []
   worker.tabMessageHandler = async (_tabId, message) => { messages.push(message.op); return { ok: true } }
   await worker.start()
+  assert.deepEqual(worker.sidePanelBehavior, { openPanelOnActionClick: true })
   const started = await worker.send({ op: 'START_FILL' })
   assert.equal(started.ok, true)
   assert.deepEqual(messages, ['REFRESH', 'START_FILL'])

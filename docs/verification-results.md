@@ -1,5 +1,17 @@
 # Demo 验收记录
 
+## 2026-11-23 插件侧栏入口
+
+本轮按当前产品要求把插件生产入口从 Popup 和页面浮层改为 Chrome 右侧栏，不改变 Web 确认资料和 FillPlan 执行边界。
+
+1. `extension/dist` 的 Manifest 已移除 `default_popup`，点击工具栏图标通过 `sidePanel.setPanelBehavior({openPanelOnActionClick:true})` 打开右侧栏。
+2. 生产 `content.js` 不再包含页面浮层挂载；招聘页面只负责连接桥接、页面采集、计划执行和回读。`floating.tsx` 仅保留给本地 Fixture Demo。
+3. 侧栏打开时读取本地连接状态；已连接时调用 `SYNC` 刷新 Web 已确认资料，再展示当前简历和复制字段。
+4. 侧栏“自动填写当前页”继续执行 `REFRESH -> START_FILL`，逐字段回读和失败原值保留逻辑未改变。
+5. 自动验证通过：类型检查、36 项插件测试、28 项 MV3 测试；覆盖无 `default_popup`、侧栏行为注册、侧栏按钮启动填写和生产 Content Script 无浮层。
+6. 工具栏和扩展管理页已迁入旧版 16/48/128 图标，构建产物包含对应 PNG。
+7. 本结果只证明构建与 MV3 模拟链路，不证明真实 Chrome 已加载或真实招聘网站已兼容。
+
 ## 2026-11-23 简历字段映射回归
 
 本轮针对“文本提取正确但字段对应错误”修复结构化规则，未使用用户真实简历或个人信息作为仓库测试数据。

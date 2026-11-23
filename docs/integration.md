@@ -62,7 +62,7 @@
 
 插件 background 的运行接口与本地 Demo 共用 runtime。插件 runtime 不直接读页面本地存储的凭证。Demo 页面使用显式 `window.RecruitmentDemo` 测试挂钩并标注本地模拟执行端，真实 MV3 仍有独立打包产物。
 
-popup 的“识别并开始填写”调用 background 的 `START_FILL`：background 查询当前 tab，在用户点击授权范围内注入统一 content runtime，校验当前页面 URL 后启动 `runtime.startFill()`。popup 的“打开网页端”调用 `OPEN_WEB`，打开 `http://127.0.0.1:5186/#connection`，用于重新连接当前工作区。两条操作都只允许扩展页面 sender，网页端不能伪造启动或打开请求。
+工具栏图标打开右侧栏；侧栏打开时会刷新 Web 已确认资料，但不会自动操作招聘页。侧栏“自动填写当前页”调用 background 的 `START_FILL`：background 查询当前 tab，在用户点击授权范围内注入统一 content runtime，校验当前页面 URL 后启动 `runtime.startFill()`。生产 Content Script 不挂载页面浮层。侧栏“打开网页端”调用 `OPEN_WEB`，打开 `http://127.0.0.1:5186/#connection`，用于重新连接当前工作区。两条操作都只允许扩展页面 sender，网页端不能伪造启动或打开请求。
 
 ## 重复记录与安全
 

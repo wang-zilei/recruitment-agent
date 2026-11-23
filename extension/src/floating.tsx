@@ -25,8 +25,8 @@ function Floating({ runtime, demo, onClose }: { runtime: RecruitmentRuntime; dem
   const busy = ['loading', 'preparing', 'analyzing', 'filling', 'stopping'].includes(state.status)
   const locked = busy || state.status === 'learning'
   const review = state.results.filter(result => result.status !== 'filled')
-  if (collapsed) return <div className="dock collapsed"><button className="launch" onClick={() => collapse(false)}><ClipboardCheck size={16} />招聘资料助手<ChevronDown size={14} /></button></div>
-  return <aside className="dock" aria-label={demo ? '本地模拟执行端' : '招聘资料助手'}>
+  if (collapsed) return <div className="dock collapsed"><button className="launch" onClick={() => collapse(false)}><ClipboardCheck size={16} />简历小填填<ChevronDown size={14} /></button></div>
+  return <aside className="dock" aria-label={demo ? '本地模拟执行端' : '简历小填填'}>
     <header><div><h2>招聘资料助手</h2><small>{demo ? '本地模拟执行端' : state.connected ? '已连接网页资料' : state.offline ? '已确认资料缓存' : '未连接网页端'}</small></div><div className="tools"><button className="icon" title="同步确认资料" aria-label="同步确认资料" disabled={locked} onClick={() => void runtime.refresh()}><RefreshCw size={15} /></button><button className="icon" title="收起" aria-label="收起" onClick={() => collapse(true)}><ChevronDown size={17} /></button><button className="icon" title="关闭并结束学习" aria-label="关闭并结束学习" onClick={onClose}><X size={16} /></button></div></header>
     <div className="content">
       {!state.resumes.length ? <div className="empty">没有已确认简历。<br /><a href="http://127.0.0.1:5186" target="_blank" rel="noreferrer">前往网页资料</a></div> : <>

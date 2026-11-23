@@ -16,9 +16,7 @@ export function mountContent(view: Window = window) {
   const runtime = new RecruitmentRuntime(root || view.document.createElement('div'), transport)
   let destroyed = false
 
-  let floating: { destroy(): void } | undefined
   if (root) {
-    void import('./floating').then(({ mountFloating }) => { if (!destroyed) floating = mountFloating(runtime, false, () => { void handle.destroy() }) })
     void runtime.init()
   }
   const bridge = async (event: MessageEvent) => {
@@ -43,7 +41,7 @@ export function mountContent(view: Window = window) {
     return undefined
   }
   chrome.runtime.onMessage.addListener(messages)
-  const handle = { runtime, destroy: async () => { destroyed = true; await runtime.destroy(); floating?.destroy(); view.removeEventListener('message', bridge); chrome.runtime.onMessage.removeListener(messages); delete local.__recruitmentContent } }
+  const handle = { runtime, destroy: async () => { destroyed = true; await runtime.destroy(); view.removeEventListener('message', bridge); chrome.runtime.onMessage.removeListener(messages); delete local.__recruitmentContent } }
   local.__recruitmentContent = handle
   return handle
 }

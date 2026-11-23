@@ -165,6 +165,7 @@ export class ChromeHarness {
   tabMessageHandler?: (tabId: number, message: Message) => unknown | Promise<unknown>
   readonly alarms = new Map<string, Message>()
   readonly registeredScripts: Message[] = []
+  sidePanelBehavior: Message | null = null
   readonly api: Message
   constructor(readonly manifest: Message, storage = new MemoryStorage()) {
     this.storage = storage
@@ -178,7 +179,10 @@ export class ChromeHarness {
         sendMessage: async (tabId: number, message: Message) => { this.tabMessages.push({ tabId, message: copy(message) }); return this.tabMessageHandler?.(tabId, message) },
         create: async (properties: Message) => ({ id: 999, ...properties }),
       },
-      sidePanel: { setPanelBehavior: async () => {}, open: async () => {} },
+      sidePanel: {
+        setPanelBehavior: async (behavior: Message) => { this.sidePanelBehavior = copy(behavior) },
+        open: async () => {},
+      },
       action: { onClicked: new ChromeEvent() },
       scripting: {
         executeScript: async () => [],

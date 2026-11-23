@@ -18,7 +18,7 @@ const connectionSchema = z.object({ serverUrl: z.string().max(300), token: z.str
 const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
 const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), status: z.string().max(100), summary: summarySchema, results: z.array(fieldResultSchema).max(2000), diagnostics: z.array(diagnosticLogSchema).max(500).optional() }).strict()
 const idSchema = z.string().min(1).max(200)
-const panelOnly = new Set(['PANEL_STATE', 'ACTIVATE_TAB', 'START_FILL', 'AUTHORIZE_ALL', 'OPEN_PANEL', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'RETRY_QUEUE', 'CLEAR_LOGS'])
+const panelOnly = new Set(['PANEL_STATE', 'ACTIVATE_TAB', 'START_FILL', 'AUTHORIZE_ALL', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'RETRY_QUEUE', 'CLEAR_LOGS'])
 
 
 export function createBackground(api: typeof chrome) {
@@ -216,11 +216,6 @@ export function createBackground(api: typeof chrome) {
             await api.scripting.registerContentScripts([{ id: 'recruitment-authorized', matches: ['https://*/*', 'http://*/*'], excludeMatches: ['http://127.0.0.1:5186/*', 'http://localhost:5186/*'], js: LEGACY_CONTENT_FILES, runAt: 'document_idle', allFrames: false, persistAcrossSessions: true }])
             data = { registered: true }; break
           }
-          case 'OPEN_PANEL': {
-            const tabs = await api.tabs.query({ active: true, currentWindow: true })
-            if (tabs[0]?.windowId === undefined) throw new ClientError('tab_unavailable')
-            await api.sidePanel.open({ windowId: tabs[0].windowId }); data = { opened: true }; break
-          }
           case 'OPEN_WEB': {
             await api.tabs.create({ url: 'http://127.0.0.1:5186/#connection' })
             data = { opened: true }; break
@@ -309,6 +304,7 @@ export function createBackground(api: typeof chrome) {
 
   async function initialize(): Promise<void> {
     await api.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+    await api.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })
     const state = await read()
     await write(state)
     await api.alarms.create('recruitment-learning-retry', { periodInMinutes: 0.5 })
