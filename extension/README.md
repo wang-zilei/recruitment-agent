@@ -55,7 +55,7 @@ await demo.destroy()
 6. `npm run typecheck`、`npm run test --workspace extension`、`npm run build --workspace extension` 可验证类型、单测和打包。主工程的 MV3 mock 与浏览器 fixture 验收属于补充验证。
 7. 确认资料同步使用 `/v1/extension-context`，只含工作区标识、确认简历和当前选择。开始填写前刷新；断网使用确认缓存。网页连接状态必须与当前工作区一致。
 8. 关闭侧栏或离开页面后，正在执行的批次按取消规则停止，不继续下一字段或增栏。已触发的单字段尽力恢复，已经进入学习的最终快照仍保留并排队。
-9. Moka 产线页面会收窄到 `apply-form-*` 根节点，支持普通文本、Sugar Design 单选弹层、教育记录增栏和逐字段回读；日期、地区级联、虚拟列表和门控动态经历仍可能进入人工处理。
+9. Moka 产线页面会收窄到 `apply-form-*` 根节点，支持普通文本、Sugar Design 单选弹层、条件式经历门控、四段年月范围、“至今”、教育记录增栏和逐字段回读；真实租户的地区级联、虚拟列表和日期选择器变体仍可能进入人工处理。
 
 ## 手动测试
 

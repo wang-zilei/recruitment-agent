@@ -138,8 +138,9 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     } else if (field.controlType === 'date_range' && path?.endsWith('.start')) {
       const end = fact(profile, path.replace(/\.start$/, '.end'), mapping.recordIndex)
       const from = dateValue(String(raw), 'month'), to = dateValue(String(end ?? ''), 'month')
-      if (!from || !to) { manual('date_range_incomplete'); continue }
-      value = [from, to]; type = 'set_date_range'
+      const ongoing = /^至今$|^present$/i.test(String(end ?? '').trim())
+      if (!from || (!to && !ongoing)) { manual('date_range_incomplete'); continue }
+      value = [from, ongoing ? '至今' : to!]; type = 'set_date_range'
       source.inputPaths = [path, path.replace(/\.start$/, '.end')]
     } else if (['cascade', 'popup'].includes(field.controlType) || (field.controlType === 'search_select' && !field.options.length)) {
       type = 'open_popup'

@@ -15,11 +15,13 @@ export function ownedPopup(trigger: HTMLElement, previous: Set<Element>): Elemen
     const matches = fresh.filter(node => node.getAttribute('data-nc-input-id') === ncId)
     if (matches.length === 1) return matches[0]
   }
+  const contained = fresh.filter(node => trigger.contains(node))
+  if (contained.length === 1) return contained[0]
   const outer = fresh.filter(node => !fresh.some(parent => parent !== node && parent.contains(node)))
   const rect = trigger.getBoundingClientRect()
   const near = outer.filter(node => {
     const box = node.getBoundingClientRect()
-    return box.width > 0 && rect.width > 0 && box.right > rect.left - 8 && box.left < rect.right + 8 && Math.min(Math.abs(box.top - rect.bottom), Math.abs(box.bottom - rect.top)) <= 40
+    return box.width > 0 && rect.width > 0 && box.right > rect.left - 8 && box.left < rect.right + 8 && Math.min(Math.abs(box.top - rect.bottom), Math.abs(box.bottom - rect.top)) <= 48
   })
   if (near.length === 1) return near[0]
   // A single new school dictionary modal is an explicit workflow, not a generic dialog guess.

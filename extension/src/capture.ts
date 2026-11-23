@@ -12,12 +12,19 @@ const aliases: Record<RepeatableKey, RegExp> = {
   education: /教育|学历|education/i, work: /工作|任职|employment|work\s*experience/i, internships: /实习|internship/i,
   projects: /项目|project/i, papers: /论文|期刊|paper|publication/i, languages: /语言|技能|爱好|英语等级|英语分数|language/i, portfolio: /作品|portfolio/i, awards: /荣誉|奖励|奖项|奖学金|award|honor/i,
 }
+const recordGatePattern = /(?:是否|有无)(?:具备|具有|有|存在|拥有|参加过)?(?:相关)?(?:教育|工作|实习|项目)?(?:经历|经验)/i
 
 
 function stableId(prefix: string, signature: string): string {
   let hash = 2166136261
   for (let i = 0; i < signature.length; i++) hash = Math.imul(hash ^ signature.charCodeAt(i), 16777619)
   return `${prefix}_${(hash >>> 0).toString(36)}`
+}
+
+
+/** A record gate controls whether a repeatable group's detail fields should render. */
+export function isRecordGateLabel(label: string): boolean {
+  return recordGatePattern.test(label.replace(/[\s*：:]/g, ''))
 }
 
 
@@ -45,6 +52,14 @@ function recordContainers(element: HTMLElement): HTMLElement[] {
   const candidates = Array.from(element.querySelectorAll<HTMLElement>(`.record,.experience-item,.record-item,.model_list,fieldset,${platformRecordSelector}`)).filter(record => record.querySelectorAll('input,select,textarea,[role="combobox"]').length >= 2 && !record.matches('.date-range,.inline') && !record.querySelector('.record,.record-item,.experience-item,.model_list'))
   if (candidates.length) return candidates
   return element.querySelector(controlSelector) ? [element] : []
+}
+
+
+function mokaDateRangeMembers(element: HTMLElement): HTMLElement[] | null {
+  const row = element.closest<HTMLElement>('[class*="apply-field-"]')
+  if (!row || !/(?:day_info|date_info)/.test(row.className)) return null
+  const members = Array.from(row.querySelectorAll<HTMLElement>('[class*="sd-Select-container"]')).filter(visible)
+  return members.length >= 2 ? members : null
 }
 
 
@@ -92,27 +107,50 @@ function mokaLabel(element: HTMLElement, label: string): string {
 }
 
 
-export function readBinding(binding: FieldBinding): string {
-  if (!safeField(binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding.field.label))) return ''
-  const { element, members, field } = binding
+function controlText(element: HTMLElement): string {
+  if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') return (element as HTMLInputElement).value.trim()
   if (element.matches(selectShellSelector)) {
     const selected = element.querySelector('.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label],[class*="sd-Input-display-value-"]')
     const readonly = element.querySelector<HTMLInputElement>('input[readonly]')
     const nested = element.querySelector<HTMLInputElement>('input:not([type="file"]):not([type="password"])')
-    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || selected?.getAttribute('data-selected-label') || selected?.textContent || readonly?.value || nested?.value || '').trim().slice(0, 12000)
+    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || selected?.getAttribute('data-selected-label') || selected?.textContent || readonly?.value || nested?.value || '').trim()
   }
+  return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || element.textContent || '').trim()
+}
+
+
+function dateRangeText(members: HTMLElement[]): string {
+  const values = members.map(controlText)
+  if (values.length < 4) return values.join(' / ')
+  const joinMonth = (year: string, month: string) => {
+    const normalizedYear = year.replace(/年$/, '').trim()
+    const normalizedMonth = month.replace(/月$/, '').trim()
+    if (/^至今$|^present$/i.test(normalizedYear)) return normalizedYear
+    if (!normalizedMonth) return normalizedYear
+    if (/^\d{4}[-/.]\d{1,2}$/.test(normalizedYear)) return normalizedYear
+    const monthNumber = Number(normalizedMonth)
+    return normalizedYear && Number.isFinite(monthNumber) ? `${normalizedYear}-${String(monthNumber).padStart(2, '0')}` : [normalizedYear, normalizedMonth].filter(Boolean).join('-')
+  }
+  return `${joinMonth(values[0], values[1])} / ${joinMonth(values[2], values[3])}`
+}
+
+
+export function readBinding(binding: FieldBinding): string {
+  if (!safeField(binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding.field.label))) return ''
+  const { element, members, field } = binding
+  if (field.controlType === 'date_range') return dateRangeText(members).slice(0, 12000)
+  if (element.matches(selectShellSelector)) return controlText(element).slice(0, 12000)
   if (field.controlType === 'checkbox' && members.length === 1) return String(element.tagName === 'INPUT' ? (element as HTMLInputElement).checked : element.getAttribute('aria-checked') === 'true')
   if (field.controlType === 'radio' || field.controlType === 'checkbox') return members.filter(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true').map(member => member.getAttribute('value') || labelOf(member)).join(' / ')
-  if (field.controlType === 'date_range') return members.map(member => (member as HTMLInputElement).value || '').join(' / ')
   if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') return (element as HTMLInputElement).value.slice(0, 12000)
-  const nested = element.querySelector('input')
-  return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || (nested && !forbiddenControl(nested, field.label) ? nested.value : '') || element.textContent || '').trim().slice(0, 12000)
+  return controlText(element).slice(0, 12000)
 }
 
 
 export class PageCapture {
   fields = new Map<string, FieldBinding>()
   groups = new Map<string, GroupBinding>()
+  gates = new Map<string, FieldBinding[]>()
   private snapshot?: PageSnapshot
   constructor(readonly root: ScanRoot) {}
 
@@ -120,6 +158,7 @@ export class PageCapture {
   capture(learning = false): PageSnapshot {
     this.fields.clear()
     this.groups.clear()
+    this.gates.clear()
     const walked = contexts(this.root)
     const platform = detectPlatform(this.root)
     const fields: FieldSnapshot[] = []
@@ -157,10 +196,11 @@ export class PageCapture {
         const sectionId = group?.groupId || `${framePath.join('.') || 'top'}_${contextIndex}_${basic?.getAttribute('data-section') || 'basic'}`
         if (!sections.has(sectionId)) sections.set(sectionId, { sectionId, label: basic?.getAttribute('aria-label') || '基本信息', canonicalGroup: 'basic' })
         let label = mokaLabel(element, labelOf(element))
-        let type = mokaControlType(element, label) || controlType(element, label)
+        const rangeMembers = platform === 'moka' ? mokaDateRangeMembers(element) : null
+        let type = rangeMembers ? 'date_range' : mokaControlType(element, label) || controlType(element, label)
         const dayeeDictionary = platform === 'dayee' && element.matches('input.ant-input') && /^(学校|学校名称|毕业院校|就读院校|专业|专业名称)$/.test(label) && /^请选择/.test(element.getAttribute('placeholder') || '') && !element.closest('.ant-select,.school-wrap') && type === 'text'
         if (dayeeDictionary) type = 'popup'
-        let members: HTMLElement[] = [element]
+        let members: HTMLElement[] = rangeMembers || [element]
         if (type === 'radio' || type === 'checkbox') {
           const name = element.getAttribute('name')
           const scope = group?.records[recordIndex] || element.closest('fieldset,[role="radiogroup"]') || root
@@ -168,7 +208,12 @@ export class PageCapture {
           if (!members.length) members = [element]
           members.forEach(item => processed.add(item))
           label = element.closest('fieldset')?.querySelector(':scope > legend')?.textContent?.trim() || element.closest('[role="radiogroup"]')?.getAttribute('aria-label') || label
-        } else if (type === 'date_range') members = Array.from(element.querySelectorAll<HTMLElement>('input')).slice(0, 2)
+        } else if (type === 'date_range' && !rangeMembers) members = Array.from(element.querySelectorAll<HTMLElement>('input')).slice(0, 2)
+        if (rangeMembers) rangeMembers.forEach(member => {
+          processed.add(member)
+          const dropdown = member.closest<HTMLElement>('[class*="sd-Dropdown-container"]')
+          if (dropdown) processed.add(dropdown)
+        })
         const signature = `${framePath.join('.')}/${contextIndex}/${sectionId}/${recordIndex}/${label}/${element.getAttribute('name') || ''}/${type}`
         const occurrence = occurrences.get(signature) || 0
         occurrences.set(signature, occurrence + 1)
@@ -176,6 +221,15 @@ export class PageCapture {
         const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel: element.getAttribute('aria-label') || '', required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true', currentValue: '', options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
         if (dayeeDictionary) field.adapterId = 'dayee-dictionary'
         const binding: FieldBinding = { field, element, members, options: new Map(), scope: root }
+        if (group && isRecordGateLabel(label)) {
+          this.fields.set(fieldId, binding)
+          const gates = this.gates.get(group.groupId) || []
+          gates.push(binding)
+          gates.sort((left, right) => left.field.recordIndex - right.field.recordIndex)
+          this.gates.set(group.groupId, gates)
+          processed.add(element)
+          continue
+        }
         if (type === 'select') Array.from((element as HTMLSelectElement).options).slice(0, 500).forEach((option, index) => {
           const id = `${fieldId}_o${index}`
           binding.options.set(id, option)

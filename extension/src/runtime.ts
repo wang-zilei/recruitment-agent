@@ -132,6 +132,10 @@ export class RecruitmentRuntime {
 
       const repeats = await executor.ensureRecords(resume.profile, signal)
       this.update({ repeatResults: repeats })
+      if (repeats.length) {
+        const repeatSummary = summarize(repeats)
+        this.addDiagnostic({ phase: 'fill', level: repeatSummary.failed || repeatSummary.manual ? 'warning' : 'info', code: repeatSummary.failed || repeatSummary.manual ? 'record_preparation_partial' : 'record_preparation_complete', message: '重复记录门控和增栏准备已完成', parser: 'native-v1', counts: repeatSummary, details: repeats.map(result => ({ field: result.label || result.fieldId, status: result.status, reason: result.reason })) })
+      }
       if (signal.aborted || this.disposed) return this.getState()
       this.update({ status: 'analyzing' })
       if (signal.aborted || this.disposed) return this.getState()
@@ -253,7 +257,7 @@ export class RecruitmentRuntime {
   }
   private async recordLog() {
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
-    const log: RuntimeLog = { at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, status: this.state.status, summary: this.state.summary, results: this.state.results, diagnostics: this.diagnostics.splice(0) }
+    const log: RuntimeLog = { at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, status: this.state.status, summary: this.state.summary, results: [...this.state.repeatResults, ...this.state.results], diagnostics: this.diagnostics.splice(0) }
     this.update({ log: [...this.state.log, log].slice(-20) })
     await this.transport.saveLog(log)
   }

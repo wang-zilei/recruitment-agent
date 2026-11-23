@@ -78,6 +78,7 @@ test('all repeat groups respect sections and recordIndex; education adds then re
 test('dates, date ranges, region projection, enum aliases and ambiguous options are conservative', async t => {
   const h = await harness(t), profile = structuredClone(h.resume.profile)
   profile.basic.birthDate = '2000年6月12日'; profile.education[0].start = '2019/9'; profile.education[0].level = '本科'; profile.education[0].academicDegree = '学士'
+  profile.work[0].end = '至今'
   await h.request(`/v1/profiles/${h.resume.id}`, h.auth.token, { ...h.resume, profile }, 'PUT')
   const page = snapshot([
     field('birth', '出生日期', { controlType: 'date' }), field('location', '现居地', { controlType: 'cascade' }),
@@ -93,7 +94,7 @@ test('dates, date ranges, region projection, enum aliases and ambiguous options 
   assert.equal(actions.find(action => action.fieldId === 'start')?.value, '2019-09')
   assert.equal(actions.find(action => action.fieldId === 'gender')?.value, 'F')
   assert.equal(actions.find(action => action.fieldId === 'degree')?.value, 'bachelor')
-  assert.deepEqual(actions.find(action => action.fieldId === 'range')?.value, ['2024-07', '2026-09'])
+  assert.deepEqual(actions.find(action => action.fieldId === 'range')?.value, ['2024-07', '至今'])
   assert.deepEqual(actions.find(action => action.fieldId === 'location')?.value, ['上海市', '上海市', '浦东新区'])
   assert.ok(ready.plan.manualFields.some(field => field.fieldId === 'ambiguous'))
   const projected = projectFacts(profile, pageModelSchema.parse(ready.model))

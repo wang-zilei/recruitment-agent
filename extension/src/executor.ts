@@ -7,9 +7,10 @@ import { dictionaryCandidate, optionSelector, popupSelector, ownedPopup } from '
 import { selectShellSelector } from './platforms'
 
 export type PopupDecision = (fieldId: string, value: string | string[], options: PageOption[]) => Promise<{ optionId: string | null; path?: string[] }>
+type CandidateMatcher = (options: PageOption[], value: string) => PageOption | undefined
 const normalized = (value: string) => value.trim().toLowerCase().replace(/[\s/／]/g, '')
 const joined = (value: string | string[]) => Array.isArray(value) ? value.join(' / ') : value
-const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', 'bachelor'], ['学士', "bachelor's degree"], ['硕士', 'master'], ['博士', 'phd'], ['是', 'yes', 'true'], ['否', 'no', 'false']]
+const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', 'bachelor'], ['学士', "bachelor's degree"], ['硕士', 'master'], ['博士', 'phd'], ['是', '有', '具备', 'yes', 'true'], ['否', '无', '没有', '不具备', 'no', 'false']]
 
 function checkCancelled(signal?: AbortSignal) {
   if (signal?.aborted) throw new Error('operation_cancelled')
@@ -49,6 +50,30 @@ export function localOption(options: PageOption[], value: string): PageOption | 
 }
 
 
+function gateChoice(value: string): 'yes' | 'no' | null {
+  const aliases = equivalents.find(group => group.map(normalized).includes(normalized(value)))
+  if (!aliases) return null
+  if (normalized(aliases[0]) === normalized('是')) return 'yes'
+  if (normalized(aliases[0]) === normalized('否')) return 'no'
+  return null
+}
+
+
+function dateOption(options: PageOption[], value: string): PageOption | undefined {
+  const clean = (input: string) => input.trim().toLowerCase().replace(/年|月|日/g, '').replace(/^0+(?=\d)/, '')
+  const wanted = clean(value)
+  const found = options.filter(option => clean(option.label) === wanted || clean(option.value) === wanted || option.id === value)
+  return found.length === 1 ? found[0] : undefined
+}
+
+
+function monthParts(value: string): [string, string] {
+  const match = value.match(/^(\d{4})[-/.年](\d{1,2})月?$/)
+  if (!match) throw new Error('date_range_incomplete')
+  return [match[1], match[2]]
+}
+
+
 export class FormExecutor {
   constructor(readonly capture: PageCapture, readonly popupDecision?: PopupDecision) {}
 
@@ -61,6 +86,30 @@ export class FormExecutor {
       if (signal?.aborted) break
       const target = profile[initial.canonicalGroup].length
       let current = initial.recordCount
+      const initialGate = this.gateForRecord(initial.groupId, 0)
+      const existingDetails = initialGate ? this.detailIndexes(initial.groupId) : []
+      if (initialGate) {
+        if (target === 0 && existingDetails.length > 0) {
+          results.push({ actionId: `repeat_${initial.groupId}_extra`, fieldId: initialGate.field.fieldId, status: 'manual', verified: false, label: initialGate.field.label, reason: 'extra_records_manual' })
+          continue
+        }
+        const gateResult = await this.setGate(initialGate, target > 0, signal)
+        if (gateResult) {
+          results.push(gateResult)
+          if (!['filled', 'skipped'].includes(gateResult.status)) break
+        }
+        if (target > 0 && !await this.waitForRecordDetails(initial.groupId, 0, signal)) {
+          results.push({ actionId: `repeat_${initial.groupId}_gate_details`, fieldId: initialGate.field.fieldId, status: 'manual', verified: false, label: initialGate.field.label, reason: 'gate_details_unavailable' })
+          break
+        }
+      }
+      snapshot = this.capture.capture()
+      current = snapshot.repeatableGroups.find(item => item.groupId === initial.groupId)?.recordCount || current
+      if (target === 0) continue
+      if (current > target) {
+        const extra = this.detailIndexes(initial.groupId).filter(index => index >= target)
+        if (extra.length) results.push({ actionId: `repeat_${initial.groupId}_extra`, fieldId: initial.addButtonId || initial.groupId, status: 'manual', verified: false, label: initial.label, reason: 'extra_records_manual' })
+      }
       for (let attempt = 0; current < target && attempt < 30; attempt++) {
         if (signal?.aborted) return results
         const group = this.capture.groups.get(initial.groupId)
@@ -88,9 +137,55 @@ export class FormExecutor {
         results.push({ actionId: `repeat_${initial.groupId}_${current}`, fieldId: initial.addButtonId!, status: after ? 'filled' : 'failed', verified: !!after, label: initial.label, reason: after ? 'record_count_increased' : 'record_count_unchanged' })
         if (!after) break
         current = after
+        const newIndex = after - 1
+        const gate = this.gateForRecord(initial.groupId, newIndex)
+        if (gate) {
+          const gateResult = await this.setGate(gate, true, signal)
+          if (gateResult) {
+            results.push(gateResult)
+            if (!['filled', 'skipped'].includes(gateResult.status)) break
+          }
+          if (!await this.waitForRecordDetails(initial.groupId, newIndex, signal)) {
+            results.push({ actionId: `repeat_${initial.groupId}_gate_details_${newIndex}`, fieldId: gate.field.fieldId, status: 'manual', verified: false, label: gate.field.label, reason: 'gate_details_unavailable' })
+            break
+          }
+        }
       }
     }
     return results
+  }
+
+
+  private gateForRecord(groupId: string, recordIndex: number): FieldBinding | undefined {
+    return (this.capture.gates.get(groupId) || []).find(binding => binding.field.recordIndex === recordIndex && visible(binding.element))
+  }
+
+
+  private detailIndexes(groupId: string): number[] {
+    const snapshot = this.capture.capture()
+    return [...new Set((snapshot.fields || []).filter(field => field.sectionId === groupId).map(field => field.recordIndex))]
+  }
+
+
+  private async waitForRecordDetails(groupId: string, recordIndex: number, signal?: AbortSignal): Promise<boolean> {
+    let ready = false
+    try {
+      ready = !!await waitFor(this.capture.root, () => {
+        const snapshot = this.capture.capture()
+        return snapshot.fields.some(field => field.sectionId === groupId && field.recordIndex === recordIndex) || false
+      }, 2500, signal)
+    } catch {
+      if (!signal?.aborted) throw new Error('gate_details_unavailable')
+    }
+    return ready
+  }
+
+
+  private async setGate(binding: FieldBinding, enabled: boolean, signal?: AbortSignal): Promise<FieldResult | undefined> {
+    const desired = enabled ? 'yes' : 'no'
+    if (gateChoice(readBinding(binding)) === desired) return undefined
+    const type = binding.field.controlType === 'radio' ? 'choose_radio' : ['select', 'search_select'].includes(binding.field.controlType) ? 'select_option' : 'set_text'
+    return this.executeAction({ actionId: `gate_${binding.field.fieldId}`, fieldId: binding.field.fieldId, type, value: enabled ? '是' : '否', source: { type: 'rule' }, confidence: 1 }, signal)
   }
 
 
@@ -167,13 +262,9 @@ export class FormExecutor {
         }
       } else if (action.type === 'set_date_range') {
         const parts = Array.isArray(action.value) ? action.value : action.value.split(/\s*\/\s*|\s+至\s+/)
-        if (parts.length !== 2 || binding.members.length !== 2 || binding.members.some(member => member.tagName !== 'INPUT' || forbiddenControl(member))) throw new Error('date_range_incomplete')
-        for (let index = 0; index < 2; index++) {
-          write(binding.members[index], '')
-          binding = this.capture.resolve(action.fieldId)!
-          if (!binding) throw new Error('binding_changed')
-          write(binding.members[index], parts[index])
-        }
+        if (parts.length !== 2) throw new Error('date_range_incomplete')
+        changed = true
+        await this.writeDateRange(binding, parts[0], parts[1], signal)
       } else if (['select_option', 'open_popup', 'select_popup_option'].includes(action.type)) {
         checkCancelled(signal)
         changed = true
@@ -201,6 +292,9 @@ export class FormExecutor {
         if (binding && safeField(binding.field) && !forbiddenControl(binding.element, binding.field.label)) {
           if (binding.field.adapterId === 'dayee-dictionary') {
             if (!signal?.aborted && before && readBinding(binding) !== before) await this.selectDictionary(binding, before, action.selectionContext?.educationLevel, signal)
+          } else if (binding.field.controlType === 'date_range' && !binding.members.every(member => ['INPUT', 'SELECT', 'TEXTAREA'].includes(member.tagName))) {
+            const parts = before.split(/\s*\/\s*/)
+            if (!signal?.aborted && parts.length === 2) await this.writeDateRange(binding, parts[0], parts[1], signal)
           } else if (['INPUT', 'TEXTAREA', 'SELECT'].includes(binding.element.tagName) && !['radio', 'checkbox'].includes(binding.field.controlType)) {
             if ((binding.element as HTMLInputElement).value !== before) nativeWrite(binding.element as HTMLInputElement, before)
           }
@@ -216,9 +310,47 @@ export class FormExecutor {
           restored = normalized(readBinding(this.capture.resolve(action.fieldId) || binding)) === normalized(before)
         }
       } catch { restored = false }
-      const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'unsafe_option', 'popup_unavailable', 'date_range_incomplete', 'binding_changed', 'popup_option_not_found'].includes(error.message) ? error.message : 'write_failed'
+      const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'unsafe_option', 'popup_unavailable', 'popup_not_closed', 'date_range_incomplete', 'binding_changed', 'popup_option_not_found'].includes(error.message) ? error.message : 'write_failed'
       return result('failed', `${reason}:${restored ? 'restored' : 'rollback_unverified'}`)
     }
+  }
+
+
+  private async writeDateRange(binding: FieldBinding, start: string, end: string, signal?: AbortSignal): Promise<void> {
+    checkCancelled(signal)
+    const native = binding.members.length === 2 && binding.members.every(member => member.tagName === 'INPUT' && !forbiddenControl(member))
+    if (native) {
+      for (const [index, value] of [start, end].entries()) {
+        checkCancelled(signal)
+        const current = this.capture.resolve(binding.field.fieldId)
+        if (!current) throw new Error('binding_changed')
+        nativeWrite(current.members[index] as HTMLInputElement, '')
+        checkCancelled(signal)
+        nativeWrite(current.members[index] as HTMLInputElement, value)
+        checkCancelled(signal)
+      }
+      return
+    }
+    if (binding.members.length === 2) {
+      for (const [index, value] of [start, end].entries()) await this.selectCustom(this.memberBinding(binding, binding.members[index]), value, signal, dateOption)
+      return
+    }
+    if (binding.members.length < 4) throw new Error('date_range_incomplete')
+    const [startYear, startMonth] = monthParts(start)
+    await this.selectCustom(this.memberBinding(binding, binding.members[0]), startYear, signal, dateOption)
+    await this.selectCustom(this.memberBinding(binding, binding.members[1]), startMonth, signal, dateOption)
+    if (/^至今$|^present$/i.test(end)) {
+      await this.selectCustom(this.memberBinding(binding, binding.members[2]), end, signal, dateOption)
+    } else {
+      const [endYear, endMonth] = monthParts(end)
+      await this.selectCustom(this.memberBinding(binding, binding.members[2]), endYear, signal, dateOption)
+      await this.selectCustom(this.memberBinding(binding, binding.members[3]), endMonth, signal, dateOption)
+    }
+  }
+
+
+  private memberBinding(binding: FieldBinding, element: HTMLElement): FieldBinding {
+    return { ...binding, element, members: [element], options: new Map(), field: { ...binding.field, controlType: 'search_select' } }
   }
 
 
@@ -254,7 +386,7 @@ export class FormExecutor {
     }
   }
 
-  private async selectCustom(binding: FieldBinding, value: string | string[], signal?: AbortSignal): Promise<void> {
+  private async selectCustom(binding: FieldBinding, value: string | string[], signal?: AbortSignal, candidate: CandidateMatcher = localOption): Promise<void> {
     checkCancelled(signal)
     const element = binding.element
     if (dangerousButton.test(binding.field.label) || forbiddenControl(element, binding.field.label)) throw new Error('unsafe_option')
@@ -318,7 +450,7 @@ export class FormExecutor {
         }, 1000, signal)
         checkCancelled(signal)
         if (!choices) throw new Error('popup_option_not_found')
-        let choice = localOption(choices, part)
+        let choice = candidate(choices, part)
         if (!choice && this.popupDecision) {
           try {
             const decision = await this.popupDecision(binding.field.fieldId, value, choices)
@@ -336,6 +468,14 @@ export class FormExecutor {
         checkCancelled(signal)
         await pause(element, 60, signal)
         checkCancelled(signal)
+      }
+      if (popup) {
+        const closed = await waitFor(element, () => !visible(popup!) || false, 800, signal)
+        if (!closed) {
+          popup.dispatchEvent(new (ownerWindow(element).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }))
+          const escaped = await waitFor(element, () => !visible(popup!) || false, 500, signal)
+          if (!escaped) throw new Error('popup_not_closed')
+        }
       }
     } finally {
 

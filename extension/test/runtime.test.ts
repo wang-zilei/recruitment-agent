@@ -9,6 +9,7 @@ import { learningDiff } from '../src/learning.js'
 import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
 import { summarize } from '../src/runtime.js'
+import { isRecordGateLabel } from '../src/capture.js'
 
 const field = (overrides: Partial<FieldSnapshot> = {}): FieldSnapshot => fieldSnapshotSchema.parse({ fieldId: 'f', label: '姓名', controlType: 'text', ...overrides })
 const snapshot = (values: Record<string, string>): PageSnapshot => ({ snapshotVersion: 1, capturedAt: '2026-10-11T00:00:00.000Z', page: { url: 'http://127.0.0.1:5186/fixture', title: '招聘申请', hostname: '127.0.0.1' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], fields: Object.entries(values).map(([fieldId, currentValue]) => field({ fieldId, currentValue })), repeatableGroups: [], iframes: [] })
@@ -72,7 +73,14 @@ test('safe action rejects protected/type-confused controls without trusting plan
 test('ambiguous options stay manual and summaries retain partial results', () => {
   const options = [{ id: 'one', label: '硕士', value: 'master' }, { id: 'two', label: '硕士', value: 'graduate' }]
   assert.equal(localOption(options, '硕士'), undefined)
+  assert.equal(localOption([{ id: 'one', label: '河海大学成人教育学院', value: '' }], '河海大学'), undefined)
   assert.deepEqual(summarize([{ actionId: 'a', fieldId: 'f', status: 'filled', verified: true }, { actionId: 'b', fieldId: 'g', status: 'failed', verified: false }, { actionId: 'c', fieldId: 'h', status: 'manual', verified: false }]), { filled: 1, failed: 1, manual: 1, skipped: 0 })
+})
+
+test('record gates are recognized without treating ordinary experience headings as controls', () => {
+  assert.equal(isRecordGateLabel('是否有相关实习经历'), true)
+  assert.equal(isRecordGateLabel('是否具备项目经历'), true)
+  assert.equal(isRecordGateLabel('实习经历'), false)
 })
 
 test('analysis and learning never expose protected current values', () => {
