@@ -160,7 +160,12 @@ export class RecruitmentRuntime {
         const mapped = snapshot.fields.filter(field => next.actions.some(action => action.fieldId === field.fieldId && !action.purpose)).length
         next.recordTasks ??= planOffline(snapshot, resume.profile).recordTasks
         this.update({ analysis: { fields: snapshot.fields.length, mapped, groups: snapshot.repeatableGroups.length }, mode: next.modelMode })
-        this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: 'native-v2', counts: { fields: snapshot.fields.length, mapped } })
+        const sectionLabels = new Map(snapshot.sections.map(section => [section.sectionId, section.label]))
+        this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: 'native-v2', counts: { fields: snapshot.fields.length, mapped }, details: snapshot.fields.map(field => {
+          const manual = next.manualFields.find(item => item.fieldId === field.fieldId)
+          const action = next.actions.find(item => item.fieldId === field.fieldId)
+          return { field: field.label || '未识别字段', status: action ? 'mapped' : manual ? 'manual' : 'ignored', reason: manual?.reason, recordIndex: field.recordIndex, section: sectionLabels.get(field.sectionId) || field.sectionId, controlType: field.controlType }
+        }) })
         this.addDiagnostic({ phase: 'plan', level: 'info', code: 'fill_plan_ready', message: '已生成包含门控与增栏条件的填写计划', parser: 'native-v2', counts: { fields: next.actions.length, manual: next.manualFields.length } })
         return next
       }
@@ -237,7 +242,10 @@ export class RecruitmentRuntime {
       const summary = summarize(results)
       const postFillBaseline = this.captureEngine.capture(true)
       this.update({ results, summary, fieldSummary: summarize(results.filter(result => !structureIds.has(result.actionId))), currentField: undefined, reason: executor.blocked ? 'page_popup_blocked' : this.state.reason })
-      this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: 'native-v2', counts: summary, details: results.map(result => ({ field: result.label || result.fieldId, status: result.status, reason: result.reason })) })
+      this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: 'native-v2', counts: summary, details: results.map(result => {
+        const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
+        return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType }
+      }) })
       if (signal.aborted || this.disposed) return this.getState()
       if (this.state.sessionId && this.state.connected) {
         try { await this.transport.event(this.state.sessionId, { event: 'filled', results, summary }) }

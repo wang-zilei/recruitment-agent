@@ -31,9 +31,9 @@ export const fieldCatalog: CatalogField[] = [
   ...[
     ['education', 'school', '学校', '学校名称|毕业学校|毕业院校|就读院校|university|school'], ['education', 'college', '学院', '学院（院系）|院系|所在院系|college'], ['education', 'level', '学历', '学历层次|学历水平|education level'], ['education', 'academicDegree', '学位', '所获学位|学位类型|academic degree|degree'], ['education', 'major', '专业', '所学专业|专业名称|major'], ['education', 'schoolLocation', '学校所在地', '院校所在地'], ['education', 'majorCategory', '专业类别', '学科类别'], ['education', 'tutorName', '导师姓名', '导师'], ['education', 'studyMode', '学习形式', '学习方式|培养方式|受教育类型'], ['education', 'isHighestDegree', '是否最高学历', '是否为最高学历|最高学历标记'], ['education', 'gpa', '绩点', 'GPA'],
     ['education', 'classRanking', '班级排名', '班级成绩排名'], ['education', 'majorRanking', '专业排名', '专业成绩排名'], ['education', 'studyLength', '学制', '学习年限'], ['education', 'schoolType', '学校类别', '院校类别|学校类型'], ['education', 'courses', '专业课程', '主修课程'], ['education', 'researchDirection', '研究方向', '研究领域'],
-    ['work', 'organization', '公司名称', '工作单位|任职公司|company|employer'], ['work', 'role', '职位', '职务|岗位|job title'], ['work', 'description', '工作内容', '工作职责|职责描述'],
-    ['internships', 'organization', '实习公司', '实习单位|公司名称'], ['internships', 'role', '实习职位', '实习岗位|职位'], ['internships', 'description', '实习内容', '实习职责'],
-    ['projects', 'name', '项目名称', 'project name'], ['projects', 'role', '项目角色', '承担角色'], ['projects', 'description', '项目描述', '项目内容'],
+    ['work', 'organization', '公司名称', '工作单位|任职公司|company|employer'], ['work', 'role', '职位', '职位名称|职务|岗位|job title'], ['work', 'description', '工作内容', '工作职责|职责描述|职位职责'],
+    ['internships', 'organization', '实习公司', '实习单位|公司名称'], ['internships', 'role', '实习职位', '职位名称|职务|实习岗位|职位'], ['internships', 'description', '实习内容', '工作职责|职责描述|实习职责'],
+    ['projects', 'name', '项目名称', 'project name'], ['projects', 'role', '项目角色', '承担角色|职务'], ['projects', 'description', '项目描述', '项目内容'],
     ['papers', 'title', '论文标题', '论文名称|文章标题'], ['papers', 'authorOrder', '作者排序', '作者顺序'], ['papers', 'venue', '发表刊物', '期刊|会议'], ['papers', 'details', '论文详情', '论文摘要'],
     ['languages', 'name', '语言', '语种|语言能力'], ['languages', 'proficiency', '熟练程度', '语言水平|听说能力|读写能力'], ['languages', 'certificate', '语言证书', '考试名称|英语等级'], ['languages', 'score', '语言成绩', '考试成绩|英语分数'],
     ['portfolio', 'name', '作品名称', '作品集名称'], ['portfolio', 'url', '作品链接', '作品集链接|portfolio url'], ['portfolio', 'fileName', '文件名称', '本地文件名称'], ['portfolio', 'fileType', '文件类型', '本地文件类型'], ['portfolio', 'fileSize', '文件大小', '本地文件大小'],
@@ -41,7 +41,7 @@ export const fieldCatalog: CatalogField[] = [
     ...['work', 'internships'].flatMap(group => [
       [group, 'department', '部门', '所在部门'], [group, 'industry', '行业', '所属行业'], [group, 'location', '工作地点', '地点|实习地点'], [group, 'achievements', '工作成果', '主要业绩|实习成果'],
     ]),
-    ['projects', 'responsibilities', '本人职责', '项目职责'], ['projects', 'achievements', '项目成果', '项目业绩'], ['projects', 'url', '项目链接', '项目地址'],
+    ['projects', 'responsibilities', '本人职责', '项目职责|项目中职责|项目中的职责'], ['projects', 'achievements', '项目成果', '项目业绩'], ['projects', 'url', '项目链接', '项目地址'],
   ].map(([group, key, label, aliases]) => ({ path: `${group}[].${key}`, label, aliases: [label, ...aliases.split('|')], kind: ['description', 'details', 'responsibilities', 'achievements', 'courses'].includes(key) ? 'textarea' as const : key === 'url' ? 'url' as const : key === 'fileSize' ? 'number' as const : 'text' as const })),
   ...['education', 'work', 'internships', 'projects'].flatMap(group => [
     { path: `${group}[].start`, label: group === 'education' ? '入学时间' : '开始时间', aliases: ['开始时间', '起始日期', 'start date', ...(group === 'education' ? ['入学时间'] : [])], kind: 'month' as const },
@@ -90,7 +90,7 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-23.1'
+export const FIELD_CATALOG_VERSION = '2026-11-23.2'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'beisen-education-study-mode', revision: 1, platform: 'beisen', group: 'education', label: '学历性质', path: 'education[].studyMode' },
@@ -111,11 +111,12 @@ export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<Field
   return { path: matchProfileField(field, group), reason: 'catalog_match' }
 }
 export const derivedFields = [
+  { path: 'derived.phoneCountryCode', label: '手机区号', aliases: ['手机区号', '电话区号', '国家区号', '国际区号'] },
   { path: 'derived.highestSchool', label: '最高学历毕业院校', aliases: ['最高学历毕业院校', '最高学历院校', '最高学历学校'] },
   { path: 'derived.highestLevel', label: '最高学历', aliases: ['最高学历', '最高学历水平'] },
   { path: 'derived.highestDegree', label: '最高学位', aliases: ['最高学位'] },
   { path: 'derived.highestMajor', label: '最高学历专业', aliases: ['最高学历专业'] },
-  { path: 'derived.highestGraduation', label: '最高学历毕业时间', aliases: ['最高学历毕业时间', '最高学历毕业日期'] },
+  { path: 'derived.highestGraduation', label: '最高学历毕业时间', aliases: ['最高学历毕业时间', '最高学历毕业日期', '毕业时间', '毕业时间（月）', '毕业年月'] },
   { path: 'derived.bachelorSchool', label: '本科毕业院校', aliases: ['本科毕业院校', '本科院校', '本科学校'] },
   { path: 'derived.bachelorMajor', label: '本科专业', aliases: ['本科专业', '本科所学专业'] },
 ] as const
@@ -160,6 +161,18 @@ export function isProfilePath(path: string): boolean {
 
 export type ResolvedFact = { value: unknown; source: FillAction['source'] }
 
+/** Derive a dialing code only from an explicit international prefix or a standard mainland mobile number. */
+function phoneCountryCode(phone: string): string | undefined {
+  const raw = phone.trim()
+  const separated = raw.match(/^(?:\+|00)(\d{1,3})(?=[\s()-])/)
+  if (separated) return `+${separated[1]}`
+  const normalized = raw.replace(/[\s()-]/g, '')
+  const known = normalized.match(/^(?:\+|00)(86|852|853|886)/)
+  if (known) return `+${known[1]}`
+  if (/^1[3-9]\d{9}$/.test(normalized)) return '+86'
+  return undefined
+}
+
 /** Retain old ambiguous fields, but reuse them only when their value identifies the meaning. */
 function educationValue(row: Profile['education'][number], key: string): unknown {
   const value = (row as unknown as Record<string, unknown>)[key]
@@ -175,6 +188,11 @@ export function resolveProfileFact(profile: Profile, path: string, recordIndex =
   let value: unknown
   let records: string[] = []
   if (path.startsWith('derived.')) {
+    if (path === 'derived.phoneCountryCode') {
+      const code = phoneCountryCode(profile.basic.phone)
+      if (!code) return undefined
+      return { value: code, source: { type: 'derived', path, inputPaths: ['basic.phone'] } }
+    }
     const bachelor = path.startsWith('derived.bachelor')
     const ranks = [/^小学$/, /^初中$/, /^(高中|中专)$/, /^(大专|专科)$/, /^本科$/, /^硕士(?:研究生)?$/, /^博士(?:研究生)?$/]
     const ranked = profile.education.map(row => ({ row, level: String(educationValue(row, 'level') || ''), rank: ranks.findIndex(rule => rule.test(String(educationValue(row, 'level') || ''))) }))

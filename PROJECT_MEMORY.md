@@ -66,10 +66,11 @@
 6. Web 支持完整日期、年月、省市区级联、枚举和语言证书自绘下拉；证件类型、国籍、紧急联系人关系、学制和专业排名使用标准选项，地区、年月日、国籍和专业类别支持菜单内搜索。
 7. 插件生产入口为 Chrome 右侧栏，具备 Web 工作区自动连接、确认资料同步、自动填写、逐字段回读和字段复制；招聘页不显示浮层。
 8. Moka Sugar Design 选择控件支持内层选项点击、弹层根归属、搜索前触发、触发器关闭兜底、地区后缀归一化和三级确认。
+9. 字段目录 `2026-11-23.2` 支持手机区号派生、毕业月份映射和经历职位/职责别名；插件 v0.1.8 的诊断包含 section、recordIndex、controlType 和映射状态。
 
 ## 已验证基线
 
-1. 2026-11-23 最近核对：`npm run check` 通过，156/156 自动测试、类型检查、三端构建和 45 份 JSON 校验通过。
+1. 2026-11-23 最近核对：`npm run check` 通过 158/158 自动测试、类型检查、三端构建和 45 份 JSON 校验；`test:platform`、`test:moka`、`test:panel` 通过。
 2. Web 浏览器验收：连续长表单十组同时存在，教育新增保存、草稿恢复、删除和响应式布局通过。
 3. `test:platform`、`test:moka` 和 `test:panel` 通过；真正不可关闭菜单仍会 blocked。
 4. 本地开发默认端口为 Web `5186`、API `4318`；开工前重新检查占用和健康状态。
@@ -80,18 +81,19 @@
 ## 当前未完成
 
 1. 真实 `0.1.6` 历史结果为 5 回读、4 失败、36 人工、14 跳过；证据见 `docs/moka-v016-quality-review.md`。
-2. v0.1.7 已修复并真实验证 6 类选择控件，但整份 52 字段表单尚未全量复验，映射覆盖仍待提升。
-3. 北森、Moka、大易真实租户仍需逐站点回归；Moka 地区级联、虚拟列表和不同日期选择器变体未完成。
-4. 复杂无标签简历仍需要更多脱敏样本验证解析效果。
-5. 未做真实付费模型验收，当前主要是规则和 Mock 模式。
+2. v0.1.7 已修复并真实验证 6 类选择控件；真实运行仍为 25 filled、2 failed、62 manual、4 skipped，整份表单尚未全量通过。
+3. v0.1.8 已补手机区号、毕业月份、经历别名和结构诊断，但尚未在真实 Moka 页面复验。
+4. 42 个 unknown 中，14 个动态经历字段需要展开态 DOM 证据；英语证书时间、技能、爱好等仍需 Profile 产品决策。
+5. 北森、Moka、大易真实租户仍需逐站点回归；Moka 地区级联、虚拟列表和不同日期选择器变体未完成。
+6. 复杂无标签简历仍需要更多脱敏样本验证解析效果；未做真实付费模型验收，当前主要是规则和 Mock 模式。
 
 ## 下次开始顺序
 
 1. 读取 `AGENTS.md`、本文、`PROJECT_STATUS.md` 和最新验收记录。
 2. 核对 `git status`、最新提交、`127.0.0.1:5186` 和 `127.0.0.1:4318/health`。
-3. 先读 `docs/moka-v016-quality-review.md` 和 `docs/verification-results.md` 的 v0.1.7 节。
-4. 重载 v0.1.7，按 `detect / capture / analyze / plan / fill / readback / learning / transport` 做整表复验。
-5. 新租户或新控件先记录脱敏源码/DOM 证据，再建立 Fixture 和适配器。
+3. 先读 `docs/moka-v017-quality-review.md` 和 `docs/verification-results.md` 的 v0.1.8 节。
+4. 加载 v0.1.8，按 `detect / capture / analyze / plan / fill / readback / learning / transport` 做整表复验。
+5. 优先用新诊断定位动态经历字段；新租户或新控件先记录脱敏源码/DOM 证据，再建立 Fixture 和适配器。
 
 ## 不要重复
 

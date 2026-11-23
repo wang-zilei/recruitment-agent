@@ -11,6 +11,8 @@ test('aliases map many-to-one without prefix stealing or crossing sections', () 
   assert.equal(matchProfileField(field('公司名称'), 'work'), 'work[].organization')
   assert.equal(matchProfileField(field('公司名称'), 'education'), null)
   assert.equal(matchProfileField(field('最高学历毕业时间'), 'basic'), 'derived.highestGraduation')
+  assert.equal(matchProfileField(field('毕业时间（月）'), 'basic'), 'derived.highestGraduation')
+  assert.equal(matchProfileField(field('手机区号'), 'basic'), 'derived.phoneCountryCode')
   assert.equal(matchProfileField(field('紧急联系人手机号'), 'basic'), 'basic.emergencyPhone')
   assert.equal(matchProfileField(field('紧急人联系电话'), 'basic'), 'basic.emergencyPhone')
   assert.equal(matchProfileField(field('国籍/地区'), 'basic'), 'basic.nationality')
@@ -18,6 +20,11 @@ test('aliases map many-to-one without prefix stealing or crossing sections', () 
   assert.equal(matchProfileField(field('受教育类型'), 'education'), 'education[].studyMode')
   assert.equal(matchProfileField(field('英语等级'), 'languages'), 'languages[].certificate')
   assert.equal(matchProfileField(field('英语分数'), 'languages'), 'languages[].score')
+  assert.equal(matchProfileField(field('职位名称'), 'internships'), 'internships[].role')
+  assert.equal(matchProfileField(field('工作职责'), 'internships'), 'internships[].description')
+  assert.equal(matchProfileField(field('职务'), 'projects'), 'projects[].role')
+  assert.equal(matchProfileField(field('项目中职责'), 'projects'), 'projects[].responsibilities')
+  assert.equal(matchProfileField(field('职位名称'), null), null)
   assert.equal(matchProfileField(field('最高学历是否全日制', 'degree'), 'education'), null)
   assert.equal(matchProfileField(field('专业排名'), 'education'), 'education[].majorRanking')
   assert.equal(matchProfileField(field('班级排名'), 'education'), 'education[].classRanking')
@@ -39,6 +46,21 @@ test('education summaries retain source record IDs and never write back', () => 
   assert.deepEqual(profile, before)
   profile.education.push({ ...profile.education[1], id: 'conflict' })
   assert.equal(resolveProfileFact(profile, 'derived.highestSchool'), undefined)
+})
+
+test('phone country code derives only from explicit or unambiguous confirmed phone facts', () => {
+  const profile = testProfile()
+  profile.basic.phone = '+86 13900000000'
+  assert.deepEqual(resolveProfileFact(profile, 'derived.phoneCountryCode'), {
+    value: '+86',
+    source: { type: 'derived', path: 'derived.phoneCountryCode', inputPaths: ['basic.phone'] },
+  })
+  profile.basic.phone = '00852 91234567'
+  assert.equal(resolveProfileFact(profile, 'derived.phoneCountryCode')?.value, '+852')
+  profile.basic.phone = '13900000000'
+  assert.equal(resolveProfileFact(profile, 'derived.phoneCountryCode')?.value, '+86')
+  profile.basic.phone = '00000000000'
+  assert.equal(resolveProfileFact(profile, 'derived.phoneCountryCode'), undefined)
 })
 
 test('unknown levels, multiple highest markers and ambiguous legacy values never become facts', () => {
