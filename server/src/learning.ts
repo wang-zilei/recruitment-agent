@@ -25,7 +25,7 @@ export function learn(saved: SavedSession, resume: Resume, input: LearningSnapsh
   const candidates: MemoryCandidate[] = []
   for (const final of input.final.fields) {
     const baseline = input.baseline.fields.find(field => field.fieldId === final.fieldId)
-    if (!baseline || baseline.currentValue === final.currentValue || !final.currentValue.trim() || prohibited(final) || !final.editable) continue
+    if (!baseline || final.semanticRole === 'record_gate' || baseline.currentValue === final.currentValue || !final.currentValue.trim() || prohibited(final) || !final.editable) continue
     if (baseline.label !== final.label || baseline.name !== final.name || baseline.sectionId !== final.sectionId || baseline.recordIndex !== final.recordIndex || baseline.controlType !== final.controlType) throw new ApiError(400, 'learning_binding_mismatch')
     const observed = saved.snapshot?.fields.find(field => field.fieldId === final.fieldId)
     if (observed && (observed.label !== final.label || observed.name !== final.name || observed.sectionId !== final.sectionId || observed.recordIndex !== final.recordIndex || observed.controlType !== final.controlType)) throw new ApiError(400, 'learning_binding_mismatch')

@@ -12,8 +12,9 @@ await page.waitForFunction(() => !!document.querySelector('iframe')?.contentDocu
 const execution = await page.evaluate(async () => {
   const modules = '/@fs/Users/admin/Documents/ChatGPT/recruitment-agent/'
   const { PageCapture, readBinding } = await import(`${modules}extension/src/capture.ts`)
-  const { FormExecutor } = await import(`${modules}extension/src/executor.ts`)
-  const { LearningObserver } = await import(`${modules}extension/src/learning.ts`)
+  const { RecruitmentRuntime } = await import(`${modules}extension/src/runtime.ts`)
+  const { DemoTransport, DemoStore } = await import(`${modules}extension/src/client.ts`)
+  const { planOffline } = await import(`${modules}extension/src/planner.ts`)
   const { testProfile } = await import(`${modules}tests/support/profile.ts`)
   const profile = testProfile(), capture = new PageCapture(document.body)
   const auth = await (await fetch('http://127.0.0.1:4318/v1/auth/anonymous', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json()
@@ -24,26 +25,22 @@ const execution = await page.evaluate(async () => {
   }
   const resumeId = crypto.randomUUID()
   await api(`/v1/profiles/${resumeId}`, { id: resumeId, name: '浏览器自动回归脱敏简历', profile, revision: 1, updatedAt: new Date().toISOString() }, auth.token, 'PUT')
-  const session = await api('/v1/sessions', { installId: 'browser-regression', extensionVersion: '0.1.0', hostname: location.hostname, pageUrl: location.href, company: 'TEST_COMPANY', position: '产品经理', resumeId })
-  const path = `/v1/sessions/${session.sessionId}`
-  const executor = new FormExecutor(capture, (fieldId, value, options) => api(`${path}/popup-decision`, { fieldId, value, options }, session.sessionToken))
-  const additions = await executor.ensureRecords(profile)
+  const transport = new DemoTransport({ serverUrl: 'http://127.0.0.1:4318', token: auth.token, workspaceId: auth.workspaceId }, new DemoStore(undefined, 'synthetic-runtime-regression'))
+  const runtime = new RecruitmentRuntime(document.body, transport)
+  await runtime.init()
+  const state = await runtime.startFill()
+  const path = `/v1/sessions/${state.sessionId}`
   const snapshot = capture.capture()
-  const model = await api(`${path}/analyze-page`, snapshot, session.sessionToken)
-  const plan = await api(`${path}/build-plan`, { pageModel: model }, session.sessionToken)
-  await api(`${path}/client-event`, { event: 'started' }, session.sessionToken)
-  const results = await executor.execute(plan)
+  const plan = planOffline(snapshot, profile)
+  const results = state.results.filter(result => result.status !== 'manual' && result.reason !== 'record_count_increased')
+  const additions = state.results.filter(result => result.reason === 'record_count_increased')
   const normalize = value => value.replace(/[\s/]/g, '')
   const badReadbacks = plan.actions.filter(action => {
     const binding = capture.resolve(action.fieldId)
     return !binding || normalize(readBinding(binding)) !== normalize(Array.isArray(action.value) ? action.value.join(' / ') : action.value)
   }).map(action => action.fieldId)
-  await api(`${path}/client-event`, { event: 'filled', results }, session.sessionToken)
-  let observed = 0, stageCalls = 0
-  const observer = new LearningObserver(capture, resumeId, async () => { stageCalls++ }, async input => { await api(`${path}/learning-snapshot`, input, session.sessionToken) }, count => { observed = count })
-  observer.start()
-  window.Regression = { observer, api, profile, resumeId, auth, path, sort: value => JSON.stringify(value), info: () => ({ observed, stageCalls }) }
-  return { fields: snapshot.fields.length, groups: snapshot.repeatableGroups.map(group => ({ key: group.canonicalGroup, count: group.recordCount })), actions: plan.actions.length, filled: results.filter(result => result.status === 'filled' && result.verified).length, failed: results.filter(result => result.status === 'failed'), manual: plan.manualFields.length, additions, badReadbacks, safe: window.FixtureAudit, unknownPreserved: document.querySelector('[name=workAuthorization]').value === 'TEST_EXISTING_VALUE', idEmpty: document.querySelector('[name=idNumber]').value === '', consentUnchecked: !document.querySelector('[name=consent]').checked }
+  window.Regression = { runtime, transport, api, profile, resumeId, auth, path, info: () => ({ observed: runtime.getState().learning.changes }) }
+  return { status: state.status, reason: state.reason, fields: snapshot.fields.length, groups: snapshot.repeatableGroups.map(group => ({ key: group.canonicalGroup, count: group.recordCount })), actions: plan.actions.length, filled: results.filter(result => result.status === 'filled' && result.verified).length, failed: results.filter(result => result.status === 'failed'), manual: state.summary.manual, additions, badReadbacks, safe: window.FixtureAudit, unknownPreserved: document.querySelector('[name=workAuthorization]').value === 'TEST_EXISTING_VALUE', idEmpty: document.querySelector('[name=idNumber]').value === '', consentUnchecked: !document.querySelector('[name=consent]').checked }
 })
 assert.equal(execution.filled, execution.actions)
 assert.equal(execution.actions, 48)
@@ -59,10 +56,12 @@ await page.waitForFunction(() => window.Regression.info().observed === 1, undefi
 const learning = await page.evaluate(async () => {
   const x = window.Regression
   const before = await x.api('/v1/memories', undefined, x.auth.token, 'GET')
-  await x.observer.stop()
+  await x.runtime.stopLearning()
   const after = await x.api('/v1/workspace', undefined, x.auth.token, 'GET')
   const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, child]) => [key, canonical(child)])) : value
-  return { before: before.candidates.length, after: after.candidates.length, pending: after.candidates[0]?.status, scope: after.candidates[0]?.scope, profileUnchanged: JSON.stringify(canonical(after.resumes[0].profile)) === JSON.stringify(canonical(x.profile)), status: after.sessions[0]?.status, ...x.info() }
+  const output = { before: before.candidates.length, after: after.candidates.length, pending: after.candidates[0]?.status, scope: after.candidates[0]?.scope, profileUnchanged: JSON.stringify(canonical(after.resumes[0].profile)) === JSON.stringify(canonical(x.profile)), status: after.sessions[0]?.status, ...x.info() }
+  await x.runtime.destroy(); x.transport.release()
+  return output
 })
 assert.equal(learning.before, 0)
 assert.equal(learning.after, 1)

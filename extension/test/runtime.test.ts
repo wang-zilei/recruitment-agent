@@ -9,7 +9,7 @@ import { learningDiff } from '../src/learning.js'
 import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
 import { summarize } from '../src/runtime.js'
-import { isRecordGateLabel } from '../src/capture.js'
+import { isRecordGateLabel, compoundDateType } from '../src/capture.js'
 
 const field = (overrides: Partial<FieldSnapshot> = {}): FieldSnapshot => fieldSnapshotSchema.parse({ fieldId: 'f', label: '姓名', controlType: 'text', ...overrides })
 const snapshot = (values: Record<string, string>): PageSnapshot => ({ snapshotVersion: 1, capturedAt: '2026-10-11T00:00:00.000Z', page: { url: 'http://127.0.0.1:5186/fixture', title: '招聘申请', hostname: '127.0.0.1' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], fields: Object.entries(values).map(([fieldId, currentValue]) => field({ fieldId, currentValue })), repeatableGroups: [], iframes: [] })
@@ -81,6 +81,14 @@ test('record gates are recognized without treating ordinary experience headings 
   assert.equal(isRecordGateLabel('是否有相关实习经历'), true)
   assert.equal(isRecordGateLabel('是否具备项目经历'), true)
   assert.equal(isRecordGateLabel('实习经历'), false)
+})
+
+test('one year-month selector is not confused with a date range', () => {
+  assert.equal(compoundDateType('毕业时间（月）', 2), 'month')
+  assert.equal(compoundDateType('英语证书获得时间', 2), 'month')
+  assert.equal(compoundDateType('就读时间', 4), 'date_range')
+  assert.equal(compoundDateType('出生日期', 3), 'date')
+  assert.equal(compoundDateType('其他日期', 4), 'readonly')
 })
 
 test('analysis and learning never expose protected current values', () => {

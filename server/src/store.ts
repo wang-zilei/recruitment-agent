@@ -10,7 +10,7 @@ import { pruneOptions, CATALOG_VERSION } from './knowledge.js'
 const savedSessionSchema = z.object({
   workspaceId: z.string(), tokenHash: z.string().regex(/^[a-f0-9]{64}$/), extensionVersion: z.string(), session: sessionSchema,
   snapshot: pageSnapshotSchema.optional(), pageModel: pageModelSchema.optional(),
-  actions: z.array(z.object({ actionId: z.string(), fieldId: z.string() })).default([]), manualFieldIds: z.array(z.string()).default([]),
+  actions: z.array(z.object({ actionId: z.string(), fieldId: z.string(), type: z.string().optional() })).default([]), manualFieldIds: z.array(z.string()).default([]),
   learningDigest: z.string().optional(), learningCandidateIds: z.array(z.string()).optional(),
   candidateTargets: z.record(z.string(), z.object({ recordId: z.string().optional(), recordIndex: z.number().optional(), applied: z.boolean().optional() })).default({}),
 })

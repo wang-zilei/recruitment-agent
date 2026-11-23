@@ -141,7 +141,8 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
           display.textContent = value;
           input.value = value;
           dropdown.setAttribute('aria-valuetext', value);
-          setTimeout(() => { menu.hidden = true; }, 100);
+          const closeMode = new URL(location.href).searchParams.get('close');
+          if (closeMode !== 'outside' && closeMode !== 'stuck' && !(closeMode === 'gate-stuck' && dropdown.closest('.bool_info-test'))) setTimeout(() => { menu.hidden = true; }, 100);
           const details = dropdown.closest('.record')?.querySelector('.record-details-test');
           if (details && /是否有/.test(dropdown.closest('.apply-field-test')?.querySelector('.title-test')?.textContent || '')) details.hidden = value !== '是';
           return;
@@ -160,6 +161,10 @@ body { font: 14px sans-serif; margin: 32px; color: #222; } section { padding: 16
         for (const dropdown of clone.querySelectorAll('.sd-Dropdown-container-test')) dropdown.removeAttribute('aria-valuetext');
         clone.querySelector('.record-details-test').hidden = true;
         section.append(clone);
+      });
+      document.addEventListener('mousedown', event => {
+        if (event.target !== document.body || new URL(location.href).searchParams.get('close') !== 'outside') return;
+        for (const menu of fixture.querySelectorAll('.sd-Dropdown-dropdown-test')) menu.hidden = true;
       });
     }
   </script>

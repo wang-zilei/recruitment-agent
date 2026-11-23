@@ -55,11 +55,19 @@ function recordContainers(element: HTMLElement): HTMLElement[] {
 }
 
 
-function mokaDateRangeMembers(element: HTMLElement): HTMLElement[] | null {
+function mokaDateMembers(element: HTMLElement): HTMLElement[] | null {
   const row = element.closest<HTMLElement>('[class*="apply-field-"]')
   if (!row || !/(?:day_info|date_info)/.test(row.className)) return null
   const members = Array.from(row.querySelectorAll<HTMLElement>('[class*="sd-Select-container"]')).filter(visible)
-  return members.length >= 2 ? members : null
+  return members.length >= 2 && members.length <= 4 ? members : null
+}
+
+/** Date semantics require both the component count and a range label. */
+export function compoundDateType(label: string, count: number): FieldSnapshot['controlType'] {
+  if (count === 4 && /在校|就读|起止|范围|工作时间|实习时间|项目时间/.test(label)) return 'date_range'
+  if (count === 2) return 'month'
+  if (count === 3) return 'date'
+  return 'readonly'
 }
 
 
@@ -113,7 +121,7 @@ function controlText(element: HTMLElement): string {
     const selected = element.querySelector('.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label],[class*="sd-Input-display-value-"]')
     const readonly = element.querySelector<HTMLInputElement>('input[readonly]')
     const nested = element.querySelector<HTMLInputElement>('input:not([type="file"]):not([type="password"])')
-    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || selected?.getAttribute('data-selected-label') || selected?.textContent || readonly?.value || nested?.value || '').trim()
+    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || (selected ? selected.getAttribute('data-selected-label') || selected.textContent || '' : readonly?.value || nested?.value || '')).trim()
   }
   return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || element.textContent || '').trim()
 }
@@ -139,6 +147,7 @@ export function readBinding(binding: FieldBinding): string {
   if (!safeField(binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding.field.label))) return ''
   const { element, members, field } = binding
   if (field.controlType === 'date_range') return dateRangeText(members).slice(0, 12000)
+  if (field.adapterId === 'sd-date') return members.map(controlText).map(value => value.replace(/[年月日]$/, '').trim()).map((value, index) => index && value ? value.padStart(2, '0') : value).join('-')
   if (element.matches(selectShellSelector)) return controlText(element).slice(0, 12000)
   if (field.controlType === 'checkbox' && members.length === 1) return String(element.tagName === 'INPUT' ? (element as HTMLInputElement).checked : element.getAttribute('aria-checked') === 'true')
   if (field.controlType === 'radio' || field.controlType === 'checkbox') return members.filter(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true').map(member => member.getAttribute('value') || labelOf(member)).join(' / ')
@@ -196,8 +205,8 @@ export class PageCapture {
         const sectionId = group?.groupId || `${framePath.join('.') || 'top'}_${contextIndex}_${basic?.getAttribute('data-section') || 'basic'}`
         if (!sections.has(sectionId)) sections.set(sectionId, { sectionId, label: basic?.getAttribute('aria-label') || '基本信息', canonicalGroup: 'basic' })
         let label = mokaLabel(element, labelOf(element))
-        const rangeMembers = platform === 'moka' ? mokaDateRangeMembers(element) : null
-        let type = rangeMembers ? 'date_range' : mokaControlType(element, label) || controlType(element, label)
+        const rangeMembers = platform === 'moka' ? mokaDateMembers(element) : null
+        let type = rangeMembers ? compoundDateType(label, rangeMembers.length) : mokaControlType(element, label) || controlType(element, label)
         const dayeeDictionary = platform === 'dayee' && element.matches('input.ant-input') && /^(学校|学校名称|毕业院校|就读院校|专业|专业名称)$/.test(label) && /^请选择/.test(element.getAttribute('placeholder') || '') && !element.closest('.ant-select,.school-wrap') && type === 'text'
         if (dayeeDictionary) type = 'popup'
         let members: HTMLElement[] = rangeMembers || [element]
@@ -220,15 +229,15 @@ export class PageCapture {
         const fieldId = stableId('f', `${signature}/${occurrence}`)
         const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel: element.getAttribute('aria-label') || '', required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true', currentValue: '', options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
         if (dayeeDictionary) field.adapterId = 'dayee-dictionary'
-        const binding: FieldBinding = { field, element, members, options: new Map(), scope: root }
+        if (rangeMembers) field.adapterId = 'sd-date'
+        const binding: FieldBinding = { field, element: rangeMembers ? element.closest<HTMLElement>('[class*="apply-field-"]')! : element, members, options: new Map(), scope: root }
         if (group && isRecordGateLabel(label)) {
-          this.fields.set(fieldId, binding)
+          field.semanticRole = 'record_gate'
           const gates = this.gates.get(group.groupId) || []
           gates.push(binding)
           gates.sort((left, right) => left.field.recordIndex - right.field.recordIndex)
           this.gates.set(group.groupId, gates)
           processed.add(element)
-          continue
         }
         if (type === 'select') Array.from((element as HTMLSelectElement).options).slice(0, 500).forEach((option, index) => {
           const id = `${fieldId}_o${index}`
@@ -252,6 +261,14 @@ export class PageCapture {
         if (fields.length >= 1000) break
       }
     })
+    for (const group of repeatableGroups) {
+      group.records = Array.from({ length: Math.min(group.recordCount, 30) }, (_, recordIndex) => {
+        const gate = (this.gates.get(group.groupId) || []).find(binding => binding.field.recordIndex === recordIndex)
+        const text = gate ? readBinding(gate).trim().toLowerCase() : ''
+        const gateState = ['是', '有', '具备', 'yes', 'true'].includes(text) ? 'yes' as const : ['否', '无', '没有', '不具备', 'no', 'false'].includes(text) ? 'no' as const : 'unset' as const
+        return { recordIndex, gateFieldId: gate?.field.fieldId || null, gateState, detailFieldIds: fields.filter(field => field.sectionId === group.sectionId && field.recordIndex === recordIndex && !field.semanticRole).map(field => field.fieldId) }
+      })
+    }
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
     this.snapshot = { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: safePageUrl(document.URL), title: document.title.slice(0, 300), hostname: ownerWindow(document).location.hostname, platform: detectPlatform(this.root) }, fields, sections: [...sections.values()].slice(0, 100), repeatableGroups: repeatableGroups.slice(0, 100), iframes: walked.iframes }
     return this.snapshot
@@ -260,7 +277,7 @@ export class PageCapture {
 
   resolve(fieldId: string): FieldBinding | undefined {
     const binding = this.fields.get(fieldId)
-    if (binding?.element.isConnected && binding.members.every(member => member.isConnected) && (controlType(binding.element, binding.field.label) === binding.field.controlType || binding.field.adapterId === 'dayee-dictionary' && controlType(binding.element, binding.field.label) === 'text')) return binding
+    if (binding?.element.isConnected && binding.members.every(member => member.isConnected) && (binding.field.adapterId === 'sd-date' || controlType(binding.element, binding.field.label) === binding.field.controlType || binding.field.adapterId === 'dayee-dictionary' && controlType(binding.element, binding.field.label) === 'text')) return binding
     this.capture()
     return this.fields.get(fieldId)
   }

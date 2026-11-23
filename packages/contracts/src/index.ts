@@ -37,11 +37,12 @@ export const fieldSnapshotSchema = z.object({
   fieldId: z.string(), sectionId: z.string().default('basic'), recordIndex: z.number().int().nonnegative().default(0), label: z.string().max(300),
   controlType: z.enum(controlTypes), placeholder: text, name: text, ariaLabel: text, required: z.boolean().default(false), currentValue: text,
   options: z.array(optionSchema).max(500).default([]), editable: z.boolean().default(true), framePath: z.array(z.number()).default([]), domPath: z.string().optional(), sensitive: z.boolean().default(false),
-  adapterId: z.enum(['dayee-dictionary', 'phoenix', 'sd', 'ant', 'element', 'next']).optional(),
+  adapterId: z.enum(['dayee-dictionary', 'phoenix', 'sd', 'sd-date', 'ant', 'element', 'next']).optional(),
+  semanticRole: z.literal('record_gate').optional(),
 })
 export type FieldSnapshot = z.infer<typeof fieldSnapshotSchema>
 export const sectionSchema = z.object({ sectionId: z.string(), label: z.string(), canonicalGroup: z.string().nullable().default(null) })
-export const repeatableGroupSchema = z.object({ groupId: z.string(), sectionId: z.string(), label: z.string(), canonicalGroup: z.enum(repeatableKeys), recordCount: z.number().int().nonnegative(), addButtonId: z.string().nullable().default(null) })
+export const repeatableGroupSchema = z.object({ groupId: z.string(), sectionId: z.string(), label: z.string(), canonicalGroup: z.enum(repeatableKeys), recordCount: z.number().int().nonnegative(), addButtonId: z.string().nullable().default(null), records: z.array(z.object({ recordIndex: z.number().int().nonnegative(), gateFieldId: z.string().nullable(), gateState: z.enum(['yes', 'no', 'unset']), detailFieldIds: z.array(z.string()) })).max(30).optional() })
 export const pageSnapshotSchema = z.object({
   snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300), platform: z.enum(['beisen', 'moka', 'dayee', 'generic']).optional() }),
   sections: z.array(sectionSchema).max(100), fields: z.array(fieldSnapshotSchema).max(1000), repeatableGroups: z.array(repeatableGroupSchema).max(100),
@@ -58,10 +59,11 @@ export const fillActionSchema = z.object({
   actionId: z.string(), fieldId: z.string(), type: z.enum(actionTypes), value: z.union([z.string().max(12000), z.array(z.string().max(300))]),
   source: z.object({ type: z.enum(['profile', 'derived', 'memory', 'model', 'rule']), path: z.string().optional(), inputPaths: z.array(z.string()).optional(), recordIds: z.array(z.string()).optional() }), confidence: z.number().min(0).max(1), expected: z.object({ text: z.string() }).optional(),
   groupId: z.string().optional(), recordIndex: z.number().int().nonnegative().optional(),
+  purpose: z.literal('record_gate').optional(), waitFor: z.enum(['record_details', 'record_count']).optional(), afterRecordIndex: z.number().int().min(-1).optional(),
   selectionContext: z.object({ educationLevel: z.string().max(100) }).optional(),
 }).strict()
 export type FillAction = z.infer<typeof fillActionSchema>
-export const fillPlanSchema = z.object({ status: z.literal('values_ready'), actions: z.array(fillActionSchema).max(2000), manualFields: z.array(z.object({ fieldId: z.string(), reason: z.string() })), modelMode: z.enum(['rules', 'mock', 'configured']).default('rules') })
+export const fillPlanSchema = z.object({ status: z.literal('values_ready'), actions: z.array(fillActionSchema).max(2000), manualFields: z.array(z.object({ fieldId: z.string(), reason: z.string() })), modelMode: z.enum(['rules', 'mock', 'configured']).default('rules'), recordTasks: z.array(z.object({ groupId: z.string(), canonicalGroup: z.enum(repeatableKeys), targetCount: z.number().int().min(0).max(30) })).max(100).optional() })
 export type FillPlan = z.infer<typeof fillPlanSchema>
 export const fieldResultSchema = z.object({ actionId: z.string(), fieldId: z.string(), status: z.enum(['filled', 'failed', 'skipped', 'manual']), reason: z.string().optional(), verified: z.boolean(), label: z.string().optional() })
 export type FieldResult = z.infer<typeof fieldResultSchema>

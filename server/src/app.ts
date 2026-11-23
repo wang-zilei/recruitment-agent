@@ -215,7 +215,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     try {
       const rules = analyze(snapshot)
       const model = pageModelSchema.parse(options.unknownFormFallback === true ? await gateway.supplement(snapshot, rules) : rules)
-      saved.snapshot = snapshot; saved.pageModel = model; saved.actions = []
+      saved.snapshot = snapshot; saved.pageModel = model
       transition(saved.session, 'page_analyzed', iso())
       return model
     } catch (error) {
@@ -237,8 +237,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     try {
       const first = plan(saved.snapshot, saved.pageModel, resume.profile, input.position ?? saved.session.position, owner.candidates.filter(candidate => candidate.resumeId === resume.id), gateway.configured ? 'configured' : 'mock')
       const result = fillPlanSchema.parse(first)
-      saved.actions = result.actions.map(({ actionId, fieldId }) => ({ actionId, fieldId }))
-      saved.manualFieldIds = result.manualFields.map(field => field.fieldId)
+      const ledger = new Map(saved.actions.map(action => [action.actionId, action]))
+      for (const { actionId, fieldId, type } of result.actions) ledger.set(actionId, { actionId, fieldId, type })
+      if (ledger.size > 2000) throw new ApiError(409, 'action_limit')
+      saved.actions = [...ledger.values()]
+      saved.manualFieldIds = [...new Set([...saved.manualFieldIds, ...result.manualFields.map(field => field.fieldId)])]
       if (input.position !== undefined) saved.session.position = input.position
       transition(saved.session, 'values_ready', iso())
       return result
@@ -256,11 +259,13 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
       if (new Set(results.map(result => result.actionId)).size !== results.length) throw new ApiError(400, 'duplicate_result')
       for (const result of results) {
         const binding = saved.actions.find(action => action.actionId === result.actionId && action.fieldId === result.fieldId)
-        const manual = result.status === 'manual' && saved.manualFieldIds.includes(result.fieldId) && saved.snapshot?.fields.some(field => field.fieldId === result.fieldId)
+        const manual = result.status === 'manual' && saved.manualFieldIds.includes(result.fieldId)
         if (!binding && !manual) throw new ApiError(400, 'unknown_result_action')
         if (result.status === 'filled' && !result.verified) throw new ApiError(400, 'unverified_filled_result')
       }
-      if (new Set(results.map(result => result.fieldId)).size !== results.length && results.some(result => result.status === 'manual')) throw new ApiError(400, 'duplicate_field_result')
+      const byField = new Map<string, typeof results>()
+      for (const result of results) byField.set(result.fieldId, [...byField.get(result.fieldId) || [], result])
+      for (const duplicates of byField.values()) if (duplicates.length > 1 && !duplicates.every(result => saved.actions.some(action => action.actionId === result.actionId && action.fieldId === result.fieldId && (action.type === 'add_record' || !action.type && saved.snapshot?.repeatableGroups.some(group => group.addButtonId === action.fieldId))))) throw new ApiError(400, 'duplicate_field_result')
       const summary = { filled: 0, failed: 0, manual: 0, skipped: 0 }
       for (const result of results) summary[result.status]++
       if (input.summary) {

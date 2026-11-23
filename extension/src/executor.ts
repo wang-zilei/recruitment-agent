@@ -1,9 +1,9 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
-import type { FillAction, FillPlan, FieldResult, PageOption, Profile } from '@recruitment/contracts'
+import type { FillAction, FillPlan, FieldResult, PageOption } from '@recruitment/contracts'
 import { PageCapture, readBinding, type FieldBinding } from './capture'
 import { nativeWrite, ownerWindow, visible } from './dom'
 import { actionAllowed, dangerousButton, forbiddenControl, safeAddButton, safeField } from './safety'
-import { dictionaryCandidate, optionSelector, popupSelector, ownedPopup } from './popups'
+import { dictionaryCandidate, optionSelector, popupSelector, ownedPopup, popupOpen } from './popups'
 import { selectShellSelector } from './platforms'
 
 export type PopupDecision = (fieldId: string, value: string | string[], options: PageOption[]) => Promise<{ optionId: string | null; path?: string[] }>
@@ -50,15 +50,6 @@ export function localOption(options: PageOption[], value: string): PageOption | 
 }
 
 
-function gateChoice(value: string): 'yes' | 'no' | null {
-  const aliases = equivalents.find(group => group.map(normalized).includes(normalized(value)))
-  if (!aliases) return null
-  if (normalized(aliases[0]) === normalized('是')) return 'yes'
-  if (normalized(aliases[0]) === normalized('否')) return 'no'
-  return null
-}
-
-
 function dateOption(options: PageOption[], value: string): PageOption | undefined {
   const clean = (input: string) => input.trim().toLowerCase().replace(/年|月|日/g, '').replace(/^0+(?=\d)/, '')
   const wanted = clean(value)
@@ -69,102 +60,14 @@ function dateOption(options: PageOption[], value: string): PageOption | undefine
 
 function monthParts(value: string): [string, string] {
   const match = value.match(/^(\d{4})[-/.年](\d{1,2})月?$/)
-  if (!match) throw new Error('date_range_incomplete')
+  if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) throw new Error('date_range_incomplete')
   return [match[1], match[2]]
 }
 
 
 export class FormExecutor {
+  blocked = false
   constructor(readonly capture: PageCapture, readonly popupDecision?: PopupDecision) {}
-
-
-  async ensureRecords(profile: Profile, signal?: AbortSignal): Promise<FieldResult[]> {
-    const results: FieldResult[] = []
-    if (signal?.aborted) return results
-    let snapshot = this.capture.capture()
-    for (const initial of snapshot.repeatableGroups) {
-      if (signal?.aborted) break
-      const target = profile[initial.canonicalGroup].length
-      let current = initial.recordCount
-      const initialGate = this.gateForRecord(initial.groupId, 0)
-      const existingDetails = initialGate ? this.detailIndexes(initial.groupId) : []
-      if (initialGate) {
-        if (target === 0 && existingDetails.length > 0) {
-          results.push({ actionId: `repeat_${initial.groupId}_extra`, fieldId: initialGate.field.fieldId, status: 'manual', verified: false, label: initialGate.field.label, reason: 'extra_records_manual' })
-          continue
-        }
-        const gateResult = await this.setGate(initialGate, target > 0, signal)
-        if (gateResult) {
-          results.push(gateResult)
-          if (!['filled', 'skipped'].includes(gateResult.status)) break
-        }
-        if (target > 0 && !await this.waitForRecordDetails(initial.groupId, 0, signal)) {
-          results.push({ actionId: `repeat_${initial.groupId}_gate_details`, fieldId: initialGate.field.fieldId, status: 'manual', verified: false, label: initialGate.field.label, reason: 'gate_details_unavailable' })
-          break
-        }
-      }
-      snapshot = this.capture.capture()
-      current = snapshot.repeatableGroups.find(item => item.groupId === initial.groupId)?.recordCount || current
-      if (target === 0) continue
-      if (current > target) {
-        const extra = this.detailIndexes(initial.groupId).filter(index => index >= target)
-        if (extra.length) results.push({ actionId: `repeat_${initial.groupId}_extra`, fieldId: initial.addButtonId || initial.groupId, status: 'manual', verified: false, label: initial.label, reason: 'extra_records_manual' })
-      }
-      for (let attempt = 0; current < target && attempt < 30; attempt++) {
-        if (signal?.aborted) return results
-        const group = this.capture.groups.get(initial.groupId)
-        const button = group?.button
-        if (!group || !button || !visible(button) || !safeAddButton(button, group.key)) {
-          results.push({ actionId: `repeat_${initial.groupId}_${current}`, fieldId: initial.addButtonId || initial.groupId, status: 'manual', verified: false, label: initial.label, reason: 'record_add_unavailable' }); break
-        }
-        let after: number | undefined
-        try {
-          checkCancelled(signal)
-          button.click()
-          checkCancelled(signal)
-          after = await waitFor(button.ownerDocument!, () => {
-            snapshot = this.capture.capture()
-            const count = snapshot.repeatableGroups.find(item => item.groupId === initial.groupId)?.recordCount || 0
-            return count > current ? count : false
-          }, 1500, signal)
-          checkCancelled(signal)
-        } catch (error) {
-          if (!signal?.aborted) throw error
-
-          results.push({ actionId: `repeat_${initial.groupId}_${current}`, fieldId: initial.addButtonId || initial.groupId, status: 'failed', verified: false, label: initial.label, reason: 'operation_cancelled:rollback_unverified' })
-          return results
-        }
-        results.push({ actionId: `repeat_${initial.groupId}_${current}`, fieldId: initial.addButtonId!, status: after ? 'filled' : 'failed', verified: !!after, label: initial.label, reason: after ? 'record_count_increased' : 'record_count_unchanged' })
-        if (!after) break
-        current = after
-        const newIndex = after - 1
-        const gate = this.gateForRecord(initial.groupId, newIndex)
-        if (gate) {
-          const gateResult = await this.setGate(gate, true, signal)
-          if (gateResult) {
-            results.push(gateResult)
-            if (!['filled', 'skipped'].includes(gateResult.status)) break
-          }
-          if (!await this.waitForRecordDetails(initial.groupId, newIndex, signal)) {
-            results.push({ actionId: `repeat_${initial.groupId}_gate_details_${newIndex}`, fieldId: gate.field.fieldId, status: 'manual', verified: false, label: gate.field.label, reason: 'gate_details_unavailable' })
-            break
-          }
-        }
-      }
-    }
-    return results
-  }
-
-
-  private gateForRecord(groupId: string, recordIndex: number): FieldBinding | undefined {
-    return (this.capture.gates.get(groupId) || []).find(binding => binding.field.recordIndex === recordIndex && visible(binding.element))
-  }
-
-
-  private detailIndexes(groupId: string): number[] {
-    const snapshot = this.capture.capture()
-    return [...new Set((snapshot.fields || []).filter(field => field.sectionId === groupId).map(field => field.recordIndex))]
-  }
 
 
   private async waitForRecordDetails(groupId: string, recordIndex: number, signal?: AbortSignal): Promise<boolean> {
@@ -172,20 +75,12 @@ export class FormExecutor {
     try {
       ready = !!await waitFor(this.capture.root, () => {
         const snapshot = this.capture.capture()
-        return snapshot.fields.some(field => field.sectionId === groupId && field.recordIndex === recordIndex) || false
+        return snapshot.fields.some(field => field.sectionId === groupId && field.recordIndex === recordIndex && !field.semanticRole) || false
       }, 2500, signal)
     } catch {
       if (!signal?.aborted) throw new Error('gate_details_unavailable')
     }
     return ready
-  }
-
-
-  private async setGate(binding: FieldBinding, enabled: boolean, signal?: AbortSignal): Promise<FieldResult | undefined> {
-    const desired = enabled ? 'yes' : 'no'
-    if (gateChoice(readBinding(binding)) === desired) return undefined
-    const type = binding.field.controlType === 'radio' ? 'choose_radio' : ['select', 'search_select'].includes(binding.field.controlType) ? 'select_option' : 'set_text'
-    return this.executeAction({ actionId: `gate_${binding.field.fieldId}`, fieldId: binding.field.fieldId, type, value: enabled ? '是' : '否', source: { type: 'rule' }, confidence: 1 }, signal)
   }
 
 
@@ -196,21 +91,39 @@ export class FormExecutor {
       const result = await this.executeAction(action, signal)
       results.push(result)
       progress?.(result, index + 1)
+      if (this.blocked) break
     }
     return results
   }
 
 
-  async executeAction(action: FillAction, signal?: AbortSignal): Promise<FieldResult> {
+  async executeAction(action: FillAction, signal?: AbortSignal, completedRecords: ReadonlySet<string> = new Set()): Promise<FieldResult> {
     const result = (status: FieldResult['status'], reason: string, verified = false): FieldResult => ({ actionId: action.actionId, fieldId: action.fieldId, status, reason, verified, label: this.capture.fields.get(action.fieldId)?.field.label || '重复记录' })
     if (signal?.aborted) return result('skipped', 'operation_cancelled')
-    if (action.type === 'add_record') return result('skipped', 'repeat_preparation_only')
+    if (this.blocked) return result('skipped', 'page_popup_blocked')
+    if (action.type === 'add_record') {
+      if (action.waitFor !== 'record_count' || action.recordIndex === undefined || !action.groupId) return result('manual', 'record_plan_required')
+      if (action.afterRecordIndex !== -1 && !completedRecords.has(`${action.groupId}:${action.afterRecordIndex}`)) return result('manual', 'record_readback_required')
+      const group = this.capture.groups.get(action.groupId)
+      if (!group?.button || !safeAddButton(group.button, group.key) || !visible(group.button) || action.fieldId !== `${group.groupId}_add` || group.records.length !== action.recordIndex) return result('manual', 'record_add_unavailable')
+      try {
+        checkCancelled(signal)
+        group.button.click()
+        const count = await waitFor(this.capture.root, () => this.capture.capture().repeatableGroups.find(item => item.groupId === action.groupId)?.recordCount === action.recordIndex! + 1 || false, 1800, signal)
+        return result(count ? 'filled' : 'failed', count ? 'record_count_increased' : 'record_count_unchanged', !!count)
+      } catch (error) {
+        if (signal?.aborted) return result('failed', 'operation_cancelled:rollback_unverified')
+        throw error
+      }
+    }
     let binding = this.capture.resolve(action.fieldId)
     if (!binding) return result('failed', 'binding_not_found')
     if (!actionAllowed(action, binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding!.field.label)) || !visible(binding.element)) return result('manual', 'unsafe_or_unavailable_control')
     if (binding.element.hasAttribute('disabled') || binding.element.hasAttribute('readonly') || binding.element.getAttribute('aria-disabled') === 'true') return result('manual', 'not_editable')
     if (action.type === 'read_field') return result('skipped', 'read_only_action', true)
     const before = readBinding(binding)
+    const searchBefore = binding.element.matches(selectShellSelector) ? binding.element.querySelector<HTMLInputElement>('input:not([readonly]):not([type="password"]):not([type="file"])') : null
+    const queryBefore = searchBefore?.value
     let expected = joined(action.value)
     const membersBefore = binding.members.map(member => ({ value: ['INPUT', 'SELECT', 'TEXTAREA'].includes(member.tagName) ? (member as HTMLInputElement).value : '', checked: member.getAttribute('type') === 'checkbox' || member.getAttribute('type') === 'radio' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true' }))
     let changed = false
@@ -224,11 +137,18 @@ export class FormExecutor {
     try {
       checkCancelled(signal)
       if (action.type === 'set_text' || action.type === 'set_date') {
-        if (!['INPUT', 'TEXTAREA'].includes(binding.element.tagName) || Array.isArray(action.value)) throw new Error('unsupported_text_control')
-        write(binding.element, '')
-        binding = this.capture.resolve(action.fieldId)!
-        if (!binding || !safeField(binding.field)) throw new Error('binding_changed')
-        write(binding.element, action.value)
+        if (binding.field.adapterId === 'sd-date' && typeof action.value === 'string') {
+          const parts = action.value.split('-')
+          if (parts.length !== binding.members.length) throw new Error('date_range_incomplete')
+          changed = true
+          for (const [index, part] of parts.entries()) await this.selectCustom(this.memberBinding(binding, binding.members[index]), part, signal, dateOption)
+        } else {
+          if (!['INPUT', 'TEXTAREA'].includes(binding.element.tagName) || Array.isArray(action.value)) throw new Error('unsupported_text_control')
+          write(binding.element, '')
+          binding = this.capture.resolve(action.fieldId)!
+          if (!binding || !safeField(binding.field)) throw new Error('binding_changed')
+          write(binding.element, action.value)
+        }
       } else if (action.type === 'select_option' && binding.field.controlType === 'select') {
         const option = localOption(binding.field.options, joined(action.value))
         if (!option || !(binding.options.get(option.id) as HTMLOptionElement | undefined) || (binding.options.get(option.id) as HTMLOptionElement).disabled) throw new Error('option_not_found')
@@ -283,6 +203,7 @@ export class FormExecutor {
         const settled = this.capture.resolve(action.fieldId)
         if (!settled || normalized(readBinding(settled)) !== normalized(expected)) throw new Error('readback_mismatch')
       }
+      if (action.purpose === 'record_gate' && action.waitFor === 'record_details' && action.groupId && !await this.waitForRecordDetails(action.groupId, action.recordIndex || 0, signal)) throw new Error('gate_details_unavailable')
       return result('filled', 'verified', true)
     } catch (error) {
       if (signal?.aborted && !changed) return result('skipped', 'operation_cancelled')
@@ -292,6 +213,9 @@ export class FormExecutor {
         if (binding && safeField(binding.field) && !forbiddenControl(binding.element, binding.field.label)) {
           if (binding.field.adapterId === 'dayee-dictionary') {
             if (!signal?.aborted && before && readBinding(binding) !== before) await this.selectDictionary(binding, before, action.selectionContext?.educationLevel, signal)
+          } else if (binding.field.adapterId === 'sd-date' && binding.field.controlType !== 'date_range') {
+            const parts = before.split('-')
+            if (!signal?.aborted && parts.length === binding.members.length && parts.every(Boolean)) for (const [index, value] of parts.entries()) await this.selectCustom(this.memberBinding(binding, binding.members[index]), value, signal, dateOption)
           } else if (binding.field.controlType === 'date_range' && !binding.members.every(member => ['INPUT', 'SELECT', 'TEXTAREA'].includes(member.tagName))) {
             const parts = before.split(/\s*\/\s*/)
             if (!signal?.aborted && parts.length === 2) await this.writeDateRange(binding, parts[0], parts[1], signal)
@@ -307,10 +231,18 @@ export class FormExecutor {
             else if (membersBefore[index] && (member.getAttribute('aria-checked') === 'true') !== membersBefore[index].checked) member.click()
           })
           else if (!signal?.aborted && before && !/^(请选择|please select)/i.test(before)) await this.selectCustom(binding, before, signal)
+          if (queryBefore !== undefined && searchBefore?.isConnected && searchBefore.value !== queryBefore) nativeWrite(searchBefore, queryBefore)
+          if (!signal?.aborted && binding.element.matches(selectShellSelector)) {
+            const currentPopup = ownedPopup(binding.element, new Set())
+            if (currentPopup && popupOpen(currentPopup)) {
+              try { await this.closeMenu(binding, currentPopup, signal) } catch { this.blocked = true }
+            }
+          }
           restored = normalized(readBinding(this.capture.resolve(action.fieldId) || binding)) === normalized(before)
         }
       } catch { restored = false }
-      const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'unsafe_option', 'popup_unavailable', 'popup_not_closed', 'date_range_incomplete', 'binding_changed', 'popup_option_not_found'].includes(error.message) ? error.message : 'write_failed'
+      const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'unsafe_option', 'popup_unavailable', 'popup_not_closed', 'date_range_incomplete', 'binding_changed', 'popup_option_not_found', 'gate_details_unavailable'].includes(error.message) ? error.message : 'write_failed'
+      if (reason === 'popup_not_closed') this.blocked = true
       return result('failed', `${reason}:${restored ? 'restored' : 'rollback_unverified'}`)
     }
   }
@@ -393,7 +325,7 @@ export class FormExecutor {
     const document = element.ownerDocument
     const tree = element.getRootNode() as Document | ShadowRoot
     const beforeDialogs = new Set(Array.from(tree.querySelectorAll('dialog[open],[role="dialog"]')).filter(visible))
-    const beforePopups = new Set(Array.from(tree.querySelectorAll(popupSelector)).filter(visible))
+    const beforePopups = new Set(Array.from(tree.querySelectorAll(popupSelector)).filter(popupOpen))
     const parts = Array.isArray(value) ? value : binding.field.controlType === 'cascade' ? value.split(/\s*[/／]\s*/) : [value]
     let popup: Element | undefined
     let popupAfterTyping: Element | undefined
@@ -464,24 +396,51 @@ export class FormExecutor {
         if (!option || !option.isConnected || !visible(option) || (option.getAttribute('role') !== 'option' && !option.matches(optionSelector)) || option.getAttribute('type') === 'submit' || option.tagName === 'BUTTON' && (option as HTMLButtonElement).type === 'submit' || dangerousButton.test(choice.label)) throw new Error('unsafe_option')
         visitedLists.add(option.closest('[role="listbox"]') || option.parentElement!)
         checkCancelled(signal)
+        if (typeof ownerWindow(option).PointerEvent === 'function') option.dispatchEvent(new (ownerWindow(option).PointerEvent)('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, composed: true }))
+        if (typeof ownerWindow(option).MouseEvent === 'function') {
+          option.dispatchEvent(new (ownerWindow(option).MouseEvent)('mousedown', { bubbles: true, button: 0, composed: true }))
+          option.dispatchEvent(new (ownerWindow(option).MouseEvent)('mouseup', { bubbles: true, button: 0, composed: true }))
+        }
+        checkCancelled(signal)
         option.click()
         checkCancelled(signal)
         await pause(element, 60, signal)
         checkCancelled(signal)
       }
-      if (popup) {
-        const closed = await waitFor(element, () => !visible(popup!) || false, 800, signal)
-        if (!closed) {
-          popup.dispatchEvent(new (ownerWindow(element).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }))
-          const escaped = await waitFor(element, () => !visible(popup!) || false, 500, signal)
-          if (!escaped) throw new Error('popup_not_closed')
-        }
-      }
+      if (popup) await this.closeMenu(binding, popup, signal)
     } finally {
-
       popup ||= Array.from(tree.querySelectorAll('dialog[open],[role="dialog"]')).find(item => visible(item) && !beforeDialogs.has(item))
       if (popup?.tagName === 'DIALOG' && popup.hasAttribute('open')) (popup as HTMLDialogElement).close()
-      else if (popup && visible(popup)) popup.dispatchEvent(new (ownerWindow(element).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }))
+      else if (!signal?.aborted) {
+        popup ||= ownedPopup(binding.element, beforePopups)
+        if (popup && popupOpen(popup)) {
+          try { await this.closeMenu(binding, popup, signal) }
+          catch (error) { this.blocked = true; throw error }
+        }
+        if (Array.from(tree.querySelectorAll(popupSelector)).some(layer => !beforePopups.has(layer) && popupOpen(layer))) {
+          this.blocked = true
+          throw new Error('popup_not_closed')
+        }
+      } else if (popup && visible(popup)) popup.dispatchEvent(new (ownerWindow(element).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }))
     }
+  }
+
+  private async closeMenu(binding: FieldBinding, popup: Element, signal?: AbortSignal): Promise<void> {
+    if (await waitFor(binding.element, () => !popupOpen(popup) || false, 350, signal)) return
+    const view = ownerWindow(binding.element)
+    const document = binding.element.ownerDocument
+    for (const target of [binding.element.querySelector('input'), binding.element, document]) {
+      target?.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, composed: true }))
+    }
+    binding.element.querySelector<HTMLInputElement>('input')?.blur()
+    // A neutral outside pointer event closes Sugar Design without clicking an application command.
+    const outside = document.body
+    if (outside && !popup.contains(outside)) {
+      outside.dispatchEvent(new view.PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, composed: true }))
+      outside.dispatchEvent(new view.MouseEvent('mousedown', { bubbles: true, button: 0, composed: true }))
+      outside.dispatchEvent(new view.MouseEvent('mouseup', { bubbles: true, button: 0, composed: true }))
+      outside.dispatchEvent(new view.MouseEvent('click', { bubbles: true, button: 0, composed: true }))
+    }
+    if (!await waitFor(binding.element, () => !popupOpen(popup) || false, 700, signal)) throw new Error('popup_not_closed')
   }
 }

@@ -8,7 +8,7 @@ import { harness, snapshot } from './helpers.js'
 test('every permitted and rejected state-machine edge is explicit', () => {
   const edges: Record<AgentSession['status'], string[]> = {
     created: ['page_analyzed', 'analysis_failed', 'client_timeout', 'closed'], page_analyzed: ['page_analyzed', 'values_ready', 'analysis_failed', 'answer_failed', 'client_timeout', 'closed'],
-    values_ready: ['page_analyzed', 'values_ready', 'client_filling', 'answer_failed', 'client_timeout', 'closed'], client_filling: ['learning', 'client_timeout', 'closed'], learning: ['closed', 'learning_failed', 'client_timeout'],
+    values_ready: ['page_analyzed', 'values_ready', 'client_filling', 'answer_failed', 'client_timeout', 'closed'], client_filling: ['page_analyzed', 'learning', 'client_timeout', 'closed'], learning: ['closed', 'learning_failed', 'client_timeout'],
     closed: [], analysis_failed: ['page_analyzed', 'closed'], answer_failed: ['values_ready', 'page_analyzed', 'closed'], client_timeout: ['closed'], learning_failed: ['closed'],
   }
   for (const from of sessionStatuses) for (const to of sessionStatuses) {

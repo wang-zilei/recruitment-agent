@@ -72,7 +72,8 @@ test('all repeat groups respect sections and recordIndex; education adds then re
   assert.ok(!plan.actions.some((action: { type: string }) => action.type === 'add_record'))
   assert.equal(plan.actions.find((action: { fieldId: string }) => action.fieldId === 'education-school-2').value, h.resume.profile.education[1].school)
   await h.request(`${ready.path}/client-event`, ready.sessionToken, { event: 'started' })
-  await h.request(`${ready.path}/analyze-page`, ready.sessionToken, expanded, 'POST', 409)
+  const updatedModel = await h.request(`${ready.path}/analyze-page`, ready.sessionToken, expanded)
+  assert.equal(updatedModel.fields.length, expanded.fields.length)
 })
 
 test('dates, date ranges, region projection, enum aliases and ambiguous options are conservative', async t => {

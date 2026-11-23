@@ -82,6 +82,14 @@ export function sanitizeSnapshot(snapshot: PageSnapshot): PageSnapshot {
   for (const group of snapshot.repeatableGroups) {
     if (groupIds.has(group.groupId) || !group.groupId) throw new ApiError(400, 'duplicate_group_id')
     groupIds.add(group.groupId)
+    const indexes = new Set<number>()
+    for (const record of group.records || []) {
+      if (indexes.has(record.recordIndex) || record.recordIndex >= group.recordCount) throw new ApiError(400, 'invalid_record_structure')
+      indexes.add(record.recordIndex)
+      const owns = (fieldId: string) => snapshot.fields.find(field => field.fieldId === fieldId && field.sectionId === group.sectionId && field.recordIndex === record.recordIndex)
+      if (record.gateFieldId && owns(record.gateFieldId)?.semanticRole !== 'record_gate') throw new ApiError(400, 'invalid_record_gate')
+      if (new Set(record.detailFieldIds).size !== record.detailFieldIds.length || record.detailFieldIds.some(id => !owns(id) || owns(id)?.semanticRole)) throw new ApiError(400, 'invalid_record_details')
+    }
   }
   return {
     ...snapshot,

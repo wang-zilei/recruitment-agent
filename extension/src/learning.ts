@@ -6,8 +6,8 @@ import { scrubSnapshot, safeField } from './safety'
 
 
 export function learningDiff(baseline: PageSnapshot, latest: PageSnapshot): string[] {
-  const old = new Map(baseline.fields.filter(safeField).map(field => [field.fieldId, field.currentValue]))
-  return latest.fields.filter(safeField).filter(field => old.get(field.fieldId) !== field.currentValue).map(field => field.fieldId)
+  const old = new Map(baseline.fields.filter(safeField).filter(field => !field.semanticRole).map(field => [field.fieldId, field.currentValue]))
+  return latest.fields.filter(safeField).filter(field => !field.semanticRole && old.get(field.fieldId) !== field.currentValue).map(field => field.fieldId)
 }
 
 

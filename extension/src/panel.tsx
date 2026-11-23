@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { Clipboard, Copy, FileSearch, KeyRound, RefreshCw, ShieldCheck, Save, Play, WifiOff, ExternalLink, Download, Trash2 } from 'lucide-react'
 import { clipboardEntries, type Profile } from '@recruitment/profile'
 import type { RuntimeLog, WorkspaceCache } from './client'
+import type { RuntimeState } from './runtime'
+import { startAuthorizedPage } from './pageAccess'
 
 type PanelState = WorkspaceCache & { version: string; logs: RuntimeLog[]; drafts: Record<string, string>; queue: { id: string; ended: boolean; reason?: string }[] }
 type PageRead = { snapshotVersion: 1; capturedAt: string; page: { url: string; title: string; hostname: string }; sections: { label: string; canonicalGroup: string | null }[]; fields: { fieldId: string; label: string; controlType: string; required: boolean; editable: boolean; currentValue: string }[]; repeatableGroups: { label: string; canonicalGroup: string; recordCount: number }[] }
@@ -26,6 +28,9 @@ function PageReport({ page }: { page: PageRead }) {
 
 
 function Panel() {
+  const [running, setRunning] = useState(false)
+  const [runningTab, setRunningTab] = useState<number | null>(null)
+  const [execution, setExecution] = useState<Pick<RuntimeState, 'status' | 'progress' | 'summary' | 'analysis' | 'currentField' | 'reason' | 'fieldSummary'> | null>(null)
   const [state, setState] = useState(emptyState)
   const [tab, setTab] = useState<'resume' | 'page' | 'logs' | 'clipboard'>('resume')
   const [page, setPage] = useState<PageRead | null>(null)
@@ -42,6 +47,9 @@ function Panel() {
     if (code === 'network_unavailable') return '服务暂时不可用，当前确认缓存仍可使用。'
     if (code === 'tab_unavailable') return '无法读取当前标签页。请切换到招聘表单页面后重试。'
     if (code === 'page_activation_failed') return '无法访问当前页面。请刷新招聘页、确认网站权限后重试。'
+    if (code === 'current_page_access_unavailable') return '请在当前招聘页点击工具栏中的插件图标，授予当前页访问权后重试。'
+    if (code === 'page_permission_denied') return '尚未获得当前招聘网站的访问权限。'
+    if (code === 'page_access_required') return '需要当前招聘网站的访问权限。'
     return code || fallback
   }
   const reload = async (refreshWorkspace = false) => {
@@ -66,6 +74,29 @@ function Panel() {
     }
   }
   useEffect(() => { void reload(true) }, [])
+  useEffect(() => {
+    if (!running) return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    const poll = async () => {
+      try {
+        const next = await send<NonNullable<typeof execution> | null>('PAGE_STATUS', { tabId: runningTab })
+        if (cancelled) return
+        if (next) {
+          setExecution(next)
+          if (['learning', 'blocked', 'failed', 'closed'].includes(next.status)) {
+            setRunning(false)
+            setNotice(next.status === 'blocked' ? '残留弹层未关闭，后续填写已停止。' : next.status === 'failed' ? '本轮未完成，请查看运行日志。' : '本轮填写已结束，请核对字段结果。')
+            await reload()
+            return
+          }
+        }
+      } catch (reason) { if (!cancelled) { setError(errorText(reason, '无法读取当前执行状态')); setRunning(false) }; return }
+      timer = setTimeout(poll, 400)
+    }
+    void poll()
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [running, runningTab])
   const resume = state.resumes.find(item => item.id === state.activeResumeId)
   useEffect(() => { setDraft(resume ? state.drafts[resume.id] || '' : '') }, [resume?.id, state.drafts])
   useEffect(() => { void chrome.permissions.contains({ origins: ['https://*/*', 'http://*/*'] }).then(setAllSites) }, [])
@@ -86,18 +117,16 @@ function Panel() {
     if (await perform('AUTO_CONNECT')) setNotice('已连接 Web 并同步当前确认简历')
   }
   const startCurrentPage = async () => {
+    if (running) return
     try {
       setError('')
-      const granted = await chrome.permissions.request({ origins: ['https://*/*', 'http://*/*'] })
-      if (!granted) {
-        setError('需要允许插件访问招聘网站后才能自动填写。')
-        return
-      }
-      await send('START_FILL')
-      await reload()
-      setNotice('已开始识别并填写当前页面')
+      setNotice('')
+      const started = await startAuthorizedPage(chrome, () => send<{ tabId: number }>('START_FILL'))
+      setRunningTab(started.tabId)
+      setExecution({ status: 'analyzing', progress: { completed: 0, total: 0 }, summary: { filled: 0, failed: 0, manual: 0, skipped: 0 } })
+      setRunning(true)
     } catch (reason) {
-      setError(errorText(reason, '页面填写未启动'))
+      setRunning(false); setError(errorText(reason, '页面填写未启动'))
     }
   }
 
@@ -133,6 +162,7 @@ function Panel() {
     {tab === 'logs' && <section className="section"><div className="row"><h2>运行日志</h2><button className="btn icon" aria-label="刷新日志" title="刷新日志" onClick={() => void reload()}><RefreshCw size={15} /></button></div>{state.logs.length ? <div className="cards">{[...state.logs].reverse().map((log, index) => <article className="item log" key={`${log.at}-${index}`}><div><strong>{log.status}</strong><div className="meta">{new Date(log.at).toLocaleString()} · {log.hostname || '当前页面'}</div><div className="stat"><div><strong>{log.summary.filled}</strong><span>回读</span></div><div><strong>{log.summary.manual}</strong><span>人工</span></div><div><strong>{log.summary.failed}</strong><span>失败</span></div><div><strong>{log.summary.skipped}</strong><span>跳过</span></div></div><details className="field-detail"><summary>字段回读 · {log.results.length}</summary><ul>{log.results.map(result => <li key={result.actionId}>{result.label || '未识别字段'} · {result.status} · {result.verified ? '已验证' : '未验证'}{result.reason ? ` · ${result.reason}` : ''}</li>)}</ul></details></div><code>{log.sessionId ? 'session' : 'offline'}</code></article>)}</div> : <div className="empty">还没有运行记录。</div>}</section>}
     {tab === 'clipboard' && <section className="section"><div className="row"><h2>复制兜底</h2><button className="btn icon" aria-label="刷新资料" title="刷新资料" onClick={() => void reload()}><RefreshCw size={15} /></button></div><label className="check"><input type="checkbox" checked={includeSensitive} onChange={event => setIncludeSensitive(event.target.checked)} />显示敏感字段</label>{entries.length ? <div className="list">{entries.map(entry => <div className="clipboard" key={`${entry.path}-${entry.recordIndex}`}><div><small>{entry.label}</small><code>{entry.value}</code></div><button className="btn icon" aria-label={`复制${entry.label}`} title={copied === entry.path ? '已复制' : '复制'} onClick={() => void copy(entry.path, entry.value)}><Copy size={14} /></button></div>)}</div> : <div className="empty">当前资料没有可复制内容。</div>}<div className="notice"><KeyRound size={15} />敏感字段默认隐藏，仅在本面板明确勾选后可复制。</div></section>}
     {tab === 'logs' && <div className="footer"><button className="btn" disabled={!state.logs.length} onClick={exportLogs}><Download size={14} />导出日志</button><button className="btn danger" disabled={!state.logs.length} onClick={() => { if (confirm('清空本地运行日志？已确认资料和学习队列不会改变。')) void perform('CLEAR_LOGS') }}><Trash2 size={14} />清空日志</button></div>}
+    {execution && <section className="section" aria-live="polite" style={{ order: -1 }}><h2>{({ analyzing: '分析表单结构', preparing: '处理记录依赖', filling: '填写并回读', learning: '本轮完成', blocked: '弹层阻塞，已停止', failed: '本轮执行异常', closed: '本轮结束' } as Record<string, string>)[execution.status] || '准备执行'}</h2>{execution.analysis && <div className="meta">区块 {execution.analysis.groups} · 已采集字段 {execution.analysis.fields} · 可填写 {execution.analysis.mapped}</div>}{execution.currentField && <div>{execution.currentField}</div>}<div className="meta">已处理动作 {execution.progress.completed} · 字段回读 {(execution.fieldSummary || execution.summary).filled} · 失败 {(execution.fieldSummary || execution.summary).failed} · 人工 {(execution.fieldSummary || execution.summary).manual}</div></section>}
   </main></div>
 }
 

@@ -1,6 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
 import type { FillPlan, PageModel, PageSnapshot, Profile, FieldSnapshot } from '@recruitment/contracts'
-import { formatValue, matchProfileField, resolveFormMapping, resolveProfileFact } from '@recruitment/profile'
+import { formatValue, matchProfileField, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
 import { safeField } from './safety'
 
 export function matchPath(field: FieldSnapshot, group: string | null): string | null {
@@ -15,9 +15,16 @@ export function analyzeOffline(snapshot: PageSnapshot): PageModel {
 
 export function planOffline(snapshot: PageSnapshot, profile: Profile, _position = ''): FillPlan {
   const model = analyzeOffline(snapshot)
-  const actions: FillPlan['actions'] = []
+  const structure = planRecordStructure(snapshot, profile)
+  const actions: FillPlan['actions'] = [...structure.actions]
   const manualFields: FillPlan['manualFields'] = []
   for (const field of snapshot.fields) {
+    if (field.semanticRole === 'record_gate') {
+      const group = snapshot.repeatableGroups.find(group => group.sectionId === field.sectionId)
+      const target = group ? profile[group.canonicalGroup].length : 0
+      if (group && field.recordIndex >= target && (target > 0 || group.records?.find(record => record.recordIndex === field.recordIndex)?.detailFieldIds.length)) manualFields.push({ fieldId: field.fieldId, reason: 'extra_records_manual' })
+      continue
+    }
     const mapped = model.fields.find(item => item.fieldId === field.fieldId)
     const path = mapped?.canonicalPath
     if (!safeField(field)) { manualFields.push({ fieldId: field.fieldId, reason: 'user_only_control' }); continue }
@@ -34,5 +41,5 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
     const educationLevel = path && /^education\[\]\.(school|major)$/.test(path) ? formatValue(resolveProfileFact(profile, 'education[].level', field.recordIndex)?.value) : ''
     actions.push({ actionId: `offline_${field.fieldId}`, fieldId: field.fieldId, type, value, source: fact?.source || { type: 'profile', path: path! }, confidence: 1, recordIndex: field.recordIndex, ...(educationLevel ? { selectionContext: { educationLevel } } : {}) })
   }
-  return { status: 'values_ready', actions, manualFields, modelMode: 'rules' }
+  return { status: 'values_ready', actions, manualFields, modelMode: 'rules', recordTasks: structure.recordTasks }
 }

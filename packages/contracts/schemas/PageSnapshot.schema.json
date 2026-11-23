@@ -193,10 +193,15 @@
               "dayee-dictionary",
               "phoenix",
               "sd",
+              "sd-date",
               "ant",
               "element",
               "next"
             ]
+          },
+          "semanticRole": {
+            "type": "string",
+            "const": "record_gate"
           }
         },
         "required": [
@@ -257,6 +262,47 @@
               "string",
               "null"
             ]
+          },
+          "records": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "recordIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "gateFieldId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "gateState": {
+                  "type": "string",
+                  "enum": [
+                    "yes",
+                    "no",
+                    "unset"
+                  ]
+                },
+                "detailFieldIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "recordIndex",
+                "gateFieldId",
+                "gateState",
+                "detailFieldIds"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [

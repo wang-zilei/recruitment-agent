@@ -1,6 +1,5 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
-import { randomUUID } from 'node:crypto'
-import { fieldCatalog, derivedFields, groupLabels, formatValue, resolveFormMapping, resolveProfileFact } from '@recruitment/profile'
+import { fieldCatalog, derivedFields, groupLabels, formatValue, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
 import { repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type MemoryCandidate, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
@@ -27,7 +26,7 @@ export function canonicalGroup(snapshot: PageSnapshot, field: FieldSnapshot): st
 
 
 export function matchField(snapshot: PageSnapshot, field: FieldSnapshot): string | null {
-  if (prohibited(field) || !field.editable) return null
+  if (prohibited(field) || !field.editable || field.semanticRole === 'record_gate') return null
   const group = canonicalGroup(snapshot, field)
   const matched = resolveFormMapping(snapshot.page, field, group).path
   if (matched) return matched
@@ -109,17 +108,18 @@ function dateValue(raw: string, control: 'month' | 'date'): string | null {
 
 
 export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile, _position: string, _candidates: MemoryCandidate[], mode: FillPlan['modelMode'] = 'mock'): FillPlan {
-  const actions: FillAction[] = []
+  const structure = planRecordStructure(snapshot, profile)
+  const actions: FillAction[] = [...structure.actions]
   const manualFields: FillPlan['manualFields'] = []
-  for (const group of model.repeatableGroups) {
-    const missing = profile[group.canonicalGroup].length - group.recordCount
-    if (missing > 0 && group.addButtonId) {
-      for (let index = group.recordCount; index < profile[group.canonicalGroup].length; index++) actions.push({ actionId: randomUUID(), fieldId: group.addButtonId, type: 'add_record', value: '', source: { type: 'rule' }, confidence: 1, groupId: group.groupId, recordIndex: index })
-    }
-  }
   for (const mapping of model.fields) {
     const field = snapshot.fields.find(item => item.fieldId === mapping.fieldId)
     if (!field) continue
+    if (field.semanticRole === 'record_gate') {
+      const group = snapshot.repeatableGroups.find(group => group.sectionId === field.sectionId)
+      const target = group ? profile[group.canonicalGroup].length : 0
+      if (group && field.recordIndex >= target && (target > 0 || group.records?.find(record => record.recordIndex === field.recordIndex)?.detailFieldIds.length)) manualFields.push({ fieldId: field.fieldId, reason: 'extra_records_manual' })
+      continue
+    }
     const manual = (reason: string) => { manualFields.push({ fieldId: field.fieldId, reason }) }
     if (prohibited(field) || !field.editable) { manual('user_only_control'); continue }
     const path = mapping.canonicalPath
@@ -152,14 +152,14 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
       type = field.controlType === 'radio' ? 'choose_radio' : field.controlType === 'checkbox' ? 'choose_checkbox' : 'select_option'
     } else if (Array.isArray(value)) value = value.join(' / ')
     const educationLevel = path && /^education\[\]\.(school|major)$/.test(path) ? formatValue(fact(profile, 'education[].level', mapping.recordIndex)) : ''
-    actions.push({ actionId: randomUUID(), fieldId: field.fieldId, type, value, source, confidence: 0.98, recordIndex: mapping.recordIndex, ...(educationLevel ? { selectionContext: { educationLevel } } : {}), expected: { text: Array.isArray(value) ? value.join(' / ') : value } })
+    actions.push({ actionId: `field:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 0.98, recordIndex: mapping.recordIndex, ...(educationLevel ? { selectionContext: { educationLevel } } : {}), expected: { text: Array.isArray(value) ? value.join(' / ') : value } })
   }
-  return { status: 'values_ready', actions, manualFields, modelMode: mode }
+  return { status: 'values_ready', actions, manualFields, modelMode: mode, recordTasks: structure.recordTasks }
 }
 
 
 export function safeMapping(snapshot: PageSnapshot, field: FieldSnapshot, path: string): boolean {
-  if (!allowedPath(path) || prohibited(field) || !field.editable || path.startsWith('portfolio[].file')) return false
+  if (!allowedPath(path) || prohibited(field) || !field.editable || field.semanticRole === 'record_gate' || path.startsWith('portfolio[].file')) return false
   if (/可接受|期望|意向|希望|愿意|desired|preferred|willing/i.test(field.label)) return false
   if (positionField(field) || /工作授权|签证|薪资|期望薪|身份证|证件|work.?authorization|visa|salary|national.?id/i.test(`${field.label} ${field.name}`)) return false
   const group = canonicalGroup(snapshot, field)

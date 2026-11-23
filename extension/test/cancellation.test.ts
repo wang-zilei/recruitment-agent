@@ -128,7 +128,7 @@ function resume(id: string, fullName: string, revision = 1): Resume {
   return { id, name: id, profile, revision, updatedAt: '2026-10-11T00:00:00.000Z' }
 }
 
-test('ensureRecords cancellation during count wait stops all further adds and clears its timer', async () => {
+test('planned add cancellation during count wait stops all further adds and clears its timer', async () => {
   const fixture = dom()
   const capture = new PageCapture(fixture.document)
   const education = new FakeElement(fixture.document, 'BUTTON', { type: 'button', 'data-add-record': 'education' })
@@ -137,7 +137,7 @@ test('ensureRecords cancellation during count wait stops all further adds and cl
   capture.groups.set('work', { groupId: 'work', key: 'work', element: work as unknown as HTMLElement, records: [], button: work as unknown as HTMLElement })
   capture.capture = () => ({ repeatableGroups: ['education', 'work'].map(key => ({ groupId: key, canonicalGroup: key, recordCount: 0, label: key, addButtonId: key })) } as PageSnapshot)
   const abort = new AbortController()
-  const executing = new FormExecutor(capture).ensureRecords(testProfile(), abort.signal)
+  const executing = new FormExecutor(capture).execute(plan(['education', 'work'].map(groupId => ({ ...action(`${groupId}_add`, 'add_record'), groupId, recordIndex: 0, afterRecordIndex: -1, waitFor: 'record_count' as const }))), undefined, abort.signal)
   assert.equal(education.clicks, 1)
   assert.equal(fixture.timers.size, 1)
   abort.abort()
@@ -149,7 +149,7 @@ test('ensureRecords cancellation during count wait stops all further adds and cl
   fixture.clean()
 })
 
-test('ensureRecords checks cancellation after a successful count wait before the next add', async () => {
+test('planned add checks cancellation after a successful count wait before the next add', async () => {
   const fixture = dom()
   const capture = new PageCapture(fixture.document)
   const button = new FakeElement(fixture.document, 'BUTTON', { type: 'button', 'data-add-record': 'education' })
@@ -160,7 +160,7 @@ test('ensureRecords checks cancellation after a successful count wait before the
   const profile = testProfile()
   profile.education.push({ ...profile.education[0] })
   const abort = new AbortController()
-  const executing = new FormExecutor(capture).ensureRecords(profile, abort.signal)
+  const executing = new FormExecutor(capture).execute(plan([0, 1].map(index => ({ ...action('education_add', 'add_record'), actionId: `add:${index}`, groupId: 'education', recordIndex: index, afterRecordIndex: index - 1, waitFor: 'record_count' as const }))), undefined, abort.signal)
   abort.abort()
   await executing
   assert.equal(button.clicks, 1)
@@ -358,9 +358,10 @@ for (const phase of ['analyze', 'plan', 'started'] as const) {
   })
 }
 
-test('runtime destroy during repeat preparation cancels the wait before a second add or analysis', async () => {
+test('runtime analyzes before record preparation and cancellation stops before a second add', async () => {
   const fixture = dom()
   const transport = new TransportStub()
+  transport.workspace.connected = true
   const runtime = new RecruitmentRuntime(fixture.document, transport)
   await runtime.init()
   const capture = runtime.captureEngine
@@ -370,7 +371,8 @@ test('runtime destroy during repeat preparation cancels the wait before a second
   button.onClick = () => added.resolve()
   capture.capture = learning => {
     const snapshot = originalCapture(learning)
-    snapshot.repeatableGroups = [{ groupId: 'education', sectionId: 'education', canonicalGroup: 'education', recordCount: 0, label: 'education', addButtonId: 'add' }]
+    snapshot.fields = []
+    snapshot.repeatableGroups = [{ groupId: 'education', sectionId: 'education', canonicalGroup: 'education', recordCount: 0, label: 'education', addButtonId: 'education_add' }]
     capture.groups.set('education', { groupId: 'education', key: 'education', element: button as unknown as HTMLElement, records: [], button: button as unknown as HTMLElement })
     return snapshot
   }
@@ -380,10 +382,11 @@ test('runtime destroy during repeat preparation cancels the wait before a second
   await runtime.destroy()
   await filling
   assert.equal(button.clicks, 1)
-  assert.equal(transport.inputs.length, 0)
+  assert.equal(transport.inputs.length, 1)
+  assert.deepEqual(transport.calls.filter(call => ['analyze', 'plan', 'started'].includes(call)), ['analyze', 'plan', 'started'])
   assert.equal(transport.learningCalls.length, 0)
-  assert.equal(runtime.getState().repeatResults.length, 1)
-  assert.match(runtime.getState().repeatResults[0].reason!, /operation_cancelled/)
+  assert.equal(runtime.getState().results.length, 1)
+  assert.match(runtime.getState().results[0].reason!, /operation_cancelled/)
   assert.equal(fixture.inputs.every(input => input.writes.length === 0), true)
   fixture.clean()
 })

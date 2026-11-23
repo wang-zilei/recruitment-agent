@@ -44,6 +44,7 @@ assert.equal(dayee.confirms, 1)
 assert.equal(dayee.context.educationLevel, '本科')
 await page.goto('http://127.0.0.1:5186/fixtures/platform-adapters.html?mode=moka')
 const moka = await page.evaluate(async modules => {
+  const { RecruitmentRuntime } = await import(modules + 'extension/src/runtime.ts')
   const { PageCapture } = await import(modules + 'extension/src/capture.ts')
   const { FormExecutor } = await import(modules + 'extension/src/executor.ts')
   const { planOffline } = await import(modules + 'extension/src/planner.ts')
@@ -52,20 +53,23 @@ const moka = await page.evaluate(async modules => {
   const initial = capture.capture()
   const profile = testProfile()
   profile.projects[0].end = '至今'
-  const executor = new FormExecutor(capture)
-  const repeats = await executor.ensureRecords(profile)
-  const snapshot = capture.capture()
+  const runtime = new RecruitmentRuntime(document.body, { loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }), selectResume: async () => {}, learning: async () => ({ pending: false }), saveLog: async () => {} })
+  await runtime.init()
+  const state = await runtime.startFill()
+  const snapshot = runtime.capture()
+  const repeats = state.results.filter(result => result.reason === 'record_count_increased' || result.label?.startsWith('是否有'))
+  const results = state.results
   const plan = planOffline(snapshot, profile)
-  const results = await executor.execute(plan)
   const field = label => [...document.querySelectorAll('.apply-field-test')].find(row => row.querySelector(':scope > .title-test')?.textContent?.trim() === label)
   const recordDates = selector => [...document.querySelectorAll(selector)].map(record => [...record.querySelectorAll('[data-date-part] .sd-Input-display-value-test')].map(item => item.textContent.trim()))
+  await runtime.destroy()
   return {
     platform: snapshot.page.platform,
     initialFields: initial.fields.length,
     fields: snapshot.fields.map(field => ({ label: field.label, type: field.controlType })),
     groups: snapshot.repeatableGroups.map(group => ({ key: group.canonicalGroup, count: group.recordCount })),
     repeats,
-    actions: plan.actions.map(action => action.type),
+    actions: plan.actions.filter(action => !action.purpose && action.type !== 'add_record').map(action => action.type),
     results,
     values: {
       name: document.querySelector('[placeholder="姓名"]').value,
@@ -83,9 +87,9 @@ const moka = await page.evaluate(async modules => {
   }
 }, modules)
 assert.equal(moka.platform, 'moka')
-assert.equal(moka.initialFields, 3)
+assert.equal(moka.initialFields, 6)
 assert.equal(moka.fields.filter(field => field.label === '性别').length, 1)
-assert.equal(moka.fields.some(field => field.label.startsWith('是否有')), false)
+assert.equal(moka.fields.filter(field => field.label.startsWith('是否有')).length, 4)
 assert.equal(moka.groups.find(group => group.key === 'education')?.count, 2)
 assert.equal(moka.groups.find(group => group.key === 'internships')?.count, 1)
 assert.equal(moka.groups.find(group => group.key === 'projects')?.count, 1)
@@ -93,7 +97,7 @@ assert.equal(moka.repeats.filter(result => result.reason === 'record_count_incre
 assert.equal(moka.repeats.filter(result => result.reason === 'verified' && result.label?.startsWith('是否有')).length, 4)
 assert.equal(moka.repeats.some(result => result.reason === 'extra_records_manual'), false)
 assert.equal(moka.actions.filter(type => type === 'set_date_range').length, 4)
-assert.equal(moka.results.length, moka.actions.length)
+assert.equal(moka.results.length, moka.actions.length + 5)
 assert.equal(moka.results.every(result => result.status === 'filled'), true)
 assert.equal(moka.values.name, 'TEST_NAME')
 assert.equal(moka.values.gender, '女')
@@ -109,11 +113,16 @@ assert.equal(moka.visibleMenus, 0)
 await page.goto('http://127.0.0.1:5186/fixtures/platform-adapters.html?mode=moka')
 const emptyMoka = await page.evaluate(async modules => {
   const { PageCapture } = await import(modules + 'extension/src/capture.ts')
-  const { FormExecutor } = await import(modules + 'extension/src/executor.ts')
+  const { RecruitmentRuntime } = await import(modules + 'extension/src/runtime.ts')
   const { emptyProfile } = await import(modules + 'packages/profile/src/index.ts')
   const capture = new PageCapture(document.body)
-  const results = await new FormExecutor(capture).ensureRecords(emptyProfile())
+  const profile = emptyProfile()
+  const runtime = new RecruitmentRuntime(document.body, { loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }), selectResume: async () => {}, learning: async () => ({ pending: false }), saveLog: async () => {} })
+  await runtime.init()
+  const state = await runtime.startFill()
+  const results = state.results.filter(result => result.label?.startsWith('是否有'))
   const snapshot = capture.capture()
+  await runtime.destroy()
   return {
     groups: snapshot.repeatableGroups.map(group => ({ key: group.canonicalGroup, count: group.recordCount })),
     results,

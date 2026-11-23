@@ -1,5 +1,6 @@
 /** 文件作用：标准资料模型，定义字段目录、重复记录和本地资料读取方法。 */
 import { profileSchema, type FillAction, type FieldSnapshot, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
+export { planRecordStructure } from './recordPlan'
 export type { Profile, Resume, RepeatableKey } from '@recruitment/contracts'
 
 

@@ -7,7 +7,7 @@ const transitions: Record<Status, readonly Status[]> = {
   created: ['page_analyzed', 'analysis_failed', 'client_timeout', 'closed'],
   page_analyzed: ['page_analyzed', 'values_ready', 'analysis_failed', 'answer_failed', 'client_timeout', 'closed'],
   values_ready: ['page_analyzed', 'values_ready', 'client_filling', 'answer_failed', 'client_timeout', 'closed'],
-  client_filling: ['learning', 'client_timeout', 'closed'],
+  client_filling: ['page_analyzed', 'learning', 'client_timeout', 'closed'],
   learning: ['closed', 'learning_failed', 'client_timeout'],
   closed: [], analysis_failed: ['page_analyzed', 'closed'], answer_failed: ['values_ready', 'page_analyzed', 'closed'],
   client_timeout: ['closed'], learning_failed: ['closed'],

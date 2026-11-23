@@ -1,5 +1,5 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
-import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillSummary, type LearningSnapshot, type PageSnapshot, type Resume } from '@recruitment/contracts'
+import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillSummary, type LearningSnapshot, type PageSnapshot, type Resume, type FillAction, type FillPlan } from '@recruitment/contracts'
 import { PageCapture } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
 import { detectPage, watchDetection, type Detection } from './detector'
@@ -8,16 +8,18 @@ import { FormExecutor } from './executor'
 import { LearningObserver } from './learning'
 import { planOffline } from './planner'
 import { safePageUrl } from './safety'
+import { popupOpen, popupSelector } from './popups'
 
 function detectRuntime(root: ScanRoot): Detection {
   return detectPage(root)
 }
 
-export type RuntimeStatus = 'loading' | 'unconnected' | 'ready' | 'preparing' | 'analyzing' | 'filling' | 'learning' | 'stopping' | 'closed' | 'failed'
+export type RuntimeStatus = 'loading' | 'unconnected' | 'ready' | 'preparing' | 'analyzing' | 'filling' | 'blocked' | 'learning' | 'stopping' | 'closed' | 'failed'
 export type RuntimeState = {
   status: RuntimeStatus; sessionId: string | null; connected: boolean; offline: boolean; eligible: boolean; detection: Detection;
   resumes: { id: string; name: string; revision: number }[]; activeResumeId: string | null; company: string; position: string;
   progress: { completed: number; total: number }; summary: FillSummary; results: FieldResult[]; repeatResults: FieldResult[];
+  analysis?: { fields: number; mapped: number; groups: number }; currentField?: string; fieldSummary?: FillSummary;
   log: RuntimeLog[]; learning: { changes: number; pending: boolean }; reason?: string; mode: 'rules' | 'mock' | 'configured';
 }
 const zeroSummary = (): FillSummary => ({ filled: 0, failed: 0, manual: 0, skipped: 0 })
@@ -120,7 +122,7 @@ export class RecruitmentRuntime {
     this.busy = true
     this.observer = undefined
     this.learningStarted = false
-    this.update({ status: 'preparing', sessionId: null, reason: undefined, summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [], learning: { changes: 0, pending: false } })
+    this.update({ status: 'analyzing', sessionId: null, reason: undefined, analysis: undefined, currentField: undefined, fieldSummary: zeroSummary(), summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [], learning: { changes: 0, pending: false } })
     if (signal.aborted || this.disposed) return this.getState()
     const first = this.captureEngine.capture()
     this.input = { installId: this.workspace!.installId, extensionVersion: VERSION, hostname: first.page.hostname, pageUrl: first.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
@@ -129,76 +131,131 @@ export class RecruitmentRuntime {
       return this.transport.popup(this.state.sessionId, fieldId, value, options)
     })
     try {
-
-      const repeats = await executor.ensureRecords(resume.profile, signal)
-      this.update({ repeatResults: repeats })
-      if (repeats.length) {
-        const repeatSummary = summarize(repeats)
-        this.addDiagnostic({ phase: 'fill', level: repeatSummary.failed || repeatSummary.manual ? 'warning' : 'info', code: repeatSummary.failed || repeatSummary.manual ? 'record_preparation_partial' : 'record_preparation_complete', message: '重复记录门控和增栏准备已完成', parser: 'native-v1', counts: repeatSummary, details: repeats.map(result => ({ field: result.label || result.fieldId, status: result.status, reason: result.reason })) })
-      }
-      if (signal.aborted || this.disposed) return this.getState()
-      this.update({ status: 'analyzing' })
-      if (signal.aborted || this.disposed) return this.getState()
-      const snapshot = this.captureEngine.capture()
-      this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已完成当前页面结构采集', parser: 'native-v1', counts: { fields: snapshot.fields.length, mapped: snapshot.fields.filter(field => field.editable).length } })
-      let plan = planOffline(snapshot, resume.profile, this.state.position)
+      let snapshot = first
+      const results: FieldResult[] = []
+      const processed = new Set<string>()
+      const completeRecords = new Set<string>()
+      const blockedGroups = new Set<string>()
+      const structureIds = new Set<string>()
       if (this.state.connected) {
         try {
           const sessionId = await this.transport.createSession(this.input)
           this.update({ sessionId })
           if (signal.aborted || this.disposed) { await this.closeSession(sessionId); return this.getState() }
-          const model = await this.transport.analyze(sessionId, snapshot)
-          this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '服务端页面分析完成', parser: 'native-v1', counts: { fields: model.fields.length, mapped: model.fields.filter(field => !!field.canonicalPath).length } })
-          if (signal.aborted || this.disposed) return this.getState()
-          const remotePlan = await this.transport.plan(sessionId, model, this.state.company, this.state.position)
-          this.addDiagnostic({ phase: 'plan', level: 'info', code: 'fill_plan_ready', message: '填写计划已生成', parser: 'native-v1', counts: { fields: remotePlan.actions.length, manual: remotePlan.manualFields.length } })
-          if (signal.aborted || this.disposed) return this.getState()
-          plan = fillPlanSchema.parse(remotePlan)
-          await this.transport.event(sessionId, { event: 'started' })
-          if (signal.aborted || this.disposed) return this.getState()
-        } catch (error) {
-          if (signal.aborted || this.disposed) return this.getState()
-          this.addDiagnostic({ phase: 'transport', level: 'warning', code: error instanceof ClientError && error.status === 401 ? 'session_reconnect_required' : 'remote_plan_unavailable', message: '服务端计划不可用，切换到本地规则计划', parser: 'native-v1' })
-          this.update({ offline: true, connected: false, reason: error instanceof ClientError && error.status === 401 ? 'reconnect_required' : 'offline_cached_plan' })
-          if (this.state.sessionId) void this.closeSession(this.state.sessionId)
-          this.update({ sessionId: null })
-
-          plan = planOffline(snapshot, resume.profile, this.state.position)
+        } catch { this.update({ connected: false, offline: true, reason: 'offline_cached_plan' }) }
+      }
+      const buildPlan = async (): Promise<FillPlan> => {
+        if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
+        this.update({ status: 'analyzing', currentField: undefined })
+        this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已只读采集字段、记录和门控依赖', parser: 'native-v2', counts: { fields: snapshot.fields.length } })
+        let next = planOffline(snapshot, resume.profile)
+        if (this.state.sessionId && this.state.connected) {
+          // A later analysis failure cannot switch answer sources after earlier page mutations.
+          const model = await this.transport.analyze(this.state.sessionId, snapshot)
+          if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
+          next = fillPlanSchema.parse(await this.transport.plan(this.state.sessionId, model, this.state.company, this.state.position))
+          if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
+          await this.transport.event(this.state.sessionId, { event: 'started' })
         }
+        const mapped = snapshot.fields.filter(field => next.actions.some(action => action.fieldId === field.fieldId && !action.purpose)).length
+        next.recordTasks ??= planOffline(snapshot, resume.profile).recordTasks
+        this.update({ analysis: { fields: snapshot.fields.length, mapped, groups: snapshot.repeatableGroups.length }, mode: next.modelMode })
+        this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: 'native-v2', counts: { fields: snapshot.fields.length, mapped } })
+        this.addDiagnostic({ phase: 'plan', level: 'info', code: 'fill_plan_ready', message: '已生成包含门控与增栏条件的填写计划', parser: 'native-v2', counts: { fields: next.actions.length, manual: next.manualFields.length } })
+        return next
+      }
+      let plan = await buildPlan()
+      const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
+      if (snapshot.page.platform === 'moka' && Array.from(document.querySelectorAll(popupSelector)).some(popupOpen)) executor.blocked = true
+      const groupFor = (action: FillAction) => action.groupId || snapshot.repeatableGroups.find(group => group.sectionId === snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId)?.groupId
+      const append = (result: FieldResult) => {
+        results.push(result)
+        processed.add(result.fieldId)
+        this.update({ results: [...results], summary: summarize(results), fieldSummary: summarize(results.filter(item => !structureIds.has(item.actionId))), progress: { completed: results.length, total: results.length + plan.actions.filter(action => !processed.has(action.fieldId)).length } })
+      }
+      for (let turn = 0; turn < 1000; turn++) {
+        if (signal.aborted || this.disposed) return this.getState()
+        if (executor.blocked) break
+        let batch = plan.actions.filter(action => !groupFor(action) && !processed.has(action.fieldId))
+        if (!batch.length) for (const task of plan.recordTasks || []) {
+          if (blockedGroups.has(task.groupId)) continue
+          const group = snapshot.repeatableGroups.find(group => group.groupId === task.groupId)
+          if (!group) continue
+          const recordLimit = task.targetCount === 0 ? 1 : Math.min(task.targetCount, group.recordCount)
+          for (let index = 0; index < recordLimit; index++) {
+            const key = `${task.groupId}:${index}`
+            if (completeRecords.has(key)) continue
+            const gate = plan.actions.find(action => action.groupId === task.groupId && action.recordIndex === index && action.purpose === 'record_gate' && !processed.has(action.fieldId))
+            if (gate) { batch = [gate]; break }
+            const record = group.records?.find(record => record.recordIndex === index)
+            if (record?.gateFieldId && record.gateState !== 'yes' && task.targetCount > 0) { blockedGroups.add(task.groupId); break }
+            batch = plan.actions.filter(action => action.type !== 'add_record' && !action.purpose && groupFor(action) === task.groupId && (action.recordIndex || 0) === index && !processed.has(action.fieldId))
+            if (batch.length) break
+            const fieldIds = new Set(snapshot.fields.filter(field => field.sectionId === group.sectionId && field.recordIndex === index && !field.semanticRole).map(field => field.fieldId))
+            const attempted = results.filter(result => fieldIds.has(result.fieldId))
+            const unresolved = plan.manualFields.some(manual => fieldIds.has(manual.fieldId) && snapshot.fields.find(field => field.fieldId === manual.fieldId)?.required)
+            if (task.targetCount > 0 && (!attempted.length || unresolved || attempted.some(result => result.status !== 'filled' || !result.verified))) { blockedGroups.add(task.groupId); break }
+            completeRecords.add(key)
+          }
+          if (batch.length) break
+          if (!blockedGroups.has(task.groupId)) {
+            const add = plan.actions.find(action => action.type === 'add_record' && action.groupId === task.groupId && action.recordIndex === group.recordCount && (action.afterRecordIndex === -1 || completeRecords.has(`${task.groupId}:${action.afterRecordIndex}`)))
+            if (add) { batch = [add]; break }
+          }
+        }
+        if (!batch.length) break
+        let mutatedStructure = false
+        for (const action of batch) {
+          if (signal.aborted || this.disposed) return this.getState()
+          this.update({ status: action.purpose || action.type === 'add_record' ? 'preparing' : 'filling', currentField: this.captureEngine.fields.get(action.fieldId)?.field.label || '新增经历' })
+          if (action.purpose || action.type === 'add_record') structureIds.add(action.actionId)
+          const result = await executor.executeAction(action, signal, completeRecords)
+          append(result)
+          if (action.purpose || action.type === 'add_record') {
+            // Multiple additions share one field ID, but remain distinct planned actions.
+            if (action.type === 'add_record') processed.delete(action.fieldId)
+            if (result.status !== 'filled') { if (action.groupId) blockedGroups.add(action.groupId) }
+            else mutatedStructure = true
+            break
+          }
+          if (executor.blocked) break
+        }
+        if (executor.blocked) break
+        if (mutatedStructure) { snapshot = this.captureEngine.capture(); plan = await buildPlan() }
       }
       if (signal.aborted || this.disposed) return this.getState()
-      const unique = new Set<string>()
-      plan.actions = plan.actions.filter(action => {
-        if (unique.has(action.actionId)) return false
-        unique.add(action.actionId)
-        return true
-      })
-      this.update({ status: 'filling', mode: plan.modelMode, progress: { completed: 0, total: plan.actions.length } })
-      const results = await executor.execute(plan, (result, completed) => this.update({ progress: { completed, total: plan.actions.length }, results: [...this.state.results, result], summary: summarize([...this.state.results, result]) }), signal)
-      this.addDiagnostic({ phase: 'fill', level: results.some(result => result.status === 'failed') ? 'warning' : 'info', code: results.some(result => result.status === 'failed') ? 'field_write_partial' : 'field_write_complete', message: '字段写入批次已完成，正在核对回读结果', parser: 'native-v1', counts: { fields: results.length, filled: results.filter(result => result.status === 'filled').length, failed: results.filter(result => result.status === 'failed').length, skipped: results.filter(result => result.status === 'skipped').length }, details: results.map(result => ({ field: result.label || result.fieldId, status: result.status, reason: result.reason })) })
-      this.addDiagnostic({ phase: 'readback', level: results.some(result => result.status === 'failed') ? 'warning' : 'info', code: results.some(result => result.status === 'failed') ? 'field_readback_partial' : 'field_readback_success', message: '字段执行与回读已完成', parser: 'native-v1', counts: summarize(results), details: results.map(result => ({ field: result.label || result.fieldId, status: result.status, reason: result.reason })) })
-      if (signal.aborted || this.disposed) return this.getState()
-      const actionFields = new Set(plan.actions.map(action => action.fieldId))
-      for (const manual of plan.manualFields) {
-        if (actionFields.has(manual.fieldId)) continue
-        results.push({ actionId: `manual:${manual.fieldId}`, fieldId: manual.fieldId, status: 'manual', reason: manual.reason, verified: false, label: this.captureEngine.resolve(manual.fieldId)?.field.label })
+      const executedActions = new Set(results.map(result => result.actionId))
+      for (const action of plan.actions) if (!executedActions.has(action.actionId) && (!processed.has(action.fieldId) || action.type === 'add_record')) {
+        if (action.purpose || action.type === 'add_record') structureIds.add(action.actionId)
+        results.push({ actionId: action.actionId, fieldId: action.fieldId, status: 'skipped', verified: false, reason: executor.blocked ? 'page_popup_blocked' : 'record_dependency_unresolved', label: this.captureEngine.fields.get(action.fieldId)?.field.label || '新增经历' })
+      }
+      const actionFields = new Set(results.map(result => result.fieldId))
+      for (const manual of plan.manualFields) if (!actionFields.has(manual.fieldId)) {
+        results.push({ actionId: `manual:${manual.fieldId}`, fieldId: manual.fieldId, status: 'manual', reason: manual.reason, verified: false, label: this.captureEngine.fields.get(manual.fieldId)?.field.label })
         actionFields.add(manual.fieldId)
       }
       const summary = summarize(results)
       const postFillBaseline = this.captureEngine.capture(true)
-      this.update({ results, summary })
+      this.update({ results, summary, fieldSummary: summarize(results.filter(result => !structureIds.has(result.actionId))), currentField: undefined, reason: executor.blocked ? 'page_popup_blocked' : this.state.reason })
+      this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: 'native-v2', counts: summary, details: results.map(result => ({ field: result.label || result.fieldId, status: result.status, reason: result.reason })) })
       if (signal.aborted || this.disposed) return this.getState()
       if (this.state.sessionId && this.state.connected) {
         try { await this.transport.event(this.state.sessionId, { event: 'filled', results, summary }) }
-        catch (error) { this.update({ learning: { changes: 0, pending: true }, reason: error instanceof ClientError && error.status === 401 ? 'session_expired_reconnect_required' : 'filled_event_pending' }) }
+        catch (error) { this.update({ learning: { changes: 0, pending: true }, reason: error instanceof ClientError ? `result_ack_${error.code}` : 'filled_event_pending' }); this.addDiagnostic({ phase: 'transport', level: 'error', code: 'filled_event_pending', message: '结果尚未被服务端确认', parser: 'native-v2' }) }
       }
       if (signal.aborted || this.disposed) return this.getState()
+      if (executor.blocked) {
+        if (this.state.sessionId && !this.state.learning.pending) await this.closeSession(this.state.sessionId)
+        this.update({ status: 'blocked' })
+        await this.recordLog()
+        return this.getState()
+      }
       this.beginLearning(resume, postFillBaseline, signal)
       if (signal.aborted || this.disposed) return this.getState()
       this.update({ status: 'learning' })
       await this.recordLog()
     } catch (error) {
-      if (!signal.aborted && !this.disposed) { this.addDiagnostic({ phase: 'transport', level: 'error', code: 'runtime_failed', message: error instanceof Error ? error.message : '运行时执行异常', parser: 'native-v1' }); this.update({ status: 'failed', reason: 'runtime_failed' }); await this.recordLog().catch(() => {}) }
+      if (!signal.aborted && !this.disposed) { this.addDiagnostic({ phase: 'transport', level: 'error', code: 'runtime_failed', message: error instanceof ClientError ? `运行失败：${error.code}` : '运行时执行异常', parser: 'native-v2' }); this.update({ status: 'failed', reason: error instanceof ClientError ? error.code : 'runtime_failed' }); if (this.state.sessionId && !this.learningStarted) await this.closeSession(this.state.sessionId); await this.recordLog().catch(() => {}) }
     } finally {
       if ((signal.aborted || this.disposed) && this.state.sessionId && !this.learningStarted) await this.closeSession(this.state.sessionId)
     }

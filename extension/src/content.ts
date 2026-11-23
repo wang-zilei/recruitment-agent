@@ -1,14 +1,15 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和学习队列。 */
-import { ExtensionTransport } from './client'
+import { ExtensionTransport, VERSION } from './client'
 import { RecruitmentRuntime } from './runtime'
 
 const webOrigins = new Set(['http://127.0.0.1:5186', 'http://localhost:5186'])
-type ContentWindow = Window & { __recruitmentContent?: { runtime: RecruitmentRuntime; destroy(): Promise<void> } }
+type ContentWindow = Window & { __recruitmentContent?: { version?: string; runtime: RecruitmentRuntime; destroy(): Promise<void> } }
 
 
-export function mountContent(view: Window = window) {
+export async function mountContent(view: Window = window) {
   const local = view as ContentWindow
-  if (local.__recruitmentContent) { void local.__recruitmentContent.runtime.refresh(); return local.__recruitmentContent }
+  if (local.__recruitmentContent?.version === VERSION) return local.__recruitmentContent
+  if (local.__recruitmentContent) await local.__recruitmentContent.destroy().catch(() => {})
   const transport = new ExtensionTransport()
 
   const onWeb = webOrigins.has(view.location.origin)
@@ -34,16 +35,22 @@ export function mountContent(view: Window = window) {
   view.addEventListener('message', bridge)
   const messages: Parameters<typeof chrome.runtime.onMessage.addListener>[0] = (message, sender, respond) => {
     if (sender.id !== chrome.runtime.id || message?.source !== 'recruitment-background') return
+    if (message.op === 'PING_RUNTIME') { respond({ ok: true, version: VERSION }); return }
+    if (message.op === 'RUNTIME_STATUS') {
+      const { status, progress, summary, analysis, currentField, reason, fieldSummary } = runtime.getState()
+      respond({ state: { status, progress, summary, analysis, currentField, reason, fieldSummary } }); return
+    }
     if (message.op === 'CAPTURE') { respond({ snapshot: runtime.capture() }); return }
     if (message.op === 'REFRESH') { void runtime.refresh().then(() => respond({ ok: true })); return true }
     if (message.op === 'START_FILL') {
-      void runtime.startFill().then(state => respond({ ok: state.status !== 'failed', state })).catch(() => respond({ ok: false, error: 'runtime_failed' }))
-      return true
+      const filling = runtime.getState().status === 'learning' ? runtime.stopLearning('stop').then(() => runtime.startFill()) : runtime.startFill()
+      void filling.catch(() => {})
+      respond({ ok: true, started: true }); return
     }
     return undefined
   }
   chrome.runtime.onMessage.addListener(messages)
-  const handle = { runtime, destroy: async () => { destroyed = true; await runtime.destroy(); view.removeEventListener('message', bridge); chrome.runtime.onMessage.removeListener(messages); delete local.__recruitmentContent } }
+  const handle = { version: VERSION, runtime, destroy: async () => { destroyed = true; await runtime.destroy(); view.removeEventListener('message', bridge); chrome.runtime.onMessage.removeListener(messages); if (local.__recruitmentContent === handle) delete local.__recruitmentContent } }
   local.__recruitmentContent = handle
   return handle
 }

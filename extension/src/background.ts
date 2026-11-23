@@ -102,22 +102,39 @@ export function createBackground(api: typeof chrome) {
     throw new ClientError('web_workspace_unavailable')
   }
   async function activate(tabId: number) {
-    await api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES })
+    let current: { ok?: boolean; version?: string } | undefined
+    try { current = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' }) } catch { /* No content script in this document yet. */ }
+    if (!current?.ok || current.version !== VERSION) {
+      try { await api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES }) }
+      catch (error) { throw new ClientError(error instanceof Error && /permission|access|scripted/i.test(error.message) ? 'page_access_required' : 'page_activation_failed') }
+      for (let attempt = 0; attempt < 20; attempt++) {
+        try {
+          const ready = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' })
+          if (ready?.ok && ready.version === VERSION) break
+        } catch { /* An older content runtime is still finishing its scoped task. */ }
+        if (attempt === 19) throw new ClientError('page_runtime_outdated')
+        await new Promise(resolve => setTimeout(resolve, 100))
+      }
+    }
     await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'REFRESH' })
   }
 
 
   async function handleMessage(message: BackgroundMessage, sender: chrome.runtime.MessageSender): Promise<BackgroundResponse> {
     // Content refresh/fill requests call this worker again; never hold the storage queue while waiting for them.
-    if (message?.op === 'ACTIVATE_TAB' || message?.op === 'START_FILL') {
+    if (message?.op === 'ACTIVATE_TAB' || message?.op === 'START_FILL' || message?.op === 'PAGE_STATUS') {
       try {
         if (!trustedPanel(sender)) throw new ClientError('panel_only', 403)
-        const tabId = await activeBrowserTab()
+        const tabId = message.op === 'PAGE_STATUS' ? z.object({ tabId: z.number().int().nonnegative() }).strict().parse(message.payload).tabId : await activeBrowserTab()
+        if (message.op === 'PAGE_STATUS') {
+          const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'RUNTIME_STATUS' })
+          return { ok: true, data: response?.state || null }
+        }
         await activate(tabId)
         if (message.op === 'ACTIVATE_TAB') return { ok: true, data: { activated: true } }
         const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'START_FILL' })
         if (!response?.ok) throw new ClientError(response?.error || 'runtime_failed')
-        return { ok: true, data: { started: true } }
+        return { ok: true, data: { started: true, tabId } }
       } catch (error) {
         return { ok: false, error: error instanceof ClientError ? error.code : 'page_activation_failed', ...(error instanceof ClientError ? { status: error.status } : {}) }
       }
