@@ -212,7 +212,7 @@ test('embedded private-use bullet markers produce numbered duty lines', () => {
   assert.equal(profile.internships[0].description, [
     '1. 数分 Agent 设计：负责取数与归因能力',
     '2. 评测与效果：负责效果评估',
-  ].join('\n'))
+  ].join('\n\n'))
 })
 
 test('October to December dates retain the full month', () => {

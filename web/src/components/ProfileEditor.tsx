@@ -91,7 +91,12 @@ export function ProfileEditor({ profile, onChange, header, footer }: { profile: 
     else if (path.startsWith('basic.')) (next.basic as unknown as Record<string, unknown>)[path.slice(6)] = value
     else {
       const [recordGroup, field] = path.split('[].')
-      ;(next[recordGroup as RepeatableKey][recordIndex] as unknown as Record<string, unknown>)[field] = value
+      const record = next[recordGroup as RepeatableKey][recordIndex] as unknown as Record<string, unknown>
+      record[field] = value
+      if (path === 'languages[].name') {
+        record.certificate = ''
+        record.score = ''
+      }
     }
     onChange(next)
   }
@@ -137,7 +142,7 @@ export function ProfileEditor({ profile, onChange, header, footer }: { profile: 
           <div className="section-heading"><h2 id={`group-heading-${group}`}><Icon size={19} />{groupLabels[group]}</h2>{repeats && <button type="button" className="button secondary" disabled={records.length >= 30} onClick={() => addRecord(group)}><Plus size={16} />添加记录</button>}</div>
           {repeats ? records.length ? records.map((record, index) => <article key={record.id} className="record" data-testid={`record-${group}-${index}`}>
             <div className="record-heading"><div className="record-index mono">{String(index + 1).padStart(2, '0')}</div><h3>{String((record as unknown as Record<string, unknown>).school || (record as unknown as Record<string, unknown>).organization || (record as unknown as Record<string, unknown>).name || (record as unknown as Record<string, unknown>).title || `记录 ${index + 1}`)}</h3><IconButton icon={Trash2} label={`删除${groupLabels[group]}记录 ${index + 1}`} onClick={() => setDeleting(record.id)} /></div>
-            <div className="field-grid">{fields.map(field => <ProfileField key={field.path} field={field} value={getProfileValue(profile, field.path, index)} onChange={value => setField(field.path, value, index)} />)}</div>
+            <div className="field-grid">{fields.map(field => <ProfileField key={field.path} field={field} value={getProfileValue(profile, field.path, index)} record={record as unknown as Record<string, unknown>} onChange={value => setField(field.path, value, index)} />)}</div>
           </article>) : <div className="section-empty"><Icon size={26} /><p>尚无{groupLabels[group]}</p><button type="button" className="button secondary" onClick={() => addRecord(group)}><Plus size={16} />添加第一条记录</button></div>
             : <div className="field-grid">{fields.map(field => <ProfileField key={field.path} field={field} value={getProfileValue(profile, field.path)} onChange={value => setField(field.path, value)} />)}</div>}
         </section>

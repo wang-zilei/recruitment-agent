@@ -1,6 +1,6 @@
 /** 文件作用：网页端模块，负责资料工作台、任务记录、候选审核和插件连接。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FileText, ListChecks, Lightbulb, Plug, Settings2, FlaskConical, Plus, FileUp, Save, RotateCcw, Copy, Pencil, Trash2, Check, ChevronsUpDown, RefreshCw, LoaderCircle, Cloud, CloudOff, X, Layers, ShieldCheck } from 'lucide-react'
+import { FileText, ListChecks, Lightbulb, Plug, Settings2, FlaskConical, Plus, FileUp, Save, RotateCcw, Copy, Pencil, Trash2, Check, RefreshCw, LoaderCircle, Cloud, CloudOff, X, Layers, ShieldCheck } from 'lucide-react'
 import { emptyProfile } from '@recruitment/profile'
 import type { Profile, Resume } from '@recruitment/contracts'
 import { useWorkspace } from './hooks/useWorkspace'
@@ -9,6 +9,7 @@ import { ProfileEditor } from './components/ProfileEditor'
 import { Dialog, IconButton, formatTime } from './components/ui'
 import { Clipboard } from './components/Clipboard'
 import { ImportResume } from './components/ImportResume'
+import { SelectField } from './components/SelectField'
 import { Tasks } from './views/Tasks'
 import { Candidates } from './views/Candidates'
 import { ConnectionView } from './views/Connection'
@@ -179,7 +180,7 @@ export function App() {
         </section>
         {loading && !resumes.length ? <div className="workspace-empty" role="status" aria-live="polite"><LoaderCircle className="spin" size={24} /><span className="muted">正在读取简历资料</span></div> : !resumes.length ? <div className="workspace-empty" data-testid="resume-empty"><div className="empty-document"><FileText size={32} strokeWidth={1.4} /></div><h2>还没有简历资料</h2><div className="empty-actions"><button className="button primary" onClick={() => { setDialogName(''); setDialog('new') }}><Plus size={16} />创建空白简历</button><button className="button secondary" onClick={() => setDialog('import')}><FileUp size={16} />从文件导入</button></div></div>
           : <>
-            <div className="resume-strip card"><div className="resume-selector"><Layers size={18} /><label className="sr-only" htmlFor="resume-select">选择简历</label><select id="resume-select" value={selectedId || ''} onChange={event => selectResume(event.target.value)}><option value="" disabled>选择简历</option>{resumes.map(item => <option key={item.id} value={item.id}>{drafts.find(draft => draft.resume.id === item.id)?.resume.name || item.name}{item.id === workspace.activeResumeId ? ' · 当前' : ''}{drafts.some(draft => draft.resume.id === item.id) ? ' · 草稿' : ''}</option>)}</select><ChevronsUpDown size={15} /></div><div className="resume-tools">
+            <div className="resume-strip card"><div className="resume-selector"><Layers size={18} /><SelectField triggerId="resume-select" ariaLabel="选择简历" placeholder="选择简历" value={selectedId || ''} options={resumes.map(item => ({ value: item.id, label: `${drafts.find(draft => draft.resume.id === item.id)?.resume.name || item.name}${item.id === workspace.activeResumeId ? ' · 当前' : ''}${drafts.some(draft => draft.resume.id === item.id) ? ' · 草稿' : ''}` }))} allowEmpty={false} variant="bare" onChange={selectResume} /></div><div className="resume-tools">
               {remote?.id === workspace.activeResumeId ? <span className="badge green"><Check size={13} />当前简历</span> : remote && <button className="button secondary small" disabled={!online || busy} onClick={() => void run(async () => { await controller.activateResume(remote.id); notify('已设为当前简历。') })}>设为当前</button>}
               <IconButton icon={Pencil} label="重命名简历" disabled={!resume} onClick={() => { setDialogName(resume?.name || ''); setDialog('rename') }} />
               <IconButton icon={Copy} label="复制简历" disabled={!resume} onClick={() => { if (resume) { const next = cloneAsNew(resume); makeDraft(next.profile, next.name); notify('已复制为新草稿，请确认保存。') } }} />

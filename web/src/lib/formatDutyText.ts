@@ -32,7 +32,7 @@ export function formatDutyText(input: string): string {
     return items[0] ?? ''
   }
 
-  return items.map((item, index) => `${index + 1}. ${item}`).join('\n')
+  return items.map((item, index) => `${index + 1}. ${item}`).join('\n\n')
 }
 
 function isBulletStart(line: string): boolean {
