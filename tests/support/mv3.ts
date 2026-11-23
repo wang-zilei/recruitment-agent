@@ -162,9 +162,11 @@ export class ChromeHarness {
   readonly onInstalled = new ChromeEvent()
   readonly tabMessages: { tabId: number; message: Message }[] = []
   activeTab: Message | null = null
+  scriptResult: unknown = null
   tabMessageHandler?: (tabId: number, message: Message) => unknown | Promise<unknown>
   readonly alarms = new Map<string, Message>()
   readonly registeredScripts: Message[] = []
+  readonly createdTabs: Message[] = []
   sidePanelBehavior: Message | null = null
   readonly api: Message
   constructor(readonly manifest: Message, storage = new MemoryStorage()) {
@@ -177,7 +179,7 @@ export class ChromeHarness {
         onRemoved: this.onRemoved, onUpdated: this.onUpdated,
         query: async () => this.activeTab ? [copy(this.activeTab)] : [], get: async (id: number) => ({ id, url: `${webOrigin}/fixture` }),
         sendMessage: async (tabId: number, message: Message) => { this.tabMessages.push({ tabId, message: copy(message) }); return this.tabMessageHandler?.(tabId, message) },
-        create: async (properties: Message) => ({ id: 999, ...properties }),
+        create: async (properties: Message) => { this.createdTabs.push(copy(properties)); return { id: 999, ...properties } },
       },
       sidePanel: {
         setPanelBehavior: async (behavior: Message) => { this.sidePanelBehavior = copy(behavior) },
@@ -185,7 +187,7 @@ export class ChromeHarness {
       },
       action: { onClicked: new ChromeEvent() },
       scripting: {
-        executeScript: async () => [],
+        executeScript: async (details: Message) => details.func ? [{ result: this.scriptResult }] : [],
         registerContentScripts: async (scripts: Message[]) => { this.registeredScripts.push(...copy(scripts)) },
         unregisterContentScripts: async () => {},
       },

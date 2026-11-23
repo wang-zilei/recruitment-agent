@@ -6,6 +6,7 @@ import { scrubSnapshot, safePageUrl } from './safety'
 
 export const STORAGE_KEY = 'recruitment.extension.v1'
 export const WEB_ORIGINS = new Set(['http://127.0.0.1:5186', 'http://localhost:5186'])
+export const WEB_TAB_PATTERNS = ['http://127.0.0.1:5186/*', 'http://localhost:5186/*']
 export const LEGACY_CONTENT_FILES = ['legacy/profile.js', 'legacy/mapping.js', 'legacy/antd.js', 'legacy/form-executor.js', 'legacy/jd-adapter.js', 'legacy/site-adapters.js', 'legacy/audited-adapters.js', 'legacy/companies/bytedance.js', 'legacy/companies/alibaba.js', 'legacy/companies/pdd.js', 'legacy/companies/tencent.js', 'legacy/companies/meituan.js', 'legacy/companies/baidu.js', 'legacy/companies/antgroup.js', 'legacy/companies/xiaohongshu.js', 'legacy/form-engine.js', 'content.js']
 type SavedTask = { sessionId: string; sessionToken: string; tabId: number; pageUrl: string; workspaceId: string; status: string; event?: ClientEvent }
 type QueueEntry = { id: string; tabId: number; workspaceId: string; sessionId: string | null; sessionToken?: string; snapshot: LearningSnapshot; ended: boolean; input?: SessionInput; event?: ClientEvent; reason?: string; lastAttempt?: number; phase?: 'created' | 'page_analyzed' | 'values_ready' | 'client_filling' | 'learning'; model?: PageModel }
@@ -15,10 +16,11 @@ export type BackgroundResponse = { ok: true; data: unknown } | { ok: false; erro
 
 const sessionInputSchema = z.object({ installId: z.string().max(200), extensionVersion: z.string().max(100), hostname: z.string().max(300), pageUrl: z.string().max(2000), company: z.string().max(300), position: z.string().max(300), resumeId: z.string().max(200) }).strict()
 const connectionSchema = z.object({ serverUrl: z.string().max(300), token: z.string().min(1).max(200), workspaceId: z.string().min(1).max(200) }).strict()
+const webCredentialsSchema = z.object({ workspaceId: z.string().min(1).max(200), token: z.string().min(1).max(200) }).strict()
 const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
 const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), status: z.string().max(100), summary: summarySchema, results: z.array(fieldResultSchema).max(2000), diagnostics: z.array(diagnosticLogSchema).max(500).optional() }).strict()
 const idSchema = z.string().min(1).max(200)
-const panelOnly = new Set(['PANEL_STATE', 'ACTIVATE_TAB', 'START_FILL', 'AUTHORIZE_ALL', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'RETRY_QUEUE', 'CLEAR_LOGS'])
+const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'START_FILL', 'AUTHORIZE_ALL', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'RETRY_QUEUE', 'CLEAR_LOGS'])
 
 
 export function createBackground(api: typeof chrome) {
@@ -64,6 +66,31 @@ export function createBackground(api: typeof chrome) {
     } finally { await write(state) }
     return publicCache(state)
   }
+  async function findWebTab(): Promise<number> {
+    const tabs = await api.tabs.query({ url: WEB_TAB_PATTERNS })
+    const existing = tabs.find(tab => tab.active) || tabs[0]
+    if (existing?.id !== undefined) return existing.id
+    const created = await api.tabs.create({ url: 'http://127.0.0.1:5186/#connection', active: false })
+    if (created.id === undefined) throw new ClientError('tab_unavailable')
+    return created.id
+  }
+  async function readWebCredentials(tabId: number): Promise<z.infer<typeof webCredentialsSchema>> {
+    for (let attempt = 0; attempt < 24; attempt++) {
+      try {
+        const results = await api.scripting.executeScript({
+          target: { tabId },
+          func: () => localStorage.getItem('recruitment.web.v1.anonymous'),
+        })
+        const raw = results[0]?.result
+        if (typeof raw === 'string') {
+          const parsed = webCredentialsSchema.safeParse(JSON.parse(raw))
+          if (parsed.success) return parsed.data
+        }
+      } catch { /* The Web app may still be loading its anonymous workspace. */ }
+      await new Promise(resolve => setTimeout(resolve, 250))
+    }
+    throw new ClientError('web_workspace_unavailable')
+  }
   async function activate(tabId: number) {
     await api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES })
     await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'REFRESH' })
@@ -100,6 +127,20 @@ export function createBackground(api: typeof chrome) {
             if (panel || !WEB_ORIGINS.has(origin(sender.url))) throw new ClientError('bridge_origin_forbidden', 403)
             const input = validateConnection(connectionSchema.parse(message.payload))
 
+            const workspace = await readExtensionContext(input)
+            if (state.connection?.workspaceId !== input.workspaceId) {
+              state.cache = { resumes: [], activeResumeId: null, installId: state.installId, connected: false, offline: false }
+              state.drafts = {}
+            }
+            state.connection = input
+            state.cache = { resumes: workspace.resumes, activeResumeId: workspace.activeResumeId, installId: state.installId, connected: true, offline: false }
+            data = bridgeStatus(state)
+            break
+          }
+          case 'AUTO_CONNECT': {
+            const tabId = await findWebTab()
+            const credentials = await readWebCredentials(tabId)
+            const input = validateConnection({ serverUrl: 'http://127.0.0.1:4318', ...credentials })
             const workspace = await readExtensionContext(input)
             if (state.connection?.workspaceId !== input.workspaceId) {
               state.cache = { resumes: [], activeResumeId: null, installId: state.installId, connected: false, offline: false }

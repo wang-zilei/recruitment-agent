@@ -137,6 +137,41 @@ test('side panel one-click start injects the active tab, refreshes content, and 
   assert.equal(opened.ok, true)
 })
 
+test('side panel auto-connects from the open Web workspace without requesting another manual handshake', async () => {
+  const worker = new ChromeHarness(await readManifest())
+  worker.activeTab = { id: 51, url: `${webOrigin}/#connection`, windowId: 7, active: true }
+  worker.scriptResult = JSON.stringify({ workspaceId: connection.workspaceId, token: connection.token })
+  worker.network.handler = call => {
+    assert.equal(call.url, `${serverOrigin}/v1/extension-context`)
+    assert.equal(call.headers.authorization, `Bearer ${connection.token}`)
+    return extensionContext(3)
+  }
+  await worker.start()
+  const connected = await worker.send({ op: 'AUTO_CONNECT' })
+  assert.equal(connected.ok, true)
+  assert.equal(connected.data.connected, true)
+  assert.equal(connected.data.workspaceId, connection.workspaceId)
+  assert.equal(connected.data.resumes[0].revision, 3)
+  const state = await worker.send({ op: 'PANEL_STATE' })
+  assert.equal(state.data.connected, true)
+  assert.equal(state.data.resumes[0].revision, 3)
+})
+
+test('side panel auto-connect opens the local Web page when no Web tab exists', async () => {
+  const worker = new ChromeHarness(await readManifest())
+  worker.activeTab = null
+  worker.scriptResult = JSON.stringify({ workspaceId: connection.workspaceId, token: connection.token })
+  worker.network.handler = call => {
+    assert.equal(call.url, `${serverOrigin}/v1/extension-context`)
+    return extensionContext(4)
+  }
+  await worker.start()
+  const connected = await worker.send({ op: 'AUTO_CONNECT' })
+  assert.equal(connected.ok, true)
+  assert.deepEqual(worker.createdTabs, [{ url: `${webOrigin}/#connection`, active: false }])
+  assert.equal(connected.data.resumes[0].revision, 4)
+})
+
 test('page activation releases the worker state queue for nested content workspace requests', async () => {
   const { worker, bridge } = await connectedHarness()
   await bridge.request('CONNECT', connection)
@@ -467,6 +502,7 @@ test('background runtime rejects forged sender, subframe, foreign bridge origin 
     { message: { op: 'WORKSPACE' }, sender: { ...local, url: 'file:///synthetic.html', tab: { id: 41, url: 'file:///synthetic.html' } } },
     { message: { op: 'CONNECT', payload: connection }, sender: { ...local, url: 'https://attacker.example' } },
     { message: { op: 'PANEL_STATE' }, sender: local },
+    { message: { op: 'AUTO_CONNECT' }, sender: local },
     { message: { op: 'AUTHORIZE_ALL' }, sender: local },
     { message: { op: 'RETRY_QUEUE' }, sender: local },
     { message: { op: 'CONNECT', payload: { ...connection, serverUrl: 'https://attacker.example' } }, sender: local },
