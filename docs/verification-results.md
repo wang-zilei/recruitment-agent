@@ -13,6 +13,7 @@
 7. `npm run test:moka` 通过：普通、外部关闭和触发器兜底关闭均可完成；真正不可关闭菜单仍进入 blocked，后续增栏为 0。
 8. `npm run check` 通过：156/156 自动测试、类型检查、三端构建和 45 份 JSON 校验。插件版本提升至 `0.1.7`。
 9. 开发期源码采集器新增 `npm run capture:site-source`，可保存运行态 DOM、已加载 JS/CSS/Source Map、iframe、开放 Shadow DOM、截图和手动交互轨迹；原始材料只写入 Git 忽略的 `.local/`。
+10. 用户随后首次运行打包版 v0.1.7，最新 Moka Session 已落 93 个结果，快照统计为 25 filled、2 failed、62 manual、4 skipped；该 Session 当时仍为 learning，下一轮再按字段和诊断逐项复盘原因。
 
 ## 2026-11-23 Moka v0.1.6 真实填写质量复核：未达标
 

@@ -24,6 +24,7 @@
 6. 开发期源码采集器已加入，可保存脱敏运行态 DOM、JS/CSS/Source Map 和交互轨迹到 Git 忽略的 `.local/`。
 7. `npm run test:platform`、`npm run test:moka`、`npm run test:panel` 和 `npm run check` 均通过；`npm run check` 为 156/156、类型检查、三端构建和 45 份 JSON 校验。
 8. 本轮没有完成整份 52 字段表单的全量回读，也不能据此宣称映射覆盖率或所有 Moka 租户已兼容。
+9. 用户随后首次运行打包版 v0.1.7，最新 Session 已记录 93 个结果：25 filled、2 failed、62 manual、4 skipped；下一轮按字段和诊断解释原因。
 
 ## 2026-11-23 Moka v0.1.6 真实填写质量复核（未达标）
 
