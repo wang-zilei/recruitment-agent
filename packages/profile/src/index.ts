@@ -107,7 +107,7 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-24.9'
+export const FIELD_CATALOG_VERSION = '2026-11-24.10'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'feishu-basic-nationality', revision: 1, platform: 'feishu', group: 'basic', label: '国籍（地区）', path: 'basic.nationality' },
@@ -129,6 +129,7 @@ export const platformFieldMappings: FormMappingRule[] = [
   { id: 'beisen-certificate-name', revision: 3, platform: 'beisen', group: 'certificates', label: '证书名称', path: 'certificates[].name' },
   { id: 'dayee-basic-wechat', revision: 1, platform: 'dayee', group: 'basic', label: '微信ID', path: 'basic.wechat' },
   { id: 'dayee-basic-phone', revision: 1, platform: 'dayee', group: 'basic', label: '电话', path: 'basic.phone' },
+  { id: 'dayee-education-study-mode', revision: 1, platform: 'dayee', group: 'education', label: '学历类型', path: 'education[].studyMode' },
   { id: 'dayee-education-highest-degree', revision: 1, platform: 'dayee', group: 'education', label: '是否最高学历', path: 'education[].isHighestDegree' },
   { id: 'dayee-education-major-category', revision: 1, platform: 'dayee', group: 'education', label: '一级学科', path: 'education[].majorCategory' },
   { id: 'dayee-education-gpa', revision: 1, platform: 'dayee', group: 'education', label: 'GPA/CGPA', path: 'education[].gpa' },

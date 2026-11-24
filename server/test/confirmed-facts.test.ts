@@ -7,7 +7,7 @@ test('field catalog is authenticated and aliases do not create duplicate profile
   const h = await harness(t)
   await h.request('/v1/field-catalog', undefined, undefined, 'GET', 401)
   const catalog = await h.request('/v1/field-catalog', h.auth.token)
-  assert.equal(catalog.version, '2026-11-24.9')
+  assert.equal(catalog.version, '2026-11-24.10')
   assert.equal(catalog.fields.filter((field: { path: string }) => field.path === 'education[].school').length, 1)
   assert.equal(catalog.fields.filter((field: { path: string }) => ['basic.wechat', 'basic.skills', 'basic.hobbies', 'languages[].certificateDate'].includes(field.path)).length, 4)
   assert.equal(catalog.fields.filter((field: { path: string }) => ['basic.maritalStatus', 'basic.height', 'basic.weight'].includes(field.path)).length, 3)

@@ -92,6 +92,7 @@ test('Dayee field mappings use tenant-specific labels without widening other gro
   const field = { ariaLabel: '', name: '', controlType: 'text' as const }
   assert.equal(resolveFormMapping(page, { ...field, label: '微信ID' }, 'basic').path, 'basic.wechat')
   assert.equal(resolveFormMapping(page, { ...field, label: '电话' }, 'basic').path, 'basic.phone')
+  assert.equal(resolveFormMapping(page, { ...field, label: '学历类型' }, 'education').path, 'education[].studyMode')
   assert.equal(resolveFormMapping(page, { ...field, label: '企业名称' }, 'internships').path, 'internships[].organization')
   assert.equal(resolveFormMapping(page, { ...field, label: '工作描述' }, 'work').path, 'work[].description')
   assert.equal(resolveFormMapping(page, { ...field, label: '项目职务' }, 'projects').path, 'projects[].role')
@@ -248,6 +249,39 @@ test('Dayee maps award levels to the two Hotjob options without inventing a leve
   const profile = testProfile()
   for (const [level, expected] of [['校级', '其他'], ['国家级', '国家级及以上'], ['国际级', '国家级及以上'], ['国家级以下', '其他']] as const) {
     profile.awards[0].level = level
+    assert.equal(planDayee(snapshot, profile).actions.find(action => action.fieldId === field.fieldId)?.value, expected)
+  }
+})
+
+test('Dayee maps 学历类型 to the page study-mode buckets', () => {
+  const field = fieldSnapshotSchema.parse({
+    fieldId: 'education-study-mode',
+    sectionId: 'dayee:education',
+    recordIndex: 0,
+    label: '学历类型',
+    controlType: 'select',
+    adapterId: 'ant',
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://wecruit.hotjob.cn/tenant/pb/resumeOperation.html', title: '简历操作', hostname: 'wecruit.hotjob.cn', platform: 'dayee' },
+    sections: [{ sectionId: 'dayee:education', label: '教育经历', canonicalGroup: 'education' }],
+    fields: [field],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  for (const [studyMode, expected] of [
+    ['全日制', '全日制统招'],
+    ['全日制（统招）', '全日制统招'],
+    ['非全日制', '其他'],
+    ['全日制（非统招）', '其他'],
+    ['自考', '自考'],
+    ['成人高等教育', '成教'],
+    ['海外留学生', '其他'],
+  ] as const) {
+    profile.education[0].studyMode = studyMode
     assert.equal(planDayee(snapshot, profile).actions.find(action => action.fieldId === field.fieldId)?.value, expected)
   }
 })

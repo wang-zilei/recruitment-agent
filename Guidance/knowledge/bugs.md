@@ -2,7 +2,13 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### Hotjob 学历类型误当学历层次 (2026-11-25)
+- **症状**: “学历类型”没有按 Web 学习形式填写，字段被当作未知或无法匹配。
+- **根因**: 页面用“学历类型”表示全日制统招、自考、成教等学习形式，和 Web 的 `education[].studyMode` 同义；旧映射只覆盖 Beisen 的“学历性质”，Dayee 没有这条规则。
+- **修复**: v0.1.29 新增 `学历类型 -> education[].studyMode`，并按页面四个选项做模糊桶映射：全日制/统招 -> 全日制统招，自考 -> 自考，成教/成人教育 -> 成教，其余非全日制/海外/未知 -> 其他；空值保持人工。
+- **教训**: 字段名不等同于层级含义；先对齐页面字段的业务语义，再做选项映射，不能只看“学历”二字。
 
 ### Hotjob 奖励级别失败阻断增栏 (2026-11-25)
 - **症状**: 奖励荣誉只新增了第一条，后续奖励没有继续新增；第一条的奖励名称已填写。

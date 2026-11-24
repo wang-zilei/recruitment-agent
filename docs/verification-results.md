@@ -2,7 +2,7 @@
 
 ## 当前结论（2026-11-24）
 
-1. 当前插件 v0.1.28、字段目录 `2026-11-24.9`；Moka 基线仍为 v0.1.13。
+1. 当前插件 v0.1.29、字段目录 `2026-11-24.10`；Moka 基线仍为 v0.1.13。
 2. Feishu ATSX 适配器已接入文本、下拉、学校搜索、年月范围、仅年份日期、“至今”、失败回滚、控件遮挡分级、增栏和逐字段回读。
 3. 当前自动检查 188/188 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
 4. 北森 v0.1.15 已由用户确认真实页面已知问题修复并暂停。
@@ -21,6 +21,16 @@
 5. 籍贯 TreeSelect 在缺少 `[role="combobox"]` 时回退到 `.ant-select-selection` 触发，修复 `select_control_not_found`。
 6. 年月型控件统一接受完整日期并无损降精度：Feishu `monthValue()` 提取年月，北森 `setBeisenMonth` 接受 `YYYY-MM-DD`，Moka 四段年月范围提取年月。
 7. 验证：`npm run typecheck` 通过；`npm test` 189/189；`npm run test:dayee` 13 filled / 0 failed / 6 manual（完整日期成功、年月精度保持人工）；`npm run test:feishu` 36 filled / 0 failed；`npm run test:beisen` 10 filled / 0 failed；三端构建和 26 份 JSON 校验通过。
+
+## 2026-11-25 Hotjob v0.1.29 学历类型与学习形式
+
+用户反馈页面“学历类型”与 Web“学习形式”含义相同，页面选项只有“全日制统招/自考/成教/其他”。
+
+1. 新增 Dayee 精确映射：`学历类型 -> education[].studyMode`，不扩散到其他区块。
+2. 页面选项采用保守桶映射：`自考 -> 自考`；`成教/成人教育/成人高等教育 -> 成教`；`非全日制/非统招/海外/其他 -> 其他`；`全日制/统招 -> 全日制统招`；无法判断时回退“其他”。
+3. 空值不生成动作，保持 `missing_confirmed_fact`；当前简历的两条教育记录学习形式均为“全日制”，将映射为“全日制统招”。
+4. v0.1.27 真实 Session `d5061d4a-7248-4034-9b54-7d2f741de7e8` 中“学历类型”为 manual；新映射后应生成 select 动作并回读。
+5. 验证：Dayee 单测 13/13；全量 191/191；类型检查、三端构建和 26 份 JSON 校验通过。
 
 ## 2026-11-25 Hotjob v0.1.28 奖励级别与奖励增栏
 

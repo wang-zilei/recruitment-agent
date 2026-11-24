@@ -16,6 +16,16 @@ function dayeeAwardLevel(value: string): string {
   return /国家|国际|全球|世界/.test(text) ? '国家级及以上' : '其他'
 }
 
+/** Hotjob's 学历类型 is the Web 学习形式; map to its four page buckets conservatively. */
+function dayeeStudyMode(value: string): string {
+  const text = value.replace(/\s+/g, '')
+  if (/自考/.test(text)) return '自考'
+  if (/成教|成人教育|成人高等教育|成人/.test(text)) return '成教'
+  if (/非全日制|非统招|海外|其他/.test(text)) return '其他'
+  if (/全日制|统招/.test(text)) return '全日制统招'
+  return '其他'
+}
+
 function markManual(plan: FillPlan, fieldId: string, reason: string): FillPlan {
   return {
     ...plan,
@@ -46,6 +56,9 @@ export function planDayee(snapshot: PageSnapshot, profile: Profile): FillPlan {
       }
       if (field?.label === '奖励级别' && action.source.path === 'awards[].level' && typeof action.value === 'string') {
         return { ...action, value: dayeeAwardLevel(action.value) }
+      }
+      if (field?.label === '学历类型' && action.source.path === 'education[].studyMode' && typeof action.value === 'string') {
+        return { ...action, value: dayeeStudyMode(action.value) }
       }
       if (field?.label !== '毕业年份' || typeof action.value !== 'string') return action
       const year = action.value.match(/^(\d{4})(?:-\d{2}(?:-\d{2})?)?$/)?.[1]
