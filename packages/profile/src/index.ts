@@ -94,11 +94,19 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-24.2'
+export const FIELD_CATALOG_VERSION = '2026-11-24.3'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'beisen-education-study-mode', revision: 1, platform: 'beisen', group: 'education', label: '学历性质', path: 'education[].studyMode' },
   { id: 'moka-education-school', revision: 1, platform: 'moka', group: 'education', label: '院校', path: 'education[].school' },
+  { id: 'beisen-basic-current-location', revision: 2, platform: 'beisen', group: 'basic', label: '家庭常驻地址', path: 'basic.currentLocation' },
+  { id: 'beisen-basic-skills', revision: 2, platform: 'beisen', group: 'basic', label: '特长', path: 'basic.skills' },
+  { id: 'beisen-education-college-name', revision: 2, platform: 'beisen', group: 'education', label: '学院名称', path: 'education[].college' },
+  { id: 'beisen-education-gpa', revision: 2, platform: 'beisen', group: 'education', label: '成绩(GPA)', path: 'education[].gpa' },
+  { id: 'beisen-internship-organization', revision: 2, platform: 'beisen', group: 'internships', label: '单位名称', path: 'internships[].organization' },
+  { id: 'beisen-award-name', revision: 2, platform: 'beisen', group: 'awards', label: '获奖项', path: 'awards[].name' },
+  { id: 'beisen-award-level', revision: 2, platform: 'beisen', group: 'awards', label: '获奖级别', path: 'awards[].level' },
+  { id: 'beisen-certificate-name', revision: 2, platform: 'beisen', group: 'languages', label: '证书名称', path: 'languages[].certificate' },
 ]
 
 /** Trusted rules are code-managed, route-scoped and cannot supply values or executable selectors. */

@@ -58,11 +58,11 @@ recruitment-agent/
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
-7. 北森采集与控件模块已落 `extension/src/platforms/beisen/`；运行时接入前不改变 Moka 行为。
+7. 北森 v0.1.14 已接入隔离的运行时离线规则路径；在统一适配器迁移前不改变 Moka 行为。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- Moka v0.1.13 本地通过，v0.1.11 真实 Session 为 49/1/48/2；Moka 暂停，北森已完成 12 区块、51 字段取证和独立烟测。
+- Moka v0.1.13 本地通过，v0.1.11 真实 Session 为 49/1/48/2；Moka 暂停，北森 v0.1.14 合成资料烟测为 28 filled / 0 failed / 23 manual。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 
 ## 表单覆盖与 AI 边界

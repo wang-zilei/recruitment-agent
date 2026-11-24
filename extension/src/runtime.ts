@@ -1,15 +1,20 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
-import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan } from '@recruitment/contracts'
+import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
 import { PageCapture } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
 import { detectPage, watchDetection, type Detection } from './detector'
 import { ownerWindow, type ScanRoot } from './dom'
 import { FormExecutor } from './executor'
 import { planOffline } from './planner'
+import { beisenPageSnapshot, captureBeisenPage, detectBeisenPage, fillBeisenField, planBeisen, resolveBeisenField } from './platforms/beisen'
 import { safePageUrl } from './safety'
 import { popupOpen, popupSelector } from './popups'
 
 function detectRuntime(root: ScanRoot): Detection {
+  if (detectBeisenPage(root)) {
+    const controls = root.querySelectorAll('.form-item--phoenix').length
+    return { eligible: true, reason: 'platform_beisen', recognized: controls, controls }
+  }
   return detectPage(root)
 }
 
@@ -86,7 +91,7 @@ export class RecruitmentRuntime {
 
   subscribe(listener: (state: RuntimeState) => void): () => void { if (!this.disposed) this.listeners.add(listener); listener(this.getState()); return () => { this.listeners.delete(listener) } }
 
-  capture() { return this.captureEngine.capture() }
+  capture() { return detectBeisenPage(this.root) ? beisenPageSnapshot(this.root) : this.captureEngine.capture() }
 
   async configure(input: { resumeId?: string; company?: string; position?: string }): Promise<void> {
     if (this.disposed || this.operation || this.busy) return
@@ -124,6 +129,7 @@ export class RecruitmentRuntime {
     this.busy = true
     this.update({ status: 'analyzing', sessionId: null, reason: undefined, analysis: undefined, currentField: undefined, fieldSummary: zeroSummary(), summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [] })
     if (signal.aborted || this.disposed) return this.getState()
+    if (detectBeisenPage(this.root)) return this.fillBeisen(signal, resume)
     const first = this.captureEngine.capture()
     const sessionInput = { installId: this.workspace!.installId, extensionVersion: VERSION, hostname: first.page.hostname, pageUrl: first.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
     const executor = new FormExecutor(this.captureEngine, (fieldId, value, options) => {
@@ -266,6 +272,102 @@ export class RecruitmentRuntime {
       if ((signal.aborted || this.disposed) && this.state.sessionId) await this.closeSession(this.state.sessionId)
     }
     return this.getState()
+  }
+
+  /** Beisen uses the isolated Phoenix adapter until the shared PlatformAdapter migration lands. */
+  private async fillBeisen(signal: AbortSignal, resume: Resume): Promise<RuntimeState> {
+    const catalog = captureBeisenPage(this.root)
+    const snapshot = beisenPageSnapshot(this.root)
+    const plan = planBeisen(snapshot, resume.profile)
+    const fieldByKey = new Map(catalog.fields.map(field => [field.fieldKey, field]))
+    const results: FieldResult[] = []
+    let blocked = false
+    this.addDiagnostic({ phase: 'capture', level: 'info', code: 'beisen_snapshot_captured', message: '已采集北森 Phoenix 表单结构', parser: 'beisen-phoenix-v1', counts: { fields: snapshot.fields.length } })
+    this.update({
+      status: 'analyzing',
+      mode: 'rules',
+      analysis: { fields: snapshot.fields.length, mapped: plan.actions.length, groups: snapshot.repeatableGroups.length },
+      progress: { completed: 0, total: plan.actions.length },
+    })
+
+    try {
+      for (const action of plan.actions) {
+        if (signal.aborted || this.disposed) return this.getState()
+        const field = fieldByKey.get(action.fieldId)
+        const label = field?.label || action.fieldId
+        if (!field || action.type === 'add_record' || action.type === 'read_field') {
+          results.push({ actionId: action.actionId, fieldId: action.fieldId, status: 'skipped', reason: action.type === 'add_record' ? 'beisen_add_record_pending' : 'unsupported_beisen_action', verified: false, label })
+          continue
+        }
+        const binding = resolveBeisenField(this.root, {
+          fieldKey: field.fieldKey,
+          sectionKey: field.sectionKey,
+          recordIndex: field.recordIndex,
+          label: field.label,
+          occurrence: field.occurrence,
+        })
+        if (!binding) {
+          results.push({ actionId: action.actionId, fieldId: action.fieldId, status: 'failed', reason: 'beisen_binding_not_found', verified: false, label })
+          continue
+        }
+        this.update({ status: 'filling', currentField: label, progress: { completed: results.length, total: plan.actions.length } })
+        const outcome = await fillBeisenField(binding, action.value)
+        results.push({
+          actionId: action.actionId,
+          fieldId: action.fieldId,
+          status: outcome.status === 'filled' ? 'filled' : 'failed',
+          reason: outcome.reason,
+          verified: outcome.verified,
+          label,
+        })
+        this.update({ results: [...results], summary: summarize(results), progress: { completed: results.length, total: plan.actions.length } })
+        if (outcome.status === 'blocked') {
+          blocked = true
+          break
+        }
+      }
+
+      const actionFields = new Set(results.map(result => result.fieldId))
+      for (const manual of plan.manualFields) {
+        if (actionFields.has(manual.fieldId)) continue
+        results.push({
+          actionId: `manual:${manual.fieldId}`,
+          fieldId: manual.fieldId,
+          status: 'manual',
+          reason: manual.reason,
+          verified: false,
+          label: fieldByKey.get(manual.fieldId)?.label,
+        })
+        actionFields.add(manual.fieldId)
+      }
+      const summary = summarize(results)
+      this.update({
+        status: blocked ? 'blocked' : 'closed',
+        results,
+        summary,
+        fieldSummary: summary,
+        currentField: undefined,
+        progress: { completed: results.length, total: plan.actions.length },
+        reason: blocked ? 'page_popup_blocked' : undefined,
+      })
+      this.addDiagnostic({
+        phase: 'readback',
+        level: blocked || summary.failed ? 'warning' : 'info',
+        code: blocked ? 'page_popup_blocked' : 'beisen_field_readback_complete',
+        message: blocked ? '北森弹层未收起，已停止后续页面操作' : '北森已有记录的逐字段回读已完成',
+        parser: 'beisen-phoenix-v1',
+        counts: summary,
+      })
+      await this.recordLog().catch(() => {})
+      return this.getState()
+    } catch (error) {
+      if (!signal.aborted && !this.disposed) {
+        this.addDiagnostic({ phase: 'fill', level: 'error', code: 'beisen_fill_failed', message: error instanceof Error ? error.message.slice(0, 500) : '北森填写异常', parser: 'beisen-phoenix-v1' })
+        this.update({ status: 'failed', reason: 'beisen_fill_failed' })
+        await this.recordLog().catch(() => {})
+      }
+      return this.getState()
+    }
   }
 
   destroy(): Promise<void> {

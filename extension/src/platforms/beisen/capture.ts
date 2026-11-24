@@ -38,6 +38,7 @@ export type BeisenFieldCapture = {
   sectionLabel: string
   recordIndex: number
   label: string
+  occurrence: number
   controlType: BeisenControlType
   required: boolean
   placeholder: string
@@ -234,6 +235,7 @@ function collectRecordFields(
       sectionLabel,
       recordIndex,
       label,
+      occurrence,
       controlType,
       required: !!item.querySelector('.form-item__required'),
       placeholder: fieldPlaceholder(item),
@@ -252,6 +254,7 @@ function collectRecordFields(
       sectionLabel,
       recordIndex,
       label,
+      occurrence,
       controlType: 'checkbox',
       required: false,
       placeholder: '',

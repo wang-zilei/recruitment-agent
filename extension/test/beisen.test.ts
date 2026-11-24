@@ -13,6 +13,9 @@ import {
   type BeisenFieldBinding,
   type BeisenFieldCapture,
 } from '../src/platforms/beisen'
+import { planBeisen } from '../src/platforms/beisen/planner'
+import { fieldSnapshotSchema, type PageSnapshot } from '@recruitment/contracts'
+import { testProfile } from '../../tests/support/profile'
 
 function fakeRoot(signals: Record<string, number>, formRoot = false): ScanRoot {
   return {
@@ -59,6 +62,7 @@ function field(overrides: Partial<BeisenFieldCapture> = {}): BeisenFieldCapture 
     sectionLabel: '个人信息',
     recordIndex: 0,
     label: '姓名',
+    occurrence: 0,
     controlType: 'text',
     required: true,
     placeholder: '请输入',
@@ -193,4 +197,46 @@ test('Beisen capture counts sections, records, fields and add buttons without ex
   assert.equal(capture.fields[0].controlType, 'text')
   assert.equal(capture.fields[0].sensitive, true)
   assert.equal('value' in capture.fields[0], false)
+})
+
+test('Beisen planner turns empty end dates into until-now and keeps add_record out of this slice', () => {
+  const groupId = 'beisen:internships'
+  const field = (overrides: Record<string, unknown>) => fieldSnapshotSchema.parse({
+    fieldId: 'field',
+    sectionId: groupId,
+    recordIndex: 0,
+    label: '开始时间',
+    controlType: 'month',
+    ...overrides,
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://example.invalid/form', title: '申请', hostname: 'example.invalid', platform: 'beisen' },
+    sections: [{ sectionId: groupId, label: '实习经历', canonicalGroup: 'internships' }],
+    fields: [
+      field({ fieldId: 'start', label: '开始时间' }),
+      field({ fieldId: 'end', label: '结束时间' }),
+      field({ fieldId: 'until', label: '至今', controlType: 'checkbox', options: [{ id: 'true', label: '是', value: 'true' }, { id: 'false', label: '否', value: 'false' }] }),
+    ],
+    repeatableGroups: [{
+      groupId,
+      sectionId: groupId,
+      label: '实习经历',
+      canonicalGroup: 'internships',
+      recordCount: 1,
+      addButtonId: `${groupId}:add`,
+      records: [{ recordIndex: 0, gateFieldId: null, gateState: 'unset', detailFieldIds: ['start', 'end', 'until'] }],
+    }],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.internships[0].end = ''
+  profile.internships.push({ ...profile.internships[0], id: 'test-intern-2' })
+  const plan = planBeisen(snapshot, profile)
+  assert.equal(plan.actions.some(action => action.type === 'add_record'), false)
+  assert.equal(plan.actions.find(action => action.fieldId === 'until')?.value, 'true')
+  assert.equal(plan.manualFields.some(item => item.fieldId === 'until'), false)
+  profile.internships[0].end = '2024-06'
+  assert.equal(planBeisen(snapshot, profile).actions.find(action => action.fieldId === 'until')?.value, 'false')
 })

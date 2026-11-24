@@ -4,7 +4,7 @@
 
 ## 当前结论
 
-北森目标页已完成真实页面取证，并建立了独立的采集与控件执行模块。当前证据覆盖页面识别、12 个区块、51 个字段元数据、主要控件弹层、逐字段回读和重复记录增栏；尚未接入现有运行时和 FillPlan。
+北森目标页已完成真实页面取证，并建立了独立的采集与控件执行模块。当前证据覆盖页面识别、12 个区块、51 个字段元数据、主要控件弹层、逐字段回读和重复记录增栏。v0.1.14 已把北森接入运行时离线规则路径；服务端北森计划和增栏尚未完成。
 
 本轮没有保存、提交、上传文件或同意条款。页面中的个人值、完整 query、`jobAdId` 和 `userId` 未写入仓库。
 
@@ -122,10 +122,12 @@
 1. `extension/src/platforms/beisen/capture.ts`：识别、区块/记录/字段采集、字段回读。
 2. `extension/src/platforms/beisen/controls.ts`：文本、单选、下拉、多选、字典、地区、日期、年月、学校、至今动作。
 3. `extension/src/platforms/beisen/index.ts`：北森适配器公开入口。
-4. `fixtures/beisen/application.html`：只复现已确认结构的脱敏 Fixture。
-5. `extension/test/beisen.test.ts`：识别、分类、回读和采集边界测试。
+4. `extension/src/platforms/beisen/snapshot.ts`：转换为共享 PageSnapshot。
+5. `extension/src/platforms/beisen/planner.ts`：规则计划与“至今”语义。
+6. `fixtures/beisen/application.html`：只复现已确认结构的脱敏 Fixture。
+7. `extension/test/beisen.test.ts`：识别、分类、回读、计划和采集边界测试。
 
-没有修改 Moka 适配代码，也没有把北森逻辑接入 `PageCapture` 或 `FormExecutor`。原因是 `PlatformAdapter` 迁移尚未完成；直接接入会在通用层产生新的平台分支。
+没有修改 Moka 适配代码。北森在 `RecruitmentRuntime` 中走隔离的适配器路径，不修改通用 `PageCapture` 或 `FormExecutor`；等 `PlatformAdapter` 迁移完成后再收口。
 
 ## 验证记录
 
@@ -136,11 +138,12 @@
 5. 所有烟测值均使用合成值；结束后重新打开同一表单，确认测试字段恢复为空，没有保存或提交。
 6. 地区控件在本租户是省级单选；输入 `广东省/深圳市` 时只提交并回读 `广东省`。
 7. 旧插件浮层展开时，地区/多选右侧确认按钮可能被 `#jobfill-ark-ui` 拦截；隐藏该测试环境浮层后动作通过。适配器将实际遮挡返回 `blocked`。
+8. v0.1.14 运行时烟测：使用合成确认资料在同一真实页面执行，结果为 28 filled、0 failed、23 manual；manual 主要为 Web 未填写资料、招聘方选择、文件字段和增栏限制。
+9. `npm run check` 通过 165/165 自动测试、类型检查、三端构建和 26 份仓库 JSON 校验。
 
 ## 未完成
 
-1. 北森采集结果尚未映射到共享 `PageSnapshot` 和 FillPlan。
-2. 增栏尚未接入统一 `add_record` 状态机。
+1. 增栏尚未接入统一 `add_record` 状态机；当前只填页面已有记录。
+2. 服务端北森计划和真实用户简历 Session 尚未执行。
 3. 文件上传、证件照、手机区号和证件类型复合按钮保持人工。
 4. 当前只验证一个北森租户；其他北森版本、租户级地区深度和自定义控件仍需脱敏 Fixture。
-5. 尚未运行完整真实 Session；字段级回读通过不等于整表填写质量通过。

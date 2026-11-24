@@ -91,9 +91,9 @@ export type PlatformAdapter = {
 ## 北森交接
 
 1. 目标页：`https://wondersharecampus.zhiye.com/form`。完整 query、`jobAdId`、`userId` 不写入仓库。
-2. 状态：2026-11-24 已完成真实页面取证；独立采集与控件模块已落 `extension/src/platforms/beisen/`，尚未接入运行时。
+2. 状态：2026-11-24 已完成真实页面取证；v0.1.14 已接入运行时离线规则路径，合成资料烟测 28 filled / 0 failed / 23 manual。
 3. 证据与设计：`docs/beisen-adapter-design.md`；脱敏 Fixture：`fixtures/beisen/application.html`。
-4. 下一步：映射 `PageSnapshot`，补 `add_record` 和“至今”语义，再接入通用运行时。
+4. 下一步：补 `add_record`、服务端北森计划，再用真实简历跑完整 Session。
 5. 边界：不登录、不处理验证码、不上传、不同意条款、不保存、不提交；遮挡时标记 blocked，不猜选择器。
 
 ## 北森已确认与待确认
