@@ -81,6 +81,7 @@
 40. Dayee 页面必须走 `fillDayee()` 专用路径；通用采集会把 Radio 选项拆成独立字段，并可能在已选 Ant Select 上误判弹层残留。
 41. Hotjob “毕业年份”只从已确认毕业月份提取四位年份；已选值先用显示文本回读，不能为验证重新打开菜单。
 42. Hotjob 真实 OuterHTML 保存在 `.local/dayee-live-evidence/2026-11-24/user-outerhtml.html`；文件可能含真实值，禁止提交外传。
+43. 侧栏显示版本不代表服务端任务版本；Dayee 专用路径必须补 Session ID、extensionVersion、runtimeVersion 和 parser 后，才能用任务页日志验收。
 
 ## 当前能力
 
@@ -116,7 +117,7 @@
 14. Feishu Fixture 的 3 条 2027 年实习全部新增，日期保持 failed，公司、职位和描述继续填写。
 15. Feishu 获奖日期 `2025-06-15` 在 Fixture 中写为 `2025`，年份面板选择、输入 value 回读和弹层关闭均通过。
 16. Dayee/Hotjob 真实页面完成 13 个区块结构取证；粘贴 OuterHTML 离线回放为 46 个有效字段。`npm run test:dayee` 专用运行时为 13 filled / 0 failed / 6 manual，1 次增栏、残留弹层 0；取消自动保存时页面不变。
-17. 最新两条 Hotjob 真实日志仍为 v0.1.21：0 filled / 1 failed / 48 manual / 9 skipped；不能作为 v0.1.22 验收。
+17. 用户确认侧栏为 v0.1.22，但任务页仍只有 v0.1.21 Session；日志版本追踪本身存在缺陷，需先修复。
 17. Web 隔离 Chromium 验收确认 12 个资料分区、新增字段保存回读和 390px 无横向溢出；控制台错误 0。
 18. 2026-11-24 用户确认三个通用 ATS 的自动填写基础能力均已验证；未提供统一 Session ID、summary 和逐字段指标。
 
@@ -129,7 +130,7 @@
 3. Feishu 其他租户、自定义字段、工作经历业务门控、完整 Session 指标和服务端计划未覆盖。
 4. Web 专利、证书和结构化奖项尚未在真实 ATS 上逐字段复验。
 5. 北森 v0.1.15 的服务端计划、其他租户、文件类控件和更深地区级联未覆盖；已知问题已由用户确认修复，当前暂停。
-6. Hotjob v0.1.22 真实确认 Session、其他租户和更多 Ant Design 控件未覆盖；优先按已保存 OuterHTML 补未匹配标签。
+6. Hotjob 专用 Session/版本日志追踪、v0.1.22 真实确认 Session、其他租户和更多 Ant Design 控件未覆盖。
 7. 正式登录、`.doc`、OCR、生产数据库和整表最终流程验收未完成。
 8. 复杂无标签简历样本不足；未做真实付费模型验收。
 
@@ -141,7 +142,7 @@
 4. 北森默认暂停；新租户、组件变化或真实误填复发时，先读 `docs/ats-beisen-lessons.md`、`docs/beisen-closeout.md`。
 5. Moka、Feishu 只处理明确的长尾租户或控件；生日日期等缺口先取真实弹层 DOM。
 6. 不要启动浏览器自动化，除非用户明确授权。
-7. Hotjob 任务先读 `.local/dayee-live-evidence/2026-11-24/README.md` 和 `docs/hotjob-dayee-adapter-design.md`；确认新 Session 为 v0.1.22 后再分析字段结果。
+7. Hotjob 任务先修 Session/日志版本追踪，再读 `.local/dayee-live-evidence/2026-11-24/README.md` 和设计文档分析字段结果。
 
 ## 不要重复
 
@@ -164,3 +165,4 @@
 17. 不要把完整获奖日期直接写进 Feishu `placeholder="YYYY"` 控件，也不要在只有年份时反向补造月日。
 18. 不要把“基础能力已验证”扩写成所有租户、全部字段、文件上传或最终申请流程已支持。
 19. 不要把 v0.1.21 的 Hotjob 日志当成 v0.1.22 专用运行结果；先看 Session 的 extensionVersion 和 parser。
+20. 不要把侧栏显示的扩展版本当作 Page Runtime 或 Session 已更新；三处版本需同时核对。

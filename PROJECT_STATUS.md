@@ -37,7 +37,7 @@
 3. `npm run test:dayee` 通过：专用运行时 13 filled / 0 failed / 6 manual，1 次实习增栏，残留弹层 0，保存/提交/上传 0。
 4. 用户粘贴 OuterHTML 离线回放为 13 个区块、46 个有效字段；旧通用路径的 58 字段和 Radio 选项拆分已消除。
 5. 真实页面源码包含 60 秒自动保存，会话已观察 `POST /resume/info/edit`；每次写入前必须确认，取消时页面不变。
-6. 最新两条真实日志仍为 v0.1.21，均 0 filled / 1 failed / 48 manual / 9 skipped；不能作为 v0.1.22 结果。
+6. 用户确认侧栏显示 v0.1.22；任务页仍只能看到 v0.1.21 Session。专用 `fillDayee()` 未创建服务端 Session，本地 RuntimeLog 也未记录 extensionVersion。
 7. OuterHTML 已保存到 `.local/dayee-live-evidence/2026-11-24/user-outerhtml.html`，SHA256 `33ae780e...d6c56c45`。
 8. 未覆盖真实 Hotjob v0.1.22 确认 Session、其他租户、可回滚事务、文件、多选和地区级联；证据见 `docs/hotjob-dayee-adapter-design.md`。
 
@@ -108,11 +108,12 @@
 - 旧插件浮层 `#jobfill-ark-ui` 遮挡北森右侧按钮时必须 blocked，不能绕过遮挡。
 - Hotjob/Dayee 会在 60 秒后自动保存整张表单；每次写入前必须获得用户确认，取消时不修改页面。
 - Hotjob 日期只验证了完整 `YYYY-MM-DD`；经历日期只有年月时必须人工处理，不能补造日期或“至今”。
+- 侧栏版本、页面 runtime 版本和 Session 版本必须一致；0.1.21 任务不能作为 0.1.22 验收。
 
 ## 最近完成
 
 - 2026-11-24: 保存用户提供的 Hotjob OuterHTML 和日志结论到 `.local/dayee-live-evidence/2026-11-24/`。
-- 2026-11-24: 确认最新两条真实 Session 仍为 v0.1.21，失败发生在专用路径接入前。
+- 2026-11-24: 用户确认侧栏为 v0.1.22；任务页仍显示 v0.1.21，定位专用路径 Session/版本日志缺口。
 - 2026-11-24: Hotjob 日志定位：Dayee 误走通用路径，毕业年份下拉残留导致整页 blocked。
 - 2026-11-24: Dayee v0.1.22 接入专用 `RecruitmentRuntime`，增加自动保存确认和取消不写入测试。
 - 2026-11-24: 粘贴 OuterHTML 离线回放为 13 区块、46 字段；Fixture 为 13 filled / 0 failed / 6 manual。

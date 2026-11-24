@@ -2,7 +2,13 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### Hotjob 运行日志版本落后 (2026-11-24)
+- **症状**: 侧栏显示插件 `0.1.22`，但任务页最新 Hotjob Session 仍只有 `0.1.21`，用户无法确认新适配器是否运行。
+- **根因**: 侧栏版本读取后台 bundle；任务页版本读取服务端 Session。Dayee 专用 `fillDayee()` 当前在创建 Session 前分流，且本地 `RuntimeLog` 未包含 `extensionVersion`。
+- **待修**: 专用路径需要统一写入可追踪 Session ID、extensionVersion、runtimeVersion 和 parser；版本不一致时阻断验收。
+- **教训**: 页面识别平台和 UI 显示版本都不能替代运行 Session 的版本证据。
 
 ### Hotjob Dayee 误走通用采集 (2026-11-24)
 - **症状**: 页面检测为 `platform_dayee`，但两次 Session 都是 0 filled / 1 failed / 48 manual / 9 skipped，大量常见字段未匹配。
