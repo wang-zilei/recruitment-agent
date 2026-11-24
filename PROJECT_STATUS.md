@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-用户确认 Moka、北森、Feishu 三个通用 ATS 基础填写能力均已验证；当前 Web/插件升至 `2026-11-24.8` / `v0.1.26`，Hotjob 标签、学历选项与学校搜索已补，等待当前版本真实字段 Session 复验。
+用户确认 Moka、北森、Feishu 三个通用 ATS 基础填写能力均已验证；当前 Web/插件升至 `2026-11-24.8` / `v0.1.26`，Hotjob v0.1.26 真实 Session 主体填写已跑通，剩余 7 个失败字段收敛中。
 
 ## 标准 ATS 基础能力
 
@@ -40,8 +40,9 @@
 5. 真实页面源码包含 60 秒自动保存，会话已观察 `POST /resume/info/edit`；每次写入前必须确认，取消时页面不变。
 6. Dayee 专用路径现会在确认自动保存后创建/刷新服务端 Session，登记无答案值的本地计划元数据，并回传逐字段结果。
 7. OuterHTML 已保存到 `.local/dayee-live-evidence/2026-11-24/user-outerhtml.html`，SHA256 `33ae780e...d6c56c45`。
-8. v0.1.26 补标签英文句点归一化、学历选项文案映射、学校搜索先输入再等候选；真实 v0.1.26 Session、其他租户、可回滚事务、文件、多选和地区级联仍未覆盖；证据见 `docs/hotjob-dayee-adapter-design.md`。
+8. v0.1.26 真实 Session 为 41 filled / 7 failed / 54 manual / 5 skipped；扩展、runtime、Session 均为 0.1.26，parser 为 `dayee-antd-v1`。
 9. v0.1.25 真实 Session 为 10 filled / 2 failed / 31 manual / 19 skipped；`籍贯.` 因英文句点被记为 unknown_field，`学历` 因 `硕士` 未映射到 `硕士研究生` 失败并触发 `page_popup_blocked`，`毕业学校` 为 `popup_not_opened`。
+10. v0.1.26 剩余 7 个失败字段：籍贯 `select_control_not_found`、毕业学校/学位 `select_readback_mismatch`、专业/一级学科/语言等级/奖励级别 `option_not_found`；其他租户、可回滚事务、文件、多选和地区级联仍未覆盖。
 
 ## Moka 当前基线
 
@@ -118,6 +119,7 @@
 
 ## 最近完成
 
+- 2026-11-24: Hotjob v0.1.26 真实 Session 主体填写跑通：41 filled / 7 failed / 54 manual / 5 skipped。
 - 2026-11-24: v0.1.26 修复 `籍贯.` 英文句点、学历选项文案和学校搜索顺序。
 - 2026-11-24: `npm run check` 通过 188/188、三端构建和 26 份 JSON 校验。
 - 2026-11-24: v0.1.25 补条件字段重采集，选择国籍后出现的民族/籍贯会进入后续计划。
@@ -179,6 +181,6 @@
 
 1. 选择下一个自研招聘站点，先查真实源码和运行态 DOM，再建立隔离适配器、脱敏 Fixture 和字段级验收。
 2. Web 新字段在真实 ATS 上验证映射和回读，尤其专利、证书和奖项类型；证据记录到 `docs/web-profile-fields-2026-11-24.md`。
-3. 重新加载 v0.1.26，确认 Hotjob 自动保存后跑真实字段 Session；核对扩展、运行时和 Session 版本及 `dayee-antd-v1` parser，并记录所有 manual 字段。先读 `.local/dayee-live-evidence/2026-11-24/README.md`。
+3. 处理 Hotjob v0.1.26 剩余 7 个失败字段，并按真实 Session 证据逐项收敛；先读 `.local/dayee-live-evidence/2026-11-24/README.md` 和最新 Session 字段级原因。
 4. Moka、Feishu、北森只处理明确的长尾租户或控件，不重做已验证基础链路。
 5. 公司 Logo 资产库按季度维护规则复核。

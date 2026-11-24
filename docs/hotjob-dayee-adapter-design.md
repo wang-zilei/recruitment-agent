@@ -22,6 +22,8 @@ v0.1.25 补条件字段重采集：选择“国籍=中国”后出现的“民�
 
 v0.1.26 修复最新真实 Session 的三个阻塞点：`籍贯.*` 的英文句点被纳入标签归一化；`学历` 将 `硕士/博士` 映射为页面的 `硕士研究生/博士研究生`；学校搜索改为先输入搜索词再等待候选，并在组合框点击未展开时尝试下拉箭头。
 
+v0.1.26 真实 Session `beac92e8-d29f-439b-8b99-454117f70afc` 为 41 filled / 7 failed / 54 manual / 5 skipped，扩展、runtime、Session 版本一致，parser 为 `dayee-antd-v1`。主体字段已跑通；剩余失败为籍贯 `select_control_not_found`、毕业学校/学位 `select_readback_mismatch`、专业/一级学科/语言等级/奖励级别 `option_not_found`。
+
 ## 真实页面证据
 
 1. 页面为 `wecruit.hotjob.cn` 下的 `resumeOperation.html`；仓库只记录 hostname 和 pathname，不保存完整 query、`resumeId`、`tid`、`pid` 或 `qTid`。
@@ -171,11 +173,12 @@ v0.1.26 修复最新真实 Session 的三个阻塞点：`籍贯.*` 的英文句�
 8. Dayee Session 专项回归覆盖计划登记、版本不一致拒绝、答案值拒收、日志元数据和无值计划载荷。
 9. 日期关闭回归模拟 Enter 后弹层仍显示、外部点击 50ms 后才关闭，关闭流程等待后返回成功。
 10. `npm run check` 通过 188/188、三端构建和 26 份 JSON 校验。
+11. 真实 Hotjob v0.1.26 Session：41 filled / 7 failed / 54 manual / 5 skipped；扩展、runtime、Session 均为 0.1.26，parser 为 `dayee-antd-v1`，无页面级 blocked。
 
 ## 未覆盖
 
 1. 其他 Hotjob 租户、模板配置和自定义字段。
-2. 确认后自动保存的真实 Hotjob v0.1.26 Session。
+2. 真实 Session 剩余 7 个失败字段：籍贯、毕业学校、学位、专业、一级学科、语言等级、奖励级别。
 3. 文件上传、照片裁剪、多文件附件和条款同意。
 4. 招聘方选择字段、家庭关系和页面专有业务枚举。
 5. 真实 Web 确认简历到插件的完整 Session。

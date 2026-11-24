@@ -2,7 +2,13 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### Hotjob Fixture 通过但真实控件定位失败 (2026-11-24)
+- **症状**: v0.1.26 真实 Session 主体 41 个字段成功，但籍贯仍为 `select_control_not_found`，毕业学校/学位为 `select_readback_mismatch`；离线 Fixture 和单测均通过。
+- **根因**: Fixture 只复现已确认的 DOM 结论，真实页面 Ant Design 3 TreeSelect 的弹层结构、渲染时机和回读显示值与 Fixture 不完全一致，选项文案和控件定位在真实页面仍有差异。
+- **处理**: 不放宽匹配；按字段级 reason 回到 OuterHTML 和真实 Session 取证，逐项修控件候选、选项映射和回读。
+- **教训**: Fixture 通过只能证明已知结构可复现，不能证明真实页面控件可定位；每轮真实 Session 的字段级结果才是验收依据。
 
 ### Hotjob 标签句点与选项文案 (2026-11-24)
 - **症状**: `籍贯.*` 被采集为 `籍贯.` 并记为 `unknown_field`；`学历` 资料值 `硕士` 匹配不到页面选项 `硕士研究生`，随后触发 `page_popup_blocked`。

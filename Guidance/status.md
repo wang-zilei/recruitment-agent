@@ -1,17 +1,17 @@
 # 项目状态 — Recruitment Agent（简历小填填）
 
 ## 1. 当前阶段
-Web 基础字段补充完成 / Hotjob v0.1.26 标签与学历选项修复 / 真实字段 Session 待确认
+Hotjob v0.1.26 真实 Session 主体填写已跑通 / 41 filled、7 failed、54 manual、5 skipped / 剩余失败字段收敛中
 
 ## 2. 进行中
-- 重载插件后跑 Hotjob v0.1.26 真实 Session，记录字段结果与未匹配标签
-- 按真实 OuterHTML 和 Session 补 Hotjob 字段映射
+- 处理 Hotjob v0.1.26 剩余 7 个失败字段：籍贯、毕业学校、学位、专业、一级学科、语言等级、奖励级别
+- 按真实 Session 与 OuterHTML 补字段映射、选项文案和控件候选
 - Feishu 等待失败字段脱敏 OuterHTML
 - Logo 按季度维护，岗位采集暂停
 
 ## 3. 待解决
-- [P0] Hotjob v0.1.26 真实 Session：核对扩展、运行时和 Session 均为 0.1.26，parser 为 `dayee-antd-v1`
-- [P1] 根据 `.local/dayee-live-evidence/2026-11-24/user-outerhtml.html` 和真实 Session 补映射
+- [P0] Hotjob v0.1.26 剩余 7 个失败字段：按字段级 reason 收敛，不放宽匹配
+- [P1] Hotjob 54 个 manual 字段按缺事实、未知字段、招聘方选择和日期精度不足分类处理
 - [P1] Feishu 失败字段：等待用户提供脱敏 OuterHTML
 - [P1] 自研招聘站点：大厂、央国企和银行表单取证与适配
 - [P1] Web 新字段在真实 ATS 上验证婚姻、身高体重、专利、证书和奖项映射
@@ -29,8 +29,10 @@ Web 基础字段补充完成 / Hotjob v0.1.26 标签与学历选项修复 / 真�
 - 自动填写不包含登录、验证码、上传、条款同意、保存或提交
 - 日志不记录答案值、凭证或带 query/hash 的 URL
 - ATS 代码按适配器隔离；Moka、北森、Feishu、Dayee 不互相 import
+- Hotjob 41 filled 只代表主体字段已跑通，不代表 7 个失败字段和全部 manual 字段已支持
 
 ## 5. 最近完成
+- 2026-11-24: Hotjob v0.1.26 真实 Session：41 filled / 7 failed / 54 manual / 5 skipped；扩展、runtime、Session 均为 0.1.26，parser 为 `dayee-antd-v1`
 - 2026-11-24: v0.1.26 修复 `籍贯.` 英文句点、学历选项文案和学校搜索顺序
 - 2026-11-24: 全量 `npm run check` 188/188、三端构建和 26 份 JSON 校验通过
 - 2026-11-24: v0.1.25 补条件字段重采集、籍贯城市值和 TreeSelect
@@ -41,4 +43,4 @@ Web 基础字段补充完成 / Hotjob v0.1.26 标签与学历选项修复 / 真�
 - 无
 
 ## 7. 下次建议调用的 Skill
-- `ego-browser`：用户明确授权并确认自动保存后，跑 Hotjob v0.1.26 真实字段级 Session
+- `ego-browser`：处理剩余失败字段后，在用户授权页面做字段级复验
