@@ -1,0 +1,3015 @@
+{
+  "version": 1,
+  "edition": "2026",
+  "source": {
+    "name": "Fortune Global 500",
+    "url": "https://fortune.com/ranking/global500/",
+    "headline": "Fortune Global 500",
+    "datePublishedRaw": "1785225600-00:00",
+    "dateModifiedRaw": "2026-07-28 04:00:00-00:00",
+    "retrievedAt": "2026-11-24T03:51:11.112Z",
+    "sourceSha256": "152eafedb48681049841902dd32cb0074fe3ed764e1e991824fc42688ad89d1d"
+  },
+  "companies": [
+    {
+      "rank": 1,
+      "name": "Amazon",
+      "fortuneUrl": "https://fortune.com/company/amazon-com/",
+      "fortuneSlug": "amazon-com"
+    },
+    {
+      "rank": 2,
+      "name": "Walmart",
+      "fortuneUrl": "https://fortune.com/company/walmart/",
+      "fortuneSlug": "walmart"
+    },
+    {
+      "rank": 3,
+      "name": "State Grid",
+      "fortuneUrl": "https://fortune.com/company/state-grid/",
+      "fortuneSlug": "state-grid"
+    },
+    {
+      "rank": 4,
+      "name": "UnitedHealth Group",
+      "fortuneUrl": "https://fortune.com/company/unitedhealth-group/",
+      "fortuneSlug": "unitedhealth-group"
+    },
+    {
+      "rank": 5,
+      "name": "Saudi Aramco",
+      "fortuneUrl": "https://fortune.com/company/saudi-aramco/",
+      "fortuneSlug": "saudi-aramco"
+    },
+    {
+      "rank": 6,
+      "name": "Apple",
+      "fortuneUrl": "https://fortune.com/company/apple/",
+      "fortuneSlug": "apple"
+    },
+    {
+      "rank": 7,
+      "name": "McKesson",
+      "fortuneUrl": "https://fortune.com/company/mckesson/",
+      "fortuneSlug": "mckesson"
+    },
+    {
+      "rank": 8,
+      "name": "Alphabet",
+      "fortuneUrl": "https://fortune.com/company/alphabet/",
+      "fortuneSlug": "alphabet"
+    },
+    {
+      "rank": 9,
+      "name": "CVS Health",
+      "fortuneUrl": "https://fortune.com/company/cvs-health/",
+      "fortuneSlug": "cvs-health"
+    },
+    {
+      "rank": 10,
+      "name": "China National Petroleum",
+      "fortuneUrl": "https://fortune.com/company/china-national-petroleum/",
+      "fortuneSlug": "china-national-petroleum"
+    },
+    {
+      "rank": 11,
+      "name": "Berkshire Hathaway",
+      "fortuneUrl": "https://fortune.com/company/berkshire-hathaway/",
+      "fortuneSlug": "berkshire-hathaway"
+    },
+    {
+      "rank": 12,
+      "name": "Sinopec Group",
+      "fortuneUrl": "https://fortune.com/company/sinopec-group/",
+      "fortuneSlug": "sinopec-group"
+    },
+    {
+      "rank": 13,
+      "name": "Volkswagen",
+      "fortuneUrl": "https://fortune.com/company/volkswagen/",
+      "fortuneSlug": "volkswagen"
+    },
+    {
+      "rank": 14,
+      "name": "Toyota Motor",
+      "fortuneUrl": "https://fortune.com/company/toyota-motor/",
+      "fortuneSlug": "toyota-motor"
+    },
+    {
+      "rank": 15,
+      "name": "Exxon Mobil Holdings",
+      "fortuneUrl": "https://fortune.com/company/exxon-mobil/",
+      "fortuneSlug": "exxon-mobil"
+    },
+    {
+      "rank": 16,
+      "name": "Cencora",
+      "fortuneUrl": "https://fortune.com/company/amerisourcebergen/",
+      "fortuneSlug": "amerisourcebergen"
+    },
+    {
+      "rank": 17,
+      "name": "China State Construction Engineering",
+      "fortuneUrl": "https://fortune.com/company/china-state-construction-engineering/",
+      "fortuneSlug": "china-state-construction-engineering"
+    },
+    {
+      "rank": 18,
+      "name": "Microsoft",
+      "fortuneUrl": "https://fortune.com/company/microsoft/",
+      "fortuneSlug": "microsoft"
+    },
+    {
+      "rank": 19,
+      "name": "JPMorgan Chase",
+      "fortuneUrl": "https://fortune.com/company/jpmorgan-chase/",
+      "fortuneSlug": "jpmorgan-chase"
+    },
+    {
+      "rank": 20,
+      "name": "Costco Wholesale",
+      "fortuneUrl": "https://fortune.com/company/costco/",
+      "fortuneSlug": "costco"
+    },
+    {
+      "rank": 21,
+      "name": "Cigna Group",
+      "fortuneUrl": "https://fortune.com/company/cigna/",
+      "fortuneSlug": "cigna"
+    },
+    {
+      "rank": 22,
+      "name": "Shell",
+      "fortuneUrl": "https://fortune.com/company/royal-dutch-shell/",
+      "fortuneSlug": "royal-dutch-shell"
+    },
+    {
+      "rank": 23,
+      "name": "Hon Hai Precision Industry",
+      "fortuneUrl": "https://fortune.com/company/hon-hai-precision-industry/",
+      "fortuneSlug": "hon-hai-precision-industry"
+    },
+    {
+      "rank": 24,
+      "name": "Glencore",
+      "fortuneUrl": "https://fortune.com/company/glencore/",
+      "fortuneSlug": "glencore"
+    },
+    {
+      "rank": 25,
+      "name": "Trafigura Group",
+      "fortuneUrl": "https://fortune.com/company/trafigura-group/",
+      "fortuneSlug": "trafigura-group"
+    },
+    {
+      "rank": 26,
+      "name": "Samsung Electronics",
+      "fortuneUrl": "https://fortune.com/company/samsung-electronics/",
+      "fortuneSlug": "samsung-electronics"
+    },
+    {
+      "rank": 27,
+      "name": "Cardinal Health",
+      "fortuneUrl": "https://fortune.com/company/cardinal-health/",
+      "fortuneSlug": "cardinal-health"
+    },
+    {
+      "rank": 28,
+      "name": "Nvidia",
+      "fortuneUrl": "https://fortune.com/company/nvidia/",
+      "fortuneSlug": "nvidia"
+    },
+    {
+      "rank": 29,
+      "name": "Industrial & Commercial Bank of China",
+      "fortuneUrl": "https://fortune.com/company/industrial-commercial-bank-of-china/",
+      "fortuneSlug": "industrial-commercial-bank-of-china"
+    },
+    {
+      "rank": 30,
+      "name": "Meta Platforms",
+      "fortuneUrl": "https://fortune.com/company/facebook/",
+      "fortuneSlug": "facebook"
+    },
+    {
+      "rank": 31,
+      "name": "Elevance Health",
+      "fortuneUrl": "https://fortune.com/company/elevance-health/",
+      "fortuneSlug": "elevance-health"
+    },
+    {
+      "rank": 32,
+      "name": "Centene",
+      "fortuneUrl": "https://fortune.com/company/centene/",
+      "fortuneSlug": "centene"
+    },
+    {
+      "rank": 33,
+      "name": "BP",
+      "fortuneUrl": "https://fortune.com/company/bp/",
+      "fortuneSlug": "bp"
+    },
+    {
+      "rank": 34,
+      "name": "Bank of America",
+      "fortuneUrl": "https://fortune.com/company/bank-of-america-corp/",
+      "fortuneSlug": "bank-of-america-corp"
+    },
+    {
+      "rank": 35,
+      "name": "Agricultural Bank of China",
+      "fortuneUrl": "https://fortune.com/company/agricultural-bank-of-china/",
+      "fortuneSlug": "agricultural-bank-of-china"
+    },
+    {
+      "rank": 36,
+      "name": "Chevron",
+      "fortuneUrl": "https://fortune.com/company/chevron/",
+      "fortuneSlug": "chevron"
+    },
+    {
+      "rank": 37,
+      "name": "China Construction Bank",
+      "fortuneUrl": "https://fortune.com/company/china-construction-bank/",
+      "fortuneSlug": "china-construction-bank"
+    },
+    {
+      "rank": 38,
+      "name": "Ford Motor",
+      "fortuneUrl": "https://fortune.com/company/ford-motor/",
+      "fortuneSlug": "ford-motor"
+    },
+    {
+      "rank": 39,
+      "name": "General Motors",
+      "fortuneUrl": "https://fortune.com/company/general-motors/",
+      "fortuneSlug": "general-motors"
+    },
+    {
+      "rank": 40,
+      "name": "TotalEnergies",
+      "fortuneUrl": "https://fortune.com/company/total/",
+      "fortuneSlug": "total"
+    },
+    {
+      "rank": 41,
+      "name": "JD.com",
+      "fortuneUrl": "https://fortune.com/company/jd-com/",
+      "fortuneSlug": "jd-com"
+    },
+    {
+      "rank": 42,
+      "name": "China Life Insurance",
+      "fortuneUrl": "https://fortune.com/company/china-life-insurance/",
+      "fortuneSlug": "china-life-insurance"
+    },
+    {
+      "rank": 43,
+      "name": "Stellantis",
+      "fortuneUrl": "https://fortune.com/company/stellantis/",
+      "fortuneSlug": "stellantis"
+    },
+    {
+      "rank": 44,
+      "name": "Bank of China",
+      "fortuneUrl": "https://fortune.com/company/bank-of-china/",
+      "fortuneSlug": "bank-of-china"
+    },
+    {
+      "rank": 45,
+      "name": "Citigroup",
+      "fortuneUrl": "https://fortune.com/company/citigroup/",
+      "fortuneSlug": "citigroup"
+    },
+    {
+      "rank": 46,
+      "name": "Home Depot",
+      "fortuneUrl": "https://fortune.com/company/home-depot/",
+      "fortuneSlug": "home-depot"
+    },
+    {
+      "rank": 47,
+      "name": "Fannie Mae",
+      "fortuneUrl": "https://fortune.com/company/fannie-mae/",
+      "fortuneSlug": "fannie-mae"
+    },
+    {
+      "rank": 48,
+      "name": "Ping An Insurance",
+      "fortuneUrl": "https://fortune.com/company/ping-an-insurance/",
+      "fortuneSlug": "ping-an-insurance"
+    },
+    {
+      "rank": 49,
+      "name": "China Railway Engineering Group",
+      "fortuneUrl": "https://fortune.com/company/china-railway-engineering/",
+      "fortuneSlug": "china-railway-engineering"
+    },
+    {
+      "rank": 50,
+      "name": "BMW Group",
+      "fortuneUrl": "https://fortune.com/company/bmw-group/",
+      "fortuneSlug": "bmw-group"
+    },
+    {
+      "rank": 51,
+      "name": "Mercedes-Benz Group",
+      "fortuneUrl": "https://fortune.com/company/daimler/",
+      "fortuneSlug": "daimler"
+    },
+    {
+      "rank": 52,
+      "name": "Kroger",
+      "fortuneUrl": "https://fortune.com/company/kroger/",
+      "fortuneSlug": "kroger"
+    },
+    {
+      "rank": 53,
+      "name": "China Mobile Communications",
+      "fortuneUrl": "https://fortune.com/company/china-mobile-communications/",
+      "fortuneSlug": "china-mobile-communications"
+    },
+    {
+      "rank": 54,
+      "name": "Banco Santander",
+      "fortuneUrl": "https://fortune.com/company/banco-santander/",
+      "fortuneSlug": "banco-santander"
+    },
+    {
+      "rank": 55,
+      "name": "Honda Motor",
+      "fortuneUrl": "https://fortune.com/company/honda-motor/",
+      "fortuneSlug": "honda-motor"
+    },
+    {
+      "rank": 56,
+      "name": "Alibaba Group",
+      "fortuneUrl": "https://fortune.com/company/alibaba-group-holding/",
+      "fortuneSlug": "alibaba-group-holding"
+    },
+    {
+      "rank": 57,
+      "name": "China Railway Construction",
+      "fortuneUrl": "https://fortune.com/company/china-railway-construction/",
+      "fortuneSlug": "china-railway-construction"
+    },
+    {
+      "rank": 58,
+      "name": "BNP Paribas",
+      "fortuneUrl": "https://fortune.com/company/bnp-paribas/",
+      "fortuneSlug": "bnp-paribas"
+    },
+    {
+      "rank": 59,
+      "name": "CITIC Group",
+      "fortuneUrl": "https://fortune.com/company/citic-group/",
+      "fortuneSlug": "citic-group"
+    },
+    {
+      "rank": 60,
+      "name": "Verizon Communications",
+      "fortuneUrl": "https://fortune.com/company/verizon/",
+      "fortuneSlug": "verizon"
+    },
+    {
+      "rank": 61,
+      "name": "Phillips 66",
+      "fortuneUrl": "https://fortune.com/company/phillips/",
+      "fortuneSlug": "phillips"
+    },
+    {
+      "rank": 62,
+      "name": "HSBC Holdings",
+      "fortuneUrl": "https://fortune.com/company/hsbc-holdings/",
+      "fortuneSlug": "hsbc-holdings"
+    },
+    {
+      "rank": 63,
+      "name": "Marathon Petroleum",
+      "fortuneUrl": "https://fortune.com/company/marathon-petroleum/",
+      "fortuneSlug": "marathon-petroleum"
+    },
+    {
+      "rank": 64,
+      "name": "Sberbank",
+      "fortuneUrl": "https://fortune.com/company/sberbank/",
+      "fortuneSlug": "sberbank"
+    },
+    {
+      "rank": 65,
+      "name": "Deutsche Telekom",
+      "fortuneUrl": "https://fortune.com/company/deutsche-telekom/",
+      "fortuneSlug": "deutsche-telekom"
+    },
+    {
+      "rank": 66,
+      "name": "China Communications Construction",
+      "fortuneUrl": "https://fortune.com/company/china-communications-construction/",
+      "fortuneSlug": "china-communications-construction"
+    },
+    {
+      "rank": 67,
+      "name": "Allianz",
+      "fortuneUrl": "https://fortune.com/company/allianz/",
+      "fortuneSlug": "allianz"
+    },
+    {
+      "rank": 68,
+      "name": "China Resources",
+      "fortuneUrl": "https://fortune.com/company/china-resources-national/",
+      "fortuneSlug": "china-resources-national"
+    },
+    {
+      "rank": 69,
+      "name": "StoneX Group",
+      "fortuneUrl": "https://fortune.com/company/stonex-group/",
+      "fortuneSlug": "stonex-group"
+    },
+    {
+      "rank": 70,
+      "name": "State Farm Insurance",
+      "fortuneUrl": "https://fortune.com/company/state-farm-insurance-cos/",
+      "fortuneSlug": "state-farm-insurance-cos"
+    },
+    {
+      "rank": 71,
+      "name": "Freddie Mac",
+      "fortuneUrl": "https://fortune.com/company/freddie-mac/",
+      "fortuneSlug": "freddie-mac"
+    },
+    {
+      "rank": 72,
+      "name": "Hyundai Motor",
+      "fortuneUrl": "https://fortune.com/company/hyundai-motor/",
+      "fortuneSlug": "hyundai-motor"
+    },
+    {
+      "rank": 73,
+      "name": "Humana",
+      "fortuneUrl": "https://fortune.com/company/humana/",
+      "fortuneSlug": "humana"
+    },
+    {
+      "rank": 74,
+      "name": "Electricité de France",
+      "fortuneUrl": "https://fortune.com/company/electricite-de-france/",
+      "fortuneSlug": "electricite-de-france"
+    },
+    {
+      "rank": 75,
+      "name": "AT&T",
+      "fortuneUrl": "https://fortune.com/company/att/",
+      "fortuneSlug": "att"
+    },
+    {
+      "rank": 76,
+      "name": "Mitsubishi Corporation",
+      "fortuneUrl": "https://fortune.com/company/mitsubishi/",
+      "fortuneSlug": "mitsubishi"
+    },
+    {
+      "rank": 77,
+      "name": "Goldman Sachs Group",
+      "fortuneUrl": "https://fortune.com/company/goldman-sachs-group/",
+      "fortuneSlug": "goldman-sachs-group"
+    },
+    {
+      "rank": 78,
+      "name": "Hengli Group",
+      "fortuneUrl": "https://fortune.com/company/hengli-group/",
+      "fortuneSlug": "hengli-group"
+    },
+    {
+      "rank": 79,
+      "name": "Comcast",
+      "fortuneUrl": "https://fortune.com/company/comcast/",
+      "fortuneSlug": "comcast"
+    },
+    {
+      "rank": 80,
+      "name": "Wells Fargo",
+      "fortuneUrl": "https://fortune.com/company/wells-fargo/",
+      "fortuneSlug": "wells-fargo"
+    },
+    {
+      "rank": 81,
+      "name": "Huawei Investment & Holding",
+      "fortuneUrl": "https://fortune.com/company/huawei-investment-holding/",
+      "fortuneSlug": "huawei-investment-holding"
+    },
+    {
+      "rank": 82,
+      "name": "Taiwan Semiconductor Manufacturing",
+      "fortuneUrl": "https://fortune.com/company/taiwan-semiconductor-manufacturing/",
+      "fortuneSlug": "taiwan-semiconductor-manufacturing"
+    },
+    {
+      "rank": 83,
+      "name": "China National Offshore Oil",
+      "fortuneUrl": "https://fortune.com/company/china-national-offshore-oil/",
+      "fortuneSlug": "china-national-offshore-oil"
+    },
+    {
+      "rank": 84,
+      "name": "Morgan Stanley",
+      "fortuneUrl": "https://fortune.com/company/morgan-stanley/",
+      "fortuneSlug": "morgan-stanley"
+    },
+    {
+      "rank": 85,
+      "name": "Reliance Industries",
+      "fortuneUrl": "https://fortune.com/company/reliance-industries/",
+      "fortuneSlug": "reliance-industries"
+    },
+    {
+      "rank": 86,
+      "name": "China Southern Power Grid",
+      "fortuneUrl": "https://fortune.com/company/china-southern-power-grid/",
+      "fortuneSlug": "china-southern-power-grid"
+    },
+    {
+      "rank": 87,
+      "name": "Shandong Energy Group",
+      "fortuneUrl": "https://fortune.com/company/yankuang-group/",
+      "fortuneSlug": "yankuang-group"
+    },
+    {
+      "rank": 88,
+      "name": "Valero Energy",
+      "fortuneUrl": "https://fortune.com/company/valero-energy/",
+      "fortuneSlug": "valero-energy"
+    },
+    {
+      "rank": 89,
+      "name": "Gazprom",
+      "fortuneUrl": "https://fortune.com/company/gazprom/",
+      "fortuneSlug": "gazprom"
+    },
+    {
+      "rank": 90,
+      "name": "Dell Technologies",
+      "fortuneUrl": "https://fortune.com/company/dell-technologies/",
+      "fortuneSlug": "dell-technologies"
+    },
+    {
+      "rank": 91,
+      "name": "BYD",
+      "fortuneUrl": "https://fortune.com/company/byd/",
+      "fortuneSlug": "byd"
+    },
+    {
+      "rank": 92,
+      "name": "Life Insurance Corp. of India",
+      "fortuneUrl": "https://fortune.com/company/life-insurance-corp-of-india/",
+      "fortuneSlug": "life-insurance-corp-of-india"
+    },
+    {
+      "rank": 93,
+      "name": "Nestlé",
+      "fortuneUrl": "https://fortune.com/company/nestle/",
+      "fortuneSlug": "nestle"
+    },
+    {
+      "rank": 94,
+      "name": "AXA",
+      "fortuneUrl": "https://fortune.com/company/axa/",
+      "fortuneSlug": "axa"
+    },
+    {
+      "rank": 95,
+      "name": "Equinor",
+      "fortuneUrl": "https://fortune.com/company/equinor/",
+      "fortuneSlug": "equinor"
+    },
+    {
+      "rank": 96,
+      "name": "Target",
+      "fortuneUrl": "https://fortune.com/company/target/",
+      "fortuneSlug": "target"
+    },
+    {
+      "rank": 97,
+      "name": "Tencent Holdings",
+      "fortuneUrl": "https://fortune.com/company/tencent-holdings/",
+      "fortuneSlug": "tencent-holdings"
+    },
+    {
+      "rank": 98,
+      "name": "Royal Ahold Delhaize",
+      "fortuneUrl": "https://fortune.com/company/royal-ahold-delhaize/",
+      "fortuneSlug": "royal-ahold-delhaize"
+    },
+    {
+      "rank": 99,
+      "name": "China Minmetals",
+      "fortuneUrl": "https://fortune.com/company/china-minmetals/",
+      "fortuneSlug": "china-minmetals"
+    },
+    {
+      "rank": 100,
+      "name": "China Baowu Steel Group",
+      "fortuneUrl": "https://fortune.com/company/china-baowu-steel-group/",
+      "fortuneSlug": "china-baowu-steel-group"
+    },
+    {
+      "rank": 101,
+      "name": "REWE Group",
+      "fortuneUrl": "https://fortune.com/company/rewe-group/",
+      "fortuneSlug": "rewe-group"
+    },
+    {
+      "rank": 102,
+      "name": "Bosch Group",
+      "fortuneUrl": "https://fortune.com/company/robert-bosch/",
+      "fortuneSlug": "robert-bosch"
+    },
+    {
+      "rank": 103,
+      "name": "Société Générale",
+      "fortuneUrl": "https://fortune.com/company/societe-generale/",
+      "fortuneSlug": "societe-generale"
+    },
+    {
+      "rank": 104,
+      "name": "PowerChina",
+      "fortuneUrl": "https://fortune.com/company/powerchina/",
+      "fortuneSlug": "powerchina"
+    },
+    {
+      "rank": 105,
+      "name": "Tesco",
+      "fortuneUrl": "https://fortune.com/company/tesco/",
+      "fortuneSlug": "tesco"
+    },
+    {
+      "rank": 106,
+      "name": "Carrefour",
+      "fortuneUrl": "https://fortune.com/company/carrefour/",
+      "fortuneSlug": "carrefour"
+    },
+    {
+      "rank": 107,
+      "name": "ITOCHU",
+      "fortuneUrl": "https://fortune.com/company/itochu/",
+      "fortuneSlug": "itochu"
+    },
+    {
+      "rank": 108,
+      "name": "China Energy Investment",
+      "fortuneUrl": "https://fortune.com/company/shenhua-group/",
+      "fortuneSlug": "shenhua-group"
+    },
+    {
+      "rank": 109,
+      "name": "Rosneft Oil",
+      "fortuneUrl": "https://fortune.com/company/rosneft-oil/",
+      "fortuneSlug": "rosneft-oil"
+    },
+    {
+      "rank": 110,
+      "name": "Royal Bank of Canada",
+      "fortuneUrl": "https://fortune.com/company/royal-bank-of-canada/",
+      "fortuneSlug": "royal-bank-of-canada"
+    },
+    {
+      "rank": 111,
+      "name": "Nippon Life Insurance",
+      "fortuneUrl": "https://fortune.com/company/nippon-life-insurance/",
+      "fortuneSlug": "nippon-life-insurance"
+    },
+    {
+      "rank": 112,
+      "name": "Xiamen C&D",
+      "fortuneUrl": "https://fortune.com/company/xiamen-cd/",
+      "fortuneSlug": "xiamen-cd"
+    },
+    {
+      "rank": 113,
+      "name": "Mitsubishi UFJ Financial Group",
+      "fortuneUrl": "https://fortune.com/company/mitsubishi-ufj-financial-group/",
+      "fortuneSlug": "mitsubishi-ufj-financial-group"
+    },
+    {
+      "rank": 114,
+      "name": "NTT",
+      "fortuneUrl": "https://fortune.com/company/nippon-telegraph-telephone/",
+      "fortuneSlug": "nippon-telegraph-telephone"
+    },
+    {
+      "rank": 115,
+      "name": "Zhejiang Rongsheng Holding Group",
+      "fortuneUrl": "https://fortune.com/company/zhejiang-rongsheng-holding-group/",
+      "fortuneSlug": "zhejiang-rongsheng-holding-group"
+    },
+    {
+      "rank": 116,
+      "name": "Tesla",
+      "fortuneUrl": "https://fortune.com/company/tesla/",
+      "fortuneSlug": "tesla"
+    },
+    {
+      "rank": 117,
+      "name": "Walt Disney",
+      "fortuneUrl": "https://fortune.com/company/disney/",
+      "fortuneSlug": "disney"
+    },
+    {
+      "rank": 118,
+      "name": "ENI",
+      "fortuneUrl": "https://fortune.com/company/eni-2/",
+      "fortuneSlug": "eni-2"
+    },
+    {
+      "rank": 119,
+      "name": "China Post Group",
+      "fortuneUrl": "https://fortune.com/company/china-post-group/",
+      "fortuneSlug": "china-post-group"
+    },
+    {
+      "rank": 120,
+      "name": "Johnson & Johnson",
+      "fortuneUrl": "https://fortune.com/company/johnson-johnson/",
+      "fortuneSlug": "johnson-johnson"
+    },
+    {
+      "rank": 121,
+      "name": "PepsiCo",
+      "fortuneUrl": "https://fortune.com/company/pepsico/",
+      "fortuneSlug": "pepsico"
+    },
+    {
+      "rank": 122,
+      "name": "DHL Group",
+      "fortuneUrl": "https://fortune.com/company/deutsche-post-dhl-group/",
+      "fortuneSlug": "deutsche-post-dhl-group"
+    },
+    {
+      "rank": 123,
+      "name": "People's Insurance Co. of China",
+      "fortuneUrl": "https://fortune.com/company/peoples-insurance-co-of-china/",
+      "fortuneSlug": "peoples-insurance-co-of-china"
+    },
+    {
+      "rank": 124,
+      "name": "Mitsui",
+      "fortuneUrl": "https://fortune.com/company/mitsui/",
+      "fortuneSlug": "mitsui"
+    },
+    {
+      "rank": 125,
+      "name": "SAIC Motor",
+      "fortuneUrl": "https://fortune.com/company/saic-motor/",
+      "fortuneSlug": "saic-motor"
+    },
+    {
+      "rank": 126,
+      "name": "Christian Dior",
+      "fortuneUrl": "https://fortune.com/company/christian-dior/",
+      "fortuneSlug": "christian-dior"
+    },
+    {
+      "rank": 127,
+      "name": "Enel",
+      "fortuneUrl": "https://fortune.com/company/enel/",
+      "fortuneSlug": "enel"
+    },
+    {
+      "rank": 128,
+      "name": "Boeing",
+      "fortuneUrl": "https://fortune.com/company/boeing/",
+      "fortuneSlug": "boeing"
+    },
+    {
+      "rank": 129,
+      "name": "Sinopharm",
+      "fortuneUrl": "https://fortune.com/company/sinopharm/",
+      "fortuneSlug": "sinopharm"
+    },
+    {
+      "rank": 130,
+      "name": "Indian Oil",
+      "fortuneUrl": "https://fortune.com/company/indian-oil/",
+      "fortuneSlug": "indian-oil"
+    },
+    {
+      "rank": 131,
+      "name": "Petrobras",
+      "fortuneUrl": "https://fortune.com/company/petrobras/",
+      "fortuneSlug": "petrobras"
+    },
+    {
+      "rank": 132,
+      "name": "E.ON",
+      "fortuneUrl": "https://fortune.com/company/e-on-2/",
+      "fortuneSlug": "e-on-2"
+    },
+    {
+      "rank": 133,
+      "name": "UPS",
+      "fortuneUrl": "https://fortune.com/company/ups/",
+      "fortuneSlug": "ups"
+    },
+    {
+      "rank": 134,
+      "name": "China Telecommunications",
+      "fortuneUrl": "https://fortune.com/company/china-telecommunications/",
+      "fortuneSlug": "china-telecommunications"
+    },
+    {
+      "rank": 135,
+      "name": "RTX",
+      "fortuneUrl": "https://fortune.com/company/raytheon-technologies/",
+      "fortuneSlug": "raytheon-technologies"
+    },
+    {
+      "rank": 136,
+      "name": "Rajesh Exports",
+      "fortuneUrl": "https://fortune.com/company/rajesh-exports/",
+      "fortuneSlug": "rajesh-exports"
+    },
+    {
+      "rank": 137,
+      "name": "FedEx",
+      "fortuneUrl": "https://fortune.com/company/fedex/",
+      "fortuneSlug": "fedex"
+    },
+    {
+      "rank": 138,
+      "name": "Zhejiang Geely Holding Group",
+      "fortuneUrl": "https://fortune.com/company/zhejiang-geely-holding-group/",
+      "fortuneSlug": "zhejiang-geely-holding-group"
+    },
+    {
+      "rank": 139,
+      "name": "Progressive",
+      "fortuneUrl": "https://fortune.com/company/progressive/",
+      "fortuneSlug": "progressive"
+    },
+    {
+      "rank": 140,
+      "name": "Toronto-Dominion Bank",
+      "fortuneUrl": "https://fortune.com/company/toronto-dominion-bank/",
+      "fortuneSlug": "toronto-dominion-bank"
+    },
+    {
+      "rank": 141,
+      "name": "Sony",
+      "fortuneUrl": "https://fortune.com/company/sony/",
+      "fortuneSlug": "sony"
+    },
+    {
+      "rank": 142,
+      "name": "SK",
+      "fortuneUrl": "https://fortune.com/company/sk-holdings/",
+      "fortuneSlug": "sk-holdings"
+    },
+    {
+      "rank": 143,
+      "name": "Siemens",
+      "fortuneUrl": "https://fortune.com/company/siemens/",
+      "fortuneSlug": "siemens"
+    },
+    {
+      "rank": 144,
+      "name": "Banco Bilbao Vizcaya Argentaria",
+      "fortuneUrl": "https://fortune.com/company/banco-bilbao-vizcaya-argentaria/",
+      "fortuneSlug": "banco-bilbao-vizcaya-argentaria"
+    },
+    {
+      "rank": 145,
+      "name": "Lowe's",
+      "fortuneUrl": "https://fortune.com/company/lowes/",
+      "fortuneSlug": "lowes"
+    },
+    {
+      "rank": 146,
+      "name": "JBS",
+      "fortuneUrl": "https://fortune.com/company/jbs/",
+      "fortuneSlug": "jbs"
+    },
+    {
+      "rank": 147,
+      "name": "Energy Transfer",
+      "fortuneUrl": "https://fortune.com/company/energy-transfer-equity/",
+      "fortuneSlug": "energy-transfer-equity"
+    },
+    {
+      "rank": 148,
+      "name": "Lloyds Banking Group",
+      "fortuneUrl": "https://fortune.com/company/lloyds-banking-group/",
+      "fortuneSlug": "lloyds-banking-group"
+    },
+    {
+      "rank": 149,
+      "name": "Vinci",
+      "fortuneUrl": "https://fortune.com/company/vinci/",
+      "fortuneSlug": "vinci"
+    },
+    {
+      "rank": 150,
+      "name": "Crédit Agricole",
+      "fortuneUrl": "https://fortune.com/company/credit-agricole/",
+      "fortuneSlug": "credit-agricole"
+    },
+    {
+      "rank": 151,
+      "name": "Procter & Gamble",
+      "fortuneUrl": "https://fortune.com/company/procter-gamble/",
+      "fortuneSlug": "procter-gamble"
+    },
+    {
+      "rank": 152,
+      "name": "Albertsons",
+      "fortuneUrl": "https://fortune.com/company/albertsons-cos/",
+      "fortuneSlug": "albertsons-cos"
+    },
+    {
+      "rank": 153,
+      "name": "Lenovo Group",
+      "fortuneUrl": "https://fortune.com/company/lenovo-group/",
+      "fortuneSlug": "lenovo-group"
+    },
+    {
+      "rank": 154,
+      "name": "Wuchan Zhongda Group",
+      "fortuneUrl": "https://fortune.com/company/wuchan-zhongda-group/",
+      "fortuneSlug": "wuchan-zhongda-group"
+    },
+    {
+      "rank": 155,
+      "name": "Airbus",
+      "fortuneUrl": "https://fortune.com/company/airbus-group/",
+      "fortuneSlug": "airbus-group"
+    },
+    {
+      "rank": 156,
+      "name": "Shandong Weiqiao Pioneering Group",
+      "fortuneUrl": "https://fortune.com/company/shandong-weiqiao-pioneering-group/",
+      "fortuneSlug": "shandong-weiqiao-pioneering-group"
+    },
+    {
+      "rank": 157,
+      "name": "COFCO",
+      "fortuneUrl": "https://fortune.com/company/cofco/",
+      "fortuneSlug": "cofco"
+    },
+    {
+      "rank": 158,
+      "name": "Shenghong Holding Group",
+      "fortuneUrl": "https://fortune.com/company/shenghong-holding-group/",
+      "fortuneSlug": "shenghong-holding-group"
+    },
+    {
+      "rank": 159,
+      "name": "Sysco",
+      "fortuneUrl": "https://fortune.com/company/sysco/",
+      "fortuneSlug": "sysco"
+    },
+    {
+      "rank": 160,
+      "name": "Engie",
+      "fortuneUrl": "https://fortune.com/company/engie/",
+      "fortuneSlug": "engie"
+    },
+    {
+      "rank": 161,
+      "name": "PTT",
+      "fortuneUrl": "https://fortune.com/company/ptt/",
+      "fortuneSlug": "ptt"
+    },
+    {
+      "rank": 162,
+      "name": "State Bank of India",
+      "fortuneUrl": "https://fortune.com/company/state-bank-of-india/",
+      "fortuneSlug": "state-bank-of-india"
+    },
+    {
+      "rank": 163,
+      "name": "U.S. Postal Service",
+      "fortuneUrl": "https://fortune.com/company/u-s-postal-service/",
+      "fortuneSlug": "u-s-postal-service"
+    },
+    {
+      "rank": 164,
+      "name": "Jiangxi Copper",
+      "fortuneUrl": "https://fortune.com/company/jiangxi-copper/",
+      "fortuneSlug": "jiangxi-copper"
+    },
+    {
+      "rank": 165,
+      "name": "American Express",
+      "fortuneUrl": "https://fortune.com/company/american-express/",
+      "fortuneSlug": "american-express"
+    },
+    {
+      "rank": 166,
+      "name": "Kia",
+      "fortuneUrl": "https://fortune.com/company/kia-motors/",
+      "fortuneSlug": "kia-motors"
+    },
+    {
+      "rank": 167,
+      "name": "Archer Daniels Midland",
+      "fortuneUrl": "https://fortune.com/company/archer-daniels-midland/",
+      "fortuneSlug": "archer-daniels-midland"
+    },
+    {
+      "rank": 168,
+      "name": "Nissan Motor",
+      "fortuneUrl": "https://fortune.com/company/nissan-motor/",
+      "fortuneSlug": "nissan-motor"
+    },
+    {
+      "rank": 169,
+      "name": "Pemex",
+      "fortuneUrl": "https://fortune.com/company/pemex/",
+      "fortuneSlug": "pemex"
+    },
+    {
+      "rank": 170,
+      "name": "Pacific Construction Group",
+      "fortuneUrl": "https://fortune.com/company/pacific-construction-group/",
+      "fortuneSlug": "pacific-construction-group"
+    },
+    {
+      "rank": 171,
+      "name": "Groupe BPCE",
+      "fortuneUrl": "https://fortune.com/company/groupe-bpce/",
+      "fortuneSlug": "groupe-bpce"
+    },
+    {
+      "rank": 172,
+      "name": "UBS Group",
+      "fortuneUrl": "https://fortune.com/company/ubs-group/",
+      "fortuneSlug": "ubs-group"
+    },
+    {
+      "rank": 173,
+      "name": "MetLife",
+      "fortuneUrl": "https://fortune.com/company/metlife/",
+      "fortuneSlug": "metlife"
+    },
+    {
+      "rank": 174,
+      "name": "Itau Unibanco Holding",
+      "fortuneUrl": "https://fortune.com/company/itau-unibanco-holding/",
+      "fortuneSlug": "itau-unibanco-holding"
+    },
+    {
+      "rank": 175,
+      "name": "Toyota Tsusho",
+      "fortuneUrl": "https://fortune.com/company/toyota-tsusho/",
+      "fortuneSlug": "toyota-tsusho"
+    },
+    {
+      "rank": 176,
+      "name": "Roche Group",
+      "fortuneUrl": "https://fortune.com/company/roche-group/",
+      "fortuneSlug": "roche-group"
+    },
+    {
+      "rank": 177,
+      "name": "Japan Post Holdings",
+      "fortuneUrl": "https://fortune.com/company/japan-post-holdings/",
+      "fortuneSlug": "japan-post-holdings"
+    },
+    {
+      "rank": 178,
+      "name": "HCA Healthcare",
+      "fortuneUrl": "https://fortune.com/company/hca-holdings/",
+      "fortuneSlug": "hca-holdings"
+    },
+    {
+      "rank": 179,
+      "name": "EP Group",
+      "fortuneUrl": "https://fortune.com/company/ep-group/",
+      "fortuneSlug": "ep-group"
+    },
+    {
+      "rank": 180,
+      "name": "Brookfield",
+      "fortuneUrl": "https://fortune.com/company/brookfield-asset-management/",
+      "fortuneSlug": "brookfield-asset-management"
+    },
+    {
+      "rank": 181,
+      "name": "Lockheed Martin",
+      "fortuneUrl": "https://fortune.com/company/lockheed-martin/",
+      "fortuneSlug": "lockheed-martin"
+    },
+    {
+      "rank": 182,
+      "name": "Daiichi Life Group",
+      "fortuneUrl": "https://fortune.com/company/dai-ichi-life-holdings/",
+      "fortuneSlug": "dai-ichi-life-holdings"
+    },
+    {
+      "rank": 183,
+      "name": "China FAW Group",
+      "fortuneUrl": "https://fortune.com/company/china-faw-group/",
+      "fortuneSlug": "china-faw-group"
+    },
+    {
+      "rank": 184,
+      "name": "New York Life Insurance",
+      "fortuneUrl": "https://fortune.com/company/new-york-life-insurance/",
+      "fortuneSlug": "new-york-life-insurance"
+    },
+    {
+      "rank": 185,
+      "name": "Alimentation Couche-Tard",
+      "fortuneUrl": "https://fortune.com/company/alimentation-couche-tard/",
+      "fortuneSlug": "alimentation-couche-tard"
+    },
+    {
+      "rank": 186,
+      "name": "Barclays",
+      "fortuneUrl": "https://fortune.com/company/barclays/",
+      "fortuneSlug": "barclays"
+    },
+    {
+      "rank": 187,
+      "name": "ING Group",
+      "fortuneUrl": "https://fortune.com/company/ing-group/",
+      "fortuneSlug": "ing-group"
+    },
+    {
+      "rank": 188,
+      "name": "Bank of Communications",
+      "fortuneUrl": "https://fortune.com/company/bank-of-communications/",
+      "fortuneSlug": "bank-of-communications"
+    },
+    {
+      "rank": 189,
+      "name": "Deutsche Bank",
+      "fortuneUrl": "https://fortune.com/company/deutsche-bank/",
+      "fortuneSlug": "deutsche-bank"
+    },
+    {
+      "rank": 190,
+      "name": "Sumitomo Mitsui Financial Group",
+      "fortuneUrl": "https://fortune.com/company/sumitomo-mitsui-financial-group/",
+      "fortuneSlug": "sumitomo-mitsui-financial-group"
+    },
+    {
+      "rank": 191,
+      "name": "BASF",
+      "fortuneUrl": "https://fortune.com/company/basf/",
+      "fortuneSlug": "basf"
+    },
+    {
+      "rank": 192,
+      "name": "AEON",
+      "fortuneUrl": "https://fortune.com/company/aeon/",
+      "fortuneSlug": "aeon"
+    },
+    {
+      "rank": 193,
+      "name": "Orlen",
+      "fortuneUrl": "https://fortune.com/company/orlen/",
+      "fortuneSlug": "orlen"
+    },
+    {
+      "rank": 194,
+      "name": "Pertamina",
+      "fortuneUrl": "https://fortune.com/company/pertamina/",
+      "fortuneSlug": "pertamina"
+    },
+    {
+      "rank": 195,
+      "name": "Wilmar International",
+      "fortuneUrl": "https://fortune.com/company/wilmar-international/",
+      "fortuneSlug": "wilmar-international"
+    },
+    {
+      "rank": 196,
+      "name": "Bunge Global",
+      "fortuneUrl": "https://fortune.com/company/bunge/",
+      "fortuneSlug": "bunge"
+    },
+    {
+      "rank": 197,
+      "name": "Hitachi",
+      "fortuneUrl": "https://fortune.com/company/hitachi/",
+      "fortuneSlug": "hitachi"
+    },
+    {
+      "rank": 198,
+      "name": "Wistron",
+      "fortuneUrl": "https://fortune.com/company/wistron/",
+      "fortuneSlug": "wistron"
+    },
+    {
+      "rank": 199,
+      "name": "VTB Bank",
+      "fortuneUrl": "https://fortune.com/company/vtb-bank/",
+      "fortuneSlug": "vtb-bank"
+    },
+    {
+      "rank": 200,
+      "name": "Munich Re Group",
+      "fortuneUrl": "https://fortune.com/company/munich-re-group/",
+      "fortuneSlug": "munich-re-group"
+    },
+    {
+      "rank": 201,
+      "name": "Zhejiang Hengyi Group",
+      "fortuneUrl": "https://fortune.com/company/zhejiang-hengyi-group/",
+      "fortuneSlug": "zhejiang-hengyi-group"
+    },
+    {
+      "rank": 202,
+      "name": "Zurich Insurance Group",
+      "fortuneUrl": "https://fortune.com/company/zurich-insurance-group/",
+      "fortuneSlug": "zurich-insurance-group"
+    },
+    {
+      "rank": 203,
+      "name": "Koç Holding",
+      "fortuneUrl": "https://fortune.com/company/koc-holding/",
+      "fortuneSlug": "koc-holding"
+    },
+    {
+      "rank": 204,
+      "name": "Accenture",
+      "fortuneUrl": "https://fortune.com/company/accenture/",
+      "fortuneSlug": "accenture"
+    },
+    {
+      "rank": 205,
+      "name": "Seven & I Holdings",
+      "fortuneUrl": "https://fortune.com/company/seven-i-holdings/",
+      "fortuneSlug": "seven-i-holdings"
+    },
+    {
+      "rank": 206,
+      "name": "Capital One Financial",
+      "fortuneUrl": "https://fortune.com/company/capital-one-financial/",
+      "fortuneSlug": "capital-one-financial"
+    },
+    {
+      "rank": 207,
+      "name": "Aluminum Corp. of China",
+      "fortuneUrl": "https://fortune.com/company/aluminum-corp-of-china/",
+      "fortuneSlug": "aluminum-corp-of-china"
+    },
+    {
+      "rank": 208,
+      "name": "Oil & Natural Gas",
+      "fortuneUrl": "https://fortune.com/company/oil-natural-gas/",
+      "fortuneSlug": "oil-natural-gas"
+    },
+    {
+      "rank": 209,
+      "name": "Uniper",
+      "fortuneUrl": "https://fortune.com/company/uniper/",
+      "fortuneSlug": "uniper"
+    },
+    {
+      "rank": 210,
+      "name": "SK Hynix",
+      "fortuneUrl": "https://fortune.com/company/sk-hynix/",
+      "fortuneSlug": "sk-hynix"
+    },
+    {
+      "rank": 211,
+      "name": "Quanta Computer",
+      "fortuneUrl": "https://fortune.com/company/quanta-computer/",
+      "fortuneSlug": "quanta-computer"
+    },
+    {
+      "rank": 212,
+      "name": "China Poly Group",
+      "fortuneUrl": "https://fortune.com/company/china-poly-group/",
+      "fortuneSlug": "china-poly-group"
+    },
+    {
+      "rank": 213,
+      "name": "Jinchuan Group",
+      "fortuneUrl": "https://fortune.com/company/jinchuan-group/",
+      "fortuneSlug": "jinchuan-group"
+    },
+    {
+      "rank": 214,
+      "name": "Korea Electric Power",
+      "fortuneUrl": "https://fortune.com/company/korea-electric-power/",
+      "fortuneSlug": "korea-electric-power"
+    },
+    {
+      "rank": 215,
+      "name": "Allstate",
+      "fortuneUrl": "https://fortune.com/company/allstate/",
+      "fortuneSlug": "allstate"
+    },
+    {
+      "rank": 216,
+      "name": "Caterpillar",
+      "fortuneUrl": "https://fortune.com/company/caterpillar/",
+      "fortuneSlug": "caterpillar"
+    },
+    {
+      "rank": 217,
+      "name": "International Business Machines",
+      "fortuneUrl": "https://fortune.com/company/ibm/",
+      "fortuneSlug": "ibm"
+    },
+    {
+      "rank": 218,
+      "name": "Assicurazioni Generali",
+      "fortuneUrl": "https://fortune.com/company/assicurazioni-generali/",
+      "fortuneSlug": "assicurazioni-generali"
+    },
+    {
+      "rank": 219,
+      "name": "Nippon Steel",
+      "fortuneUrl": "https://fortune.com/company/nippon-steel-sumitomo-metal/",
+      "fortuneSlug": "nippon-steel-sumitomo-metal"
+    },
+    {
+      "rank": 220,
+      "name": "Banco do Brasil",
+      "fortuneUrl": "https://fortune.com/company/banco-do-brasil/",
+      "fortuneSlug": "banco-do-brasil"
+    },
+    {
+      "rank": 221,
+      "name": "China Merchants Bank",
+      "fortuneUrl": "https://fortune.com/company/china-merchants-bank/",
+      "fortuneSlug": "china-merchants-bank"
+    },
+    {
+      "rank": 222,
+      "name": "Unilever",
+      "fortuneUrl": "https://fortune.com/company/unilever/",
+      "fortuneSlug": "unilever"
+    },
+    {
+      "rank": 223,
+      "name": "Renault",
+      "fortuneUrl": "https://fortune.com/company/renault/",
+      "fortuneSlug": "renault"
+    },
+    {
+      "rank": 224,
+      "name": "Eli Lilly",
+      "fortuneUrl": "https://fortune.com/company/eli-lilly/",
+      "fortuneSlug": "eli-lilly"
+    },
+    {
+      "rank": 225,
+      "name": "MSD",
+      "fortuneUrl": "https://fortune.com/company/merck/",
+      "fortuneSlug": "merck"
+    },
+    {
+      "rank": 226,
+      "name": "Nationwide",
+      "fortuneUrl": "https://fortune.com/company/nationwide/",
+      "fortuneSlug": "nationwide"
+    },
+    {
+      "rank": 227,
+      "name": "XMXYG",
+      "fortuneUrl": "https://fortune.com/company/xiamen-xiangyu-group/",
+      "fortuneSlug": "xiamen-xiangyu-group"
+    },
+    {
+      "rank": 228,
+      "name": "ENEOS Holdings",
+      "fortuneUrl": "https://fortune.com/company/jxtg-holdings/",
+      "fortuneSlug": "jxtg-holdings"
+    },
+    {
+      "rank": 229,
+      "name": "Bouygues",
+      "fortuneUrl": "https://fortune.com/company/bouygues/",
+      "fortuneSlug": "bouygues"
+    },
+    {
+      "rank": 230,
+      "name": "Broadcom",
+      "fortuneUrl": "https://fortune.com/company/broadcom/",
+      "fortuneSlug": "broadcom"
+    },
+    {
+      "rank": 231,
+      "name": "Midea Group",
+      "fortuneUrl": "https://fortune.com/company/midea-group/",
+      "fortuneSlug": "midea-group"
+    },
+    {
+      "rank": 232,
+      "name": "Xiaomi",
+      "fortuneUrl": "https://fortune.com/company/xiaomi/",
+      "fortuneSlug": "xiaomi"
+    },
+    {
+      "rank": 233,
+      "name": "Edeka Zentrale",
+      "fortuneUrl": "https://fortune.com/company/edeka-zentrale/",
+      "fortuneSlug": "edeka-zentrale"
+    },
+    {
+      "rank": 234,
+      "name": "China Energy Engineering Group",
+      "fortuneUrl": "https://fortune.com/company/china-energy-engineering-group/",
+      "fortuneSlug": "china-energy-engineering-group"
+    },
+    {
+      "rank": 235,
+      "name": "Delta Air Lines",
+      "fortuneUrl": "https://fortune.com/company/delta-air-lines/",
+      "fortuneSlug": "delta-air-lines"
+    },
+    {
+      "rank": 236,
+      "name": "Publix Super Markets",
+      "fortuneUrl": "https://fortune.com/company/publix-super-markets/",
+      "fortuneSlug": "publix-super-markets"
+    },
+    {
+      "rank": 237,
+      "name": "COSCO Shipping",
+      "fortuneUrl": "https://fortune.com/company/china-cosco-shipping/",
+      "fortuneSlug": "china-cosco-shipping"
+    },
+    {
+      "rank": 238,
+      "name": "LG Electronics",
+      "fortuneUrl": "https://fortune.com/company/lg-electronics/",
+      "fortuneSlug": "lg-electronics"
+    },
+    {
+      "rank": 239,
+      "name": "Lukoil",
+      "fortuneUrl": "https://fortune.com/company/lukoil/",
+      "fortuneSlug": "lukoil"
+    },
+    {
+      "rank": 240,
+      "name": "Pfizer",
+      "fortuneUrl": "https://fortune.com/company/pfizer/",
+      "fortuneSlug": "pfizer"
+    },
+    {
+      "rank": 241,
+      "name": "TD Synnex",
+      "fortuneUrl": "https://fortune.com/company/synnex/",
+      "fortuneSlug": "synnex"
+    },
+    {
+      "rank": 242,
+      "name": "Petronas",
+      "fortuneUrl": "https://fortune.com/company/petronas/",
+      "fortuneSlug": "petronas"
+    },
+    {
+      "rank": 243,
+      "name": "ConocoPhillips",
+      "fortuneUrl": "https://fortune.com/company/conocophillips/",
+      "fortuneSlug": "conocophillips"
+    },
+    {
+      "rank": 244,
+      "name": "Galaxy Digital",
+      "fortuneUrl": "https://fortune.com/company/galaxy-digital/",
+      "fortuneSlug": "galaxy-digital"
+    },
+    {
+      "rank": 245,
+      "name": "ArcelorMittal",
+      "fortuneUrl": "https://fortune.com/company/arcelormittal/",
+      "fortuneSlug": "arcelormittal"
+    },
+    {
+      "rank": 246,
+      "name": "AbbVie",
+      "fortuneUrl": "https://fortune.com/company/abbvie/",
+      "fortuneSlug": "abbvie"
+    },
+    {
+      "rank": 247,
+      "name": "Prudential Financial",
+      "fortuneUrl": "https://fortune.com/company/prudential-financial/",
+      "fortuneSlug": "prudential-financial"
+    },
+    {
+      "rank": 248,
+      "name": "China Pacific Insurance (Group)",
+      "fortuneUrl": "https://fortune.com/company/china-pacific-insurance-group/",
+      "fortuneSlug": "china-pacific-insurance-group"
+    },
+    {
+      "rank": 249,
+      "name": "Shaanxi Coal & Chemical Industry",
+      "fortuneUrl": "https://fortune.com/company/shaanxi-coal-chemical-industry/",
+      "fortuneSlug": "shaanxi-coal-chemical-industry"
+    },
+    {
+      "rank": 250,
+      "name": "Banco Bradesco",
+      "fortuneUrl": "https://fortune.com/company/banco-bradesco/",
+      "fortuneSlug": "banco-bradesco"
+    },
+    {
+      "rank": 251,
+      "name": "TJX",
+      "fortuneUrl": "https://fortune.com/company/tjx/",
+      "fortuneSlug": "tjx"
+    },
+    {
+      "rank": 252,
+      "name": "Xiamen ITG Holding Group",
+      "fortuneUrl": "https://fortune.com/company/xiamen-itg-holding-group/",
+      "fortuneSlug": "xiamen-itg-holding-group"
+    },
+    {
+      "rank": 253,
+      "name": "Mizuho Financial Group",
+      "fortuneUrl": "https://fortune.com/company/mizuho-financial-group/",
+      "fortuneSlug": "mizuho-financial-group"
+    },
+    {
+      "rank": 254,
+      "name": "Tsingshan Holding Group",
+      "fortuneUrl": "https://fortune.com/company/tsingshan-holding-group/",
+      "fortuneSlug": "tsingshan-holding-group"
+    },
+    {
+      "rank": 255,
+      "name": "PDD Holdings",
+      "fortuneUrl": "https://fortune.com/company/pinduoduo/",
+      "fortuneSlug": "pinduoduo"
+    },
+    {
+      "rank": 256,
+      "name": "Performance Food Group",
+      "fortuneUrl": "https://fortune.com/company/performance-food-group/",
+      "fortuneSlug": "performance-food-group"
+    },
+    {
+      "rank": 257,
+      "name": "Chubb",
+      "fortuneUrl": "https://fortune.com/company/chubb/",
+      "fortuneSlug": "chubb"
+    },
+    {
+      "rank": 258,
+      "name": "Anheuser-Busch InBev",
+      "fortuneUrl": "https://fortune.com/company/anheuser-busch-inbev/",
+      "fortuneSlug": "anheuser-busch-inbev"
+    },
+    {
+      "rank": 259,
+      "name": "United Airlines Holdings",
+      "fortuneUrl": "https://fortune.com/company/united-continental-holdings/",
+      "fortuneSlug": "united-continental-holdings"
+    },
+    {
+      "rank": 260,
+      "name": "Contemporary Amperex Technology (CATL)",
+      "fortuneUrl": "https://fortune.com/company/contemporary-amperex-technology/",
+      "fortuneSlug": "contemporary-amperex-technology"
+    },
+    {
+      "rank": 261,
+      "name": "Tokio Marine Holdings",
+      "fortuneUrl": "https://fortune.com/company/tokio-marine-holdings/",
+      "fortuneSlug": "tokio-marine-holdings"
+    },
+    {
+      "rank": 262,
+      "name": "AstraZeneca",
+      "fortuneUrl": "https://fortune.com/company/astrazeneca/",
+      "fortuneSlug": "astrazeneca"
+    },
+    {
+      "rank": 263,
+      "name": "Rio Tinto Group",
+      "fortuneUrl": "https://fortune.com/company/rio-tinto-group/",
+      "fortuneSlug": "rio-tinto-group"
+    },
+    {
+      "rank": 264,
+      "name": "Crédit Mutuel Group",
+      "fortuneUrl": "https://fortune.com/company/credit-mutuel-group/",
+      "fortuneSlug": "credit-mutuel-group"
+    },
+    {
+      "rank": 265,
+      "name": "Oracle",
+      "fortuneUrl": "https://fortune.com/company/oracle/",
+      "fortuneSlug": "oracle"
+    },
+    {
+      "rank": 266,
+      "name": "HBIS Group",
+      "fortuneUrl": "https://fortune.com/company/hbis-group/",
+      "fortuneSlug": "hbis-group"
+    },
+    {
+      "rank": 267,
+      "name": "Novartis",
+      "fortuneUrl": "https://fortune.com/company/novartis/",
+      "fortuneSlug": "novartis"
+    },
+    {
+      "rank": 268,
+      "name": "Cisco Systems",
+      "fortuneUrl": "https://fortune.com/company/cisco-systems-inc/",
+      "fortuneSlug": "cisco-systems-inc"
+    },
+    {
+      "rank": 269,
+      "name": "Talanx",
+      "fortuneUrl": "https://fortune.com/company/talanx/",
+      "fortuneSlug": "talanx"
+    },
+    {
+      "rank": 270,
+      "name": "ACS",
+      "fortuneUrl": "https://fortune.com/company/acs/",
+      "fortuneSlug": "acs"
+    },
+    {
+      "rank": 271,
+      "name": "State Power Investment",
+      "fortuneUrl": "https://fortune.com/company/state-power-investment/",
+      "fortuneSlug": "state-power-investment"
+    },
+    {
+      "rank": 272,
+      "name": "HDFC Bank",
+      "fortuneUrl": "https://fortune.com/company/hdfc-bank/",
+      "fortuneSlug": "hdfc-bank"
+    },
+    {
+      "rank": 273,
+      "name": "Bank of Montreal",
+      "fortuneUrl": "https://fortune.com/company/bank-of-montreal/",
+      "fortuneSlug": "bank-of-montreal"
+    },
+    {
+      "rank": 274,
+      "name": "Daimler Truck Holding",
+      "fortuneUrl": "https://fortune.com/company/daimler-truck-holding/",
+      "fortuneSlug": "daimler-truck-holding"
+    },
+    {
+      "rank": 275,
+      "name": "X5 Group",
+      "fortuneUrl": "https://fortune.com/company/x5-retail-group/",
+      "fortuneSlug": "x5-retail-group"
+    },
+    {
+      "rank": 276,
+      "name": "HP",
+      "fortuneUrl": "https://fortune.com/company/hp/",
+      "fortuneSlug": "hp"
+    },
+    {
+      "rank": 277,
+      "name": "Marubeni",
+      "fortuneUrl": "https://fortune.com/company/marubeni/",
+      "fortuneSlug": "marubeni"
+    },
+    {
+      "rank": 278,
+      "name": "Charter Communications",
+      "fortuneUrl": "https://fortune.com/company/charter-communications/",
+      "fortuneSlug": "charter-communications"
+    },
+    {
+      "rank": 279,
+      "name": "Sanofi",
+      "fortuneUrl": "https://fortune.com/company/sanofi/",
+      "fortuneSlug": "sanofi"
+    },
+    {
+      "rank": 280,
+      "name": "American Airlines Group",
+      "fortuneUrl": "https://fortune.com/company/american-airlines-group/",
+      "fortuneSlug": "american-airlines-group"
+    },
+    {
+      "rank": 281,
+      "name": "China United Network Communications",
+      "fortuneUrl": "https://fortune.com/company/china-united-network-communications/",
+      "fortuneSlug": "china-united-network-communications"
+    },
+    {
+      "rank": 282,
+      "name": "Repsol",
+      "fortuneUrl": "https://fortune.com/company/repsol/",
+      "fortuneSlug": "repsol"
+    },
+    {
+      "rank": 283,
+      "name": "Tyson Foods",
+      "fortuneUrl": "https://fortune.com/company/tyson-foods/",
+      "fortuneSlug": "tyson-foods"
+    },
+    {
+      "rank": 284,
+      "name": "Maersk Group",
+      "fortuneUrl": "https://fortune.com/company/maersk-group/",
+      "fortuneSlug": "maersk-group"
+    },
+    {
+      "rank": 285,
+      "name": "China Huaneng Group",
+      "fortuneUrl": "https://fortune.com/company/china-huaneng-group/",
+      "fortuneSlug": "china-huaneng-group"
+    },
+    {
+      "rank": 286,
+      "name": "Panasonic Holdings",
+      "fortuneUrl": "https://fortune.com/company/panasonic/",
+      "fortuneSlug": "panasonic"
+    },
+    {
+      "rank": 287,
+      "name": "Louis Dreyfus",
+      "fortuneUrl": "https://fortune.com/company/louis-dreyfus/",
+      "fortuneSlug": "louis-dreyfus"
+    },
+    {
+      "rank": 288,
+      "name": "Industrial Bank",
+      "fortuneUrl": "https://fortune.com/company/industrial-bank/",
+      "fortuneSlug": "industrial-bank"
+    },
+    {
+      "rank": 289,
+      "name": "Intel",
+      "fortuneUrl": "https://fortune.com/company/intel/",
+      "fortuneSlug": "intel"
+    },
+    {
+      "rank": 290,
+      "name": "Bank of Nova Scotia",
+      "fortuneUrl": "https://fortune.com/company/bank-of-nova-scotia/",
+      "fortuneSlug": "bank-of-nova-scotia"
+    },
+    {
+      "rank": 291,
+      "name": "Hanwha",
+      "fortuneUrl": "https://fortune.com/company/hanwha/",
+      "fortuneSlug": "hanwha"
+    },
+    {
+      "rank": 292,
+      "name": "Enterprise Products Partners",
+      "fortuneUrl": "https://fortune.com/company/enterprise-products-partners/",
+      "fortuneSlug": "enterprise-products-partners"
+    },
+    {
+      "rank": 293,
+      "name": "Ingram Micro Holding",
+      "fortuneUrl": "https://fortune.com/company/ingram-micro/",
+      "fortuneSlug": "ingram-micro"
+    },
+    {
+      "rank": 294,
+      "name": "General Dynamics",
+      "fortuneUrl": "https://fortune.com/company/general-dynamics/",
+      "fortuneSlug": "general-dynamics"
+    },
+    {
+      "rank": 295,
+      "name": "Saint-Gobain",
+      "fortuneUrl": "https://fortune.com/company/saint-gobain/",
+      "fortuneSlug": "saint-gobain"
+    },
+    {
+      "rank": 296,
+      "name": "Uber Technologies",
+      "fortuneUrl": "https://fortune.com/company/uber-technologies/",
+      "fortuneSlug": "uber-technologies"
+    },
+    {
+      "rank": 297,
+      "name": "Taikang Insurance Group",
+      "fortuneUrl": "https://fortune.com/company/taikang-insurance-group/",
+      "fortuneSlug": "taikang-insurance-group"
+    },
+    {
+      "rank": 298,
+      "name": "Bharat Petroleum",
+      "fortuneUrl": "https://fortune.com/company/bharat-petroleum/",
+      "fortuneSlug": "bharat-petroleum"
+    },
+    {
+      "rank": 299,
+      "name": "Guangzhou Automobile Industry Group",
+      "fortuneUrl": "https://fortune.com/company/guangzhou-automobile-industry-group/",
+      "fortuneSlug": "guangzhou-automobile-industry-group"
+    },
+    {
+      "rank": 300,
+      "name": "SoftBank Group",
+      "fortuneUrl": "https://fortune.com/company/softbank-group/",
+      "fortuneSlug": "softbank-group"
+    },
+    {
+      "rank": 301,
+      "name": "United Services Automobile Assn.",
+      "fortuneUrl": "https://fortune.com/company/usaa/",
+      "fortuneSlug": "usaa"
+    },
+    {
+      "rank": 302,
+      "name": "Olam Group",
+      "fortuneUrl": "https://fortune.com/company/olam-group/",
+      "fortuneSlug": "olam-group"
+    },
+    {
+      "rank": 303,
+      "name": "Intesa Sanpaolo",
+      "fortuneUrl": "https://fortune.com/company/intesa-sanpaolo/",
+      "fortuneSlug": "intesa-sanpaolo"
+    },
+    {
+      "rank": 304,
+      "name": "Bayer",
+      "fortuneUrl": "https://fortune.com/company/bayer/",
+      "fortuneSlug": "bayer"
+    },
+    {
+      "rank": 305,
+      "name": "Iberdrola",
+      "fortuneUrl": "https://fortune.com/company/iberdrola/",
+      "fortuneSlug": "iberdrola"
+    },
+    {
+      "rank": 306,
+      "name": "Jingye Group",
+      "fortuneUrl": "https://fortune.com/company/jingye-group/",
+      "fortuneSlug": "jingye-group"
+    },
+    {
+      "rank": 307,
+      "name": "BHP Group",
+      "fortuneUrl": "https://fortune.com/company/bhp-billiton/",
+      "fortuneSlug": "bhp-billiton"
+    },
+    {
+      "rank": 308,
+      "name": "Caixa Econômica Federal",
+      "fortuneUrl": "https://fortune.com/company/caixa-economica-federal/",
+      "fortuneSlug": "caixa-economica-federal"
+    },
+    {
+      "rank": 309,
+      "name": "Zhejiang Communications Investment Group",
+      "fortuneUrl": "https://fortune.com/company/zhejiang-communications-investment-group/",
+      "fortuneSlug": "zhejiang-communications-investment-group"
+    },
+    {
+      "rank": 310,
+      "name": "MS&AD Insurance Group Holdings",
+      "fortuneUrl": "https://fortune.com/company/msad-insurance-group-holdings/",
+      "fortuneSlug": "msad-insurance-group-holdings"
+    },
+    {
+      "rank": 311,
+      "name": "Meituan",
+      "fortuneUrl": "https://fortune.com/company/meituan/",
+      "fortuneSlug": "meituan"
+    },
+    {
+      "rank": 312,
+      "name": "TIAA",
+      "fortuneUrl": "https://fortune.com/company/tiaa/",
+      "fortuneSlug": "tiaa"
+    },
+    {
+      "rank": 313,
+      "name": "Liberty Mutual Insurance Group",
+      "fortuneUrl": "https://fortune.com/company/liberty-mutual-insurance-group/",
+      "fortuneSlug": "liberty-mutual-insurance-group"
+    },
+    {
+      "rank": 314,
+      "name": "HD Hyundai",
+      "fortuneUrl": "https://fortune.com/company/hd-hyundai/",
+      "fortuneSlug": "hd-hyundai"
+    },
+    {
+      "rank": 315,
+      "name": "Veolia Environnement",
+      "fortuneUrl": "https://fortune.com/company/veolia-environnement/",
+      "fortuneSlug": "veolia-environnement"
+    },
+    {
+      "rank": 316,
+      "name": "Denso",
+      "fortuneUrl": "https://fortune.com/company/denso/",
+      "fortuneSlug": "denso"
+    },
+    {
+      "rank": 317,
+      "name": "L'Oréal",
+      "fortuneUrl": "https://fortune.com/company/loreal/",
+      "fortuneSlug": "loreal"
+    },
+    {
+      "rank": 318,
+      "name": "Meiji Yasuda Life Insurance",
+      "fortuneUrl": "https://fortune.com/company/meiji-yasuda-life-insurance/",
+      "fortuneSlug": "meiji-yasuda-life-insurance"
+    },
+    {
+      "rank": 319,
+      "name": "Dongfeng Motor",
+      "fortuneUrl": "https://fortune.com/company/dongfeng-motor/",
+      "fortuneSlug": "dongfeng-motor"
+    },
+    {
+      "rank": 320,
+      "name": "América Móvil",
+      "fortuneUrl": "https://fortune.com/company/america-movil/",
+      "fortuneSlug": "america-movil"
+    },
+    {
+      "rank": 321,
+      "name": "Travelers",
+      "fortuneUrl": "https://fortune.com/company/travelers-cos/",
+      "fortuneSlug": "travelers-cos"
+    },
+    {
+      "rank": 322,
+      "name": "Volvo Group",
+      "fortuneUrl": "https://fortune.com/company/volvo/",
+      "fortuneSlug": "volvo"
+    },
+    {
+      "rank": 323,
+      "name": "Heraeus Holding",
+      "fortuneUrl": "https://fortune.com/company/heraeus-holding/",
+      "fortuneSlug": "heraeus-holding"
+    },
+    {
+      "rank": 324,
+      "name": "Sumitomo",
+      "fortuneUrl": "https://fortune.com/company/sumitomo/",
+      "fortuneSlug": "sumitomo"
+    },
+    {
+      "rank": 325,
+      "name": "Zijin Mining Group",
+      "fortuneUrl": "https://fortune.com/company/zijin-mining-group/",
+      "fortuneSlug": "zijin-mining-group"
+    },
+    {
+      "rank": 326,
+      "name": "POSCO Holdings",
+      "fortuneUrl": "https://fortune.com/company/posco/",
+      "fortuneSlug": "posco"
+    },
+    {
+      "rank": 327,
+      "name": "SNCF Group",
+      "fortuneUrl": "https://fortune.com/company/sncf-group/",
+      "fortuneSlug": "sncf-group"
+    },
+    {
+      "rank": 328,
+      "name": "Bristol-Myers Squibb",
+      "fortuneUrl": "https://fortune.com/company/bristol-myers-squibb/",
+      "fortuneSlug": "bristol-myers-squibb"
+    },
+    {
+      "rank": 329,
+      "name": "Coca-Cola",
+      "fortuneUrl": "https://fortune.com/company/coca-cola/",
+      "fortuneSlug": "coca-cola"
+    },
+    {
+      "rank": 330,
+      "name": "Idemitsu Kosan",
+      "fortuneUrl": "https://fortune.com/company/idemitsu-kosan/",
+      "fortuneSlug": "idemitsu-kosan"
+    },
+    {
+      "rank": 331,
+      "name": "Vodafone Group",
+      "fortuneUrl": "https://fortune.com/company/vodafone-group/",
+      "fortuneSlug": "vodafone-group"
+    },
+    {
+      "rank": 332,
+      "name": "George Weston",
+      "fortuneUrl": "https://fortune.com/company/george-weston/",
+      "fortuneSlug": "george-weston"
+    },
+    {
+      "rank": 333,
+      "name": "Novo Nordisk",
+      "fortuneUrl": "https://fortune.com/company/novo-nordisk/",
+      "fortuneSlug": "novo-nordisk"
+    },
+    {
+      "rank": 334,
+      "name": "Fairfax Financial Holdings",
+      "fortuneUrl": "https://fortune.com/company/fairfax-financial-holdings/",
+      "fortuneSlug": "fairfax-financial-holdings"
+    },
+    {
+      "rank": 335,
+      "name": "Enbridge",
+      "fortuneUrl": "https://fortune.com/company/enbridge/",
+      "fortuneSlug": "enbridge"
+    },
+    {
+      "rank": 336,
+      "name": "Nike",
+      "fortuneUrl": "https://fortune.com/company/nike/",
+      "fortuneSlug": "nike"
+    },
+    {
+      "rank": 337,
+      "name": "Luxshare Precision Industry",
+      "fortuneUrl": "https://fortune.com/company/luxshare-precision-industry/",
+      "fortuneSlug": "luxshare-precision-industry"
+    },
+    {
+      "rank": 338,
+      "name": "Compass Group",
+      "fortuneUrl": "https://fortune.com/company/compass-group/",
+      "fortuneSlug": "compass-group"
+    },
+    {
+      "rank": 339,
+      "name": "Massachusetts Mutual Life Insurance",
+      "fortuneUrl": "https://fortune.com/company/massachusetts-mutual-life-insurance/",
+      "fortuneSlug": "massachusetts-mutual-life-insurance"
+    },
+    {
+      "rank": 340,
+      "name": "Susun Construction Group",
+      "fortuneUrl": "https://fortune.com/company/susun-construction-group/",
+      "fortuneSlug": "susun-construction-group"
+    },
+    {
+      "rank": 341,
+      "name": "GE Aerospace",
+      "fortuneUrl": "https://fortune.com/company/general-electric/",
+      "fortuneSlug": "general-electric"
+    },
+    {
+      "rank": 342,
+      "name": "Deere",
+      "fortuneUrl": "https://fortune.com/company/deere/",
+      "fortuneSlug": "deere"
+    },
+    {
+      "rank": 343,
+      "name": "Plains GP Holdings",
+      "fortuneUrl": "https://fortune.com/company/plains-gp-holdings/",
+      "fortuneSlug": "plains-gp-holdings"
+    },
+    {
+      "rank": 344,
+      "name": "Orange",
+      "fortuneUrl": "https://fortune.com/company/orange/",
+      "fortuneSlug": "orange"
+    },
+    {
+      "rank": 345,
+      "name": "Ingka Holding (IKEA)",
+      "fortuneUrl": "https://fortune.com/company/ingka-group/",
+      "fortuneSlug": "ingka-group"
+    },
+    {
+      "rank": 346,
+      "name": "Inditex",
+      "fortuneUrl": "https://fortune.com/company/inditex/",
+      "fortuneSlug": "inditex"
+    },
+    {
+      "rank": 347,
+      "name": "Molina Healthcare",
+      "fortuneUrl": "https://fortune.com/company/molina-healthcare/",
+      "fortuneSlug": "molina-healthcare"
+    },
+    {
+      "rank": 348,
+      "name": "Schneider Electric",
+      "fortuneUrl": "https://fortune.com/company/schneider-electric/",
+      "fortuneSlug": "schneider-electric"
+    },
+    {
+      "rank": 349,
+      "name": "Shanghai Pudong Development Bank",
+      "fortuneUrl": "https://fortune.com/company/shanghai-pudong-development-bank/",
+      "fortuneSlug": "shanghai-pudong-development-bank"
+    },
+    {
+      "rank": 350,
+      "name": "J Sainsbury",
+      "fortuneUrl": "https://fortune.com/company/j-sainsbury/",
+      "fortuneSlug": "j-sainsbury"
+    },
+    {
+      "rank": 351,
+      "name": "Netflix",
+      "fortuneUrl": "https://fortune.com/company/netflix/",
+      "fortuneSlug": "netflix"
+    },
+    {
+      "rank": 352,
+      "name": "Commonwealth Bank of Australia",
+      "fortuneUrl": "https://fortune.com/company/commonwealth-bank-of-australia/",
+      "fortuneSlug": "commonwealth-bank-of-australia"
+    },
+    {
+      "rank": 353,
+      "name": "UniCredit Group",
+      "fortuneUrl": "https://fortune.com/company/unicredit-group/",
+      "fortuneSlug": "unicredit-group"
+    },
+    {
+      "rank": 354,
+      "name": "Woolworths Group",
+      "fortuneUrl": "https://fortune.com/company/woolworths/",
+      "fortuneSlug": "woolworths"
+    },
+    {
+      "rank": 355,
+      "name": "Lufthansa Group",
+      "fortuneUrl": "https://fortune.com/company/lufthansa-group/",
+      "fortuneSlug": "lufthansa-group"
+    },
+    {
+      "rank": 356,
+      "name": "Thermo Fisher Scientific",
+      "fortuneUrl": "https://fortune.com/company/thermo-fisher-scientific/",
+      "fortuneSlug": "thermo-fisher-scientific"
+    },
+    {
+      "rank": 357,
+      "name": "Canadian Imperial Bank of Commerce",
+      "fortuneUrl": "https://fortune.com/company/canadian-imperial-bank-of-commerce/",
+      "fortuneSlug": "canadian-imperial-bank-of-commerce"
+    },
+    {
+      "rank": 358,
+      "name": "Abbott Laboratories",
+      "fortuneUrl": "https://fortune.com/company/abbott-laboratories/",
+      "fortuneSlug": "abbott-laboratories"
+    },
+    {
+      "rank": 359,
+      "name": "Qualcomm",
+      "fortuneUrl": "https://fortune.com/company/qualcomm/",
+      "fortuneSlug": "qualcomm"
+    },
+    {
+      "rank": 360,
+      "name": "Swiss Re",
+      "fortuneUrl": "https://fortune.com/company/swiss-re/",
+      "fortuneSlug": "swiss-re"
+    },
+    {
+      "rank": 361,
+      "name": "China General Technology",
+      "fortuneUrl": "https://fortune.com/company/china-general-technology/",
+      "fortuneSlug": "china-general-technology"
+    },
+    {
+      "rank": 362,
+      "name": "ANZ Group Holdings",
+      "fortuneUrl": "https://fortune.com/company/australia-new-zealand-banking-group/",
+      "fortuneSlug": "australia-new-zealand-banking-group"
+    },
+    {
+      "rank": 363,
+      "name": "Fomento Económico Mexicano",
+      "fortuneUrl": "https://fortune.com/company/fomento-economico-mexicano/",
+      "fortuneSlug": "fomento-economico-mexicano"
+    },
+    {
+      "rank": 364,
+      "name": "ZF Friedrichshafen",
+      "fortuneUrl": "https://fortune.com/company/zf-friedrichshafen/",
+      "fortuneSlug": "zf-friedrichshafen"
+    },
+    {
+      "rank": 365,
+      "name": "Northwestern Mutual",
+      "fortuneUrl": "https://fortune.com/company/northwestern-mutual/",
+      "fortuneSlug": "northwestern-mutual"
+    },
+    {
+      "rank": 366,
+      "name": "China Huadian",
+      "fortuneUrl": "https://fortune.com/company/china-huadian/",
+      "fortuneSlug": "china-huadian"
+    },
+    {
+      "rank": 367,
+      "name": "Russian Railways",
+      "fortuneUrl": "https://fortune.com/company/russian-railways/",
+      "fortuneSlug": "russian-railways"
+    },
+    {
+      "rank": 368,
+      "name": "Siemens Energy",
+      "fortuneUrl": "https://fortune.com/company/siemens-energy/",
+      "fortuneSlug": "siemens-energy"
+    },
+    {
+      "rank": 369,
+      "name": "Mercadona",
+      "fortuneUrl": "https://fortune.com/company/mercadona/",
+      "fortuneSlug": "mercadona"
+    },
+    {
+      "rank": 370,
+      "name": "GSK",
+      "fortuneUrl": "https://fortune.com/company/glaxosmithkline/",
+      "fortuneSlug": "glaxosmithkline"
+    },
+    {
+      "rank": 371,
+      "name": "Hyundai Mobis",
+      "fortuneUrl": "https://fortune.com/company/hyundai-mobis/",
+      "fortuneSlug": "hyundai-mobis"
+    },
+    {
+      "rank": 372,
+      "name": "S.F. Holding",
+      "fortuneUrl": "https://fortune.com/company/sf-holding/",
+      "fortuneSlug": "sf-holding"
+    },
+    {
+      "rank": 373,
+      "name": "U.S. Bancorp",
+      "fortuneUrl": "https://fortune.com/company/u-s-bancorp/",
+      "fortuneSlug": "u-s-bancorp"
+    },
+    {
+      "rank": 374,
+      "name": "Dollar General",
+      "fortuneUrl": "https://fortune.com/company/dollar-general/",
+      "fortuneSlug": "dollar-general"
+    },
+    {
+      "rank": 375,
+      "name": "Coop Group",
+      "fortuneUrl": "https://fortune.com/company/coop-group/",
+      "fortuneSlug": "coop-group"
+    },
+    {
+      "rank": 376,
+      "name": "Telefónica",
+      "fortuneUrl": "https://fortune.com/company/telefonica/",
+      "fortuneSlug": "telefonica"
+    },
+    {
+      "rank": 377,
+      "name": "Sinomach",
+      "fortuneUrl": "https://fortune.com/company/sinomach/",
+      "fortuneSlug": "sinomach"
+    },
+    {
+      "rank": 378,
+      "name": "Haier Smart Home",
+      "fortuneUrl": "https://fortune.com/company/qingdao-haier/",
+      "fortuneSlug": "qingdao-haier"
+    },
+    {
+      "rank": 379,
+      "name": "Magna International",
+      "fortuneUrl": "https://fortune.com/company/magna-international/",
+      "fortuneSlug": "magna-international"
+    },
+    {
+      "rank": 380,
+      "name": "Tokyo Electric Power",
+      "fortuneUrl": "https://fortune.com/company/tokyo-electric-power/",
+      "fortuneSlug": "tokyo-electric-power"
+    },
+    {
+      "rank": 381,
+      "name": "Northrop Grumman",
+      "fortuneUrl": "https://fortune.com/company/northrop-grumman/",
+      "fortuneSlug": "northrop-grumman"
+    },
+    {
+      "rank": 382,
+      "name": "Magnit",
+      "fortuneUrl": "https://fortune.com/company/magnit/",
+      "fortuneSlug": "magnit"
+    },
+    {
+      "rank": 383,
+      "name": "Chery Automobile",
+      "fortuneUrl": "https://fortune.com/company/chery-automobile/",
+      "fortuneSlug": "chery-automobile"
+    },
+    {
+      "rank": 384,
+      "name": "Suzuki Motor",
+      "fortuneUrl": "https://fortune.com/company/suzuki-motor/",
+      "fortuneSlug": "suzuki-motor"
+    },
+    {
+      "rank": 385,
+      "name": "Best Buy",
+      "fortuneUrl": "https://fortune.com/company/best-buy/",
+      "fortuneSlug": "best-buy"
+    },
+    {
+      "rank": 386,
+      "name": "Salesforce",
+      "fortuneUrl": "https://fortune.com/company/salesforce-com/",
+      "fortuneSlug": "salesforce-com"
+    },
+    {
+      "rank": 387,
+      "name": "SAP",
+      "fortuneUrl": "https://fortune.com/company/sap/",
+      "fortuneSlug": "sap"
+    },
+    {
+      "rank": 388,
+      "name": "KB Financial Group",
+      "fortuneUrl": "https://fortune.com/company/kb-financial-group/",
+      "fortuneSlug": "kb-financial-group"
+    },
+    {
+      "rank": 389,
+      "name": "Guangzhou Industrial Investment Holdings",
+      "fortuneUrl": "https://fortune.com/company/guangzhou-industrial-investment-holdings/",
+      "fortuneSlug": "guangzhou-industrial-investment-holdings"
+    },
+    {
+      "rank": 390,
+      "name": "Jinneng Holding Group",
+      "fortuneUrl": "https://fortune.com/company/datong-coal-mine-group/",
+      "fortuneSlug": "datong-coal-mine-group"
+    },
+    {
+      "rank": 391,
+      "name": "Shandong Hi-Speed Group",
+      "fortuneUrl": "https://fortune.com/company/shandong-hi-speed-group/",
+      "fortuneSlug": "shandong-hi-speed-group"
+    },
+    {
+      "rank": 392,
+      "name": "China National Building Material Group",
+      "fortuneUrl": "https://fortune.com/company/china-national-building-material-group/",
+      "fortuneSlug": "china-national-building-material-group"
+    },
+    {
+      "rank": 393,
+      "name": "Shaanxi Yanchang Petroleum (Group)",
+      "fortuneUrl": "https://fortune.com/company/shaanxi-yanchang-petroleum-group/",
+      "fortuneSlug": "shaanxi-yanchang-petroleum-group"
+    },
+    {
+      "rank": 394,
+      "name": "Bank of New York (BNY)",
+      "fortuneUrl": "https://fortune.com/company/bank-of-new-york-mellon-corp/",
+      "fortuneSlug": "bank-of-new-york-mellon-corp"
+    },
+    {
+      "rank": 395,
+      "name": "Honeywell Technologies",
+      "fortuneUrl": "https://fortune.com/company/honeywell-international/",
+      "fortuneSlug": "honeywell-international"
+    },
+    {
+      "rank": 396,
+      "name": "Philip Morris International",
+      "fortuneUrl": "https://fortune.com/company/philip-morris-international/",
+      "fortuneSlug": "philip-morris-international"
+    },
+    {
+      "rank": 397,
+      "name": "Standard Chartered",
+      "fortuneUrl": "https://fortune.com/company/standard-chartered/",
+      "fortuneSlug": "standard-chartered"
+    },
+    {
+      "rank": 398,
+      "name": "Jerónimo Martins",
+      "fortuneUrl": "https://fortune.com/company/jeronimo-martins/",
+      "fortuneSlug": "jeronimo-martins"
+    },
+    {
+      "rank": 399,
+      "name": "Tata Motors Passenger Vehicles",
+      "fortuneUrl": "https://fortune.com/company/tata-motors/",
+      "fortuneSlug": "tata-motors"
+    },
+    {
+      "rank": 400,
+      "name": "CBRE Group",
+      "fortuneUrl": "https://fortune.com/company/cbre-group/",
+      "fortuneSlug": "cbre-group"
+    },
+    {
+      "rank": 401,
+      "name": "KDDI",
+      "fortuneUrl": "https://fortune.com/company/kddi/",
+      "fortuneSlug": "kddi"
+    },
+    {
+      "rank": 402,
+      "name": "DZ Bank",
+      "fortuneUrl": "https://fortune.com/company/dz-bank/",
+      "fortuneSlug": "dz-bank"
+    },
+    {
+      "rank": 403,
+      "name": "Visa",
+      "fortuneUrl": "https://fortune.com/company/visa/",
+      "fortuneSlug": "visa"
+    },
+    {
+      "rank": 404,
+      "name": "Dow",
+      "fortuneUrl": "https://fortune.com/company/dow/",
+      "fortuneSlug": "dow"
+    },
+    {
+      "rank": 405,
+      "name": "NatWest Group",
+      "fortuneUrl": "https://fortune.com/company/natwest-group/",
+      "fortuneSlug": "natwest-group"
+    },
+    {
+      "rank": 406,
+      "name": "Guangdong Guangxin Holdings Group",
+      "fortuneUrl": "https://fortune.com/company/guangdong-guangxin-holdings/",
+      "fortuneSlug": "guangdong-guangxin-holdings"
+    },
+    {
+      "rank": 407,
+      "name": "St. James's Place",
+      "fortuneUrl": "https://fortune.com/company/stjamesplace/",
+      "fortuneSlug": "stjamesplace"
+    },
+    {
+      "rank": 408,
+      "name": "Sumitomo Life Insurance",
+      "fortuneUrl": "https://fortune.com/company/sumitomo-life-insurance/",
+      "fortuneSlug": "sumitomo-life-insurance"
+    },
+    {
+      "rank": 409,
+      "name": "AIA",
+      "fortuneUrl": "https://fortune.com/company/aia-group/",
+      "fortuneSlug": "aia-group"
+    },
+    {
+      "rank": 410,
+      "name": "CRRC Group",
+      "fortuneUrl": "https://fortune.com/company/crrc-group/",
+      "fortuneSlug": "crrc-group"
+    },
+    {
+      "rank": 411,
+      "name": "Shanghai Pharmaceuticals Holding",
+      "fortuneUrl": "https://fortune.com/company/shanghai-pharmaceuticals-holding/",
+      "fortuneSlug": "shanghai-pharmaceuticals-holding"
+    },
+    {
+      "rank": 412,
+      "name": "US Foods Holding",
+      "fortuneUrl": "https://fortune.com/company/us-foods-holding/",
+      "fortuneSlug": "us-foods-holding"
+    },
+    {
+      "rank": 413,
+      "name": "Beijing Automotive Group",
+      "fortuneUrl": "https://fortune.com/company/beijing-automotive-group/",
+      "fortuneSlug": "beijing-automotive-group"
+    },
+    {
+      "rank": 414,
+      "name": "New China Life Insurance",
+      "fortuneUrl": "https://fortune.com/company/new-china-life-insurance/",
+      "fortuneSlug": "new-china-life-insurance"
+    },
+    {
+      "rank": 415,
+      "name": "Hangzhou Iron and Steel Group",
+      "fortuneUrl": "https://fortune.com/company/hangzhou-iron-and-steel-group/",
+      "fortuneSlug": "hangzhou-iron-and-steel-group"
+    },
+    {
+      "rank": 416,
+      "name": "Mitsubishi Electric",
+      "fortuneUrl": "https://fortune.com/company/mitsubishi-electric/",
+      "fortuneSlug": "mitsubishi-electric"
+    },
+    {
+      "rank": 417,
+      "name": "Energie Baden-Württemberg",
+      "fortuneUrl": "https://fortune.com/company/energie-baden-wurttemberg/",
+      "fortuneSlug": "energie-baden-wurttemberg"
+    },
+    {
+      "rank": 418,
+      "name": "La Poste",
+      "fortuneUrl": "https://fortune.com/company/la-poste/",
+      "fortuneSlug": "la-poste"
+    },
+    {
+      "rank": 419,
+      "name": "Hangzhou Industrial Investment Group",
+      "fortuneUrl": "https://fortune.com/company/hangzhou-industrial-investment-group/",
+      "fortuneSlug": "hangzhou-industrial-investment-group"
+    },
+    {
+      "rank": 420,
+      "name": "National Australia Bank",
+      "fortuneUrl": "https://fortune.com/company/national-australia-bank/",
+      "fortuneSlug": "national-australia-bank"
+    },
+    {
+      "rank": 421,
+      "name": "Shenzhen Investment Holdings",
+      "fortuneUrl": "https://fortune.com/company/shenzhen-investment-holdings/",
+      "fortuneSlug": "shenzhen-investment-holdings"
+    },
+    {
+      "rank": 422,
+      "name": "Mondelēz International",
+      "fortuneUrl": "https://fortune.com/company/mondelez-international/",
+      "fortuneSlug": "mondelez-international"
+    },
+    {
+      "rank": 423,
+      "name": "Mapfre Group",
+      "fortuneUrl": "https://fortune.com/company/mapfre-group/",
+      "fortuneSlug": "mapfre-group"
+    },
+    {
+      "rank": 424,
+      "name": "Vale",
+      "fortuneUrl": "https://fortune.com/company/vale/",
+      "fortuneSlug": "vale"
+    },
+    {
+      "rank": 425,
+      "name": "CDP Group",
+      "fortuneUrl": "https://fortune.com/company/cdp-group/",
+      "fortuneSlug": "cdp-group"
+    },
+    {
+      "rank": 426,
+      "name": "Lithia Motors",
+      "fortuneUrl": "https://fortune.com/company/lithia-motors/",
+      "fortuneSlug": "lithia-motors"
+    },
+    {
+      "rank": 427,
+      "name": "GE Vernova",
+      "fortuneUrl": "https://fortune.com/company/gevernova/",
+      "fortuneSlug": "gevernova"
+    },
+    {
+      "rank": 428,
+      "name": "Shandong Gold Group",
+      "fortuneUrl": "https://fortune.com/company/shandong-gold-group/",
+      "fortuneSlug": "shandong-gold-group"
+    },
+    {
+      "rank": 429,
+      "name": "QNB Group",
+      "fortuneUrl": "https://fortune.com/company/qnb-group/",
+      "fortuneSlug": "qnb-group"
+    },
+    {
+      "rank": 430,
+      "name": "Guangzhou Municipal Construction Group",
+      "fortuneUrl": "https://fortune.com/company/guangzhou-municipal-construction-group/",
+      "fortuneSlug": "guangzhou-municipal-construction-group"
+    },
+    {
+      "rank": 431,
+      "name": "WT Microelectronics",
+      "fortuneUrl": "https://fortune.com/company/wt-microelectronics/",
+      "fortuneSlug": "wt-microelectronics"
+    },
+    {
+      "rank": 432,
+      "name": "Standard Life",
+      "fortuneUrl": "https://fortune.com/company/phoenix-group-holdings/",
+      "fortuneSlug": "phoenix-group-holdings"
+    },
+    {
+      "rank": 433,
+      "name": "Hailiang Group",
+      "fortuneUrl": "https://fortune.com/company/hailiang-group/",
+      "fortuneSlug": "hailiang-group"
+    },
+    {
+      "rank": 434,
+      "name": "International Airlines Group",
+      "fortuneUrl": "https://fortune.com/company/international-airlines-group/",
+      "fortuneSlug": "international-airlines-group"
+    },
+    {
+      "rank": 435,
+      "name": "CRH",
+      "fortuneUrl": "https://fortune.com/company/crh/",
+      "fortuneSlug": "crh"
+    },
+    {
+      "rank": 436,
+      "name": "TongLing Nonferrous Metals Group",
+      "fortuneUrl": "https://fortune.com/company/tongling-nonferrous-metals-group/",
+      "fortuneSlug": "tongling-nonferrous-metals-group"
+    },
+    {
+      "rank": 437,
+      "name": "DSV",
+      "fortuneUrl": "https://fortune.com/company/dsv/",
+      "fortuneSlug": "dsv"
+    },
+    {
+      "rank": 438,
+      "name": "Micron Technology",
+      "fortuneUrl": "https://fortune.com/company/micron-technology/",
+      "fortuneSlug": "micron-technology"
+    },
+    {
+      "rank": 439,
+      "name": "Deutsche Bahn",
+      "fortuneUrl": "https://fortune.com/company/deutsche-bahn/",
+      "fortuneSlug": "deutsche-bahn"
+    },
+    {
+      "rank": 440,
+      "name": "Westpac Banking",
+      "fortuneUrl": "https://fortune.com/company/westpac-banking/",
+      "fortuneSlug": "westpac-banking"
+    },
+    {
+      "rank": 441,
+      "name": "BAE Systems",
+      "fortuneUrl": "https://fortune.com/company/bae-systems/",
+      "fortuneSlug": "bae-systems"
+    },
+    {
+      "rank": 442,
+      "name": "Warner Bros. Discovery",
+      "fortuneUrl": "https://fortune.com/company/discovery/",
+      "fortuneSlug": "discovery"
+    },
+    {
+      "rank": 443,
+      "name": "Mitsubishi Heavy Industries",
+      "fortuneUrl": "https://fortune.com/company/mitsubishi-heavy-industries/",
+      "fortuneSlug": "mitsubishi-heavy-industries"
+    },
+    {
+      "rank": 444,
+      "name": "Air France-KLM Group",
+      "fortuneUrl": "https://fortune.com/company/air-france-klm-group/",
+      "fortuneSlug": "air-france-klm-group"
+    },
+    {
+      "rank": 445,
+      "name": "Shudao Investment Group",
+      "fortuneUrl": "https://fortune.com/company/shudao-investment-group/",
+      "fortuneSlug": "shudao-investment-group"
+    },
+    {
+      "rank": 446,
+      "name": "Starbucks",
+      "fortuneUrl": "https://fortune.com/company/starbucks/",
+      "fortuneSlug": "starbucks"
+    },
+    {
+      "rank": 447,
+      "name": "China Minsheng Banking",
+      "fortuneUrl": "https://fortune.com/company/china-minsheng-banking/",
+      "fortuneSlug": "china-minsheng-banking"
+    },
+    {
+      "rank": 448,
+      "name": "Migros Group",
+      "fortuneUrl": "https://fortune.com/company/migros-group/",
+      "fortuneSlug": "migros-group"
+    },
+    {
+      "rank": 449,
+      "name": "Daiwa House Industry",
+      "fortuneUrl": "https://fortune.com/company/daiwa-house-industry/",
+      "fortuneSlug": "daiwa-house-industry"
+    },
+    {
+      "rank": 450,
+      "name": "Jiangsu Shagang Group",
+      "fortuneUrl": "https://fortune.com/company/jiangsu-shagang-group/",
+      "fortuneSlug": "jiangsu-shagang-group"
+    },
+    {
+      "rank": 451,
+      "name": "China Electronics",
+      "fortuneUrl": "https://fortune.com/company/china-electronics/",
+      "fortuneSlug": "china-electronics"
+    },
+    {
+      "rank": 452,
+      "name": "World Kinect",
+      "fortuneUrl": "https://fortune.com/company/world-fuel-services/",
+      "fortuneSlug": "world-fuel-services"
+    },
+    {
+      "rank": 453,
+      "name": "ASML Holding",
+      "fortuneUrl": "https://fortune.com/company/asml-holding/",
+      "fortuneSlug": "asml-holding"
+    },
+    {
+      "rank": 454,
+      "name": "Amgen",
+      "fortuneUrl": "https://fortune.com/company/amgen/",
+      "fortuneSlug": "amgen"
+    },
+    {
+      "rank": 455,
+      "name": "ThyssenKrupp",
+      "fortuneUrl": "https://fortune.com/company/thyssenkrupp/",
+      "fortuneSlug": "thyssenkrupp"
+    },
+    {
+      "rank": 456,
+      "name": "China Datang",
+      "fortuneUrl": "https://fortune.com/company/china-datang/",
+      "fortuneSlug": "china-datang"
+    },
+    {
+      "rank": 457,
+      "name": "CK Hutchison Holdings",
+      "fortuneUrl": "https://fortune.com/company/ck-hutchison-holdings/",
+      "fortuneSlug": "ck-hutchison-holdings"
+    },
+    {
+      "rank": 458,
+      "name": "OMV Group",
+      "fortuneUrl": "https://fortune.com/company/omv-group/",
+      "fortuneSlug": "omv-group"
+    },
+    {
+      "rank": 459,
+      "name": "Pegatron",
+      "fortuneUrl": "https://fortune.com/company/pegatron/",
+      "fortuneSlug": "pegatron"
+    },
+    {
+      "rank": 460,
+      "name": "SLB",
+      "fortuneUrl": "https://fortune.com/company/schlumberger/",
+      "fortuneSlug": "schlumberger"
+    },
+    {
+      "rank": 461,
+      "name": "Safran",
+      "fortuneUrl": "https://fortune.com/company/safran/",
+      "fortuneSlug": "safran"
+    },
+    {
+      "rank": 462,
+      "name": "Sompo Holdings",
+      "fortuneUrl": "https://fortune.com/company/sompo-holdings/",
+      "fortuneSlug": "sompo-holdings"
+    },
+    {
+      "rank": 463,
+      "name": "Hunan Iron & Steel Group",
+      "fortuneUrl": "https://fortune.com/company/hunan-iron-amp-steel-group/",
+      "fortuneSlug": "hunan-iron-amp-steel-group"
+    },
+    {
+      "rank": 464,
+      "name": "Tongwei Group",
+      "fortuneUrl": "https://fortune.com/company/tongwei-group/",
+      "fortuneSlug": "tongwei-group"
+    },
+    {
+      "rank": 465,
+      "name": "Cenovus Energy",
+      "fortuneUrl": "https://fortune.com/company/cenovus-energy/",
+      "fortuneSlug": "cenovus-energy"
+    },
+    {
+      "rank": 466,
+      "name": "ABB",
+      "fortuneUrl": "https://fortune.com/company/abb/",
+      "fortuneSlug": "abb"
+    },
+    {
+      "rank": 467,
+      "name": "Guangzhou Pharmaceutical Holdings",
+      "fortuneUrl": "https://fortune.com/company/guangzhou-pharmaceutical-holdings/",
+      "fortuneSlug": "guangzhou-pharmaceutical-holdings"
+    },
+    {
+      "rank": 468,
+      "name": "CHS",
+      "fortuneUrl": "https://fortune.com/company/chs/",
+      "fortuneSlug": "chs"
+    },
+    {
+      "rank": 469,
+      "name": "Perusahaan Listrik Negara",
+      "fortuneUrl": "https://fortune.com/company/perusahaan-listrik-negara/",
+      "fortuneSlug": "perusahaan-listrik-negara"
+    },
+    {
+      "rank": 470,
+      "name": "CFE",
+      "fortuneUrl": "https://fortune.com/company/cfe/",
+      "fortuneSlug": "cfe"
+    },
+    {
+      "rank": 471,
+      "name": "ICICI Bank",
+      "fortuneUrl": "https://fortune.com/company/icici-bank/",
+      "fortuneSlug": "icici-bank"
+    },
+    {
+      "rank": 472,
+      "name": "Suncor Energy",
+      "fortuneUrl": "https://fortune.com/company/suncor-energy/",
+      "fortuneSlug": "suncor-energy"
+    },
+    {
+      "rank": 473,
+      "name": "Landesbank Baden-Württemberg",
+      "fortuneUrl": "https://fortune.com/company/landesbank-baden-wurttemberg/",
+      "fortuneSlug": "landesbank-baden-wurttemberg"
+    },
+    {
+      "rank": 474,
+      "name": "Emirates Group",
+      "fortuneUrl": "https://fortune.com/company/emirates-group/",
+      "fortuneSlug": "emirates-group"
+    },
+    {
+      "rank": 475,
+      "name": "Delong Steel Industry Group",
+      "fortuneUrl": "https://fortune.com/company/shanghai-delong-steel-group/",
+      "fortuneSlug": "shanghai-delong-steel-group"
+    },
+    {
+      "rank": 476,
+      "name": "Power Corp. of Canada",
+      "fortuneUrl": "https://fortune.com/company/power-corp-of-canada/",
+      "fortuneSlug": "power-corp-of-canada"
+    },
+    {
+      "rank": 477,
+      "name": "Rabobank Group",
+      "fortuneUrl": "https://fortune.com/company/rabobank/",
+      "fortuneSlug": "rabobank"
+    },
+    {
+      "rank": 478,
+      "name": "Advanced Micro Devices",
+      "fortuneUrl": "https://fortune.com/company/advanced-micro-devices/",
+      "fortuneSlug": "advanced-micro-devices"
+    },
+    {
+      "rank": 479,
+      "name": "Coupang",
+      "fortuneUrl": "https://fortune.com/company/coupang/",
+      "fortuneSlug": "coupang"
+    },
+    {
+      "rank": 480,
+      "name": "New Hope Holding Group",
+      "fortuneUrl": "https://fortune.com/company/new-hope-holding-group/",
+      "fortuneSlug": "new-hope-holding-group"
+    },
+    {
+      "rank": 481,
+      "name": "Hewlett Packard Enterprise",
+      "fortuneUrl": "https://fortune.com/company/hewlett-packard-enterprise/",
+      "fortuneSlug": "hewlett-packard-enterprise"
+    },
+    {
+      "rank": 482,
+      "name": "D.R. Horton",
+      "fortuneUrl": "https://fortune.com/company/d-r-horton/",
+      "fortuneSlug": "d-r-horton"
+    },
+    {
+      "rank": 483,
+      "name": "Jardine Matheson",
+      "fortuneUrl": "https://fortune.com/company/jardine-matheson/",
+      "fortuneSlug": "jardine-matheson"
+    },
+    {
+      "rank": 484,
+      "name": "Beijing Jianlong Heavy Industry Group",
+      "fortuneUrl": "https://fortune.com/company/beijing-jianlong-heavy-industry-group/",
+      "fortuneSlug": "beijing-jianlong-heavy-industry-group"
+    },
+    {
+      "rank": 485,
+      "name": "Lennar Corporation",
+      "fortuneUrl": "https://fortune.com/company/lennar/",
+      "fortuneSlug": "lennar"
+    },
+    {
+      "rank": 486,
+      "name": "Gazprombank",
+      "fortuneUrl": "https://fortune.com/company/gazprombank/",
+      "fortuneSlug": "gazprombank"
+    },
+    {
+      "rank": 487,
+      "name": "PNC Financial Services Group",
+      "fortuneUrl": "https://fortune.com/company/pnc-financial-services/",
+      "fortuneSlug": "pnc-financial-services"
+    },
+    {
+      "rank": 488,
+      "name": "Linde",
+      "fortuneUrl": "https://fortune.com/company/linde/",
+      "fortuneSlug": "linde"
+    },
+    {
+      "rank": 489,
+      "name": "Aisin",
+      "fortuneUrl": "https://fortune.com/company/aisin-seiki/",
+      "fortuneSlug": "aisin-seiki"
+    },
+    {
+      "rank": 490,
+      "name": "Sumitomo Electric Industries",
+      "fortuneUrl": "https://fortune.com/company/sumitomo-electric-industries/",
+      "fortuneSlug": "sumitomo-electric-industries"
+    },
+    {
+      "rank": 491,
+      "name": "Ansteel Group",
+      "fortuneUrl": "https://fortune.com/company/ansteel-group/",
+      "fortuneSlug": "ansteel-group"
+    },
+    {
+      "rank": 492,
+      "name": "Vibra Energia",
+      "fortuneUrl": "https://fortune.com/company/vibra-energia/",
+      "fortuneSlug": "vibra-energia"
+    },
+    {
+      "rank": 493,
+      "name": "British American Tobacco",
+      "fortuneUrl": "https://fortune.com/company/british-american-tobacco/",
+      "fortuneSlug": "british-american-tobacco"
+    },
+    {
+      "rank": 494,
+      "name": "Cummins",
+      "fortuneUrl": "https://fortune.com/company/cummins/",
+      "fortuneSlug": "cummins"
+    },
+    {
+      "rank": 495,
+      "name": "Oneok",
+      "fortuneUrl": "https://fortune.com/company/oneok/",
+      "fortuneSlug": "oneok"
+    },
+    {
+      "rank": 496,
+      "name": "Medtronic",
+      "fortuneUrl": "https://fortune.com/company/medtronic/",
+      "fortuneSlug": "medtronic"
+    },
+    {
+      "rank": 497,
+      "name": "Guangxi Investment Group",
+      "fortuneUrl": "https://fortune.com/company/guangxi-investment-group/",
+      "fortuneSlug": "guangxi-investment-group"
+    },
+    {
+      "rank": 498,
+      "name": "Daikin Industries",
+      "fortuneUrl": "https://fortune.com/company/daikin-industries/",
+      "fortuneSlug": "daikin-industries"
+    },
+    {
+      "rank": 499,
+      "name": "LG Chem",
+      "fortuneUrl": "https://fortune.com/company/lg-chem/",
+      "fortuneSlug": "lg-chem"
+    },
+    {
+      "rank": 500,
+      "name": "PayPal Holdings",
+      "fortuneUrl": "https://fortune.com/company/paypal-holdings/",
+      "fortuneSlug": "paypal-holdings"
+    }
+  ]
+}

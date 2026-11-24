@@ -1,0 +1,166 @@
+# Company Logo Selection Report
+
+Generated: 2026-11-24T04:50:01.508Z
+
+- Downloaded: 365
+- No match: 152
+- Ambiguous: 0
+- Download failed: 0
+- API requests: 0
+- Cache hits: 829
+- Credits remaining: 91
+
+## Needs review
+
+- #16 Cencora: no_match; No candidate matched the company name or an approved alias.
+- #24 Glencore: no_match; No candidate matched the company name or an approved alias.
+- #25 Trafigura Group: no_match; No candidate matched the company name or an approved alias.
+- #31 Elevance Health: no_match; No candidate matched the company name or an approved alias.; candidates: Relevance (relevance)
+- #32 Centene: no_match; No candidate matched the company name or an approved alias.
+- #49 China Railway Engineering Group: no_match; No candidate matched the company name or an approved alias.
+- #57 China Railway Construction: no_match; No candidate matched the company name or an approved alias.
+- #59 CITIC Group: no_match; No candidate matched the company name or an approved alias.
+- #69 StoneX Group: no_match; No candidate matched the company name or an approved alias.
+- #70 State Farm Insurance: no_match; No candidate matched the company name or an approved alias.
+- #78 Hengli Group: no_match; No candidate matched the company name or an approved alias.
+- #86 China Southern Power Grid: no_match; No candidate matched the company name or an approved alias.; candidates: Counter Strike Global Offensive 3 (csgo); Csgo (csgo-4); CSG Systems (csg-systems)
+- #87 Shandong Energy Group: no_match; No candidate matched the company name or an approved alias.
+- #92 Life Insurance Corp. of India: no_match; No candidate matched the company name or an approved alias.
+- #99 China Minmetals: no_match; No candidate matched the company name or an approved alias.
+- #100 China Baowu Steel Group: no_match; No candidate matched the company name or an approved alias.
+- #104 PowerChina: no_match; No candidate matched the company name or an approved alias.
+- #108 China Energy Investment: no_match; No candidate matched the company name or an approved alias.
+- #112 Xiamen C&D: no_match; No candidate matched the company name or an approved alias.
+- #123 People's Insurance Co. of China: no_match; No candidate matched the company name or an approved alias.
+- #129 Sinopharm: no_match; No candidate matched the company name or an approved alias.
+- #130 Indian Oil: no_match; No candidate matched the company name or an approved alias.
+- #135 RTX: no_match; No candidate matched the company name or an approved alias.; candidates: RTX Telecom (rtx-telecom); Eclipse Vert.x (eclipse-vertx)
+- #136 Rajesh Exports: no_match; No candidate matched the company name or an approved alias.
+- #142 SK: no_match; No candidate matched the company name or an approved alias.; candidates: Bluesky (bluesky-1); Sketch (sketch-2); Skoda (skoda-6)
+- #147 Energy Transfer: no_match; No candidate matched the company name or an approved alias.
+- #154 Wuchan Zhongda Group: no_match; No candidate matched the company name or an approved alias.
+- #156 Shandong Weiqiao Pioneering Group: no_match; No candidate matched the company name or an approved alias.
+- #157 COFCO: no_match; No candidate matched the company name or an approved alias.
+- #158 Shenghong Holding Group: no_match; No candidate matched the company name or an approved alias.
+- #163 U.S. Postal Service: no_match; No candidate matched the company name or an approved alias.
+- #164 Jiangxi Copper: no_match; No candidate matched the company name or an approved alias.
+- #170 Pacific Construction Group: no_match; No candidate matched the company name or an approved alias.
+- #171 Groupe BPCE: no_match; No candidate matched the company name or an approved alias.
+- #172 UBS Group: no_match; No candidate matched the company name or an approved alias.; candidates: HubSpot (hubspot); Hubspot (hubspot-1); Subscribe YouTube (subscribe-youtube)
+- #178 HCA Healthcare: no_match; No candidate matched the company name or an approved alias.; candidates: UnitedHealthcare (unitedhealthcare-2); ge healthcare (ge-healthcare); hCaptcha (hcaptcha-2)
+- #179 EP Group: no_match; No candidate matched the company name or an approved alias.; candidates: Jeep (jeep-7); Pepsi (pepsi); Epson (epson-2)
+- #182 Daiichi Life Group: no_match; No candidate matched the company name or an approved alias.
+- #183 China FAW Group: no_match; No candidate matched the company name or an approved alias.
+- #201 Zhejiang Hengyi Group: no_match; No candidate matched the company name or an approved alias.
+- #205 Seven & I Holdings: no_match; No candidate matched the company name or an approved alias.
+- #206 Capital One Financial: no_match; No candidate matched the company name or an approved alias.; candidates: Capital One Bowl (capital-one-bowl); Capital One Bowl (capital-one-bowl-2); Capital One Bowl (capital-one-bowl-1)
+- #207 Aluminum Corp. of China: no_match; No candidate matched the company name or an approved alias.
+- #209 Uniper: no_match; No candidate matched the company name or an approved alias.; candidates: Juniper Networks Logo (juniper-networks-logo-4); Juniper Networks (juniper-networks); Juniper net (juniper-net)
+- #212 China Poly Group: no_match; No candidate matched the company name or an approved alias.
+- #213 Jinchuan Group: no_match; No candidate matched the company name or an approved alias.
+- #218 Assicurazioni Generali: no_match; No candidate matched the company name or an approved alias.
+- #227 XMXYG: no_match; No candidate matched the company name or an approved alias.
+- #233 Edeka Zentrale: no_match; No candidate matched the company name or an approved alias.
+- #234 China Energy Engineering Group: no_match; No candidate matched the company name or an approved alias.
+- #241 TD Synnex: no_match; No candidate matched the company name or an approved alias.
+- #244 Galaxy Digital: no_match; No candidate matched the company name or an approved alias.
+- #245 ArcelorMittal: no_match; No candidate matched the company name or an approved alias.
+- #248 China Pacific Insurance (Group): no_match; No candidate matched the company name or an approved alias.
+- #249 Shaanxi Coal & Chemical Industry: no_match; No candidate matched the company name or an approved alias.
+- #251 TJX: no_match; No candidate matched the company name or an approved alias.
+- #252 Xiamen ITG Holding Group: no_match; No candidate matched the company name or an approved alias.
+- #254 Tsingshan Holding Group: no_match; No candidate matched the company name or an approved alias.
+- #260 Contemporary Amperex Technology (CATL): no_match; No candidate matched the company name or an approved alias.; candidates: BANCO CUSCATLAN (banco-cuscatlan); Banco Cuscatlan (banco-cuscatlan-1); Banco Cuscatlan 68767 (banco-cuscatlan-68767)
+- #266 HBIS Group: no_match; No candidate matched the company name or an approved alias.; candidates: Archbishop Hoban (archbishop-hoban)
+- #269 Talanx: no_match; No candidate matched the company name or an approved alias.
+- #271 State Power Investment: no_match; No candidate matched the company name or an approved alias.
+- #274 Daimler Truck Holding: no_match; No candidate matched the company name or an approved alias.
+- #275 X5 Group: no_match; No candidate matched the company name or an approved alias.; candidates: 50x50 (50x50); Chicos (chicos-logo-500x500); 500x500 (500x500)
+- #287 Louis Dreyfus: no_match; No candidate matched the company name or an approved alias.; candidates: Louis Dreyfus Natural Gas (louis-dreyfus-natural-gas)
+- #288 Industrial Bank: no_match; No candidate matched the company name or an approved alias.
+- #297 Taikang Insurance Group: no_match; No candidate matched the company name or an approved alias.
+- #301 United Services Automobile Assn.: no_match; No candidate matched the company name or an approved alias.
+- #302 Olam Group: no_match; No candidate matched the company name or an approved alias.
+- #306 Jingye Group: no_match; No candidate matched the company name or an approved alias.
+- #309 Zhejiang Communications Investment Group: no_match; No candidate matched the company name or an approved alias.
+- #310 MS&AD Insurance Group Holdings: no_match; No candidate matched the company name or an approved alias.
+- #314 HD Hyundai: no_match; No candidate matched the company name or an approved alias.
+- #318 Meiji Yasuda Life Insurance: no_match; No candidate matched the company name or an approved alias.
+- #319 Dongfeng Motor: no_match; No candidate matched the company name or an approved alias.
+- #325 Zijin Mining Group: no_match; No candidate matched the company name or an approved alias.
+- #328 Bristol-Myers Squibb: no_match; No candidate matched the company name or an approved alias.; candidates: RBMS (rbms)
+- #332 George Weston: no_match; No candidate matched the company name or an approved alias.
+- #334 Fairfax Financial Holdings: no_match; No candidate matched the company name or an approved alias.
+- #337 Luxshare Precision Industry: no_match; No candidate matched the company name or an approved alias.
+- #340 Susun Construction Group: no_match; No candidate matched the company name or an approved alias.
+- #341 GE Aerospace: no_match; No candidate matched the company name or an approved alias.
+- #343 Plains GP Holdings: no_match; No candidate matched the company name or an approved alias.
+- #347 Molina Healthcare: no_match; No candidate matched the company name or an approved alias.; candidates: Sambuca Molinari (sambuca-molinari)
+- #349 Shanghai Pudong Development Bank: no_match; No candidate matched the company name or an approved alias.
+- #361 China General Technology: no_match; No candidate matched the company name or an approved alias.
+- #364 ZF Friedrichshafen: no_match; No candidate matched the company name or an approved alias.
+- #366 China Huadian: no_match; No candidate matched the company name or an approved alias.
+- #367 Russian Railways: no_match; No candidate matched the company name or an approved alias.
+- #368 Siemens Energy: no_match; No candidate matched the company name or an approved alias.
+- #377 Sinomach: no_match; No candidate matched the company name or an approved alias.
+- #382 Magnit: no_match; No candidate matched the company name or an approved alias.; candidates: Metallurg Magnitogorsk (metallurg-magnitogorsk)
+- #388 KB Financial Group: no_match; No candidate matched the company name or an approved alias.
+- #389 Guangzhou Industrial Investment Holdings: no_match; No candidate matched the company name or an approved alias.
+- #390 Jinneng Holding Group: no_match; No candidate matched the company name or an approved alias.
+- #391 Shandong Hi-Speed Group: no_match; No candidate matched the company name or an approved alias.
+- #392 China National Building Material Group: no_match; No candidate matched the company name or an approved alias.
+- #393 Shaanxi Yanchang Petroleum (Group): no_match; No candidate matched the company name or an approved alias.
+- #398 Jerónimo Martins: no_match; No candidate matched the company name or an approved alias.
+- #399 Tata Motors Passenger Vehicles: no_match; No candidate matched the company name or an approved alias.
+- #400 CBRE Group: no_match; No candidate matched the company name or an approved alias.
+- #402 DZ Bank: no_match; No candidate matched the company name or an approved alias.
+- #406 Guangdong Guangxin Holdings Group: no_match; No candidate matched the company name or an approved alias.
+- #407 St. James's Place: no_match; No candidate matched the company name or an approved alias.
+- #411 Shanghai Pharmaceuticals Holding: no_match; No candidate matched the company name or an approved alias.
+- #414 New China Life Insurance: no_match; No candidate matched the company name or an approved alias.
+- #415 Hangzhou Iron and Steel Group: no_match; No candidate matched the company name or an approved alias.
+- #416 Mitsubishi Electric: no_match; No candidate matched the company name or an approved alias.; candidates: Mitsubishi Electric Bulldogs (mitsubishi-electric-bulldogs)
+- #419 Hangzhou Industrial Investment Group: no_match; No candidate matched the company name or an approved alias.
+- #421 Shenzhen Investment Holdings: no_match; No candidate matched the company name or an approved alias.
+- #425 CDP Group: no_match; No candidate matched the company name or an approved alias.; candidates: CDP Protection logo (cdp-protection-logo); CNCDP (cncdp); CNCDP (cncdp-2)
+- #426 Lithia Motors: no_match; No candidate matched the company name or an approved alias.
+- #427 GE Vernova: no_match; No candidate matched the company name or an approved alias.
+- #428 Shandong Gold Group: no_match; No candidate matched the company name or an approved alias.
+- #429 QNB Group: no_match; No candidate matched the company name or an approved alias.
+- #430 Guangzhou Municipal Construction Group: no_match; No candidate matched the company name or an approved alias.
+- #431 WT Microelectronics: no_match; No candidate matched the company name or an approved alias.
+- #433 Hailiang Group: no_match; No candidate matched the company name or an approved alias.
+- #436 TongLing Nonferrous Metals Group: no_match; No candidate matched the company name or an approved alias.
+- #445 Shudao Investment Group: no_match; No candidate matched the company name or an approved alias.
+- #447 China Minsheng Banking: no_match; No candidate matched the company name or an approved alias.
+- #450 Jiangsu Shagang Group: no_match; No candidate matched the company name or an approved alias.
+- #451 China Electronics: no_match; No candidate matched the company name or an approved alias.
+- #452 World Kinect: no_match; No candidate matched the company name or an approved alias.
+- #456 China Datang: no_match; No candidate matched the company name or an approved alias.
+- #457 CK Hutchison Holdings: no_match; No candidate matched the company name or an approved alias.
+- #460 SLB: no_match; No candidate matched the company name or an approved alias.
+- #462 Sompo Holdings: no_match; No candidate matched the company name or an approved alias.
+- #463 Hunan Iron & Steel Group: no_match; No candidate matched the company name or an approved alias.
+- #464 Tongwei Group: no_match; No candidate matched the company name or an approved alias.
+- #465 Cenovus Energy: no_match; No candidate matched the company name or an approved alias.
+- #467 Guangzhou Pharmaceutical Holdings: no_match; No candidate matched the company name or an approved alias.
+- #469 Perusahaan Listrik Negara: no_match; No candidate matched the company name or an approved alias.
+- #473 Landesbank Baden-Württemberg: no_match; No candidate matched the company name or an approved alias.
+- #475 Delong Steel Industry Group: no_match; No candidate matched the company name or an approved alias.
+- #476 Power Corp. of Canada: no_match; No candidate matched the company name or an approved alias.
+- #479 Coupang: no_match; No candidate matched the company name or an approved alias.
+- #482 D.R. Horton: no_match; No candidate matched the company name or an approved alias.
+- #483 Jardine Matheson: no_match; No candidate matched the company name or an approved alias.
+- #484 Beijing Jianlong Heavy Industry Group: no_match; No candidate matched the company name or an approved alias.
+- #485 Lennar Corporation: no_match; No candidate matched the company name or an approved alias.
+- #491 Ansteel Group: no_match; No candidate matched the company name or an approved alias.
+- #497 Guangxi Investment Group: no_match; No candidate matched the company name or an approved alias.
+- 58同城: no_match; No candidate matched the company name or an approved alias.; candidates: Chicago Bulls 6158 (chicago-bulls-6158); Brahma 45874 (brahma-45874); Anaheim Mighty Ducks 37586 (anaheim-mighty-ducks-37586)
+- 三六零: no_match; No candidate matched the company name or an approved alias.; candidates: Xbox 360 (xbox-360); Xbox 360 (xbox-360-1); 360 (360-1)
+- 唯品会: no_match; No candidate matched the company name or an approved alias.
+- 小红书: no_match; No candidate matched the company name or an approved alias.
+- 微博: no_match; No candidate matched the company name or an approved alias.
+- 快手: no_match; No candidate matched the company name or an approved alias.
+- 携程集团: no_match; No candidate matched the company name or an approved alias.
+- 滴滴出行: no_match; No candidate matched the company name or an approved alias.
+- 蚂蚁集团: no_match; No candidate matched the company name or an approved alias.; candidates: Banco Santander (banco-santander-logo); Santander (santander1); Who Wants To Be A Millionaire (who-wants-to-be-a-millionaire)

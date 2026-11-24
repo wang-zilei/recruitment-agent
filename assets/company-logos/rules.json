@@ -1,0 +1,768 @@
+{
+  "version": 1,
+  "decorativeTokens": [
+    "logo",
+    "logos",
+    "vector",
+    "svg",
+    "official",
+    "brand",
+    "mark",
+    "symbol",
+    "icon",
+    "simple",
+    "dark",
+    "light",
+    "white",
+    "black",
+    "color",
+    "colors",
+    "colored",
+    "colour",
+    "coloured",
+    "horizontal",
+    "vertical",
+    "wordmark",
+    "current",
+    "com",
+    "chinese",
+    "text",
+    "the"
+  ],
+  "legalSuffixTokens": [
+    "ag",
+    "bv",
+    "co",
+    "company",
+    "corp",
+    "corporation",
+    "gmbh",
+    "group",
+    "holding",
+    "holdings",
+    "inc",
+    "incorporated",
+    "limited",
+    "llc",
+    "ltd",
+    "n",
+    "nv",
+    "plc",
+    "sa",
+    "se",
+    "spa",
+    "v"
+  ],
+  "productMarkerTokens": [
+    "365",
+    "ads",
+    "alexa",
+    "android",
+    "api",
+    "app",
+    "apps",
+    "assistant",
+    "aws",
+    "azure",
+    "chrome",
+    "cloud",
+    "docs",
+    "drive",
+    "echo",
+    "edge",
+    "excel",
+    "fire",
+    "gmail",
+    "kindle",
+    "maps",
+    "music",
+    "gas",
+    "natural",
+    "netdisk",
+    "office",
+    "outlook",
+    "pay",
+    "photos",
+    "play",
+    "plus",
+    "powerpoint",
+    "prime",
+    "s3",
+    "search",
+    "services",
+    "shop",
+    "shopping",
+    "store",
+    "surface",
+    "teams",
+    "telecom",
+    "tieba",
+    "tv",
+    "video",
+    "watch",
+    "web",
+    "windows",
+    "word",
+    "xbox",
+    "youtube",
+    "zero"
+  ],
+  "rejectedSlugs": {
+    "cdp-group": ["cdp"],
+    "synnex": ["synnex"],
+    "xiamen-itg-holding-group": ["itg"]
+  },
+  "fortuneOverrides": {
+    "acs": {
+      "aliases": ["ACS Group"]
+    },
+    "alphabet": {
+      "aliases": ["Alphabet"]
+    },
+    "amerisourcebergen": {
+      "query": "Cencora",
+      "aliases": ["Cencora", "AmerisourceBergen"]
+    },
+    "bank-of-new-york-mellon-corp": {
+      "query": "BNY",
+      "aliases": ["BNY", "BNY Mellon"]
+    },
+    "bunge": {
+      "query": "Bunge",
+      "aliases": ["Bunge", "Bunge Global"]
+    },
+    "china-communications-construction": {
+      "query": "CCCC",
+      "aliases": ["CCCC", "China Communications Construction"]
+    },
+    "china-mobile-communications": {
+      "query": "China Mobile",
+      "aliases": ["China Mobile"]
+    },
+    "china-national-offshore-oil": {
+      "query": "CNOOC",
+      "aliases": ["CNOOC", "China National Offshore Oil"]
+    },
+    "china-national-petroleum": {
+      "query": "CNPC",
+      "aliases": ["CNPC", "China National Petroleum"]
+    },
+    "china-post-group": {
+      "query": "China Post",
+      "aliases": ["China Post", "China Post Group"]
+    },
+    "china-state-construction-engineering": {
+      "query": "CSCEC",
+      "aliases": ["CSCEC", "China State Construction"]
+    },
+    "china-telecommunications": {
+      "query": "China Telecom",
+      "aliases": ["China Telecom", "China Telecommunications"]
+    },
+    "china-united-network-communications": {
+      "query": "China Unicom",
+      "aliases": ["China Unicom"]
+    },
+    "citic-group": {
+      "query": "CITIC",
+      "aliases": ["CITIC", "CITIC Group"]
+    },
+    "ck-hutchison-holdings": {
+      "query": "CK Hutchison",
+      "aliases": ["CK Hutchison"]
+    },
+    "coca-cola": {
+      "query": "Coca-Cola",
+      "aliases": ["Coca-Cola"]
+    },
+    "daimler": {
+      "query": "Mercedes-Benz",
+      "aliases": ["Mercedes-Benz", "Mercedes-Benz Group"]
+    },
+    "deutsche-post-dhl-group": {
+      "query": "DHL",
+      "aliases": ["DHL", "DHL Group"]
+    },
+    "disney": {
+      "query": "Disney",
+      "aliases": ["Disney", "Walt Disney"]
+    },
+    "exxon-mobil": {
+      "query": "ExxonMobil",
+      "aliases": ["ExxonMobil", "Exxon Mobil"]
+    },
+    "facebook": {
+      "query": "Meta",
+      "aliases": ["Meta", "Meta Platforms"]
+    },
+    "general-electric": {
+      "query": "GE Aerospace",
+      "aliases": ["GE Aerospace"]
+    },
+    "hon-hai-precision-industry": {
+      "query": "Foxconn",
+      "aliases": ["Foxconn", "Hon Hai Precision Industry"]
+    },
+    "honeywell-international": {
+      "query": "Honeywell",
+      "aliases": ["Honeywell"]
+    },
+    "ibm": {
+      "query": "IBM",
+      "aliases": ["IBM", "International Business Machines"]
+    },
+    "jpmorgan-chase": {
+      "query": "JPMorgan Chase",
+      "aliases": ["JPMorgan Chase"]
+    },
+    "merck": {
+      "query": "MSD",
+      "aliases": ["MSD", "Merck"]
+    },
+    "nippon-telegraph-telephone": {
+      "query": "NTT",
+      "aliases": ["NTT", "Nippon Telegraph and Telephone"]
+    },
+    "peoples-insurance-co-of-china": {
+      "query": "PICC",
+      "aliases": ["PICC", "People's Insurance Company of China"]
+    },
+    "royal-dutch-shell": {
+      "query": "Shell",
+      "aliases": ["Shell"]
+    },
+    "saudi-aramco": {
+      "query": "Saudi Aramco",
+      "aliases": ["Saudi Aramco", "Aramco"]
+    },
+    "sinopec-group": {
+      "query": "Sinopec",
+      "aliases": ["Sinopec", "Sinopec Group"]
+    },
+    "taiwan-semiconductor-manufacturing": {
+      "query": "TSMC",
+      "aliases": ["TSMC", "Taiwan Semiconductor Manufacturing"]
+    },
+    "total": {
+      "query": "TotalEnergies",
+      "aliases": ["TotalEnergies", "Total"]
+    },
+    "toyota-motor": {
+      "query": "Toyota",
+      "aliases": ["Toyota", "Toyota Motor"]
+    },
+    "abbott-laboratories": {
+      "aliases": ["Abbott"]
+    },
+    "advanced-micro-devices": {
+      "aliases": ["AMD", "AMD Advanced Micro Devices"]
+    },
+    "aluminum-corp-of-china": {
+      "aliases": ["Chinalco", "中国铝业"]
+    },
+    "american-express": {
+      "aliases": ["Amex", "American Express"]
+    },
+    "asml-holding": {
+      "aliases": ["ASML"]
+    },
+    "australia-new-zealand-banking-group": {
+      "aliases": ["ANZ", "ANZ Group"]
+    },
+    "bank-of-nova-scotia": {
+      "aliases": ["Scotiabank"]
+    },
+    "bhp-billiton": {
+      "aliases": ["BHP"]
+    },
+    "cbre-group": {
+      "aliases": ["CBRE"]
+    },
+    "chery-automobile": {
+      "aliases": ["Chery"]
+    },
+    "china-cosco-shipping": {
+      "aliases": ["COSCO", "COSCO Shipping", "中远海运"]
+    },
+    "china-faw-group": {
+      "aliases": ["FAW", "中国一汽"]
+    },
+    "china-pacific-insurance-group": {
+      "aliases": ["CPIC", "中国太保"]
+    },
+    "china-southern-power-grid": {
+      "aliases": ["南方电网", "China Southern Power Grid", "CSG"]
+    },
+    "cofco": {
+      "aliases": ["中粮", "中粮集团"]
+    },
+    "commonwealth-bank-of-australia": {
+      "aliases": ["CommBank", "Commonwealth Bank"]
+    },
+    "crrc-group": {
+      "aliases": ["CRRC", "中国中车"]
+    },
+    "cvs-health": {
+      "aliases": ["CVS"]
+    },
+    "deere": {
+      "aliases": ["John Deere"]
+    },
+    "electricite-de-france": {
+      "aliases": ["EDF", "法国电力"]
+    },
+    "guangzhou-automobile-industry-group": {
+      "aliases": ["GAC", "广汽集团", "广汽"]
+    },
+    "hca-holdings": {
+      "aliases": ["HCA"]
+    },
+    "indian-oil": {
+      "aliases": ["IndianOil", "IOCL"]
+    },
+    "industrial-commercial-bank-of-china": {
+      "aliases": ["ICBC", "中国工商银行", "工商银行"]
+    },
+    "ingka-group": {
+      "aliases": ["IKEA", "Ingka Group"]
+    },
+    "lloyds-banking-group": {
+      "aliases": ["Lloyds", "Lloyds Bank"]
+    },
+    "lufthansa-group": {
+      "aliases": ["Lufthansa"]
+    },
+    "midea-group": {
+      "aliases": ["Midea", "美的"]
+    },
+    "natwest-group": {
+      "aliases": ["NatWest"]
+    },
+    "nissan-motor": {
+      "aliases": ["Nissan"]
+    },
+    "oil-natural-gas": {
+      "aliases": ["ONGC", "Oil and Natural Gas"]
+    },
+    "ping-an-insurance": {
+      "aliases": ["Ping An", "中国平安"]
+    },
+    "powerchina": {
+      "aliases": ["Power China", "中国电建"]
+    },
+    "qingdao-haier": {
+      "aliases": ["Haier", "海尔"]
+    },
+    "sf-holding": {
+      "aliases": ["SF Express", "顺丰"]
+    },
+    "shanghai-pudong-development-bank": {
+      "aliases": ["SPDB", "浦发银行"]
+    },
+    "sinopharm": {
+      "aliases": ["国药集团", "中国医药集团"]
+    },
+    "starbucks": {
+      "aliases": ["Starbucks Coffee"]
+    },
+    "state-grid": {
+      "aliases": ["国家电网 State Grid", "国家电网"]
+    },
+    "toronto-dominion-bank": {
+      "aliases": ["TD Bank", "TD"]
+    },
+    "uber-technologies": {
+      "aliases": ["Uber"]
+    },
+    "unicredit-group": {
+      "aliases": ["UniCredit"]
+    },
+    "us-foods-holding": {
+      "aliases": ["US Foods"]
+    },
+    "volvo": {
+      "aliases": ["Volvo Group"]
+    },
+    "xiamen-cd": {
+      "aliases": ["C&D", "Xiamen C&D", "建发集团"]
+    },
+    "mitsubishi-ufj-financial-group": {
+      "aliases": ["MUFG", "Mitsubishi UFJ"]
+    },
+    "seven-i-holdings": {
+      "query": "Seven & i",
+      "aliases": ["Seven & i", "Seven & I Holdings", "7&i"]
+    },
+    "trafigura-group": {
+      "aliases": ["Trafigura", "Trafigura Beheer"]
+    },
+    "elevance-health": {
+      "aliases": ["Elevance"]
+    },
+    "china-railway-engineering": {
+      "query": "CREC",
+      "aliases": ["CREC", "China Railway Engineering", "China Railway Group", "中国中铁", "中国铁路工程集团"]
+    },
+    "china-railway-construction": {
+      "query": "CRCC",
+      "aliases": ["CRCC", "China Railway Construction", "China Railway Construction Corporation", "中国铁建"]
+    },
+    "verizon": {
+      "aliases": ["Verizon"]
+    },
+    "marathon-petroleum": {
+      "aliases": ["Marathon Petroleum", "Marathon"]
+    },
+    "stonex-group": {
+      "aliases": ["StoneX"]
+    },
+    "state-farm-insurance-cos": {
+      "aliases": ["State Farm"]
+    },
+    "royal-ahold-delhaize": {
+      "aliases": ["Ahold Delhaize", "Royal Ahold Delhaize"]
+    },
+    "china-minmetals": {
+      "aliases": ["Minmetals", "中国五矿"]
+    },
+    "china-baowu-steel-group": {
+      "aliases": ["Baowu", "中国宝武"]
+    },
+    "shenhua-group": {
+      "aliases": ["CHN Energy", "国家能源集团"]
+    },
+    "rosneft-oil": {
+      "aliases": ["Rosneft"]
+    },
+    "zhejiang-geely-holding-group": {
+      "aliases": ["Geely", "吉利"]
+    },
+    "banco-bilbao-vizcaya-argentaria": {
+      "aliases": ["BBVA"]
+    },
+    "wuchan-zhongda-group": {
+      "aliases": ["Wuchan Zhongda", "物产中大"]
+    },
+    "shandong-weiqiao-pioneering-group": {
+      "aliases": ["Weiqiao", "魏桥"]
+    },
+    "jiangxi-copper": {
+      "aliases": ["江西铜业"]
+    },
+    "pacific-construction-group": {
+      "aliases": ["Pacific Construction", "太平洋建设"]
+    },
+    "groupe-bpce": {
+      "aliases": ["BPCE"]
+    },
+    "japan-post-holdings": {
+      "aliases": ["Japan Postal Group", "Japan Post"]
+    },
+    "dai-ichi-life-holdings": {
+      "aliases": ["Daiichi Life", "第一生命"]
+    },
+    "new-york-life-insurance": {
+      "aliases": ["New York Life"]
+    },
+    "alimentation-couche-tard": {
+      "aliases": ["Couche-Tard", "ACT"]
+    },
+    "wilmar-international": {
+      "aliases": ["Wilmar", "丰益国际"]
+    },
+    "zhejiang-hengyi-group": {
+      "aliases": ["Hengyi", "恒逸"]
+    },
+    "capital-one-financial": {
+      "aliases": ["Capital One"]
+    },
+    "china-poly-group": {
+      "aliases": ["Poly Group", "保利集团"]
+    },
+    "jinchuan-group": {
+      "aliases": ["Jinchuan", "金川集团"]
+    },
+    "xiamen-xiangyu-group": {
+      "aliases": ["Xiamen Xiangyu", "象屿集团"]
+    },
+    "china-energy-engineering-group": {
+      "aliases": ["CEEC", "中国能建"]
+    },
+    "publix-super-markets": {
+      "aliases": ["Publix"]
+    },
+    "synnex": {
+      "aliases": ["TD SYNNEX", "SYNNEX"]
+    },
+    "banco-bradesco": {
+      "aliases": ["Bradesco"]
+    },
+    "xiamen-itg-holding-group": {
+      "aliases": ["ITG", "Xiamen ITG"]
+    },
+    "tsingshan-holding-group": {
+      "aliases": ["Tsingshan", "青山控股"]
+    },
+    "performance-food-group": {
+      "aliases": ["PFG", "Performance Food"]
+    },
+    "anheuser-busch-inbev": {
+      "aliases": ["AB InBev", "Anheuser-Busch InBev"]
+    },
+    "contemporary-amperex-technology": {
+      "aliases": ["CATL", "宁德时代", "宁德时代新能源"]
+    },
+    "state-power-investment": {
+      "aliases": ["SPIC", "国家电投"]
+    },
+    "daimler-truck-holding": {
+      "aliases": ["Daimler Truck"]
+    },
+    "x5-retail-group": {
+      "aliases": ["X5 Retail Group", "X5 Retail", "X5"]
+    },
+    "usaa": {
+      "aliases": ["USAA"]
+    },
+    "liberty-mutual-insurance-group": {
+      "aliases": ["Liberty Mutual"]
+    },
+    "china-general-technology": {
+      "aliases": ["Genertec", "China General Technology Group", "通用技术集团"]
+    },
+    "fomento-economico-mexicano": {
+      "aliases": ["FEMSA"]
+    },
+    "northwestern-mutual": {
+      "aliases": ["Northwestern Mutual Life"]
+    },
+    "china-huadian": {
+      "aliases": ["中国华电"]
+    },
+    "russian-railways": {
+      "aliases": ["RZD", "РЖД"]
+    },
+    "u-s-bancorp": {
+      "aliases": ["US Bank", "U.S. Bank"]
+    },
+    "sinomach": {
+      "aliases": ["国机集团"]
+    },
+    "kb-financial-group": {
+      "aliases": ["KB Financial"]
+    },
+    "shandong-hi-speed-group": {
+      "aliases": ["Shandong Hi-Speed", "山东高速"]
+    },
+    "china-national-building-material-group": {
+      "aliases": ["CNBM", "China National Building Material", "中国建材"]
+    },
+    "beijing-automotive-group": {
+      "aliases": ["BAIC", "北汽集团"]
+    },
+    "new-china-life-insurance": {
+      "aliases": ["New China Life", "新华保险"]
+    },
+    "mitsubishi-electric": {
+      "aliases": ["Mitsubishi Electric"]
+    },
+    "gevernova": {
+      "aliases": ["GE Vernova"]
+    },
+    "shandong-gold-group": {
+      "aliases": ["Shandong Gold", "山东黄金"]
+    },
+    "qnb-group": {
+      "aliases": ["QNB"]
+    },
+    "international-airlines-group": {
+      "aliases": ["IAG"]
+    },
+    "china-minsheng-banking": {
+      "aliases": ["China Minsheng Bank", "CMBC", "中国民生银行", "民生银行"]
+    },
+    "daiwa-house-industry": {
+      "aliases": ["Daiwa House"]
+    },
+    "jiangsu-shagang-group": {
+      "aliases": ["Shagang", "Shagang Group", "沙钢", "沙钢集团"]
+    },
+    "china-electronics": {
+      "aliases": ["中国电子"]
+    },
+    "china-datang": {
+      "aliases": ["中国大唐"]
+    },
+    "tongwei-group": {
+      "aliases": ["Tongwei", "通威"]
+    },
+    "guangzhou-pharmaceutical-holdings": {
+      "aliases": ["Guangzhou Pharma", "Guangzhou Pharmaceutical", "广药集团"]
+    },
+    "perusahaan-listrik-negara": {
+      "aliases": ["PLN", "Perusahaan Listrik Negara"]
+    },
+    "coupang": {
+      "aliases": ["Coupang"]
+    },
+    "new-hope-holding-group": {
+      "aliases": ["New Hope", "New Hope Group", "新希望"]
+    },
+    "ansteel-group": {
+      "aliases": ["Ansteel", "鞍钢"]
+    },
+    "paypal-holdings": {
+      "aliases": ["PayPal"]
+    },
+    "yankuang-group": {
+      "aliases": ["Shandong Energy", "山东能源集团"]
+    },
+    "life-insurance-corp-of-india": {
+      "aliases": ["LIC India", "LIC"]
+    },
+    "zhejiang-rongsheng-holding-group": {
+      "aliases": ["Rongsheng", "荣盛控股"]
+    },
+    "saic-motor": {
+      "aliases": ["SAIC", "上汽集团"]
+    },
+    "u-s-postal-service": {
+      "aliases": ["USPS", "United States Postal Service"]
+    },
+    "industrial-bank": {
+      "aliases": ["Industrial Bank of China", "兴业银行"]
+    },
+    "taikang-insurance-group": {
+      "aliases": ["Taikang", "泰康保险"]
+    },
+    "olam-group": {
+      "aliases": ["Olam", "翱兰集团"]
+    },
+    "jingye-group": {
+      "aliases": ["Jingye", "敬业集团"]
+    },
+    "zhejiang-communications-investment-group": {
+      "aliases": ["ZCIG", "浙江交投"]
+    },
+    "hd-hyundai": {
+      "aliases": ["HD Hyundai", "HD현대"]
+    },
+    "veolia-environnement": {
+      "aliases": ["Veolia", "威立雅"]
+    },
+    "meiji-yasuda-life-insurance": {
+      "aliases": ["Meiji Yasuda", "明治安田生命"]
+    },
+    "dongfeng-motor": {
+      "aliases": ["Dongfeng", "东风汽车"]
+    },
+    "zijin-mining-group": {
+      "aliases": ["Zijin Mining", "紫金矿业"]
+    },
+    "bristol-myers-squibb": {
+      "aliases": ["BMS", "Bristol Myers Squibb"]
+    },
+    "idemitsu-kosan": {
+      "aliases": ["Idemitsu", "出光兴产"]
+    },
+    "luxshare-precision-industry": {
+      "aliases": ["Luxshare", "立讯精密"]
+    },
+    "massachusetts-mutual-life-insurance": {
+      "aliases": ["MassMutual", "Massachusetts Mutual"]
+    },
+    "plains-gp-holdings": {
+      "aliases": ["Plains All American", "Plains GP"]
+    },
+    "molina-healthcare": {
+      "aliases": ["Molina"]
+    },
+    "zf-friedrichshafen": {
+      "aliases": ["ZF Group", "ZF"]
+    },
+    "magna-international": {
+      "aliases": ["Magna"]
+    },
+    "guangzhou-industrial-investment-holdings": {
+      "aliases": ["Guangzhou Industrial Investment", "广州工控"]
+    },
+    "datong-coal-mine-group": {
+      "aliases": ["Jinneng Holding", "晋能控股"]
+    },
+    "hangzhou-iron-and-steel-group": {
+      "aliases": ["Hangzhou Iron and Steel", "杭钢集团"]
+    },
+    "energie-baden-wurttemberg": {
+      "aliases": ["EnBW"]
+    },
+    "hangzhou-industrial-investment-group": {
+      "aliases": ["Hangzhou Industrial Investment", "杭州资本"]
+    },
+    "shenzhen-investment-holdings": {
+      "aliases": ["Shenzhen Investment", "深圳投控"]
+    },
+    "guangzhou-municipal-construction-group": {
+      "aliases": ["Guangzhou Municipal Construction", "广州建筑"]
+    },
+    "wt-microelectronics": {
+      "aliases": ["WT Micro", "文晔科技"]
+    },
+    "hailiang-group": {
+      "aliases": ["Hailiang", "海亮集团"]
+    },
+    "tongling-nonferrous-metals-group": {
+      "aliases": ["Tongling Nonferrous", "铜陵有色"]
+    },
+    "westpac-banking": {
+      "aliases": ["Westpac"]
+    },
+    "shudao-investment-group": {
+      "aliases": ["Shudao Investment", "蜀道集团"]
+    },
+    "sompo-holdings": {
+      "aliases": ["Sompo", "SOMPO"]
+    },
+    "hunan-iron-amp-steel-group": {
+      "aliases": ["Hunan Iron and Steel", "湖南钢铁"]
+    },
+    "cenovus-energy": {
+      "aliases": ["Cenovus"]
+    },
+    "icici-bank": {
+      "aliases": ["ICICI"]
+    },
+    "landesbank-baden-wurttemberg": {
+      "aliases": ["LBBW"]
+    },
+    "shanghai-delong-steel-group": {
+      "aliases": ["Delong Steel", "德龙钢铁"]
+    },
+    "power-corp-of-canada": {
+      "aliases": ["Power Corporation of Canada"]
+    },
+    "d-r-horton": {
+      "aliases": ["DR Horton", "D.R. Horton"]
+    },
+    "jardine-matheson": {
+      "aliases": ["Jardine Matheson"]
+    },
+    "beijing-jianlong-heavy-industry-group": {
+      "aliases": ["Jianlong", "建龙集团"]
+    },
+    "lennar": {
+      "aliases": ["Lennar"]
+    },
+    "pnc-financial-services": {
+      "aliases": ["PNC"]
+    },
+    "vibra-energia": {
+      "aliases": ["Vibra"]
+    },
+    "guangxi-investment-group": {
+      "aliases": ["Guangxi Investment", "广西投资集团"]
+    },
+    "daikin-industries": {
+      "aliases": ["Daikin"]
+    }
+  }
+}

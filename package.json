@@ -21,6 +21,8 @@
     "test:moka": "ego-browser nodejs < scripts/moka-flow-smoke.mjs",
     "test:panel": "ego-browser nodejs < scripts/panel-flow-smoke.mjs",
     "capture:site-source": "tsx scripts/capture-site-source.ts",
+    "logos:sync-universe": "tsx scripts/sync-company-logo-universe.ts",
+    "logos:download": "tsx scripts/download-company-logos.ts",
     "schemas": "tsx scripts/export-schemas.ts",
     "test:http": "tsx scripts/http-smoke.ts",
     "start": "tsx server/src/index.ts"

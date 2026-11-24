@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "scope": "中国大陆互联网平台与互联网基础设施企业，按常用的大厂口径人工维护；该清单不是官方排名。",
+  "companies": [
+    {
+      "id": "alibaba-group",
+      "name": "阿里巴巴集团",
+      "aliases": ["Alibaba Group", "Alibaba"],
+      "query": "Alibaba Group",
+      "fallbackQueries": ["Alibaba"]
+    },
+    {
+      "id": "tencent-holdings",
+      "name": "腾讯控股",
+      "aliases": ["Tencent Holdings", "Tencent"],
+      "query": "Tencent",
+      "fallbackQueries": ["腾讯"]
+    },
+    {
+      "id": "bytedance",
+      "name": "字节跳动",
+      "aliases": ["ByteDance"],
+      "query": "ByteDance",
+      "fallbackQueries": ["字节跳动"]
+    },
+    {
+      "id": "baidu",
+      "name": "百度",
+      "aliases": ["Baidu"],
+      "query": "Baidu",
+      "fallbackQueries": ["百度"]
+    },
+    {
+      "id": "meituan",
+      "name": "美团",
+      "aliases": ["Meituan"],
+      "query": "Meituan",
+      "fallbackQueries": ["美团"]
+    },
+    {
+      "id": "jd-com",
+      "name": "京东集团",
+      "aliases": ["JD.com", "JD"],
+      "query": "JD.com",
+      "fallbackQueries": ["JD"]
+    },
+    {
+      "id": "pdd-holdings",
+      "name": "拼多多",
+      "aliases": ["PDD Holdings", "PDD", "Pinduoduo"],
+      "query": "PDD Holdings",
+      "fallbackQueries": ["Pinduoduo"]
+    },
+    {
+      "id": "kuaishou",
+      "name": "快手",
+      "aliases": ["Kuaishou"],
+      "query": "Kuaishou",
+      "fallbackQueries": ["快手"]
+    },
+    {
+      "id": "netease",
+      "name": "网易",
+      "aliases": ["NetEase"],
+      "query": "NetEase",
+      "fallbackQueries": ["网易"]
+    },
+    {
+      "id": "xiaomi",
+      "name": "小米集团",
+      "aliases": ["Xiaomi"],
+      "query": "Xiaomi",
+      "fallbackQueries": ["小米"]
+    },
+    {
+      "id": "huawei",
+      "name": "华为",
+      "aliases": ["Huawei", "Huawei Investment & Holding"],
+      "query": "Huawei",
+      "fallbackQueries": ["华为"]
+    },
+    {
+      "id": "ant-group",
+      "name": "蚂蚁集团",
+      "aliases": ["Ant Group", "Ant"],
+      "query": "Ant Group",
+      "fallbackQueries": ["蚂蚁集团"]
+    },
+    {
+      "id": "didi-global",
+      "name": "滴滴出行",
+      "aliases": ["DiDi Global", "DiDi", "Didi"],
+      "query": "DiDi",
+      "fallbackQueries": ["滴滴"]
+    },
+    {
+      "id": "xiaohongshu",
+      "name": "小红书",
+      "aliases": ["Xiaohongshu", "REDnote"],
+      "query": "Xiaohongshu",
+      "fallbackQueries": ["小红书"]
+    },
+    {
+      "id": "bilibili",
+      "name": "哔哩哔哩",
+      "aliases": ["Bilibili", "B站"],
+      "query": "Bilibili",
+      "fallbackQueries": ["哔哩哔哩"]
+    },
+    {
+      "id": "trip-com-group",
+      "name": "携程集团",
+      "aliases": ["Trip.com Group", "Trip.com"],
+      "query": "Trip.com Group",
+      "fallbackQueries": ["Trip.com"]
+    },
+    {
+      "id": "qihoo-360",
+      "name": "三六零",
+      "aliases": ["Qihoo 360", "360 Security Technology"],
+      "query": "Qihoo 360",
+      "fallbackQueries": ["360"]
+    },
+    {
+      "id": "weibo",
+      "name": "微博",
+      "aliases": ["Weibo"],
+      "query": "Weibo",
+      "fallbackQueries": ["微博"]
+    },
+    {
+      "id": "vipshop",
+      "name": "唯品会",
+      "aliases": ["Vipshop"],
+      "query": "Vipshop",
+      "fallbackQueries": ["唯品会"]
+    },
+    {
+      "id": "zhihu",
+      "name": "知乎",
+      "aliases": ["Zhihu"],
+      "query": "Zhihu",
+      "fallbackQueries": ["知乎"]
+    },
+    {
+      "id": "58-com",
+      "name": "58同城",
+      "aliases": ["58.com", "58"],
+      "query": "58.com",
+      "fallbackQueries": ["58同城"]
+    },
+    {
+      "id": "sina",
+      "name": "新浪",
+      "aliases": ["Sina"],
+      "query": "Sina",
+      "fallbackQueries": ["新浪"]
+    },
+    {
+      "id": "sohu",
+      "name": "搜狐",
+      "aliases": ["Sohu"],
+      "query": "Sohu",
+      "fallbackQueries": ["搜狐"]
+    },
+    {
+      "id": "shein",
+      "name": "希音",
+      "aliases": ["SHEIN"],
+      "query": "SHEIN",
+      "fallbackQueries": ["希音"]
+    }
+  ]
+}
