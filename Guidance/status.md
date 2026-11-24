@@ -1,7 +1,7 @@
 # 项目状态 — Recruitment Agent（简历小填填）
 
 ## 1. 当前阶段
-Hotjob v0.1.28 修复奖励级别映射与奖励增栏阻断 / 等待真实页面复验 / 41 filled 基线保持
+Hotjob v0.1.28 修复奖励级别映射与奖励增栏阻断 / 等待真实页面复验 / v0.1.27 真实 Session 44 filled、7 failed、39 manual、7 skipped
 
 ## 2. 进行中
 - 用 v0.1.28 复验奖励荣誉：4 条奖励应全部新增，第一条级别为“其他”

@@ -45,6 +45,7 @@
 10. v0.1.26 剩余 7 个失败字段：籍贯 `select_control_not_found`、毕业学校/学位 `select_readback_mismatch`、专业/一级学科/语言等级/奖励级别 `option_not_found`；其他租户、可回滚事务、文件、多选和地区级联仍未覆盖。
 11. v0.1.27：日期渲染器固定 `YYYY-MM-DD`，年月资料保持 `date_precision_insufficient`；Web 经历日期支持可选日；籍贯 TreeSelect 缺少 `[role="combobox"]` 时回退 `.ant-select-selection`。
 12. v0.1.28：奖励级别只有“国家级及以上/其他”；`校级/省级/市级` 等非国家级及以上映射“其他”，国家级、国际级、全球级、世界级映射“国家级及以上”；级别失败不再阻断后续奖励增栏。
+13. v0.1.27 真实 Session `d5061d4a-7248-4034-9b54-7d2f741de7e8`：44 filled / 7 failed / 39 manual / 7 skipped；奖励名称已填写，奖励级别失败阻断后续奖励增栏。
 
 ## Moka 当前基线
 
