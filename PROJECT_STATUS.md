@@ -4,15 +4,24 @@
 
 ## 当前阶段
 
-Feishu 年月失败回滚修复完成，等待真实 Chrome 侧栏完整 Session；Hotjob Dayee 生产运行时因站点自动保存暂停；Moka 与北森暂停，公司 Logo 资产库按季度维护。
+Web 简历字段补全完成；Feishu 日期控件 `span` 遮挡分级修复本地通过，等待 v0.1.19 真实 Chrome 复验；Hotjob Dayee 生产运行时因站点自动保存暂停。
+
+## Web 当前基线
+
+1. 字段目录 `2026-11-24.6`；新增 `patents[]`、`certificates[]`，旧 Profile 缺失时自动补空数组。
+2. 其他技能支持常用技能多选、搜索、删除和自定义；学习形式扩展为 6 个正式选项，班级排名与专业排名共用标准下拉。
+3. 专利紧跟论文模块，包含成果类型、名称、登记号、登记日期、发明人排名和核心简介。
+4. 证书包含类型、名称、编号、发证机构、获得日期、有效期和说明；Beisen 证书区块改映射到 `certificates[]`。
+5. 竞赛、奖学金、荣誉称号统一为 `awards[]`，由奖项类型区分；实习经历不再展示或解析工作成果。
+6. 隔离 Chromium 验收完成 12 个分区、保存回读和 390px 响应式检查；真实 ATS 映射尚未复验。
 
 ## Feishu 当前基线
 
-1. 插件 v0.1.18，字段目录 `2026-11-24.5`；Feishu 年月失败回滚修复已进入源码。
-2. 当前支持文本、普通下拉、学校搜索、年月范围、“至今”、失败回滚、重复记录增栏和逐字段回读。
-3. `npm run test:feishu`：36 filled / 0 failed / 7 次增栏 / 0 残留弹层；新增结束月故障注入后 Begin/End 均恢复空白。
-4. 真实页面采集 12 个区块、15 个当前可见字段；临时实习和教育记录均完成字段级回读并删除。
-5. 未覆盖其他 Feishu 租户、自定义字段、工作经历业务门控、完整侧栏 Session 和服务端计划。
+1. 插件 v0.1.19，字段目录 `2026-11-24.6`；Feishu 日期内部 span 和页面级 blocked 分级已修复。
+2. 当前支持文本、普通下拉、学校搜索、年月范围、“至今”、失败回滚、控件遮挡分级、重复记录增栏和逐字段回读。
+3. `npm run test:feishu`：完整链 36 filled / 0 failed / 7 次增栏 / 0 残留弹层；结束月失败、内部 span 和外部 span 注入均通过。
+4. 真实运行日志曾出现教育日期 `control_obstructed:span`，汇总被旧代码误写为 `page_popup_blocked`；字段级原因和后续停止链路已确认。
+5. 未覆盖其他 Feishu 租户、自定义字段、工作经历业务门控、v0.1.19 真实完整 Session 和服务端计划。
 
 ## Dayee / Hotjob 当前基线
 
@@ -24,10 +33,10 @@ Feishu 年月失败回滚修复完成，等待真实 Chrome 侧栏完整 Session
 
 ## Moka 当前基线
 
-1. 插件整体版本 v0.1.18，字段目录 `2026-11-24.5`；Moka 基线仍为 v0.1.13。
+1. 插件整体版本 v0.1.19，字段目录 `2026-11-24.6`；Moka 基线仍为 v0.1.13。
 2. v0.1.11 真实 Session：49 filled、1 failed、48 manual、2 skipped；93 个采集字段中 40 个形成映射。
 3. v0.1.12 同一 Session 读旧简历，暴露“保存不切换当前简历”问题；v0.1.13 已修复。
-4. v0.1.13 当时本地检查 149/149；当前全量 `npm run check` 175/175，真实复验待用户。
+4. v0.1.13 当时本地检查 149/149；当前全量 `npm run check` 178/178，真实复验待用户。
 5. 字段对齐：20 个 Web 有字段但未填、26 个 Web 缺字段或招聘方选择、2 个用户专用控件、1 个选项不匹配。
 6. 已补 Web 字段：微信号、其它技能、个人爱好、英语证书获得时间。
 7. 仍缺：出生日期 `day_info` DatePicker；3 个无标签字段；虚拟列表/地区级联变体；真实 v0.1.13 复验。
@@ -79,6 +88,7 @@ Feishu 年月失败回滚修复完成，等待真实 Chrome 侧栏完整 Session
 - Feishu 搜索下拉必须先输入再取候选；查询文字不能当作已选值。
 - Feishu 年月范围必须在开始月份后重新定位结束面板；残留弹层进入 blocked。
 - Feishu 年份/月份目标项先滚入对应列表；失败回滚依赖悬停后出现的有值标签 `clear`，未确认恢复时 blocked。
+- Feishu 同一日期根/面板内的 `span` 允许执行目标；外部遮挡回滚成功后只算字段 failed，不能中止其他独立字段。
 - 日志只记录字段标签、状态、原因、结构元数据和计数，不记录答案值或凭证。
 - 站点原始源码只放 `.local/`，不提交仓库，也不复制进产品实现。
 - ATS 平台代码按适配器隔离；Moka/北森/Feishu/大易不互相 import。
@@ -88,13 +98,18 @@ Feishu 年月失败回滚修复完成，等待真实 Chrome 侧栏完整 Session
 
 ## 最近完成
 
+- 2026-11-24: Web 新增专利、证书和结构化荣誉模块，补齐其他技能、学习形式与班级排名。
+- 2026-11-24: Web 桌面/390px 隔离 Chromium 验收通过；服务端保存回读一致，控制台错误 0。
+- 2026-11-24: `npm run check` 通过 178/178、三端构建和 26 份 JSON 校验。
+- 2026-11-24: Feishu 日志定位教育日期 `control_obstructed:span`；旧汇总误报弹层残留，新增内部/外部 span 回归。
+- 2026-11-24: Feishu 内部 span 可完成日期填写；外部 span 只返回字段 failed，页面不进入 blocked。
 - 2026-11-24: Feishu 修复长年份列表选中和年月失败回滚；结束月故障注入后恢复空白，完整 Fixture 仍为 36 / 0 / 7。
 - 2026-11-24: Feishu 增加非法日期顺序计划门禁；开始晚于结束时转人工，不执行部分写入。
 - 2026-11-24: Hotjob Dayee 适配器隔离代码、脱敏 Fixture 和设计文档完成；`npm run test:dayee` 通过。
 - 2026-11-24: Dayee 真实页面 13 个区块取证完成；临时空实习记录已删除，残留弹层 0。
 - 2026-11-24: Feishu v0.1.16 当前租户适配器首版完成；真实页面合成资料烟测通过。
 - 2026-11-24: Feishu 脱敏 Fixture 36 filled / 0 failed / 7 次增栏。
-- 2026-11-24: `npm run check` 175/175、三端构建和 26 份 JSON 校验通过。
+- 2026-11-24: `npm run check` 178/178、三端构建和 26 份 JSON 校验通过。
 - 2026-11-24: 产出 `docs/feishu-adapter-design.md`，字段目录升至 `2026-11-24.4`。
 - 2026-11-24: 用户确认北森 v0.1.15 真实页面问题修复；北森阶段暂停并完成方法论沉淀。
 - 2026-11-24: 北森真实页面取证；12 个区块、51 个字段和控件类型分布已确认。
@@ -111,6 +126,7 @@ Feishu 年月失败回滚修复完成，等待真实 Chrome 侧栏完整 Session
 
 ## 证据入口
 
+- `docs/web-profile-fields-2026-11-24.md`：Web 新字段、桌面/移动端和保存回读证据。
 - `docs/verification-results.md`：完整验收记录。
 - `docs/feishu-adapter-design.md`：Feishu 真实页面证据、控件矩阵、映射和边界。
 - `docs/hotjob-dayee-adapter-design.md`：Hotjob 真实页面证据、Ant Design 控件、日期精度和自动保存阻断。
@@ -125,8 +141,9 @@ Feishu 年月失败回滚修复完成，等待真实 Chrome 侧栏完整 Session
 
 ## 下次
 
-1. Feishu 在真实 Chrome 侧栏跑完整 Session，重点复验教育年月失败回滚和多记录；先读 `docs/feishu-adapter-design.md`。
-2. Hotjob 先决定“允许站点自动保存”或“仅复制/只读”；未确认前不接入运行时，先读 `docs/hotjob-dayee-adapter-design.md`。
-3. 北森默认暂停；出现新租户、页面变化或误填复发时，先读 `docs/ats-beisen-lessons.md` 和 `docs/beisen-closeout.md`。
-4. Moka 仅在用户要求复验时继续。
-5. 公司 Logo 资产库按季度维护规则复核。
+1. Web 新字段在真实 ATS 上验证映射和回读，尤其专利、证书和奖项类型；证据记录到 `docs/web-profile-fields-2026-11-24.md`。
+2. 重新加载 v0.1.19，在真实 Chrome 侧栏复验教育日期、遮挡后后续字段继续、多记录、summary 和字段明细；先读 `docs/feishu-adapter-design.md`。
+3. Hotjob 先决定“允许站点自动保存”或“仅复制/只读”；未确认前不接入运行时，先读 `docs/hotjob-dayee-adapter-design.md`。
+4. 北森默认暂停；出现新租户、页面变化或误填复发时，先读 `docs/ats-beisen-lessons.md` 和 `docs/beisen-closeout.md`。
+5. Moka 仅在用户要求复验时继续。
+6. 公司 Logo 资产库按季度维护规则复核。
