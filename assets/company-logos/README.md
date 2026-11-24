@@ -10,19 +10,21 @@
 
 ## 当前快照
 
-更新时间：2026-11-24
+更新时间：2026-11-25
 
 | 指标 | 当前结果 |
 | --- | --- |
 | 去重后企业 | 517 |
-| 已下载公司 Logo | 365 |
+| 已下载公司 Logo | 369 |
 | Fortune Global 500 | 357 / 500 |
-| 国内互联网企业 | 15 / 24 |
-| 未匹配 | 152 |
+| 国内互联网企业 | 19 / 24 |
+| 未匹配 | 148 |
 | 候选冲突 | 0 |
 | 下载失败 | 0 |
 
-当前 API 账户剩余 91 credits。结果以 `catalog.json` 和 `selection-report.md` 为准。
+当前 API 账户剩余 64 credits。结果以 `catalog.json` 和 `selection-report.md` 为准。
+
+字节跳动已通过 `ByteDance` 命中。快手已尝试 `Kuaishou`、`Kuaishou Technology`、`Beijing Kuaishou Technology` 和精确 slug，均无公司级结果；不使用 Kwai 等国际产品品牌替代。
 
 ## 目录入口
 
@@ -72,6 +74,8 @@ npm run logos:download -- --limit 8 --output-dir /tmp/company-logo-smoke --cache
 ```bash
 npm run logos:download -- --concurrency 3 --interval-ms 300 --max-queries-per-company 10 --new-searches-per-company 1
 ```
+
+国内互联网清单单独补查时增加 `--collection domestic-internet`，避免对其他榜单消耗额度。检索词优先使用英文名、拼音、曾用名或集团名，再使用中文名。
 
 8. 审核 `selection-report.md`。无匹配项保持 `no_match`，不得选一个相似产品、同名组织或前身公司补数。
 9. 审核候选冲突和人工发现的新错配。确认错误时把精确 slug 写入 `rules.json.rejectedSlugs`；只有获得充分实体证据后才使用 `forcedSelections`。

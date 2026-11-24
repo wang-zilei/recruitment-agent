@@ -1,14 +1,14 @@
 # Company Logo Selection Report
 
-Generated: 2026-11-24T04:50:01.508Z
+Generated: 2026-11-24T17:18:45.351Z
 
-- Downloaded: 365
-- No match: 152
+- Downloaded: 369
+- No match: 148
 - Ambiguous: 0
 - Download failed: 0
 - API requests: 0
-- Cache hits: 829
-- Credits remaining: 91
+- Cache hits: 61
+- Credits remaining: 64
 
 ## Needs review
 
@@ -156,11 +156,7 @@ Generated: 2026-11-24T04:50:01.508Z
 - #491 Ansteel Group: no_match; No candidate matched the company name or an approved alias.
 - #497 Guangxi Investment Group: no_match; No candidate matched the company name or an approved alias.
 - 58同城: no_match; No candidate matched the company name or an approved alias.; candidates: Chicago Bulls 6158 (chicago-bulls-6158); Brahma 45874 (brahma-45874); Anaheim Mighty Ducks 37586 (anaheim-mighty-ducks-37586)
-- 三六零: no_match; No candidate matched the company name or an approved alias.; candidates: Xbox 360 (xbox-360); Xbox 360 (xbox-360-1); 360 (360-1)
+- 三六零: no_match; No candidate matched the company name or an approved alias.
 - 唯品会: no_match; No candidate matched the company name or an approved alias.
 - 小红书: no_match; No candidate matched the company name or an approved alias.
-- 微博: no_match; No candidate matched the company name or an approved alias.
 - 快手: no_match; No candidate matched the company name or an approved alias.
-- 携程集团: no_match; No candidate matched the company name or an approved alias.
-- 滴滴出行: no_match; No candidate matched the company name or an approved alias.
-- 蚂蚁集团: no_match; No candidate matched the company name or an approved alias.; candidates: Banco Santander (banco-santander-logo); Santander (santander1); Who Wants To Be A Millionaire (who-wants-to-be-a-millionaire)

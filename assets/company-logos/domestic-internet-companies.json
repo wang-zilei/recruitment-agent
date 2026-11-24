@@ -19,9 +19,9 @@
     {
       "id": "bytedance",
       "name": "字节跳动",
-      "aliases": ["ByteDance"],
+      "aliases": ["ByteDance", "ByteDance Technology"],
       "query": "ByteDance",
-      "fallbackQueries": ["字节跳动"]
+      "fallbackQueries": ["ByteDance Technology", "字节跳动"]
     },
     {
       "id": "baidu",
@@ -54,9 +54,9 @@
     {
       "id": "kuaishou",
       "name": "快手",
-      "aliases": ["Kuaishou"],
+      "aliases": ["Kuaishou", "Kuaishou Technology", "Beijing Kuaishou Technology"],
       "query": "Kuaishou",
-      "fallbackQueries": ["快手"]
+      "fallbackQueries": ["Kuaishou Technology", "Beijing Kuaishou Technology", "快手"]
     },
     {
       "id": "netease",
@@ -82,23 +82,23 @@
     {
       "id": "ant-group",
       "name": "蚂蚁集团",
-      "aliases": ["Ant Group", "Ant"],
+      "aliases": ["Ant Group", "Ant Technology", "Ant Financial", "Ant"],
       "query": "Ant Group",
-      "fallbackQueries": ["蚂蚁集团"]
+      "fallbackQueries": ["Ant Technology", "Ant Financial", "蚂蚁集团"]
     },
     {
       "id": "didi-global",
       "name": "滴滴出行",
-      "aliases": ["DiDi Global", "DiDi", "Didi"],
+      "aliases": ["DiDi Global", "DiDi Chuxing", "Didi Chuxing", "DiDi", "Didi"],
       "query": "DiDi",
-      "fallbackQueries": ["滴滴"]
+      "fallbackQueries": ["DiDi Chuxing", "Didi Chuxing", "滴滴"]
     },
     {
       "id": "xiaohongshu",
       "name": "小红书",
-      "aliases": ["Xiaohongshu", "REDnote"],
+      "aliases": ["Xiaohongshu", "Xiaohongshu Technology", "Xiaohongshu Technology Co Ltd", "Little Red Book", "REDnote"],
       "query": "Xiaohongshu",
-      "fallbackQueries": ["小红书"]
+      "fallbackQueries": ["Xiaohongshu Technology", "Xiaohongshu Technology Co Ltd", "小红书"]
     },
     {
       "id": "bilibili",
@@ -110,30 +110,30 @@
     {
       "id": "trip-com-group",
       "name": "携程集团",
-      "aliases": ["Trip.com Group", "Trip.com"],
+      "aliases": ["Trip.com Group", "Trip.com", "Ctrip.com International", "Ctrip"],
       "query": "Trip.com Group",
-      "fallbackQueries": ["Trip.com"]
+      "fallbackQueries": ["Ctrip", "Trip.com Group Limited", "携程集团"]
     },
     {
       "id": "qihoo-360",
       "name": "三六零",
-      "aliases": ["Qihoo 360", "360 Security Technology"],
+      "aliases": ["Qihoo 360", "Qihoo 360 Technology", "360 Security Technology", "360 Security Technology Inc", "Qihoo"],
       "query": "Qihoo 360",
-      "fallbackQueries": ["360"]
+      "fallbackQueries": ["Qihoo 360 Technology", "360 Security Technology Inc", "三六零"]
     },
     {
       "id": "weibo",
       "name": "微博",
-      "aliases": ["Weibo"],
+      "aliases": ["Weibo", "Weibo Corporation", "Sina Weibo"],
       "query": "Weibo",
-      "fallbackQueries": ["微博"]
+      "fallbackQueries": ["Weibo Corporation", "Sina Weibo", "微博"]
     },
     {
       "id": "vipshop",
       "name": "唯品会",
-      "aliases": ["Vipshop"],
+      "aliases": ["Vipshop", "Vipshop Holdings", "Vipshop Holdings Limited", "VIP.com"],
       "query": "Vipshop",
-      "fallbackQueries": ["唯品会"]
+      "fallbackQueries": ["Vipshop Holdings Limited", "VIP.com", "唯品会"]
     },
     {
       "id": "zhihu",
@@ -145,9 +145,9 @@
     {
       "id": "58-com",
       "name": "58同城",
-      "aliases": ["58.com", "58"],
+      "aliases": ["58.com", "58.com Inc", "58.com Limited", "58 Tongcheng", "58"],
       "query": "58.com",
-      "fallbackQueries": ["58同城"]
+      "fallbackQueries": ["58.com Limited", "58 Tongcheng", "58同城"]
     },
     {
       "id": "sina",

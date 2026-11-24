@@ -98,6 +98,7 @@ interface CompanyEntity {
 type EntryStatus = 'downloaded' | 'no_match' | 'ambiguous' | 'download_failed'
 
 interface CatalogEntry {
+  entityId: string
   source: 'fortune-global-500-2026' | 'domestic-internet'
   sourceId: string
   collections: string[]
@@ -134,6 +135,10 @@ interface SearchState {
   requests: number
   cacheHits: number
   limit: number
+}
+
+interface ExistingCatalog {
+  entries?: Array<Omit<CatalogEntry, 'entityId'> & { entityId?: string }>
 }
 
 function option(name: string): string | undefined {
@@ -576,6 +581,7 @@ const maxQueriesPerCompany = positiveInteger('--max-queries-per-company', 3)
 const newSearchLimit = option('--new-searches-per-company')
   ? nonNegativeInteger('--new-searches-per-company')
   : null
+const collectionFilters = unique((option('--collection') ?? '').split(',').filter(Boolean))
 const refreshSearch = flag('--refresh-search')
 const failOnReview = flag('--fail-on-review')
 
@@ -587,7 +593,10 @@ const [fortune, domestic, rules] = await Promise.all([
 assertRules(rules)
 if (fortune.companies.length !== 500) throw new Error(`Fortune source must contain 500 companies, received ${fortune.companies.length}`)
 const entities = buildEntities(fortune, domestic, rules)
-const selectedEntities = companyLimit ? entities.slice(0, companyLimit) : entities
+const filteredEntities = collectionFilters.length
+  ? entities.filter(entity => entity.collections.some(collection => collectionFilters.includes(collection)))
+  : entities
+const selectedEntities = companyLimit ? filteredEntities.slice(0, companyLimit) : filteredEntities
 const availableCredits = await requestUsage(apiKey)
 const state: SearchState = {
   remaining: availableCredits,
@@ -602,7 +611,7 @@ const gate = new StartGate(intervalMs)
 const searchPromises = new Map<string, Promise<SearchResponse>>()
 let completed = 0
 const startedAt = new Date().toISOString()
-const entries = await mapConcurrent(selectedEntities, concurrency, async entity => {
+const processedEntries = await mapConcurrent(selectedEntities, concurrency, async entity => {
   const attemptedQueries: string[] = []
   let selection: LogoSelection | null = null
   let selectedQuery = entity.queries[0]
@@ -644,6 +653,7 @@ const entries = await mapConcurrent(selectedEntities, concurrency, async entity 
   }
   const resolvedSelection = selection ?? fallbackSelection
   const baseEntry: CatalogEntry = {
+    entityId: entity.id,
     source: entity.rank !== null ? 'fortune-global-500-2026' : 'domestic-internet',
     sourceId: entity.fortuneSlug ?? entity.domesticIds[0] ?? entity.id,
     collections: entity.collections,
@@ -690,6 +700,22 @@ const entries = await mapConcurrent(selectedEntities, concurrency, async entity 
     }
   }
 })
+
+let retainedEntries: CatalogEntry[] = []
+if (selectedEntities.length !== entities.length) {
+  try {
+    const existing = await readJson<ExistingCatalog>(join(outputDirectory, 'catalog.json'))
+    retainedEntries = (existing.entries ?? [])
+      .filter(entry => !selectedEntities.some(entity => entity.id === (entry.entityId ?? entry.sourceId)))
+      .map(entry => ({ ...entry, entityId: entry.entityId ?? entry.sourceId }))
+  } catch {
+    throw new Error('Filtered collection updates require an existing catalog.json to preserve unprocessed companies')
+  }
+}
+const entityOrder = new Map(entities.map((entity, index) => [entity.id, index]))
+const entries = [...retainedEntries, ...processedEntries].sort(
+  (left, right) => (entityOrder.get(left.entityId) ?? Number.MAX_SAFE_INTEGER) - (entityOrder.get(right.entityId) ?? Number.MAX_SAFE_INTEGER),
+)
 
 const summary = entries.reduce<Record<EntryStatus, number>>((counts, entry) => {
   counts[entry.status] += 1
