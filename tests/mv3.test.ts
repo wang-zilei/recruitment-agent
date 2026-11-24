@@ -53,7 +53,7 @@ async function queueHarness() {
     assert.equal(call.headers.authorization, `Bearer ${sessionToken}`, 'session operations must not use broad workspace credentials')
     if (call.url.endsWith('/analyze-page')) return pageModel()
     if (call.url.endsWith('/build-plan')) return fillPlan()
-    if (call.url.endsWith('/client-plan')) return { status: 'values_ready', runtimeVersion: '0.1.25', platform: 'dayee', parser: 'dayee-antd-v1' }
+    if (call.url.endsWith('/client-plan')) return { status: 'values_ready', runtimeVersion: '0.1.26', platform: 'dayee', parser: 'dayee-antd-v1' }
     if (call.url.endsWith('/client-event')) return { sessionId, status: call.body.event === 'filled' ? 'closed' : 'client_filling' }
     throw new Error(`unexpected_mock_request:${call.url}`)
   }
@@ -61,7 +61,7 @@ async function queueHarness() {
   assert.equal(await transport.createSession(input), sessionId)
   const model = await transport.analyze(sessionId, snapshot())
   await transport.plan(sessionId, model, input.company, input.position)
-  await transport.clientPlan(sessionId, { runtimeVersion: '0.1.25', platform: 'dayee', parser: 'dayee-antd-v1', actions: fillPlan().actions.map(action => ({ actionId: action.actionId, fieldId: action.fieldId, type: action.type })), manualFieldIds: ['captcha'] })
+  await transport.clientPlan(sessionId, { runtimeVersion: '0.1.26', platform: 'dayee', parser: 'dayee-antd-v1', actions: fillPlan().actions.map(action => ({ actionId: action.actionId, fieldId: action.fieldId, type: action.type })), manualFieldIds: ['captcha'] })
   await transport.event(sessionId, { event: 'started' })
   await transport.event(sessionId, { event: 'filled', results: [], summary: { filled: 0, failed: 0, manual: 0, skipped: 0 } })
   return { worker, bridge, transport, input, sessionId, sessionToken }
@@ -257,11 +257,11 @@ test('actual content/background CONNECT and SYNC persist only confirmed workspac
 test('panel log cleanup removes audit logs only, preserving confirmed cache', async () => {
   const { worker, bridge } = await connectedHarness()
   await bridge.request('CONNECT', connection)
-  const log = { at: '2026-10-11T00:00:00.000Z', sessionId: 'synthetic-session', hostname: 'example.com', status: 'closed', extensionVersion: '0.1.25', runtimeVersion: '0.1.25', platform: 'dayee', parser: 'dayee-antd-v1', summary: { filled: 1, failed: 0, manual: 0, skipped: 0 }, results: [{ actionId: 'synthetic', fieldId: 'name', status: 'filled', verified: true, label: '姓名' }] }
+  const log = { at: '2026-10-11T00:00:00.000Z', sessionId: 'synthetic-session', hostname: 'example.com', status: 'closed', extensionVersion: '0.1.26', runtimeVersion: '0.1.26', platform: 'dayee', parser: 'dayee-antd-v1', summary: { filled: 1, failed: 0, manual: 0, skipped: 0 }, results: [{ actionId: 'synthetic', fieldId: 'name', status: 'filled', verified: true, label: '姓名' }] }
   assert.equal((await worker.send({ op: 'LOG', payload: log })).ok, true)
   const stored = (await worker.send({ op: 'PANEL_STATE' })).data.logs[0]
-  assert.equal(stored.extensionVersion, '0.1.25')
-  assert.equal(stored.runtimeVersion, '0.1.25')
+  assert.equal(stored.extensionVersion, '0.1.26')
+  assert.equal(stored.runtimeVersion, '0.1.26')
   assert.equal(stored.parser, 'dayee-antd-v1')
   assert.equal((await worker.send({ op: 'CLEAR_LOGS' })).ok, true)
   const state = (await worker.send({ op: 'PANEL_STATE' })).data
@@ -274,7 +274,7 @@ test('client plan bridge forwards action metadata without answer values', async 
   const call = harness.worker.network.calls.find(item => item.url.endsWith('/client-plan'))
   assert.ok(call)
   assert.equal(call.method, 'POST')
-  assert.equal(call.body.runtimeVersion, '0.1.25')
+  assert.equal(call.body.runtimeVersion, '0.1.26')
   assert.equal(call.body.platform, 'dayee')
   assert.equal(call.body.parser, 'dayee-antd-v1')
   assert.deepEqual(call.body.actions, [{ actionId: 'synthetic-name-action', fieldId: 'name', type: 'set_text' }])

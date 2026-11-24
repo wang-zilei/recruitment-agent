@@ -143,7 +143,7 @@ function addButtonFor(section: HTMLElement): HTMLElement | null {
 
 function fieldLabel(item: HTMLElement): string {
   const label = item.querySelector<HTMLElement>('.ant-form-item-label label,.ant-form-item-label')
-  return clean(label?.textContent).replace(/[\s*?。]+$/g, '')
+  return clean(label?.textContent).replace(/[\s*?。.]+$/g, '')
 }
 
 function visibleInput(item: HTMLElement): HTMLInputElement | HTMLTextAreaElement | null {

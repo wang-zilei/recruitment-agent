@@ -56,7 +56,7 @@ recruitment-agent/
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
 7. Moka、北森、Feishu 的基础填写能力已验证；后续只按具体租户和控件长尾扩展，不重做已验证基础链路。
-8. Dayee v0.1.25 已接入 Hotjob Ant Design 专用运行路径、条件字段重采集、TreeSelect、异步弹层关闭等待和无答案值 Session 登记；写入前确认自动保存，见 `docs/hotjob-dayee-adapter-design.md`。
+8. Dayee v0.1.26 已接入 Hotjob Ant Design 专用运行路径、标签/学历归一化、条件字段重采集、TreeSelect、异步弹层关闭等待和无答案值 Session 登记；写入前确认自动保存，见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。

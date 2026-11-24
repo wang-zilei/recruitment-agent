@@ -130,6 +130,13 @@ function treeOption(popup: HTMLElement, value: string): HTMLElement | undefined 
   return matches.length === 1 ? matches[0] : undefined
 }
 
+function dayeeOptionCandidates(label: string, value: string): string[] {
+  const candidates = [value]
+  if (label === '学位') candidates.push(value.replace(/学位$/, ''))
+  if (label === '学历') candidates.push(value.replace(/研究生$/, ''))
+  return [...new Set(candidates.filter(Boolean))]
+}
+
 function exactOption(popup: HTMLElement, value: string, allowSchoolWrapper = false): HTMLElement | undefined {
   const expected = normalize(value)
   const matches = optionElements(popup).filter(option => {
@@ -155,6 +162,8 @@ function dispatchOutsidePointer(element: Element): void {
 
 async function closePopup(popup: HTMLElement, trigger: HTMLElement): Promise<boolean> {
   if (await waitFor(() => !visible(popup), trigger, 700)) return true
+  const active = trigger.ownerDocument.activeElement
+  if (typeof HTMLElement !== 'undefined' && active instanceof HTMLElement) active.blur()
   trigger.dispatchEvent(new (viewOf(trigger).KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
   dispatchOutsidePointer(trigger)
   return !!await waitFor(() => !visible(popup), trigger, 900)
@@ -216,7 +225,25 @@ export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: strin
       return { status: 'filled', reason: 'select_already_matched', verified: true }
     }
     await clickElement(trigger)
-    popup = await waitFor(() => selectPopup(binding), trigger, 1600)
+    popup = await waitFor(() => selectPopup(binding), trigger, 800)
+    if (!popup && trigger.getAttribute('aria-expanded') !== 'true') {
+      const arrow = root.querySelector<HTMLElement>('.ant-select-arrow')
+      if (arrow) await clickElement(arrow).catch(() => {})
+      popup = await waitFor(() => selectPopup(binding), trigger, 1200)
+    }
+    if (binding.field.controlType === 'autocomplete') {
+      const search = root.querySelector<HTMLInputElement>('input.ant-select-search__field')
+      if (!search) throw new Error('autocomplete_input_not_found')
+      setNativeValue(search, '')
+      for (let index = 1; index <= value.length; index++) {
+        setNativeValue(search, value.slice(0, index))
+        await sleep(search, 35)
+      }
+      popup = await waitFor(() => selectPopup(binding), trigger, 5000)
+    }
+    if (!popup && trigger.getAttribute('aria-expanded') === 'true') {
+      popup = await waitFor(() => selectPopup(binding), trigger, 1200)
+    }
     if (!popup) throw new Error('popup_not_opened')
     if (popup.matches('.ant-select-tree-dropdown') || popup.querySelector('.ant-select-tree')) {
       const search = root.querySelector<HTMLInputElement>('input.ant-select-search__field')
@@ -246,18 +273,10 @@ export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: strin
         ? { status: 'filled', reason: 'select_readback_matched', verified: true }
         : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
     }
-    if (binding.field.controlType === 'autocomplete') {
-      const search = root.querySelector<HTMLInputElement>('input.ant-select-search__field')
-      if (!search) throw new Error('autocomplete_input_not_found')
-      setNativeValue(search, '')
-      for (let index = 1; index <= value.length; index++) {
-        setNativeValue(search, value.slice(0, index))
-        await sleep(search, 35)
-      }
-      popup = await waitFor(() => selectPopup(binding), trigger, 5000) || popup
-    }
     const option = await waitFor(
-      () => exactOption(popup!, value, binding.field.controlType === 'autocomplete'),
+      () => dayeeOptionCandidates(binding.field.label, value)
+        .map(candidate => exactOption(popup!, candidate, binding.field.controlType === 'autocomplete'))
+        .find(Boolean),
       popup,
       3000,
     )

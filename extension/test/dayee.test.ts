@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import type { ScanRoot } from '../src/dom'
 import type { PageSnapshot } from '@recruitment/contracts'
 import { fieldSnapshotSchema } from '@recruitment/contracts'
-import { resolveFormMapping } from '@recruitment/profile'
+import { normalizeFieldLabel, resolveFormMapping } from '@recruitment/profile'
 import {
   classifyDayeeControl,
   dayeeValueMatches,
@@ -85,6 +85,11 @@ test('Dayee field mappings use tenant-specific labels without widening other gro
   assert.equal(resolveFormMapping(page, { ...field, label: '领域方向' }, 'education').path, 'education[].researchDirection')
   assert.equal(resolveFormMapping(page, { ...field, label: '奖励级别' }, 'awards').path, 'awards[].level')
   assert.equal(resolveFormMapping(page, { ...field, label: '企业名称' }, 'work').path, 'work[].organization')
+})
+
+test('Dayee label normalization removes the trailing ASCII period from required labels', () => {
+  assert.equal(normalizeFieldLabel('籍贯.*'), '籍贯')
+  assert.equal(normalizeFieldLabel('学历*'), '学历')
 })
 
 test('Dayee planner never invents a day or an ongoing-date representation', () => {
@@ -180,6 +185,30 @@ test('Dayee native place uses the city-level value expected by the Hotjob tree s
   profile.basic.nativePlace = { province: '河南省', city: '驻马店市', district: '上蔡县' }
   const plan = planDayee(snapshot, profile)
   assert.equal(plan.actions.find(action => action.fieldId === field.fieldId)?.value, '驻马店市')
+})
+
+test('Dayee maps the confirmed master level to the Hotjob postgraduate option', () => {
+  const field = fieldSnapshotSchema.parse({
+    fieldId: 'education-level',
+    sectionId: 'dayee:education',
+    recordIndex: 0,
+    label: '学历',
+    controlType: 'select',
+    adapterId: 'ant',
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://wecruit.hotjob.cn/tenant/pb/resumeOperation.html', title: '简历操作', hostname: 'wecruit.hotjob.cn', platform: 'dayee' },
+    sections: [{ sectionId: 'dayee:education', label: '教育经历', canonicalGroup: 'education' }],
+    fields: [field],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.education[0].level = '硕士'
+  const plan = planDayee(snapshot, profile)
+  assert.equal(plan.actions.find(action => action.fieldId === field.fieldId)?.value, '硕士研究生')
 })
 
 test('Dayee select readback compares display text, not transient search input text', () => {

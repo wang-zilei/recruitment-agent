@@ -4,6 +4,10 @@ import { formatValue, resolveProfileFact } from '@recruitment/profile'
 import { planOffline } from '../../planner'
 
 const experienceGroups = new Set(['education', 'work', 'internships', 'projects'])
+const dayeeEducationLevels: Record<string, string> = {
+  硕士: '硕士研究生',
+  博士: '博士研究生',
+}
 
 function markManual(plan: FillPlan, fieldId: string, reason: string): FillPlan {
   return {
@@ -29,6 +33,9 @@ export function planDayee(snapshot: PageSnapshot, profile: Profile): FillPlan {
       if (field?.label === '籍贯' && action.source.path === 'basic.nativePlace') {
         const city = resolveProfileFact(profile, 'basic.nativePlace.city', field.recordIndex)?.value
         if (city) return { ...action, value: formatValue(city) }
+      }
+      if (field?.label === '学历' && action.source.path === 'education[].level' && typeof action.value === 'string') {
+        return { ...action, value: dayeeEducationLevels[action.value] || action.value }
       }
       if (field?.label !== '毕业年份' || typeof action.value !== 'string') return action
       const year = action.value.match(/^(\d{4})(?:-\d{2}(?:-\d{2})?)?$/)?.[1]

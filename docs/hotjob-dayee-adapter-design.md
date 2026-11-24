@@ -8,7 +8,7 @@ Hotjob 当前页面可按独立 `dayee` 适配器接入，页面技术栈是 Ant
 
 本轮已完成真实页面取证、只读采集、字段映射、日期精度策略、控件执行模块和脱敏 Fixture。文本、普通下拉、学校搜索、专业字典、日期、单选和动态增栏已通过 Fixture 字段级回读。
 
-本轮交付对应插件 `0.1.25`、字段目录 `2026-11-24.8`。
+本轮交付对应插件 `0.1.26`、字段目录 `2026-11-24.8`。
 
 最新日志确认首轮失败不是选择器缺失，而是 Dayee 页面误走通用采集：58 个字段只映射 10 个，单选选项被拆成独立字段，首个“毕业年份”下拉未关闭后整页 blocked。当前运行时已改为 Dayee 专用采集、计划和执行路径。
 
@@ -19,6 +19,8 @@ Dayee 现在同时接入服务端 Session：用户确认自动保存后，插件
 v0.1.23 修复日期弹层关闭误判：真实 Session 中出生日期已正确填写、弹层已经关闭，但旧逻辑在外部点击后立即判定失败。当前关闭流程会等待异步关闭，再回读日期值；未执行的普通字段也会补记为 skipped。
 
 v0.1.25 补条件字段重采集：选择“国籍=中国”后出现的“民族/籍贯”会进入后续计划。“籍贯”是 Ant Design TreeSelect，页面只接受城市值“驻马店市”；计划层从 `basic.nativePlace.city` 取值，执行层搜索并点击树节点。
+
+v0.1.26 修复最新真实 Session 的三个阻塞点：`籍贯.*` 的英文句点被纳入标签归一化；`学历` 将 `硕士/博士` 映射为页面的 `硕士研究生/博士研究生`；学校搜索改为先输入搜索词再等待候选，并在组合框点击未展开时尝试下拉箭头。
 
 ## 真实页面证据
 
@@ -56,7 +58,7 @@ v0.1.25 补条件字段重采集：选择“国籍=中国”后出现的“民�
 | 多行文本 | `textarea.ant-input` | 同文本 | 重新定位后读取 value |
 | 普通下拉 | `.ant-select`、内层 `[role="combobox"]` | 点击组合框，在 `.ant-select-dropdown` 中选择唯一精确项 | `.ant-select-selection-selected-value` |
 | 树形下拉 | `.ant-select` + `.ant-select-tree-dropdown` | 打开后搜索城市，必要时展开树节点，点击 `.ant-select-tree-node-content-wrapper` | `.ant-select-selection-selected-value` |
-| 学校搜索 | 学校行 `.ant-select` + `input.ant-select-search__field` | 打开组件后逐字输入，只接受完整校名或唯一“使用该名称”候选 | 选中后的显示值 |
+| 学校搜索 | 学校行 `.ant-select` + `input.ant-select-search__field` | 先逐字输入搜索词再等待候选，只接受完整校名或唯一“使用该名称”候选 | 选中后的显示值 |
 | 专业字典 | 普通 input，placeholder 以“请选择专业”开头 | 点击后进入 `.ant-modal-wrap.school-wrap`，搜索并点击 `.subject-item`，再点“选择” | 原专业 input 的 value |
 | 日期 | `.ant-calendar-picker` | 点击只读展示输入框，在 `.ant-calendar-input` 写入 `YYYY-MM-DD` 并按 Enter；等待异步关闭，外部点击和 Escape 兜底 | `.ant-calendar-picker-input` 的 value |
 | 单选 | `.ant-radio-group`、`.ant-radio-wrapper` | 点击对应 label | `.ant-radio-wrapper-checked` 文本 |
@@ -74,6 +76,9 @@ v0.1.25 补条件字段重采集：选择“国籍=中国”后出现的“民�
 4. 日期弹层提交后可能短暂保留，必须等待层关闭；残留时返回 blocked。
 5. 隐藏的条件字段必须从采集结果排除，不能用隐藏重复行覆盖可见字段。
 6. 同一 label 可能出现可见与隐藏两份，字段定位使用“可见行 + occurrence”。
+7. 字段标签尾部的 `*`、`?`、中文句号和英文句点都必须清理；`籍贯.*` 必须归一为 `籍贯` 后再映射。
+8. 学历选项按页面文案映射：`硕士 -> 硕士研究生`、`博士 -> 博士研究生`；学位等普通下拉同时尝试原文和去“学位”后缀。
+9. 学校搜索必须先输入搜索词再等待候选；点击组合框未展开时再尝试下拉箭头。
 
 ## 记录状态机
 
@@ -136,7 +141,7 @@ v0.1.25 补条件字段重采集：选择“国籍=中国”后出现的“民�
 1. Session 记录 `extensionVersion`、`runtimeVersion`、`platform=dayee` 和 `parser=dayee-antd-v1`。
 2. `/v1/sessions/:id/client-plan` 只接收 actionId、fieldId、action type 和 manualFieldIds；请求出现答案 `value` 时校验失败。
 3. 服务端校验动作字段必须存在于当前 Snapshot，或属于已识别的重复组增栏按钮；文件、验证码、条款等禁用控件不能登记为执行动作。
-4. 扩展版本和页面运行时版本不一致时返回 `runtime_version_mismatch`，旧版本 Session 不进入 v0.1.25 验收。
+4. 扩展版本和页面运行时版本不一致时返回 `runtime_version_mismatch`，旧版本 Session 不进入 v0.1.26 验收。
 5. 发生增栏后重新采集 Snapshot、刷新本地计划并登记新动作；最终通过原 `client-event` 回传 `filled/failed/manual/skipped` 和 summary。
 6. RuntimeLog 同步记录扩展版本、运行时版本、平台和 parser，侧栏日志与任务详情可对账。
 
@@ -157,7 +162,7 @@ v0.1.25 补条件字段重采集：选择“国籍=中国”后出现的“民�
 ## 验证记录
 
 1. `npm run typecheck` 通过。
-2. `node --import tsx --test extension/test/dayee.test.ts`：6/6 通过。
+2. `node --import tsx --test extension/test/dayee.test.ts`：10/10 通过。
 3. `npm run test:dayee`：专用运行时 13 filled / 0 failed / 6 manual；1 条实习增栏，文本、单选、下拉、出生日期、学校、专业、学历和最高学历均完成回读。
 4. 用户取消自动保存确认时状态为 `dayee_auto_save_not_confirmed`，姓名为空且增栏为 0。
 5. Fixture 结束后残留弹层 0；文件、保存、提交和模拟自动保存计数均为 0。
@@ -165,12 +170,12 @@ v0.1.25 补条件字段重采集：选择“国籍=中国”后出现的“民�
 7. 真实页面取证只记录结构和控件行为；临时空记录已删除并核实回滚。
 8. Dayee Session 专项回归覆盖计划登记、版本不一致拒绝、答案值拒收、日志元数据和无值计划载荷。
 9. 日期关闭回归模拟 Enter 后弹层仍显示、外部点击 50ms 后才关闭，关闭流程等待后返回成功。
-10. `npm run check` 通过 186/186、三端构建和 26 份 JSON 校验。
+10. `npm run check` 通过 188/188、三端构建和 26 份 JSON 校验。
 
 ## 未覆盖
 
 1. 其他 Hotjob 租户、模板配置和自定义字段。
-2. 确认后自动保存的真实 Hotjob v0.1.25 Session。
+2. 确认后自动保存的真实 Hotjob v0.1.26 Session。
 3. 文件上传、照片裁剪、多文件附件和条款同意。
 4. 招聘方选择字段、家庭关系和页面专有业务枚举。
 5. 真实 Web 确认简历到插件的完整 Session。

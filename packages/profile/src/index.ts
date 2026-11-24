@@ -174,7 +174,7 @@ export const derivedFields = [
 
 /** Normalize label decoration, never remove words that distinguish business facts. */
 export function normalizeFieldLabel(value: string): string {
-  return value.toLowerCase().replace(/[\s*：:（）()_\-/]/g, '').replace(/(?:必填|选填)$/, '')
+  return value.toLowerCase().replace(/[\s*：:（）()_\-/.]/g, '').replace(/(?:必填|选填)$/, '')
 }
 
 /** Exact aliases are many-to-one; equal-scoring canonical paths remain unresolved. */
