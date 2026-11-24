@@ -26,10 +26,22 @@ export function planDayee(snapshot: PageSnapshot, profile: Profile): FillPlan {
     ...plan,
     actions: plan.actions.map(action => {
       const field = snapshot.fields.find(item => item.fieldId === action.fieldId)
+      if (field?.label === '籍贯' && action.source.path === 'basic.nativePlace') {
+        const city = resolveProfileFact(profile, 'basic.nativePlace.city', field.recordIndex)?.value
+        if (city) return { ...action, value: formatValue(city) }
+      }
       if (field?.label !== '毕业年份' || typeof action.value !== 'string') return action
       const year = action.value.match(/^(\d{4})(?:-\d{2}(?:-\d{2})?)?$/)?.[1]
       return year ? { ...action, value: year } : action
     }),
+  }
+  for (const field of snapshot.fields) {
+    if (field.label !== '籍贯') continue
+    const action = plan.actions.find(item => item.fieldId === field.fieldId)
+    if (!action || action.source.path !== 'basic.nativePlace') continue
+    if (!resolveProfileFact(profile, 'basic.nativePlace.city', field.recordIndex)?.value) {
+      plan = markManual(plan, field.fieldId, 'missing_confirmed_fact')
+    }
   }
   for (const field of snapshot.fields) {
     if (field.controlType !== 'date') continue

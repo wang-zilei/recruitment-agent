@@ -2,7 +2,19 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### Hotjob 条件字段漏采 (2026-11-24)
+- **症状**: 页面源码有“民族/籍贯”，但运行结果完全没有这两个字段；籍贯的“驻马店市”没有填写。
+- **根因**: “民族/籍贯”在选择“国籍=中国”后才渲染；旧运行时只在增栏后重新采集，普通下拉选择后继续使用初始 Snapshot。
+- **修复**: v0.1.25 在每个普通字段动作后比较 Dayee 结构签名，出现新字段时重新采集、重规划并刷新 Session 计划账本。
+- **教训**: 条件字段不是初始 DOM 的一部分；普通选择动作也可能改变后续字段集合，不能只在增栏后刷新计划。
+
+### Hotjob 籍贯 TreeSelect 与城市值 (2026-11-24)
+- **症状**: 页面“籍贯”已显示“驻马店市”，但插件不能选择；即使识别为 select 也找不到普通选项。
+- **根因**: 控件是 Ant Design TreeSelect，节点在 `.ant-select-tree-node-content-wrapper`；旧适配器只查普通 `.ant-select-dropdown` 选项。资料值又是完整“河南省 / 驻马店市 / 上蔡县”，页面只接受城市。
+- **修复**: 新增 TreeSelect 搜索/展开/点击节点路径；`planDayee()` 将籍贯动作值投影为 `basic.nativePlace.city`，城市缺失时转人工。
+- **教训**: 地区字段必须按目标控件精度投影；树形下拉不能按普通列表处理，完整省市区也不能直接当作城市答案。
 
 ### Hotjob 日期弹层关闭误判 (2026-11-24)
 - **症状**: 出生日期已正确填写，页面弹层也已经关闭，但 Session 仍记录 `date_popup_not_closed`，整页在出生日期后停止。

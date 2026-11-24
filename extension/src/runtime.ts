@@ -45,6 +45,13 @@ export function summarize(results: FieldResult[]): FillSummary {
   return summary
 }
 
+function dayeeStructureSignature(catalog: ReturnType<typeof captureDayeePage>): string {
+  return JSON.stringify({
+    sections: catalog.sections.map(section => [section.sectionKey, section.recordCount, section.addButtonId]),
+    fields: catalog.fields.map(field => `${field.fieldKey}|${field.controlType}|${field.label}`).sort(),
+  })
+}
+
 /** A record can advance when every attempted action was filled and verified; manual fields remain user work. */
 export function recordTaskCanAdvance(targetCount: number, attempted: FieldResult[]): boolean {
   const executed = attempted.filter(result => result.status !== 'manual')
@@ -896,6 +903,7 @@ export class RecruitmentRuntime {
         }
         if (!batch.length) break
         let mutatedStructure = false
+        let refreshed = false
         for (const action of batch) {
           if (signal.aborted || this.disposed) return this.getState()
           const structure = action.type === 'add_record' || !!action.purpose
@@ -954,8 +962,19 @@ export class RecruitmentRuntime {
             progress: { completed: results.length, total: Math.max(results.length, plan.actions.length) },
           })
           if (blocked || structure) break
+          // Conditional fields can render after a select/radio commit.
+          if (action.type === 'select_option' || action.type === 'choose_radio') {
+            await new Promise(resolve => ownerWindow(this.root).setTimeout(resolve, 250))
+          }
+          const nextCatalog = captureDayeePage(this.root)
+          if (dayeeStructureSignature(nextCatalog) !== dayeeStructureSignature(catalog)) {
+            await refreshPlan()
+            refreshed = true
+            break
+          }
         }
         if (blocked) break
+        if (refreshed) continue
         if (mutatedStructure) await refreshPlan()
       }
 

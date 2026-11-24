@@ -158,6 +158,30 @@ test('Dayee graduation year is reduced from the confirmed month without inventin
   assert.equal(plan.actions.find(action => action.fieldId === field.fieldId)?.value, '2026')
 })
 
+test('Dayee native place uses the city-level value expected by the Hotjob tree select', () => {
+  const field = fieldSnapshotSchema.parse({
+    fieldId: 'native-place',
+    sectionId: 'dayee:basic',
+    recordIndex: 0,
+    label: '籍贯',
+    controlType: 'select',
+    adapterId: 'ant',
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://wecruit.hotjob.cn/tenant/pb/resumeOperation.html', title: '简历操作', hostname: 'wecruit.hotjob.cn', platform: 'dayee' },
+    sections: [{ sectionId: 'dayee:basic', label: '个人基本信息', canonicalGroup: 'basic' }],
+    fields: [field],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.basic.nativePlace = { province: '河南省', city: '驻马店市', district: '上蔡县' }
+  const plan = planDayee(snapshot, profile)
+  assert.equal(plan.actions.find(action => action.fieldId === field.fieldId)?.value, '驻马店市')
+})
+
 test('Dayee select readback compares display text, not transient search input text', () => {
   const binding: DayeeFieldBinding = {
     field: {

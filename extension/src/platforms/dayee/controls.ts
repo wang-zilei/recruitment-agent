@@ -122,6 +122,14 @@ function optionElements(popup: HTMLElement): HTMLElement[] {
   return Array.from(popup.querySelectorAll<HTMLElement>('li[role="option"],.ant-select-dropdown-menu-item')).filter(visible)
 }
 
+function treeOption(popup: HTMLElement, value: string): HTMLElement | undefined {
+  const expected = normalize(value)
+  const matches = Array.from(popup.querySelectorAll<HTMLElement>('.ant-select-tree-node-content-wrapper'))
+    .filter(visible)
+    .filter(node => normalize(node.textContent || '') === expected || normalize(node.getAttribute('title') || '') === expected)
+  return matches.length === 1 ? matches[0] : undefined
+}
+
 function exactOption(popup: HTMLElement, value: string, allowSchoolWrapper = false): HTMLElement | undefined {
   const expected = normalize(value)
   const matches = optionElements(popup).filter(option => {
@@ -210,6 +218,34 @@ export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: strin
     await clickElement(trigger)
     popup = await waitFor(() => selectPopup(binding), trigger, 1600)
     if (!popup) throw new Error('popup_not_opened')
+    if (popup.matches('.ant-select-tree-dropdown') || popup.querySelector('.ant-select-tree')) {
+      const search = root.querySelector<HTMLInputElement>('input.ant-select-search__field')
+      if (search) {
+        setNativeValue(search, '')
+        for (let index = 1; index <= value.length; index++) {
+          setNativeValue(search, value.slice(0, index))
+          await sleep(search, 35)
+        }
+        popup = await waitFor(() => selectPopup(binding), trigger, 5000) || popup
+      }
+      let node = await waitFor(() => treeOption(popup!, value), popup, 1800)
+      if (!node) {
+        const switchers = Array.from(popup.querySelectorAll<HTMLElement>('.ant-select-tree-switcher'))
+          .filter(switcher => visible(switcher) && !switcher.classList.contains('ant-select-tree-switcher-open'))
+        for (const switcher of switchers.slice(0, 40)) {
+          await clickElement(switcher)
+          await sleep(switcher, 30)
+        }
+        node = await waitFor(() => treeOption(popup!, value), popup, 1800)
+      }
+      if (!node) throw new Error('option_not_found')
+      await clickElement(node)
+      if (!await closePopup(popup, trigger)) throw new Error('popup_not_closed')
+      const verified = normalize(selectDisplay(binding)) === normalize(value)
+      return verified
+        ? { status: 'filled', reason: 'select_readback_matched', verified: true }
+        : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
+    }
     if (binding.field.controlType === 'autocomplete') {
       const search = root.querySelector<HTMLInputElement>('input.ant-select-search__field')
       if (!search) throw new Error('autocomplete_input_not_found')
