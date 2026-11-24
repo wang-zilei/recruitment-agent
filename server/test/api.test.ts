@@ -76,7 +76,7 @@ test('all repeat groups respect sections and recordIndex; education adds then re
 })
 
 test('dedicated client plans register action metadata and preserve answer values off the session payload', async t => {
-  const h = await harness(t), created = await h.create('0.1.22'), path = `/v1/sessions/${created.sessionId}`
+  const h = await harness(t), created = await h.create('0.1.23'), path = `/v1/sessions/${created.sessionId}`
   const page = snapshot([
     field('name', '姓名'),
     field('captcha', '验证码', { controlType: 'captcha', sensitive: true }),
@@ -84,7 +84,7 @@ test('dedicated client plans register action metadata and preserve answer values
   page.repeatableGroups = [{ groupId: 'education', sectionId: 'education', label: '教育经历', canonicalGroup: 'education', recordCount: 1, addButtonId: 'education-add' }]
   await h.request(`${path}/analyze-page`, created.sessionToken, page)
   const clientPlan = {
-    runtimeVersion: '0.1.22',
+    runtimeVersion: '0.1.23',
     platform: 'dayee',
     parser: 'dayee-antd-v1',
     actions: [
@@ -100,8 +100,8 @@ test('dedicated client plans register action metadata and preserve answer values
   await h.request(`${path}/client-plan`, created.sessionToken, { ...clientPlan, actions: [{ actionId: 'local-name', fieldId: 'name', type: 'set_text', value: 'PRIVATE_ANSWER' }] }, 'POST', 400)
   const registered = await h.request(path, h.auth.token)
   assert.equal(registered.status, 'values_ready')
-  assert.equal(registered.extensionVersion, '0.1.22')
-  assert.equal(registered.runtimeVersion, '0.1.22')
+  assert.equal(registered.extensionVersion, '0.1.23')
+  assert.equal(registered.runtimeVersion, '0.1.23')
   assert.equal(registered.platform, 'dayee')
   assert.equal(registered.parser, 'dayee-antd-v1')
   await h.request(`${path}/client-event`, created.sessionToken, { event: 'started' })

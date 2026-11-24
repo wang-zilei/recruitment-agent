@@ -152,6 +152,23 @@ async function closePopup(popup: HTMLElement, trigger: HTMLElement): Promise<boo
   return !!await waitFor(() => !visible(popup), trigger, 900)
 }
 
+function datePopupClosed(element: Element): boolean {
+  if (!element.isConnected || !visible(element)) return true
+  const rect = element.getBoundingClientRect()
+  const view = viewOf(element)
+  return rect.bottom <= 0 || rect.right <= 0 || rect.top >= view.innerHeight || rect.left >= view.innerWidth
+}
+
+/** Wait through the date popup's asynchronous close, including the outside-click fallback. */
+export async function closeDatePopup(container: HTMLElement, trigger: HTMLElement): Promise<boolean> {
+  if (await waitFor(() => datePopupClosed(container), trigger, 1400)) return true
+  dispatchOutsidePointer(container)
+  if (await waitFor(() => datePopupClosed(container), trigger, 900)) return true
+  trigger.dispatchEvent(new (viewOf(trigger).KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+  dispatchOutsidePointer(trigger)
+  return !!await waitFor(() => datePopupClosed(container), trigger, 900)
+}
+
 function resultFromError(error: unknown, blocked = false): DayeeActionResult {
   const message = error instanceof Error ? error.message : String(error)
   if (blocked || message.startsWith('control_obstructed')) return { status: 'blocked', reason: message, verified: false }
@@ -260,18 +277,15 @@ export async function setDayeeDate(binding: DayeeFieldBinding, value: string): P
     if (!input) throw new Error('date_input_not_found')
     setNativeValue(input, value)
     pressEnter(input)
-    const closed = await waitFor(() => !container!.isConnected || !visible(container!), trigger, 1400)
-    if (!closed) {
-      dispatchOutsidePointer(container)
-      throw new Error('date_popup_not_closed')
-    }
+    const closed = await closeDatePopup(container, trigger)
+    if (!closed) return { status: 'blocked', reason: 'date_popup_not_closed', verified: false }
     const verified = readDayeeField(binding) === value
     return verified
       ? { status: 'filled', reason: 'date_readback_matched', verified: true }
       : { status: 'failed', reason: 'date_readback_mismatch', verified: false }
   } catch (error) {
-    if (container && visible(container)) dispatchOutsidePointer(container)
-    return resultFromError(error, !!container && visible(container))
+    if (container && !datePopupClosed(container)) await closeDatePopup(container, trigger)
+    return resultFromError(error, !!container && !datePopupClosed(container))
   }
 }
 

@@ -11,6 +11,7 @@ import {
   detectDayeePage,
   type DayeeFieldBinding,
 } from '../src/platforms/dayee'
+import { closeDatePopup } from '../src/platforms/dayee/controls'
 import { planDayee } from '../src/platforms/dayee/planner'
 import { testProfile } from '../../tests/support/profile'
 
@@ -180,4 +181,66 @@ test('Dayee select readback compares display text, not transient search input te
   }
   assert.equal(dayeeValueMatches(binding, '中国'), true)
   assert.equal(dayeeValueMatches(binding, '美国'), false)
+})
+
+test('Dayee date popup fallback waits for asynchronous close after outside click', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
+  t.after(() => t.mock.timers.reset())
+  let connected = true
+  let shown = true
+  class FakeEvent {
+    constructor(readonly type: string, readonly init: Record<string, unknown> = {}) {}
+  }
+  class FakeKeyboardEvent extends FakeEvent {
+    readonly key: string
+    readonly code: string
+    constructor(type: string, init: Record<string, unknown>) {
+      super(type, init)
+      this.key = String(init.key || '')
+      this.code = String(init.code || '')
+    }
+  }
+  class FakeMouseEvent extends FakeEvent {}
+  const view = {
+    innerWidth: 1280,
+    innerHeight: 720,
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }),
+    setTimeout: (callback: () => void, delay: number) => setTimeout(callback, delay),
+    KeyboardEvent: FakeKeyboardEvent,
+    MouseEvent: FakeMouseEvent,
+    Event: FakeEvent,
+    document: { body: { dispatchEvent: () => {} } },
+  }
+  const document = { defaultView: view }
+  const body = {
+    dispatchEvent: (event: FakeEvent) => {
+      if (event.type === 'mousedown') {
+        view.setTimeout(() => { connected = false; shown = false }, 50)
+      }
+      return true
+    },
+  }
+  view.document.body = body as unknown as typeof view.document.body
+  const container = {
+    ownerDocument: document,
+    parentElement: null,
+    isConnected: true,
+    getBoundingClientRect: () => ({ top: 100, left: 100, right: 380, bottom: 300, width: 280, height: 200 }),
+  } as unknown as HTMLElement
+  Object.defineProperty(container, 'isConnected', { get: () => connected })
+  Object.defineProperty(container, 'getBoundingClientRect', {
+    value: () => shown ? { top: 100, left: 100, right: 380, bottom: 300, width: 280, height: 200 } : { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 },
+  })
+  const trigger = {
+    ownerDocument: document,
+    parentElement: null,
+    isConnected: true,
+    dispatchEvent: () => true,
+  } as unknown as HTMLElement
+  const closing = closeDatePopup(container, trigger)
+  for (let index = 0; index < 40; index++) {
+    t.mock.timers.tick(50)
+    await Promise.resolve()
+  }
+  assert.equal(await closing, true)
 })

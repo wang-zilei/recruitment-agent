@@ -997,16 +997,17 @@ export class RecruitmentRuntime {
         actionFields.add(manual.fieldId)
       }
       for (const action of plan.actions) {
-        if (processed.has(action.actionId) || !(action.type === 'add_record' || action.purpose)) continue
-        structureIds.add(action.actionId)
+        if (processed.has(action.actionId)) continue
+        const structure = action.type === 'add_record' || !!action.purpose
+        if (structure) structureIds.add(action.actionId)
         const group = snapshot.repeatableGroups.find(item => item.groupId === action.groupId)
         results.push({
           actionId: action.actionId,
           fieldId: action.fieldId,
           status: 'skipped',
-          reason: blocked ? 'page_popup_blocked' : 'record_dependency_unresolved',
+          reason: blocked ? 'page_popup_blocked' : structure ? 'record_dependency_unresolved' : 'not_executed',
           verified: false,
-          label: action.type === 'add_record' ? group ? `新增${group.label}` : '新增经历' : catalog.fields.find(field => field.fieldKey === action.fieldId)?.label,
+          label: action.type === 'add_record' ? group ? `新增${group.label}` : '新增经历' : catalog.fields.find(field => field.fieldKey === action.fieldId)?.label || action.fieldId,
         })
       }
       const summary = summarize(results)
