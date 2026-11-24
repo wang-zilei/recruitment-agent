@@ -37,14 +37,14 @@ export const fieldSnapshotSchema = z.object({
   fieldId: z.string(), sectionId: z.string().default('basic'), recordIndex: z.number().int().nonnegative().default(0), label: z.string().max(300),
   controlType: z.enum(controlTypes), placeholder: text, name: text, ariaLabel: text, required: z.boolean().default(false), currentValue: text,
   options: z.array(optionSchema).max(500).default([]), editable: z.boolean().default(true), framePath: z.array(z.number()).default([]), domPath: z.string().optional(), sensitive: z.boolean().default(false),
-  adapterId: z.enum(['dayee-dictionary', 'phoenix', 'sd', 'sd-date', 'ant', 'element', 'next']).optional(),
+  adapterId: z.enum(['dayee-dictionary', 'phoenix', 'feishu', 'sd', 'sd-date', 'ant', 'element', 'next']).optional(),
   semanticRole: z.literal('record_gate').optional(),
 })
 export type FieldSnapshot = z.infer<typeof fieldSnapshotSchema>
 export const sectionSchema = z.object({ sectionId: z.string(), label: z.string(), canonicalGroup: z.string().nullable().default(null) })
 export const repeatableGroupSchema = z.object({ groupId: z.string(), sectionId: z.string(), label: z.string(), canonicalGroup: z.enum(repeatableKeys), recordCount: z.number().int().nonnegative(), addButtonId: z.string().nullable().default(null), records: z.array(z.object({ recordIndex: z.number().int().nonnegative(), gateFieldId: z.string().nullable(), gateState: z.enum(['yes', 'no', 'unset']), detailFieldIds: z.array(z.string()) })).max(30).optional() })
 export const pageSnapshotSchema = z.object({
-  snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300), platform: z.enum(['beisen', 'moka', 'dayee', 'generic']).optional() }),
+  snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300), platform: z.enum(['beisen', 'feishu', 'moka', 'dayee', 'generic']).optional() }),
   sections: z.array(sectionSchema).max(100), fields: z.array(fieldSnapshotSchema).max(1000), repeatableGroups: z.array(repeatableGroupSchema).max(100),
   iframes: z.array(z.object({ framePath: z.array(z.number()), accessible: z.boolean(), reason: z.string().optional() })).default([]),
 })

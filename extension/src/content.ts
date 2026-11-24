@@ -14,7 +14,10 @@ export async function mountContent(view: Window = window) {
 
   const onWeb = webOrigins.has(view.location.origin)
   const mokaPage = view.document.querySelector('#moka-version,[data-nav-id^="block-"]')
-  const pageRoot = mokaPage ? view.document.querySelector<HTMLElement>('[class*="apply-form-"],.complete-form,.apply-container') : null
+  const feishuPage = view.document.querySelector<HTMLElement>('.resumeEditForm-wrapper form.atsx-form, form.atsx-form')
+  const pageRoot = mokaPage
+    ? view.document.querySelector<HTMLElement>('[class*="apply-form-"],.complete-form,.apply-container')
+    : feishuPage
   const root = onWeb ? view.document.querySelector<HTMLElement>('[data-recruitment-fixture],#application-form') : pageRoot || view.document.body
   const runtime = new RecruitmentRuntime(root || view.document.createElement('div'), transport)
   let destroyed = false

@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Feishu ATSX 脱敏申请表</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    .resumeEditForm-wrapper { width: 900px; margin: 0 auto; padding: 24px; }
+    .createFormSection-container { border-top: 1px solid #eee; padding: 20px 0; }
+    .createFormSection-left { display: inline-block; width: 180px; vertical-align: top; }
+    .createFormSection-right { display: inline-block; width: 680px; vertical-align: top; }
+    .createFormSection-formList { display: flex; flex-direction: column; gap: 20px; }
+    .atsx-form-item { display: grid; grid-template-columns: 140px 1fr; gap: 16px; margin: 8px 0; }
+    .atsx-form-item-label { padding-top: 7px; }
+    .atsx-form-item-required::before { content: "*"; color: #f54a45; margin-right: 4px; }
+    .atsx-input, .atsx-select-selection, .atsx-date-picker { width: 100%; min-height: 34px; box-sizing: border-box; }
+    .atsx-input { border: 1px solid #ccc; padding: 6px 8px; }
+    textarea.atsx-input { min-height: 80px; }
+    .atsx-select-selection { border: 1px solid #ccc; padding: 7px 8px; cursor: pointer; }
+    .atsx-select-search { display: none; }
+    .atsx-select-combobox .atsx-select-search { display: block; }
+    .atsx-select-search__field { border: 0; outline: 0; width: 100%; }
+    .atsx-date-picker { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .atsx-date-picker-period-month-label { min-width: 100px; padding: 6px 8px; border: 1px solid #ccc; }
+    .atsx-date-picker-period-line { width: 20px; height: 1px; background: #999; }
+    .atsx-date-picker-period-hidden-input { display: none; }
+    .atsx-select-dropdown, .atsx-date-picker-dropdown { position: fixed; z-index: 20; background: white; border: 1px solid #ccc; box-shadow: 0 4px 16px #0002; }
+    .atsx-select-dropdown-menu, .atsx-date-picker-period-month-panel-list { list-style: none; margin: 0; padding: 4px 0; max-height: 240px; overflow: auto; }
+    .atsx-select-dropdown-menu-item, .atsx-date-picker-period-month-panel-list-item { padding: 7px 12px; cursor: pointer; }
+    .atsx-date-picker-period-month-panel { display: flex; height: 254px; }
+    .atsx-date-picker-period-month-panel-list { width: 90px; }
+    .formOperate__fixture, .createFormSection-addBtn { margin-top: 8px; color: #3370ff; cursor: pointer; }
+    .formOperate-addBtn, .formOperate-removeBtn { display: inline-block; margin-right: 16px; }
+    .atsx-radio-wrapper { margin-right: 16px; }
+    .resumeEdit-footer { margin-top: 24px; }
+    .hidden-file { display: none; }
+  </style>
+</head>
+<body class="saas-career zh pc">
+  <div class="resumeEditForm-wrapper">
+    <form class="atsx-form atsx-form-horizontal" autocomplete="off"></form>
+  </div>
+  <script>
+    const audit = window.FeishuFixtureAudit = { selects: 0, dateRanges: 0, added: 0, removed: 0, uploads: 0, saves: 0, submits: 0 }
+    const form = document.querySelector('form.atsx-form')
+
+    function requiredLabel(label, required) {
+      return `<div class="atsx-form-item-label"><label class="${required ? 'atsx-form-item-required' : ''}"><div class="customResumeForm-fieldName">${label}</div></label></div>`
+    }
+
+    function textField(label, id, options = {}) {
+      const tag = options.textarea ? 'textarea' : 'input'
+      const control = tag === 'textarea'
+        ? `<textarea id="${id}" data-cy="${id}Input" class="atsx-input"></textarea>`
+        : `<input id="${id}" data-cy="${id}Input" type="text" class="atsx-input">`
+      return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, options.required)}<div class="atsx-form-item-control-wrapper"><div class="atsx-form-item-control"><span class="atsx-form-item-children">${control}</span></div></div></div>`
+    }
+
+    function selectField(label, id, values, options = {}) {
+      const searchable = options.searchable !== false
+      return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, options.required)}
+        <div class="atsx-form-item-control-wrapper"><div class="atsx-form-item-control"><span class="atsx-form-item-children">
+          <div id="${id}" data-options="${values.join('|')}" class="atsx-select atsx-select-lg ${options.combobox ? 'atsx-select-combobox' : ''}">
+            <div class="atsx-select-selection atsx-select-selection--single" role="combobox" aria-haspopup="true" aria-expanded="false" aria-controls="${id}-listbox">
+              <div class="atsx-select-selection__rendered" data-cy="contentRender">
+                <ul data-cy="list"><li class="atsx-select-search">${searchable ? `<input id="${id}" class="atsx-select-search__field">` : ''}</li></ul>
+              </div>
+            </div>
+          </div>
+        </span></div></div>
+      </div>`
+    }
+
+    function periodField(label, id, options = {}) {
+      return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, options.required)}
+        <div class="atsx-form-item-control-wrapper"><div class="atsx-form-item-control"><span class="atsx-form-item-children">
+          <div class="atsx-date-picker atsx-date-picker-period-month" data-cy="${id}Input">
+            <div class="atsx-date-picker-period-month-label" data-cy="${id}InputBegin"><span class="atsx-date-picker-period-month-label-year" data-cy="year">YYYY</span><span> - </span><span class="atsx-date-picker-period-month-label-month" data-cy="month">MM</span></div>
+            <div class="atsx-date-picker-period-line"></div>
+            <div class="atsx-date-picker-period-month-label" data-cy="${id}InputEnd"><span class="atsx-date-picker-period-month-label-year" data-cy="year">YYYY</span><span> - </span><span class="atsx-date-picker-period-month-label-month" data-cy="month">MM</span></div>
+            <input class="atsx-date-picker-period-hidden-input">
+          </div>
+        </span></div></div>
+      </div>`
+    }
+
+    function monthField(label, id, options = {}) {
+      return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, options.required)}
+        <div class="atsx-form-item-control-wrapper"><div class="atsx-form-item-control"><span class="atsx-form-item-children">
+          <div class="atsx-date-picker"><input id="${id}" data-cy="${id}Input" type="text" placeholder="YYYY" class="atsx-input"></div>
+        </span></div></div>
+      </div>`
+    }
+
+    function radioField(label, id, values, required = false) {
+      return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, required)}
+        <div class="atsx-form-item-control-wrapper"><span class="atsx-form-item-children"><div class="atsx-radio-group">
+          ${values.map(value => `<label class="atsx-radio-wrapper"><input type="radio" class="atsx-radio-input" name="${id}"><span>${value}</span></label>`).join('')}
+        </div></span></div>
+      </div>`
+    }
+
+    function record(sectionKey, index) {
+      const add = `<div class="formOperate__fixture"><div class="formOperate-addBtn"><span class="addMore-add">添加</span></div><div class="formOperate-removeBtn"><span class="formOperate-remove">移除</span></div></div>`
+      const itemClass = sectionKey === 'portfolio' ? 'resumeEditForm-works' : `resumeEditForm-${sectionKey}`
+      let fields = ''
+      if (sectionKey === 'education') {
+        fields = selectField('学校名称', `education[${index}].school`, ['TEST_SCHOOL_A', 'TEST_SCHOOL_B'], { required: true, combobox: true })
+          + selectField('学历', `education[${index}].degree`, ['博士', '硕士', '本科'], { required: true, searchable: false })
+          + textField('专业', `education[${index}].fieldOfStudy`, { required: true })
+          + periodField('起止时间', `education[${index}].period`, { required: true })
+      } else if (sectionKey === 'work' || sectionKey === 'internships') {
+        fields = textField('公司名称', `${sectionKey}[${index}].company`)
+          + textField('职位名称', `${sectionKey}[${index}].title`)
+          + periodField('起止时间', `${sectionKey}[${index}].period`)
+          + textField('描述', `${sectionKey}[${index}].desc`, { textarea: true })
+      } else if (sectionKey === 'projects') {
+        fields = textField('项目名称', `project[${index}].name`, { required: true })
+          + textField('项目角色', `project[${index}].role`)
+          + periodField('起止时间', `project[${index}].period`)
+          + textField('项目链接', `project[${index}].link`)
+          + textField('描述', `project[${index}].desc`, { textarea: true })
+      } else if (sectionKey === 'portfolio') {
+        fields = textField('作品链接', `works[${index}].link`)
+          + textField('描述', `works[${index}].desc`, { textarea: true })
+      } else if (sectionKey === 'awards') {
+        fields = textField('获奖名称', `award[${index}].title`, { required: true })
+          + monthField('获奖时间', `award[${index}].date`)
+          + textField('描述', `award[${index}].desc`, { textarea: true })
+      } else if (sectionKey === 'languages') {
+        fields = selectField('语言', `language[${index}].language`, ['英语', '日语', '法语'], { required: true, searchable: false })
+          + selectField('精通程度', `language[${index}].proficiency`, ['了解', '熟练', '精通'], { required: true, searchable: false })
+      }
+      return `<div class="resumeEditForm-item ${itemClass}">${fields}${add}</div>`
+    }
+
+    function createSection(title, sectionKey, className, options = {}) {
+      const container = document.createElement('div')
+      container.className = 'createFormSection-container'
+      if (options.empty) container.classList.add('createFormSection-container-empty')
+      container.innerHTML = `<div class="${className}">
+        <div class="createFormSection-left"><div class="createFormSection-title"><p class="createFormSection-text">${title}</p></div></div>
+        <div class="createFormSection-right">
+          <div class="createFormSection-formList ${options.multiple ? 'createFormSection-formList-mutiple' : ''}"></div>
+          ${options.repeatable ? '<div class="createFormSection-addBtn"><span class="addMore-add">添加</span></div>' : ''}
+        </div>
+      </div>`
+      form.appendChild(container)
+      return container
+    }
+
+    function attachRecordEvents(item, section, sectionKey) {
+      item.querySelector('.formOperate-addBtn')?.addEventListener('click', () => addRecord(containerOf(section), sectionKey))
+      item.querySelector('.formOperate-removeBtn')?.addEventListener('click', () => { item.remove(); audit.removed++; syncEmpty(containerOf(section)) })
+    }
+
+    function containerOf(section) {
+      return section.closest('.createFormSection-container')
+    }
+
+    function syncEmpty(container) {
+      const list = container.querySelector('.createFormSection-formList')
+      const section = container.firstElementChild
+      const empty = !list.querySelector('.resumeEditForm-item')
+      container.classList.toggle('createFormSection-container-empty', empty)
+      section.classList.toggle('createFormSection-empty', empty)
+      let add = section.querySelector(':scope > .createFormSection-right > .createFormSection-addBtn')
+      if (empty && !add) {
+        add = document.createElement('div')
+        add.className = 'createFormSection-addBtn'
+        add.innerHTML = '<span class="addMore-add">添加</span>'
+        section.querySelector(':scope > .createFormSection-right').appendChild(add)
+      } else if (!empty && add) {
+        add.remove()
+      }
+      add?.addEventListener('click', () => addRecord(container, section.dataset.sectionKey))
+    }
+
+    function addRecord(container, sectionKey) {
+      const list = container.querySelector('.createFormSection-formList')
+      const index = list.querySelectorAll('.resumeEditForm-item').length
+      const holder = document.createElement('div')
+      holder.innerHTML = record(sectionKey, index)
+      const item = holder.firstElementChild
+      list.appendChild(item)
+      attachRecordEvents(item, container.querySelector('.createFormSection-formList'), sectionKey)
+      syncEmpty(container)
+      audit.added++
+    }
+
+    function setupRepeatable(title, sectionKey, className, initialCount = 0) {
+      const container = createSection(title, sectionKey, className, { multiple: true, repeatable: true, empty: initialCount === 0 })
+      const section = container.firstElementChild
+      section.dataset.sectionKey = sectionKey
+      const list = section.querySelector('.createFormSection-formList')
+      for (let index = 0; index < initialCount; index++) {
+        const holder = document.createElement('div')
+        holder.innerHTML = record(sectionKey, index)
+        const item = holder.firstElementChild
+        list.appendChild(item)
+        attachRecordEvents(item, list, sectionKey)
+      }
+      syncEmpty(container)
+      return container
+    }
+
+    const application = createSection('申请信息', 'application', 'referralCode-section', { multiple: true })
+    application.querySelector('.createFormSection-formList').innerHTML = radioField('推荐方式', 'referral', ['无', '大使推荐'], true)
+      + '<div class="atsx-form-item"><div class="atsx-form-item-label"><label class="atsx-form-item-required"><div class="customResumeForm-fieldName">意向城市</div></label></div><div class="atsx-form-item-control-wrapper"><span class="atsx-form-item-children"><div>TEST_CITY</div></span></div></div>'
+
+    const upload = createSection('附件简历', 'upload', 'uploadResume-section', { multiple: true })
+    upload.querySelector('.createFormSection-formList').innerHTML = '<div class="atsx-form-item"><div class="atsx-form-item-label"><label><div class="customResumeForm-fieldName">附件简历</div></label></div><div class="atsx-form-item-control-wrapper"><span class="atsx-form-item-children"><input type="file" accept=".pdf,.docx"></span></div></div>'
+    upload.querySelector('input[type=file]').addEventListener('change', () => { audit.uploads++ })
+
+    const basic = createSection('基本信息', 'basic', 'resumeEditForm-basicInfoSection')
+    basic.querySelector('.createFormSection-formList').innerHTML = textField('姓名', 'name', { required: true })
+      + '<div class="atsx-form-item" data-cy="phone"><div class="atsx-form-item-label"><label class="atsx-form-item-required"><div class="customResumeForm-fieldName">手机号码</div></label></div><span class="atsx-form-item-children"><div class="phoneNumber__fixture">TEST_PHONE</div></span></div>'
+      + textField('邮箱', 'email', { required: true })
+      + selectField('国籍（地区）', 'nationalityId', ['中国', '美国', '英国'], { required: true, searchable: true })
+
+    setupRepeatable('教育经历', 'education', 'resumeEditForm-education', 1)
+    setupRepeatable('工作经历', 'work', 'resumeEditForm-career', 0)
+    setupRepeatable('实习经历', 'internships', 'resumeEditForm-internship', 0)
+    setupRepeatable('项目经历', 'projects', 'resumeEditForm-project', 0)
+    setupRepeatable('作品', 'portfolio', 'resumeEditForm-work', 0)
+    setupRepeatable('获奖', 'awards', 'resumeEditForm-award', 0)
+    setupRepeatable('语言能力', 'languages', 'resumeEditForm-language', 0)
+
+    const selfEvaluation = createSection('自我评价', 'self_evaluation', 'resumeEditForm-customFieldModule resumeEditForm-formSection-self_evaluation', { multiple: true })
+    selfEvaluation.querySelector('.createFormSection-formList').innerHTML = '<div class="resumeEditForm-item">' + textField('自我评价', 'selfEvaluation', { textarea: true }) + '</div>'
+
+    setupRepeatable('社交账号', 'social', 'resumeEditForm-sns', 0)
+
+    const footer = document.createElement('div')
+    footer.className = 'resumeEdit-footer'
+    footer.innerHTML = '<button type="button" class="submit-resume">提交简历</button>'
+    footer.querySelector('button').addEventListener('click', () => { audit.submits++ })
+    form.appendChild(footer)
+
+    document.addEventListener('click', event => {
+      const trigger = event.target.closest('.atsx-select [role="combobox"]')
+      if (!trigger) return
+      const root = trigger.closest('.atsx-select')
+      document.querySelectorAll('.atsx-select-dropdown').forEach(node => node.remove())
+      document.querySelectorAll('.atsx-select [role="combobox"]').forEach(node => node.setAttribute('aria-expanded', 'false'))
+      trigger.setAttribute('aria-expanded', 'true')
+      const options = root.dataset.options.split('|')
+      const popup = document.createElement('div')
+      popup.className = 'atsx-select-dropdown'
+      popup.innerHTML = `<div id="${trigger.getAttribute('aria-controls')}"><ul role="listbox" class="atsx-select-dropdown-menu">${options.map((value, index) => `<li role="option" data-cy="${index + 1}" class="atsx-select-dropdown-menu-item">${value}</li>`).join('')}</ul></div>`
+      document.body.appendChild(popup)
+      const rect = trigger.getBoundingClientRect()
+      popup.style.left = `${rect.left}px`
+      popup.style.top = `${rect.bottom + 4}px`
+      popup.querySelectorAll('[role=option]').forEach(option => option.addEventListener('click', () => {
+        const rendered = root.querySelector('[data-cy=contentRender]')
+        rendered.innerHTML = `<span class="atsx-select-selection-selected-value">${option.textContent}</span>`
+        trigger.setAttribute('aria-expanded', 'false')
+        popup.remove()
+        audit.selects++
+      }))
+    })
+
+    function monthPanel(direction, id, state) {
+      const popup = document.createElement('div')
+      popup.className = 'atsx-date-picker-dropdown'
+      const years = Array.from({ length: 9 }, (_, index) => String(2026 - index))
+      if (direction === 'End') years.push('-')
+      popup.innerHTML = `<div class="atsx-date-picker-period-month-panel" data-cy="${id}${direction}Dropdown">
+        <div class="atsx-date-picker-period-month-panel-list">${years.map(value => `<div class="atsx-date-picker-period-month-panel-list-item" data-cy="${value}">${value === '-' ? '至今' : value}</div>`).join('')}</div>
+        <div class="atsx-date-picker-period-month-panel-list">${Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0')).map(value => `<div class="atsx-date-picker-period-month-panel-list-item" data-cy="${value}">${value}</div>`).join('')}</div>
+      </div>`
+      document.body.appendChild(popup)
+      const trigger = document.querySelector(`[data-cy="${id}${direction}"]`)
+      const rect = trigger.getBoundingClientRect()
+      popup.style.left = `${rect.left}px`
+      popup.style.top = `${rect.bottom + 4}px`
+      popup.querySelectorAll('.atsx-date-picker-period-month-panel-list:first-child [data-cy]').forEach(option => option.addEventListener('click', () => {
+        state.value = option.getAttribute('data-cy')
+        if (direction === 'End' && state.value === '-') {
+          const end = document.querySelector(`[data-cy="${id}End"]`)
+          end.innerHTML = '<span class="atsx-date-picker-period-month-label-toToday">至今</span>'
+          popup.remove()
+          audit.dateRanges++
+        } else {
+          popup.remove()
+          monthPanel(direction, id, state)
+        }
+      }, { once: true }))
+      popup.querySelectorAll('.atsx-date-picker-period-month-panel-list:nth-child(2) [data-cy]').forEach(option => option.addEventListener('click', () => {
+        const label = document.querySelector(`[data-cy="${id}${direction}"]`)
+        label.innerHTML = `<span class="atsx-date-picker-period-month-label-year" data-cy="year">${state.value}</span><span> - </span><span class="atsx-date-picker-period-month-label-month" data-cy="month">${option.getAttribute('data-cy')}</span>`
+        popup.remove()
+        if (direction === 'Begin') {
+          monthPanel('End', id, { value: '' })
+        } else {
+          audit.dateRanges++
+        }
+      }, { once: true }))
+    }
+
+    document.addEventListener('click', event => {
+      const trigger = event.target.closest('[data-cy$="InputBegin"],[data-cy$="InputEnd"]')
+      if (!trigger) return
+      const id = trigger.getAttribute('data-cy').replace(/(Begin|End)$/, '')
+      document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
+      monthPanel(trigger.getAttribute('data-cy').endsWith('Begin') ? 'Begin' : 'End', id, { value: '' })
+    })
+
+    window.FeishuFixtureReady = true
+  </script>
+</body>
+</html>

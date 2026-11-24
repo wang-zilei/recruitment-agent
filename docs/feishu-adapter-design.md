@@ -1,0 +1,79 @@
+# Feishu ATSX 表单填写适配器设计
+
+更新时间：2026-11-24
+
+## 结论
+
+Feishu 招聘页可以按独立 ATS 适配器接入。已验证范围包括文本、ATSX 普通下拉、学校搜索下拉、年月范围、“至今”、重复记录增栏和逐字段回读；文件、推荐方式、意向城市、社交账号、保存和提交保持人工。
+
+本结论只覆盖影石创新当前 Feishu 校招租户，不代表其他 Feishu 租户或自定义字段已覆盖。
+
+## 真实页面证据
+
+1. 目标页为 `https://arashivision.jobs.feishu.cn/campus/resume/7709359434350725418/apply`，页面标题为“投递简历 - 加入影石创新科技股份有限公司”。
+2. 当前表单由 ATSX 组件实现，根结构为 `form.atsx-form`、`.createFormSection-container`、`.atsx-form-item`，页面外层包含 `.resumeEditForm-wrapper` 和 `body.saas-career`。
+3. 真实页面采集到 12 个区块：申请信息、附件简历、基本信息、教育经历、工作经历、实习经历、项目经历、作品、获奖、语言能力、自我评价、社交账号。
+4. 当前页面采集到 15 个可见字段；空区块通过临时增栏采集控件结构，结束后已逐条删除并恢复到原记录数。
+5. 字段行优先使用 `data-cy` 和业务 ID，例如 `education[0].school`、`career[0].company`；不依赖带哈希的 `createFormSection__*` 样式类。
+
+## 控件事实
+
+| 控件 | 已确认结构 | 执行方式 | 回读信号 |
+| --- | --- | --- | --- |
+| 文本/多行文本 | `input.atsx-input`、`textarea.atsx-input` | 原生 value setter + input/change + blur | 重新定位后读取 value |
+| 普通下拉 | `.atsx-select`、内层 `[role="combobox"]`、portal `.atsx-select-dropdown` | 点击 trigger，选择唯一精确 `[role="option"]` | 选中项显示文本和弹层关闭 |
+| 学校搜索下拉 | `.atsx-select-combobox`、`.atsx-select-search__field` | 聚焦搜索框，逐字输入，选择唯一完整校名 | 输入框提交后的显示值 |
+| 年月范围 | `.atsx-date-picker-period-month` | 依次选择开始年、开始月，再选结束年月或“至今” | Begin/End 标签文本 |
+| 单月 | `.atsx-date-picker` + `placeholder="YYYY"` | 原生 setter + input/change + blur | 输入框 value |
+| 重复记录增栏 | `.createFormSection-addBtn` 或 `.formOperate-addBtn` | 点击后等待记录数精确 +1 | 区块记录数 |
+| 文件、静态值、提交 | `input[type="file"]`、只读展示、footer button | 不执行 | 保持人工 |
+
+## 状态与安全边界
+
+1. 平台识别要求 ATSX 表单、Feishu career 容器和字段结构同时存在，不按公司域名单独判断。
+2. 下拉只接受唯一精确文本；列表中的 active/aria-selected 候选不能替代用户选择。
+3. 年月选择必须等开始月份提交后重新定位结束面板，不能复用已卸载的 panel 节点。
+4. “至今”是结束标签中的专用状态，隐藏 input value 不作为成功依据。
+5. 文本、下拉和年月均重新解析当前 DOM 回读；弹层残留或控件被遮挡时进入 blocked。
+6. 增栏完成后重新采集、重新规划，再填写新记录。
+7. 不读取、记录或提交姓名、手机号、邮箱等真实答案值到日志；原始页面材料只写 `.local/`。
+
+## 字段映射
+
+| Feishu 标签 | 标准路径 |
+| --- | --- |
+| 国籍（地区） | `basic.nationality` |
+| 学校名称 / 学历 / 专业 | `education[].school` / `level` / `major` |
+| 公司名称 / 职位名称 / 描述 | `work[]` 或 `internships[]` 对应字段 |
+| 起止时间 | 当前重复组的 `start` / `end`；无结束时间为“至今” |
+| 项目名称 / 项目角色 / 项目链接 / 描述 | `projects[]` 对应字段 |
+| 作品链接 | `portfolio[].url` |
+| 获奖名称 / 获奖时间 | `awards[].name` / `date` |
+| 语言 / 精通程度 | `languages[].name` / `proficiency` |
+| 自我评价 | `selfEvaluation` |
+
+推荐方式、意向城市、手机号只读展示、社交平台和文件没有足够标准资料事实，保持人工。
+
+## 代码入口
+
+1. `extension/src/platforms/feishu/capture.ts`：识别、区块/记录/字段采集和字段重新定位。
+2. `extension/src/platforms/feishu/snapshot.ts`：转换为共享 `PageSnapshot`。
+3. `extension/src/platforms/feishu/planner.ts`：年月“至今”与增栏计划。
+4. `extension/src/platforms/feishu/controls.ts`：ATSX 写入、弹层关闭、增栏和回读。
+5. `fixtures/feishu/application.html`：只复现已确认结构的脱敏 Fixture。
+6. `extension/test/feishu.test.ts`：识别、分类、映射和计划单测。
+7. `scripts/feishu-flow-smoke.mjs`：浏览器 Fixture 全链路回归。
+
+## 验收记录
+
+1. `npm test` 包含 Feishu 识别、控件分类、字段映射和年月计划用例。
+2. `npm run test:feishu` 在脱敏 Fixture 中完成 36 filled、0 failed、7 次增栏，最终弹层 0 个，文件/保存/提交计数均为 0。
+3. 真实页面只读采集通过：`detectFeishuPage(document) = true`，12 个区块、15 个可见字段，正文个人值未进入证据文件。
+4. 真实页面合成资料烟测通过：临时实习记录完成公司、职位、描述和 `2024-09 / 至今` 回读；临时教育记录完成学校搜索、学历、专业和 `2020-09 / 2024-06` 回读；结束后临时记录已删除。
+
+## 未覆盖
+
+1. 其他 Feishu 租户、自定义字段、页面版本和租户级选项字典。
+2. 文件上传、推荐方式、意向城市、社交账号和提交后的页面状态。
+3. 真实 Chrome 扩展侧栏完整 Session、服务端 Feishu 计划和多类真实简历回归。
+4. “没有工作经历”等招聘方业务门控的自动选择和跨租户差异。

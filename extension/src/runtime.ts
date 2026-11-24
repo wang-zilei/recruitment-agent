@@ -7,6 +7,7 @@ import { ownerWindow, type ScanRoot } from './dom'
 import { FormExecutor } from './executor'
 import { planOffline } from './planner'
 import { addBeisenRecord, beisenPageSnapshot, beisenValueMatches, captureBeisenPage, detectBeisenPage, fillBeisenField, planBeisen, resolveBeisenField } from './platforms/beisen'
+import { addFeishuRecord, captureFeishuPage, detectFeishuPage, feishuPageSnapshot, feishuValueMatches, fillFeishuField, planFeishu, resolveFeishuField } from './platforms/feishu'
 import { safePageUrl } from './safety'
 import { popupOpen, popupSelector } from './popups'
 
@@ -14,6 +15,10 @@ function detectRuntime(root: ScanRoot): Detection {
   if (detectBeisenPage(root)) {
     const controls = root.querySelectorAll('.form-item--phoenix').length
     return { eligible: true, reason: 'platform_beisen', recognized: controls, controls }
+  }
+  if (detectFeishuPage(root)) {
+    const controls = root.querySelectorAll('.atsx-form-item').length
+    return { eligible: true, reason: 'platform_feishu', recognized: controls, controls }
   }
   return detectPage(root)
 }
@@ -91,7 +96,11 @@ export class RecruitmentRuntime {
 
   subscribe(listener: (state: RuntimeState) => void): () => void { if (!this.disposed) this.listeners.add(listener); listener(this.getState()); return () => { this.listeners.delete(listener) } }
 
-  capture() { return detectBeisenPage(this.root) ? beisenPageSnapshot(this.root) : this.captureEngine.capture() }
+  capture() {
+    if (detectBeisenPage(this.root)) return beisenPageSnapshot(this.root)
+    if (detectFeishuPage(this.root)) return feishuPageSnapshot(this.root)
+    return this.captureEngine.capture()
+  }
 
   async configure(input: { resumeId?: string; company?: string; position?: string }): Promise<void> {
     if (this.disposed || this.operation || this.busy) return
@@ -130,6 +139,7 @@ export class RecruitmentRuntime {
     this.update({ status: 'analyzing', sessionId: null, reason: undefined, analysis: undefined, currentField: undefined, fieldSummary: zeroSummary(), summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [] })
     if (signal.aborted || this.disposed) return this.getState()
     if (detectBeisenPage(this.root)) return this.fillBeisen(signal, resume)
+    if (detectFeishuPage(this.root)) return this.fillFeishu(signal, resume)
     const first = this.captureEngine.capture()
     const sessionInput = { installId: this.workspace!.installId, extensionVersion: VERSION, hostname: first.page.hostname, pageUrl: first.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
     const executor = new FormExecutor(this.captureEngine, (fieldId, value, options) => {
@@ -284,6 +294,7 @@ export class RecruitmentRuntime {
     const structureIds = new Set<string>()
     const completeRecords = new Set<string>()
     const blockedGroups = new Set<string>()
+    const executedActions = new Map<string, FillAction>()
     let blocked = false
     this.addDiagnostic({ phase: 'capture', level: 'info', code: 'beisen_snapshot_captured', message: '已采集北森 Phoenix 表单结构', parser: 'beisen-phoenix-v1', counts: { fields: snapshot.fields.length } })
     this.update({
@@ -398,6 +409,7 @@ export class RecruitmentRuntime {
           }
           results.push(result)
           processed.add(action.actionId)
+          if (result.status === 'filled' && action.type !== 'add_record') executedActions.set(action.actionId, action)
           this.update({
             results: [...results],
             summary: summarize(results),
@@ -414,10 +426,12 @@ export class RecruitmentRuntime {
         const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
         await new Promise(resolve => ownerWindow(this.root).setTimeout(resolve, 220))
-        const finalActions = new Map(plan.actions.map(action => [action.actionId, action]))
-        for (const [index, result] of results.entries()) {
-          const action = finalActions.get(result.actionId)
-          if (!action || action.type === 'add_record' || result.status !== 'filled') continue
+        const resultIndexes = new Map(results.map((result, index) => [result.actionId, index]))
+        for (const [actionId, action] of executedActions) {
+          const index = resultIndexes.get(actionId)
+          if (index === undefined) continue
+          const result = results[index]
+          if (result.status !== 'filled') continue
           const field = catalog.fields.find(item => item.fieldKey === action.fieldId)
           const binding = field ? resolveBeisenField(this.root, {
             fieldKey: field.fieldKey,
@@ -486,6 +500,228 @@ export class RecruitmentRuntime {
       if (!signal.aborted && !this.disposed) {
         this.addDiagnostic({ phase: 'fill', level: 'error', code: 'beisen_fill_failed', message: error instanceof Error ? error.message.slice(0, 500) : '北森填写异常', parser: 'beisen-phoenix-v1' })
         this.update({ status: 'failed', reason: 'beisen_fill_failed' })
+        await this.recordLog().catch(() => {})
+      }
+      return this.getState()
+    }
+  }
+
+  /** Feishu remains isolated behind its ATSX adapter until the shared PlatformAdapter migration lands. */
+  private async fillFeishu(signal: AbortSignal, resume: Resume): Promise<RuntimeState> {
+    let catalog = captureFeishuPage(this.root)
+    let snapshot = feishuPageSnapshot(this.root)
+    let plan = planFeishu(snapshot, resume.profile)
+    const results: FieldResult[] = []
+    const processed = new Set<string>()
+    const structureIds = new Set<string>()
+    const completeRecords = new Set<string>()
+    const blockedGroups = new Set<string>()
+    const executedActions = new Map<string, FillAction>()
+    let blocked = false
+    this.addDiagnostic({ phase: 'capture', level: 'info', code: 'feishu_snapshot_captured', message: '已采集 Feishu ATSX 表单结构', parser: 'feishu-atsx-v1', counts: { fields: snapshot.fields.length } })
+    this.update({
+      status: 'analyzing',
+      mode: 'rules',
+      analysis: { fields: snapshot.fields.length, mapped: plan.actions.filter(action => action.type !== 'add_record' && !action.purpose).length, groups: snapshot.repeatableGroups.length },
+      progress: { completed: 0, total: plan.actions.length },
+    })
+
+    try {
+      const groupFor = (action: FillAction) => action.groupId || snapshot.repeatableGroups.find(group => group.sectionId === snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId)?.groupId
+      const refreshPlan = () => {
+        catalog = captureFeishuPage(this.root)
+        snapshot = feishuPageSnapshot(this.root)
+        plan = planFeishu(snapshot, resume.profile)
+        this.update({ analysis: { fields: snapshot.fields.length, mapped: plan.actions.filter(action => action.type !== 'add_record' && !action.purpose).length, groups: snapshot.repeatableGroups.length } })
+      }
+      for (let turn = 0; turn < 1000; turn++) {
+        if (signal.aborted || this.disposed) return this.getState()
+        let batch = plan.actions.filter(action => !groupFor(action) && action.type !== 'add_record' && !action.purpose && !processed.has(action.actionId))
+        if (!batch.length) {
+          for (const task of plan.recordTasks || []) {
+            if (blockedGroups.has(task.groupId)) continue
+            const group = snapshot.repeatableGroups.find(item => item.groupId === task.groupId)
+            if (!group) continue
+            const recordLimit = task.targetCount === 0 ? 1 : Math.min(task.targetCount, group.recordCount)
+            for (let recordIndex = 0; recordIndex < recordLimit; recordIndex++) {
+              const key = `${task.groupId}:${recordIndex}`
+              if (completeRecords.has(key)) continue
+              batch = plan.actions.filter(action =>
+                groupFor(action) === task.groupId
+                && action.type !== 'add_record'
+                && !action.purpose
+                && (action.recordIndex || 0) === recordIndex
+                && !processed.has(action.actionId)
+              )
+              if (batch.length) break
+              const fieldIds = new Set(snapshot.fields
+                .filter(field => field.sectionId === group.sectionId && field.recordIndex === recordIndex && !field.semanticRole)
+                .map(field => field.fieldId))
+              const attempted = results.filter(result => fieldIds.has(result.fieldId) && !structureIds.has(result.actionId))
+              if (!recordTaskCanAdvance(task.targetCount, attempted)) {
+                blockedGroups.add(task.groupId)
+                break
+              }
+              completeRecords.add(key)
+            }
+            if (batch.length) break
+            if (!blockedGroups.has(task.groupId)) {
+              const add = plan.actions.find(action =>
+                action.type === 'add_record'
+                && action.groupId === task.groupId
+                && action.recordIndex === group.recordCount
+                && (action.afterRecordIndex === -1 || completeRecords.has(`${task.groupId}:${action.afterRecordIndex}`))
+              )
+              if (add) {
+                batch = [add]
+                break
+              }
+            }
+          }
+        }
+        if (!batch.length) break
+        let mutatedStructure = false
+        for (const action of batch) {
+          if (signal.aborted || this.disposed) return this.getState()
+          const structure = action.type === 'add_record' || !!action.purpose
+          if (structure) structureIds.add(action.actionId)
+          let result: FieldResult
+          if (action.type === 'add_record') {
+            const group = snapshot.repeatableGroups.find(item => item.groupId === action.groupId)
+            const section = group ? catalog.sections.find(item => `feishu:${item.sectionKey}` === group.sectionId) : undefined
+            this.update({ status: 'preparing', currentField: group ? `新增${group.label}` : '新增经历' })
+            if (!group?.addButtonId || !section || action.fieldId !== group.addButtonId || action.recordIndex !== group.recordCount || (action.afterRecordIndex !== -1 && !completeRecords.has(`${action.groupId}:${action.afterRecordIndex}`))) {
+              result = { actionId: action.actionId, fieldId: action.fieldId, status: 'failed', reason: 'feishu_add_precondition_failed', verified: false, label: group?.label || '新增经历' }
+            } else {
+              const outcome = await addFeishuRecord(this.root as Document | HTMLElement, section.sectionKey, group.recordCount)
+              result = { actionId: action.actionId, fieldId: action.fieldId, status: outcome.status === 'filled' ? 'filled' : 'failed', reason: outcome.reason, verified: outcome.verified, label: `新增${group.label}` }
+              if (outcome.status === 'blocked') blocked = true
+              if (outcome.status === 'filled') mutatedStructure = true
+              if (outcome.status !== 'filled' && action.groupId) blockedGroups.add(action.groupId)
+            }
+          } else {
+            const field = catalog.fields.find(item => item.fieldKey === action.fieldId)
+            const label = field?.label || action.fieldId
+            if (!field || action.type === 'read_field') {
+              result = { actionId: action.actionId, fieldId: action.fieldId, status: 'skipped', reason: 'unsupported_feishu_action', verified: false, label }
+            } else {
+              const binding = resolveFeishuField(this.root, {
+                fieldKey: field.fieldKey,
+                sectionKey: field.sectionKey,
+                recordIndex: field.recordIndex,
+                label: field.label,
+                occurrence: field.occurrence,
+              })
+              if (!binding) {
+                result = { actionId: action.actionId, fieldId: action.fieldId, status: 'failed', reason: 'feishu_binding_not_found', verified: false, label }
+              } else {
+                this.update({ status: 'filling', currentField: label })
+                const outcome = await fillFeishuField(binding, action.value)
+                result = {
+                  actionId: action.actionId,
+                  fieldId: action.fieldId,
+                  status: outcome.status === 'filled' ? 'filled' : 'failed',
+                  reason: outcome.reason,
+                  verified: outcome.verified,
+                  label,
+                }
+                if (outcome.status === 'blocked') blocked = true
+              }
+            }
+          }
+          results.push(result)
+          processed.add(action.actionId)
+          if (result.status === 'filled' && action.type !== 'add_record') executedActions.set(action.actionId, action)
+          this.update({
+            results: [...results],
+            summary: summarize(results),
+            fieldSummary: summarize(results.filter(item => !structureIds.has(item.actionId))),
+            progress: { completed: results.length, total: Math.max(results.length, plan.actions.length) },
+          })
+          if (blocked || structure) break
+        }
+        if (blocked) break
+        if (mutatedStructure) refreshPlan()
+      }
+
+      if (!blocked && !signal.aborted && !this.disposed) {
+        const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+        await new Promise(resolve => ownerWindow(this.root).setTimeout(resolve, 220))
+        const resultIndexes = new Map(results.map((result, index) => [result.actionId, index]))
+        for (const [actionId, action] of executedActions) {
+          const index = resultIndexes.get(actionId)
+          if (index === undefined) continue
+          const result = results[index]
+          if (result.status !== 'filled') continue
+          const field = catalog.fields.find(item => item.fieldKey === action.fieldId)
+          const binding = field ? resolveFeishuField(this.root, {
+            fieldKey: field.fieldKey,
+            sectionKey: field.sectionKey,
+            recordIndex: field.recordIndex,
+            label: field.label,
+            occurrence: field.occurrence,
+          }) : null
+          if (!binding || !feishuValueMatches(binding, action.value)) {
+            results[index] = { ...result, status: 'failed', reason: 'readback_lost_after_redraw', verified: false }
+          }
+        }
+      }
+
+      const actionFields = new Set(results.map(result => result.fieldId))
+      for (const manual of plan.manualFields) {
+        if (actionFields.has(manual.fieldId)) continue
+        results.push({
+          actionId: `manual:${manual.fieldId}`,
+          fieldId: manual.fieldId,
+          status: 'manual',
+          reason: manual.reason,
+          verified: false,
+          label: catalog.fields.find(field => field.fieldKey === manual.fieldId)?.label,
+        })
+        actionFields.add(manual.fieldId)
+      }
+      for (const action of plan.actions) {
+        if (processed.has(action.actionId) || !(action.type === 'add_record' || action.purpose)) continue
+        structureIds.add(action.actionId)
+        const group = snapshot.repeatableGroups.find(item => item.groupId === action.groupId)
+        results.push({
+          actionId: action.actionId,
+          fieldId: action.fieldId,
+          status: 'skipped',
+          reason: blocked ? 'page_popup_blocked' : 'record_dependency_unresolved',
+          verified: false,
+          label: action.type === 'add_record' ? group ? `新增${group.label}` : '新增经历' : catalog.fields.find(field => field.fieldKey === action.fieldId)?.label,
+        })
+      }
+      const summary = summarize(results)
+      this.update({
+        status: blocked ? 'blocked' : 'closed',
+        results,
+        summary,
+        fieldSummary: summary,
+        currentField: undefined,
+        progress: { completed: results.length, total: plan.actions.length },
+        reason: blocked ? 'page_popup_blocked' : undefined,
+      })
+      this.addDiagnostic({
+        phase: 'readback',
+        level: blocked || summary.failed ? 'warning' : 'info',
+        code: blocked ? 'page_popup_blocked' : 'feishu_field_readback_complete',
+        message: blocked ? 'Feishu 弹层未收起，已停止后续页面操作' : 'Feishu 逐字段回读和重绘后校验已完成',
+        parser: 'feishu-atsx-v1',
+        counts: summary,
+        details: results.map(result => {
+          const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
+          return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType }
+        }),
+      })
+      await this.recordLog().catch(() => {})
+      return this.getState()
+    } catch (error) {
+      if (!signal.aborted && !this.disposed) {
+        this.addDiagnostic({ phase: 'fill', level: 'error', code: 'feishu_fill_failed', message: error instanceof Error ? error.message.slice(0, 500) : 'Feishu 填写异常', parser: 'feishu-atsx-v1' })
+        this.update({ status: 'failed', reason: 'feishu_fill_failed' })
         await this.recordLog().catch(() => {})
       }
       return this.getState()

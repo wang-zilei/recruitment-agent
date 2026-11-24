@@ -28,6 +28,7 @@
           "type": "string",
           "enum": [
             "beisen",
+            "feishu",
             "moka",
             "dayee",
             "generic"
@@ -192,6 +193,7 @@
             "enum": [
               "dayee-dictionary",
               "phoenix",
+              "feishu",
               "sd",
               "sd-date",
               "ant",

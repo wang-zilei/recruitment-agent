@@ -94,9 +94,16 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-24.3'
-export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
+export const FIELD_CATALOG_VERSION = '2026-11-24.4'
+export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
+  { id: 'feishu-basic-nationality', revision: 1, platform: 'feishu', group: 'basic', label: '国籍（地区）', path: 'basic.nationality' },
+  { id: 'feishu-work-description', revision: 1, platform: 'feishu', group: 'work', label: '描述', path: 'work[].description' },
+  { id: 'feishu-internship-description', revision: 1, platform: 'feishu', group: 'internships', label: '描述', path: 'internships[].description' },
+  { id: 'feishu-project-description', revision: 1, platform: 'feishu', group: 'projects', label: '描述', path: 'projects[].description' },
+  { id: 'feishu-portfolio-link', revision: 1, platform: 'feishu', group: 'portfolio', label: '作品链接', path: 'portfolio[].url' },
+  { id: 'feishu-award-title', revision: 1, platform: 'feishu', group: 'awards', label: '获奖名称', path: 'awards[].name' },
+  { id: 'feishu-language-proficiency', revision: 1, platform: 'feishu', group: 'languages', label: '精通程度', path: 'languages[].proficiency' },
   { id: 'beisen-education-study-mode', revision: 1, platform: 'beisen', group: 'education', label: '学历性质', path: 'education[].studyMode' },
   { id: 'moka-education-school', revision: 1, platform: 'moka', group: 'education', label: '院校', path: 'education[].school' },
   { id: 'beisen-basic-current-location', revision: 2, platform: 'beisen', group: 'basic', label: '家庭常驻地址', path: 'basic.currentLocation' },

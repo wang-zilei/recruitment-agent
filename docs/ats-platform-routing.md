@@ -1,6 +1,6 @@
 # ATS 平台路由与适配器边界
 
-本文定义 Moka、北森、大易和未知表单的路由方式，目标是让第二个 ATS（北森）开始前就把平台代码隔开，避免把 Moka 的选择器和事件逻辑带进北森。
+本文定义 Moka、北森、Feishu、大易和未知表单的路由方式，目标是让不同 ATS 的选择器和事件逻辑保持隔离。
 
 ## 目标
 
@@ -21,7 +21,7 @@
 | `extension/src/content.ts` | Moka 页面根 `#moka-version`、`apply-form-*` | 改为适配器 `formRoot` |
 | `extension/src/dom.ts` | `apply-field-*` 行选择器 | 移入 Moka 适配器 |
 | `extension/src/popups.ts` | 三平台混合的弹层/选项选择器 | 通用原语 + 各平台选择器 |
-| `packages/profile/src/index.ts` | `platformFieldMappings` 的 beisen/moka 规则 | 保留，北森规则单独新增 |
+| `packages/profile/src/index.ts` | `platformFieldMappings` 的 beisen/feishu/moka 规则 | 按平台分别维护，不共享站点选择器 |
 
 ## 目标目录
 
@@ -37,6 +37,12 @@ extension/src/platforms/
 │   ├── index.ts
 │   ├── capture.ts
 │   └── controls.ts
+├── feishu/
+│   ├── index.ts
+│   ├── capture.ts
+│   ├── snapshot.ts
+│   ├── planner.ts
+│   └── controls.ts
 ├── dayee/
 │   └── index.ts
 └── generic/
@@ -46,7 +52,7 @@ extension/src/platforms/
 ## 适配器契约（设计）
 
 ```ts
-export type PlatformId = 'moka' | 'beisen' | 'dayee' | 'generic'
+export type PlatformId = 'moka' | 'beisen' | 'feishu' | 'dayee' | 'generic'
 
 export type PlatformAdapter = {
   id: PlatformId

@@ -45,9 +45,10 @@ npm run schemas
 npm run test:e2e
 npm run test:web
 npm run test:platform
+npm run test:feishu
 ```
 
-`test:e2e`、`test:web` 和 `test:platform` 使用本机已安装的 ego-browser，需先启动服务并串行执行。共享契约的 JSON Schema 位于 `packages/contracts/schemas/`。验收门槛见 `docs/verification-plan.md`，实测证据记录于 `docs/verification-results.md`。
+`test:e2e`、`test:web`、`test:platform` 和 `test:feishu` 使用本机已安装的 ego-browser，需先启动服务并串行执行。共享契约的 JSON Schema 位于 `packages/contracts/schemas/`。验收门槛见 `docs/verification-plan.md`，实测证据记录于 `docs/verification-results.md`。
 
 浏览器验收空间已交给用户时，三个脚本都会停止，等待明确授权继续使用同一空间，不会另开同名空间绕过用户控制。`npm run check` 不需要浏览器授权，可重复运行。
 
