@@ -218,3 +218,56 @@ assert.ok(obstructionRuntime.summary.failed >= 1)
 assert.ok(obstructionRuntime.failed.some(item => item.reason.includes('control_obstructed:span')))
 assert.ok(obstructionRuntime.added >= 1)
 console.log('Feishu obstruction runtime passed: field failed and later records still ran')
+
+await page.goto(fixtureUrl)
+await page.waitForFunction(() => window.FeishuFixtureReady === true, undefined, { timeout: 10000 })
+await page.evaluate(async modules => {
+  const { RecruitmentRuntime } = await import(`${modules}extension/src/runtime.ts`)
+  const { testProfile } = await import(`${modules}tests/support/profile.ts`)
+  const profile = testProfile()
+  const baseInternship = profile.internships[0]
+  profile.education = []
+  profile.work = []
+  profile.projects = []
+  profile.portfolio = []
+  profile.awards = []
+  profile.languages = []
+  profile.selfEvaluation = ''
+  profile.internships = ['A', 'B', 'C'].map((suffix, index) => ({
+    ...baseInternship,
+    id: `future-intern-${index}`,
+    organization: `TEST_INTERN_${suffix}`,
+    start: '2027-07',
+    end: '2027-11',
+  }))
+  const runtime = new RecruitmentRuntime(document.querySelector('form.atsx-form'), {
+    loadWorkspace: async () => ({
+      resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }],
+      activeResumeId: 'test',
+      installId: 'test',
+      connected: false,
+      offline: true,
+    }),
+    selectResume: async () => {},
+    saveLog: async () => {},
+  })
+  await runtime.init()
+  const state = await runtime.startFill()
+  const final = runtime.capture()
+  window.__feishuFutureInternships = {
+    status: state.status,
+    summary: state.summary,
+    internshipResults: state.results
+      .filter(item => item.label === '公司名称' || item.label === '起止时间')
+      .map(item => ({ label: item.label, status: item.status, reason: item.reason })),
+    additions: state.results.filter(item => item.reason === 'record_count_increased').length,
+    internshipCount: final.repeatableGroups.find(group => group.canonicalGroup === 'internships')?.recordCount,
+  }
+  await runtime.destroy()
+}, modules)
+const futureInternships = await page.evaluate(() => window.__feishuFutureInternships)
+assert.equal(futureInternships.status, 'closed')
+assert.equal(futureInternships.internshipCount, 3)
+assert.ok(futureInternships.additions >= 3)
+assert.ok(futureInternships.internshipResults.some(item => item.reason === 'period_option_not_found:2027'))
+console.log('Feishu future-year internship regression passed: all repeat records added despite unavailable start year')

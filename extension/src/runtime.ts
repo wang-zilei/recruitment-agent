@@ -46,6 +46,11 @@ export function recordTaskCanAdvance(targetCount: number, attempted: FieldResult
   return targetCount > 0 && executed.length > 0 && executed.every(result => result.status === 'filled' && result.verified)
 }
 
+/** Feishu can add the next record after verified progress; unresolved values remain for user correction. */
+export function feishuRecordCanAdvance(targetCount: number, attempted: FieldResult[]): boolean {
+  return targetCount > 0 && attempted.some(result => result.status === 'filled' && result.verified)
+}
+
 
 export class RecruitmentRuntime {
   readonly captureEngine: PageCapture
@@ -558,7 +563,7 @@ export class RecruitmentRuntime {
                 .filter(field => field.sectionId === group.sectionId && field.recordIndex === recordIndex && !field.semanticRole)
                 .map(field => field.fieldId))
               const attempted = results.filter(result => fieldIds.has(result.fieldId) && !structureIds.has(result.actionId))
-              if (!recordTaskCanAdvance(task.targetCount, attempted)) {
+              if (!feishuRecordCanAdvance(task.targetCount, attempted)) {
                 blockedGroups.add(task.groupId)
                 break
               }

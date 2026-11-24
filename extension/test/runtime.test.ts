@@ -7,7 +7,7 @@ import { actionAllowed, forbiddenControl, safeAddButton, scrubSnapshot } from '.
 import { excludedPage } from '../src/detector.js'
 import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
-import { recordTaskCanAdvance, summarize } from '../src/runtime.js'
+import { feishuRecordCanAdvance, recordTaskCanAdvance, summarize } from '../src/runtime.js'
 import { isRecordGateLabel, isRecordContainer, compoundDateType, mokaDateGroupKind, readBinding } from '../src/capture.js'
 
 const field = (overrides: Partial<FieldSnapshot> = {}): FieldSnapshot => fieldSnapshotSchema.parse({ fieldId: 'f', label: '姓名', controlType: 'text', ...overrides })
@@ -77,6 +77,14 @@ test('a record advances on verified actions even when required manual fields rem
   assert.equal(recordTaskCanAdvance(2, [{ ...filled, status: 'failed' }]), false)
   assert.equal(recordTaskCanAdvance(2, [{ ...filled, verified: false }]), false)
   assert.equal(recordTaskCanAdvance(0, [filled]), false)
+})
+
+test('Feishu advances repeated records after verified progress with an unresolved field', () => {
+  const filled = { actionId: 'a', fieldId: 'f', status: 'filled' as const, verified: true }
+  const failed = { actionId: 'b', fieldId: 'g', status: 'failed' as const, verified: false }
+  assert.equal(feishuRecordCanAdvance(3, [filled, failed]), true)
+  assert.equal(feishuRecordCanAdvance(3, [failed]), false)
+  assert.equal(feishuRecordCanAdvance(0, [filled]), false)
 })
 
 test('record gates are recognized without treating ordinary experience headings as controls', () => {
