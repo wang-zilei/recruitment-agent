@@ -8,9 +8,11 @@ Hotjob 当前页面可按独立 `dayee` 适配器接入，页面技术栈是 Ant
 
 本轮已完成真实页面取证、只读采集、字段映射、日期精度策略、控件执行模块和脱敏 Fixture。文本、普通下拉、学校搜索、专业字典、日期、单选和动态增栏已通过 Fixture 字段级回读。
 
-本轮交付对应插件 `0.1.17`、字段目录 `2026-11-24.5`。
+本轮交付对应插件 `0.1.22`、字段目录 `2026-11-24.7`。
 
-当前不能把适配器接入生产自动填写运行时。原因是 Hotjob 每 60 秒自动保存整张表单，真实取证中已实际观察到 `POST /resume/info/edit`。这会绕过项目“不保存网页”的边界，并可能在用户尚未核对时把部分填写结果写入服务器。
+最新日志确认首轮失败不是选择器缺失，而是 Dayee 页面误走通用采集：58 个字段只映射 10 个，单选选项被拆成独立字段，首个“毕业年份”下拉未关闭后整页 blocked。当前运行时已改为 Dayee 专用采集、计划和执行路径。
+
+Hotjob 每 60 秒自动保存整张表单，真实取证中已观察到 `POST /resume/info/edit`。运行时在修改页面前必须显示确认；取消后不写入任何字段，确认后才继续。
 
 ## 真实页面证据
 
@@ -93,17 +95,19 @@ Hotjob 当前页面可按独立 `dayee` 适配器接入，页面技术栈是 Ant
 | 页面标签 | 标准路径 |
 | --- | --- |
 | 微信ID | `basic.wechat` |
+| 电话 | `basic.phone` |
 | 是否最高学历 | `education[].isHighestDegree` |
 | 一级学科 | `education[].majorCategory` |
+| GPA/CGPA / 领域方向 | `education[].gpa` / `education[].researchDirection` |
 | 企业名称 / 工作描述 | `work[]` 或 `internships[]` 对应字段 |
 | 项目职务 / 个人工作 | `projects[].role` / `projects[].responsibilities` |
 | 论文名称 / 论文补充说明 | `papers[].title` / `papers[].details` |
-| 等级考试得分 | `languages[].score` |
+| 语言等级 / 等级考试得分 | `languages[].certificate` / `languages[].score` |
 | 奖励名称 / 奖励级别 | `awards[].name` / `awards[].level` |
 
 已有字段目录继续覆盖姓名、性别、国籍、出生日期、邮箱、电话、教育学校/院系/学历/学位/专业/GPA、公司/职位/描述、项目名称/描述、语言、其他技能等。
 
-## 自动保存阻断
+## 自动保存保护
 
 页面 bundle 包含 `autoSaveResume = setInterval(saveAll(false), 60000)`。真实取证期间也观察到自动保存请求 `/resume/info/edit/...`。
 
@@ -113,11 +117,11 @@ Hotjob 当前页面可按独立 `dayee` 适配器接入，页面技术栈是 Ant
 2. 自动保存时机不受扩展控制，用户点击填写时页面可能恰好处于下一个保存周期。
 3. 当前产品口径是“不保存、不提交”，因此无法把“用户已点击自动填写”视为允许自动保存。
 
-建议：
+当前实现：
 
-1. 首版只开放识别、字段计划、复制兜底和只读诊断。
-2. 若产品接受 Hotjob 自动保存，再接入自动填写，并在开始前提示用户“页面会自动保存”。
-3. 若仍坚持不保存，需要平台提供可关闭自动保存的能力，或扩展具备可验证的事务回滚；仅依靠快速执行不能保证不落库。
+1. Dayee 专用路径先完成采集、映射和计划，再显示“Hotjob 会在填写过程中自动保存，是否继续”的确认。
+2. 取消确认时，计划动作全部记为 skipped，页面不发生任何写入。
+3. 确认后才执行字段和增栏动作；该确认不沿用为长期授权。
 
 ## 代码边界
 
@@ -131,20 +135,22 @@ Hotjob 当前页面可按独立 `dayee` 适配器接入，页面技术栈是 Ant
 6. `extension/test/dayee.test.ts`：识别、分类、映射和日期规则单测。
 7. `scripts/dayee-flow-smoke.mjs`：Fixture 浏览器全链路回归。
 
-未接入 `RecruitmentRuntime`。`fillDayeeField()` 和 `addDayeeRecord()` 目前是隔离模块，调用方不能在自动保存边界未确认时把页面送入生产填写链路。
+已接入 `RecruitmentRuntime` 的隔离 `fillDayee()` 路径。`fillDayeeField()` 和 `addDayeeRecord()` 只在用户确认自动保存后执行。
 
 ## 验证记录
 
 1. `npm run typecheck` 通过。
-2. `node --import tsx --test extension/test/dayee.test.ts`：5/5 通过。
-3. `npm run test:dayee`：5 个区块、13 个初始字段；文本、单选、下拉、出生日期、学校搜索、专业字典、学历、最高学历和 1 条实习增栏全部回读一致。
-4. Fixture 结束后残留弹层 0；文件、保存、提交和模拟自动保存计数均为 0。
-5. 真实页面取证只记录结构和控件行为；临时空记录已删除并核实回滚。
+2. `node --import tsx --test extension/test/dayee.test.ts`：6/6 通过。
+3. `npm run test:dayee`：专用运行时 13 filled / 0 failed / 6 manual；1 条实习增栏，文本、单选、下拉、出生日期、学校、专业、学历和最高学历均完成回读。
+4. 用户取消自动保存确认时状态为 `dayee_auto_save_not_confirmed`，姓名为空且增栏为 0。
+5. Fixture 结束后残留弹层 0；文件、保存、提交和模拟自动保存计数均为 0。
+6. 实际粘贴 OuterHTML 离线回放：13 个区块、46 个有效字段；通用路径的 58 字段和 Radio 选项拆分已消除。
+7. 真实页面取证只记录结构和控件行为；临时空记录已删除并核实回滚。
 
 ## 未覆盖
 
 1. 其他 Hotjob 租户、模板配置和自定义字段。
-2. 自动保存授权方案或可验证回滚。
+2. 确认后自动保存的真实 Hotjob Session。
 3. 文件上传、照片裁剪、多文件附件和条款同意。
 4. 招聘方选择字段、家庭关系和页面专有业务枚举。
 5. 真实 Web 确认简历到插件的完整 Session。

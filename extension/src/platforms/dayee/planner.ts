@@ -22,6 +22,15 @@ function markManual(plan: FillPlan, fieldId: string, reason: string): FillPlan {
  */
 export function planDayee(snapshot: PageSnapshot, profile: Profile): FillPlan {
   let plan = planOffline(snapshot, profile)
+  plan = {
+    ...plan,
+    actions: plan.actions.map(action => {
+      const field = snapshot.fields.find(item => item.fieldId === action.fieldId)
+      if (field?.label !== '毕业年份' || typeof action.value !== 'string') return action
+      const year = action.value.match(/^(\d{4})(?:-\d{2}(?:-\d{2})?)?$/)?.[1]
+      return year ? { ...action, value: year } : action
+    }),
+  }
   for (const field of snapshot.fields) {
     if (field.controlType !== 'date') continue
     const section = snapshot.sections.find(item => item.sectionId === field.sectionId)

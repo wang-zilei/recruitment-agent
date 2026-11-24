@@ -93,7 +93,7 @@ export type PlatformAdapter = {
 1. `wecruit.hotjob.cn` 当前租户已从真实页面确认为 Ant Design 3 表单，平台标识使用 `dayee`。
 2. 独立代码入口为 `extension/src/platforms/dayee/`，包含采集、快照、计划和控件执行。
 3. 文本、普通下拉、学校搜索、专业字典、日期、单选和增栏已通过脱敏 Fixture。
-4. 页面自身每 60 秒自动保存，因此执行模块尚未接入生产运行时。
+4. 页面自身每 60 秒自动保存，因此每次执行前必须由用户确认；取消时不修改页面。
 5. 证据、日期精度和自动保存边界见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## 迁移顺序

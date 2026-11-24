@@ -25,6 +25,7 @@
     .ant-upload { display: block; padding: 8px; border: 1px dashed #aaa; }
     .add-more { padding: 8px 0; color: #1677ff; cursor: pointer; }
     .ant-select-dropdown { position: fixed; z-index: 1000; width: 280px; max-height: 260px; overflow: auto; border: 1px solid #ccc; background: white; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+    .ant-select-dropdown-hidden { display: none !important; }
     .ant-select-dropdown-menu { list-style: none; margin: 0; padding: 4px 0; }
     .ant-select-dropdown-menu-item { padding: 7px 12px; cursor: pointer; }
     .ant-select-dropdown-menu-item:hover,.ant-select-dropdown-menu-item-active { background: #eef5ff; }
@@ -191,7 +192,11 @@
     form.addEventListener('submit', event => { event.preventDefault(); audit.submits++; });
 
     function closeDropdowns() {
-      portal.querySelectorAll('.ant-select-dropdown,.ant-calendar-picker-container').forEach(node => node.remove());
+      portal.querySelectorAll('.ant-select-dropdown').forEach(node => {
+        node.classList.add('ant-select-dropdown-hidden');
+        node.hidden = true;
+      });
+      portal.querySelectorAll('.ant-calendar-picker-container').forEach(node => node.remove());
     }
 
     function setSelectValue(select, value) {
@@ -232,6 +237,10 @@
     }
 
     document.addEventListener('click', event => {
+      if (event.target === document.body) {
+        closeDropdowns();
+        return;
+      }
       const trigger = event.target.closest('.ant-select [role="combobox"]');
       if (trigger) {
         const select = trigger.closest('.ant-select');
@@ -313,6 +322,10 @@
         right.insertBefore(clone, add);
         audit.adds++;
       }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeDropdowns();
     });
 
     document.addEventListener('input', event => {

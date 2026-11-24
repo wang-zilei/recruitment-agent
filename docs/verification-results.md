@@ -2,21 +2,36 @@
 
 ## 当前结论（2026-11-24）
 
-1. 当前插件 v0.1.21、字段目录 `2026-11-24.6`；Moka 基线仍为 v0.1.13。
+1. 当前插件 v0.1.22、字段目录 `2026-11-24.7`；Moka 基线仍为 v0.1.13。
 2. Feishu ATSX 适配器已接入文本、下拉、学校搜索、年月范围、仅年份日期、“至今”、失败回滚、控件遮挡分级、增栏和逐字段回读。
-3. 当前自动检查 180/180 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
+3. 当前自动检查 181/181 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
 4. 北森 v0.1.15 已由用户确认真实页面已知问题修复并暂停。
-5. Hotjob Dayee 已完成真实结构取证、隔离适配器代码和脱敏 Fixture；因页面 60 秒自动保存，未接入生产运行时。
+5. Hotjob Dayee 已接入专用运行时；写入前确认站点自动保存，取消时页面不变。
 6. 以下历史证据不代表 Feishu、Hotjob 或其他租户已全面支持。
 
-## 2026-11-24 Hotjob Dayee 适配器：真实取证和脱敏 Fixture 通过，运行时因自动保存未接入
+## 2026-11-24 Hotjob 首轮日志定位与 Dayee 专用运行路径
+
+用户在 Hotjob 实际运行两次，两次均为 0 filled / 1 failed / 48 manual / 9 skipped。日志和粘贴的 OuterHTML 指向同一根因。
+
+1. 检测已返回 `platform_dayee`，但运行时继续使用通用 `native-v2`，没有调用 `platforms/dayee`。
+2. 通用采集把 46 个有效字段扩成 58 个，原因是 Radio 选项和部分隐藏/复合节点被重复采集。
+3. 首个动作“毕业年份”被通用层当成 `search_select` 重新打开；选择后菜单关闭判断失败，返回 `popup_not_closed:restored` 并将整页 blocked。
+4. OuterHTML 证明该字段实际是 Ant Design `.ant-select`，隐藏菜单使用 `.ant-select-dropdown-hidden`；页面本身已显示选中值。
+5. v0.1.22 将 Dayee 接入 `RecruitmentRuntime` 专用路径；已选值直接回读为 matched，不再重新打开；毕业年份从确认毕业月份无损降为四位年份。
+6. Hotjob 60 秒自动保存已加入运行前确认。取消确认时页面不修改；确认后才执行专用控件和增栏。
+7. `npm run test:dayee` 通过：13 filled / 0 failed / 6 manual，1 次实习增栏，残留弹层 0，文件/保存/提交为 0。
+8. 取消确认场景通过：状态 `dayee_auto_save_not_confirmed`，姓名未写入，增栏 0。
+9. 粘贴 OuterHTML 离线回放通过：13 个区块、46 个有效字段，通用路径的 Radio 选项拆分已消除。
+10. `npm run check` 通过 181/181 自动测试、三端构建和 26 份 JSON 校验。
+
+## 2026-11-24 Hotjob Dayee 首轮适配器：真实取证与 Fixture（已由 v0.1.22 专用运行路径替代）
 
 用户主动授权检查 `wecruit.hotjob.cn` 的 `resumeOperation.html`。本轮只读取结构，不把个人值、完整 query 或凭证写入仓库。
 
 1. 真实页面确认为 Ant Design 3 表单：13 个 `.form-cell` 区块、61 个 input、2 个 textarea、9 个 button、0 个 iframe。
 2. 区块、可见字段、Ant Select、学校搜索、专业字典、日期、单选、文件、动态增栏和删除结构已完成取证；隐藏条件字段不进入采集。
 3. 临时空实习记录用于验证动态记录，结束后通过页面确认删除流程回滚；重新加载后实习记录数为 0，残留下拉/日期/专业弹层均为 0。
-4. 页面 bundle 包含 60 秒自动保存；真实会话观察到 `POST /resume/info/edit`。该行为与“不保存网页”边界冲突，因此 `dayee` 执行模块保持隔离，不接入 `RecruitmentRuntime`。
+4. 页面 bundle 包含 60 秒自动保存；真实会话观察到 `POST /resume/info/edit`。首轮交付时 `dayee` 执行模块保持隔离，后续已由 v0.1.22 增加确认后接入。
 5. 新增 `extension/src/platforms/dayee/`、Dayee 精确映射、脱敏 Fixture、5 项单测和 `npm run test:dayee`。
 6. `npm run test:dayee` 通过：5 个 Fixture 区块、13 个初始字段；文本、单选、普通下拉、学校搜索、专业字典、日期、学历和 1 条实习增栏全部字段级回读一致；残留弹层 0，保存/提交/上传 0。
 7. `npm run typecheck` 和 `node --import tsx --test extension/test/dayee.test.ts` 通过。

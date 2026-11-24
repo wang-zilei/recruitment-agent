@@ -56,12 +56,12 @@ recruitment-agent/
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
 7. Moka、北森、Feishu 的基础填写能力已验证；后续只按具体租户和控件长尾扩展，不重做已验证基础链路。
-8. Dayee v0.1.17 已落地 Hotjob Ant Design 隔离适配器，但站点自动保存阻断生产运行时，见 `docs/hotjob-dayee-adapter-design.md`。
+8. Dayee v0.1.22 已接入 Hotjob Ant Design 专用运行路径；每次写入前确认站点自动保存，见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
 - 三个标准 ATS 已打通页面识别、标准字段、复合控件、重复记录和回读；Moka、北森、Feishu 分别保留长尾覆盖清单。
-- Hotjob Dayee 已通过脱敏 Fixture，但真实页面 60 秒自动保存与“不保存”边界冲突，运行时未接入。
+- Hotjob Dayee 已通过专用运行时 Fixture；真实页面写入前必须确认 60 秒自动保存。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 
 ## 表单覆盖与 AI 边界
@@ -74,7 +74,7 @@ recruitment-agent/
 - 插件负责 DOM 操作，模型不直接操作浏览器。
 - 服务端只接收清洗后的页面结构和最小必要资料。
 - 执行成功必须有回读证据；失败字段保持原状。
-- 宿主自动保存的站点在边界确认前只做采集、计划和复制。
+- 宿主自动保存的站点每次运行都需明确确认；取消时不修改页面。
 - 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码；全量真实 Chrome 验收尚未完成。
 - 岗位发现子项目独立维护 `OfficialSource -> JobPosting` 链路；官网为主源，聚合平台只作补充发现源。
 - `job-discovery` 使用独立 HTTP CLI；`assets/company-logos` 同样以纯 HTTP 维护公司级 Logo，未匹配不得用产品图标补数。

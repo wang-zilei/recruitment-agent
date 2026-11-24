@@ -74,11 +74,14 @@ test('Dayee field mappings use tenant-specific labels without widening other gro
   const page = { url: 'https://wecruit.hotjob.cn/tenant/pb/resumeOperation.html', hostname: 'wecruit.hotjob.cn', title: '简历操作', platform: 'dayee' as const }
   const field = { ariaLabel: '', name: '', controlType: 'text' as const }
   assert.equal(resolveFormMapping(page, { ...field, label: '微信ID' }, 'basic').path, 'basic.wechat')
+  assert.equal(resolveFormMapping(page, { ...field, label: '电话' }, 'basic').path, 'basic.phone')
   assert.equal(resolveFormMapping(page, { ...field, label: '企业名称' }, 'internships').path, 'internships[].organization')
   assert.equal(resolveFormMapping(page, { ...field, label: '工作描述' }, 'work').path, 'work[].description')
   assert.equal(resolveFormMapping(page, { ...field, label: '项目职务' }, 'projects').path, 'projects[].role')
   assert.equal(resolveFormMapping(page, { ...field, label: '个人工作' }, 'projects').path, 'projects[].responsibilities')
   assert.equal(resolveFormMapping(page, { ...field, label: '论文名称' }, 'papers').path, 'papers[].title')
+  assert.equal(resolveFormMapping(page, { ...field, label: 'GPA/CGPA' }, 'education').path, 'education[].gpa')
+  assert.equal(resolveFormMapping(page, { ...field, label: '领域方向' }, 'education').path, 'education[].researchDirection')
   assert.equal(resolveFormMapping(page, { ...field, label: '奖励级别' }, 'awards').path, 'awards[].level')
   assert.equal(resolveFormMapping(page, { ...field, label: '企业名称' }, 'work').path, 'work[].organization')
 })
@@ -129,6 +132,29 @@ test('Dayee planner never invents a day or an ongoing-date representation', () =
   const ongoingPlan = planDayee(snapshot, profile)
   assert.equal(ongoingPlan.actions.find(action => action.fieldId === start.fieldId)?.type, 'set_date')
   assert.equal(ongoingPlan.manualFields.find(item => item.fieldId === end.fieldId)?.reason, 'ongoing_not_supported')
+})
+
+test('Dayee graduation year is reduced from the confirmed month without inventing a date', () => {
+  const field = fieldSnapshotSchema.parse({
+    fieldId: 'graduation-year',
+    sectionId: 'dayee:application',
+    recordIndex: 0,
+    label: '毕业年份',
+    controlType: 'search_select',
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://wecruit.hotjob.cn/tenant/pb/resumeOperation.html', title: '简历操作', hostname: 'wecruit.hotjob.cn', platform: 'dayee' },
+    sections: [{ sectionId: 'dayee:application', label: '应聘信息', canonicalGroup: 'basic' }],
+    fields: [field],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.education = [{ ...profile.education[0], end: '2026-06' }]
+  const plan = planDayee(snapshot, profile)
+  assert.equal(plan.actions.find(action => action.fieldId === field.fieldId)?.value, '2026')
 })
 
 test('Dayee select readback compares display text, not transient search input text', () => {

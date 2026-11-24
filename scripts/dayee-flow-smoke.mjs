@@ -68,7 +68,7 @@ const result = await page.evaluate(async modules => {
       descriptions: [...document.querySelectorAll('.form-cell#fixture-internships .form-cell-inner textarea')].map(input => input.value),
       internshipDates: [...document.querySelectorAll('.form-cell#fixture-internships .form-cell-inner input.ant-calendar-picker-input')].map(input => input.value),
     },
-    popups: document.querySelectorAll('.ant-select-dropdown,.ant-calendar-picker-container,.ant-modal-wrap.school-wrap').length,
+    popups: [...document.querySelectorAll('.ant-select-dropdown,.ant-calendar-picker-container,.ant-modal-wrap.school-wrap')].filter(node => !!node.getClientRects().length).length,
     audit: window.DayeeFixtureAudit,
   }
 }, modules)
@@ -103,4 +103,104 @@ assert.equal(result.popups, 0)
 assert.equal(result.audit.adds, 1)
 assert.equal(result.audit.saves + result.audit.submits + result.audit.uploads + result.audit.autoSaves, 0)
 
-console.log('Dayee fixture regression passed: capture, exact select, autocomplete, dictionary, dates, radio, add and readback')
+await page.goto(fixtureUrl)
+await page.waitForFunction(() => window.DayeeFixtureReady === true, undefined, { timeout: 10000 })
+const runtimeResult = await page.evaluate(async modules => {
+  const { RecruitmentRuntime } = await import(`${modules}extension/src/runtime.ts`)
+  const { testProfile } = await import(`${modules}tests/support/profile.ts`)
+  const profile = testProfile()
+  profile.education = [{
+    ...profile.education[0],
+    end: '2026-06',
+    isHighestDegree: '是',
+    courses: 'TEST_COURSE',
+    gpa: '3.8',
+    researchDirection: 'TEST_DIRECTION',
+  }]
+  profile.internships = [profile.internships[0]]
+  profile.projects = []
+  profile.papers = []
+  profile.patents = []
+  profile.certificates = []
+  profile.languages = []
+  profile.awards = []
+  profile.basic.wechat = 'TEST_WECHAT'
+  window.confirm = () => true
+  const runtime = new RecruitmentRuntime(document.querySelector('form.ant-form'), {
+    loadWorkspace: async () => ({
+      resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }],
+      activeResumeId: 'test',
+      installId: 'test',
+      connected: false,
+      offline: true,
+    }),
+    selectResume: async () => {},
+    saveLog: async () => {},
+  })
+  await runtime.init()
+  const state = await runtime.startFill()
+  const snapshot = runtime.capture()
+  const output = {
+    status: state.status,
+    reason: state.reason,
+    summary: state.summary,
+    failed: state.results.filter(result => result.status === 'failed'),
+    filled: state.results.filter(result => result.status === 'filled'),
+    groups: snapshot.repeatableGroups.map(group => ({ key: group.canonicalGroup, count: group.recordCount })),
+    name: document.querySelector('.form-cell#fixture-basic input[placeholder="请填写姓名"]')?.value,
+    internshipCompany: document.querySelector('.form-cell#fixture-internships input[placeholder="请填写企业名称"]')?.value,
+    audit: window.DayeeFixtureAudit,
+  }
+  await runtime.destroy()
+  return output
+}, modules)
+
+console.log(JSON.stringify(runtimeResult, null, 2))
+assert.equal(runtimeResult.status, 'closed')
+assert.equal(runtimeResult.reason, undefined)
+assert.ok(runtimeResult.filled.length >= 8)
+assert.deepEqual(runtimeResult.failed, [])
+assert.deepEqual(runtimeResult.groups, [
+  { key: 'education', count: 1 },
+  { key: 'internships', count: 1 },
+])
+assert.equal(runtimeResult.name, 'TEST_NAME')
+assert.equal(runtimeResult.internshipCompany, 'TEST_ORGANIZATION')
+assert.equal(runtimeResult.audit.adds, 1)
+assert.equal(runtimeResult.audit.saves + runtimeResult.audit.submits + runtimeResult.audit.uploads + runtimeResult.audit.autoSaves, 0)
+
+await page.goto(fixtureUrl)
+await page.waitForFunction(() => window.DayeeFixtureReady === true, undefined, { timeout: 10000 })
+const cancelled = await page.evaluate(async modules => {
+  const { RecruitmentRuntime } = await import(`${modules}extension/src/runtime.ts`)
+  const { testProfile } = await import(`${modules}tests/support/profile.ts`)
+  window.confirm = () => false
+  const runtime = new RecruitmentRuntime(document.querySelector('form.ant-form'), {
+    loadWorkspace: async () => ({
+      resumes: [{ id: 'test', name: 'TEST_RESUME', profile: testProfile(), revision: 1, updatedAt: '' }],
+      activeResumeId: 'test',
+      installId: 'test',
+      connected: false,
+      offline: true,
+    }),
+    selectResume: async () => {},
+    saveLog: async () => {},
+  })
+  await runtime.init()
+  const state = await runtime.startFill()
+  const output = {
+    status: state.status,
+    reason: state.reason,
+    name: document.querySelector('.form-cell#fixture-basic input[placeholder="请填写姓名"]')?.value,
+    audit: window.DayeeFixtureAudit,
+  }
+  await runtime.destroy()
+  return output
+}, modules)
+
+assert.equal(cancelled.status, 'blocked')
+assert.equal(cancelled.reason, 'dayee_auto_save_not_confirmed')
+assert.equal(cancelled.name, '')
+assert.equal(cancelled.audit.adds, 0)
+
+console.log('Dayee fixture regression passed: dedicated runtime, exact controls, autosave consent, add and readback')

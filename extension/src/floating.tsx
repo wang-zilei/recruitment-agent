@@ -14,7 +14,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
 @media(max-width:400px){.dock{right:12px;bottom:12px}.content{max-height:65vh}}
 `
 const statusText: Record<RuntimeState['status'], string> = { loading: '读取确认资料', unconnected: '未连接', ready: '可开始填写', preparing: '补齐经历栏', analyzing: '分析表单', filling: '正在填写', blocked: '弹层阻塞，已停止', closed: '本轮已结束', failed: '本轮执行异常' }
-const reasonText: Record<string, string> = { no_confirmed_resume: '没有已确认简历', reconnect_required: '凭证无效，请在网页端重新连接', session_expired_reconnect_required: '任务凭证过期，请重新连接', offline_cached_plan: '网络不可用，使用确认资料缓存', network_unavailable: '服务不可用，本地缓存仍可使用', filled_event_pending: '填写结果等待同步', not_recruitment_form: '当前页面未识别为招聘表单', extension_unavailable: '插件连接不可用', runtime_failed: '执行异常，未处理字段保持原状' }
+const reasonText: Record<string, string> = { no_confirmed_resume: '没有已确认简历', reconnect_required: '凭证无效，请在网页端重新连接', session_expired_reconnect_required: '任务凭证过期，请重新连接', offline_cached_plan: '网络不可用，使用确认资料缓存', network_unavailable: '服务不可用，本地缓存仍可使用', filled_event_pending: '填写结果等待同步', not_recruitment_form: '当前页面未识别为招聘表单', extension_unavailable: '插件连接不可用', runtime_failed: '执行异常，未处理字段保持原状', dayee_auto_save_not_confirmed: 'Hotjob 会自动保存简历；本次未确认，页面未修改', dayee_fill_failed: 'Hotjob 填写异常，未处理字段保持原状', page_popup_blocked: '弹层未关闭，后续填写已停止' }
 
 
 function Floating({ runtime, demo, onClose }: { runtime: RecruitmentRuntime; demo: boolean; onClose: () => void }) {
