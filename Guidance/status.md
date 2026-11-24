@@ -6,6 +6,7 @@
 ## 2. 进行中
 - 北森：采集与控件模块已完成；PageSnapshot、FillPlan 和运行时未接入
 - ATS 路由：北森独立目录，Moka 代码未改
+- 岗位采集已暂停；三家 2027 届全量任务未执行，接续见 `job-discovery/PROJECT_STATUS.md`
 
 ## 3. 待解决
 - [P0] 北森 PageSnapshot 映射：区块、记录索引、字段键
