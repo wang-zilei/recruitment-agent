@@ -14,8 +14,8 @@ Moka v0.1.13 本地检查通过，真实复验待用户；Moka 暂停。北森 v
 
 ## 下一步
 1. 读 `docs/beisen-adapter-design.md`、`docs/beisen-handoff.md`、`docs/ats-platform-routing.md`。
-2. 补北森 add_record 和服务端计划。
-3. 用用户真实简历做完整 Session，Moka 代码不混入。
+2. 确认 v0.1.14 真实 Session，修证件号码回读和学习形式映射。
+3. 补北森 add_record 和服务端计划，再用真实简历做完整 Session；Moka 代码不混入。
 
 ## 关键决策
 Web 为产品主入口、插件为执行端、服务端为能力底座；标准 ATS 先 Moka、再北森、后大易；ATS 适配器隔离；AI 只作为规则不足时的可选增强；不自动提交申请。

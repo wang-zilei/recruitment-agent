@@ -11,6 +11,7 @@
 5. 没有保存、提交、上传文件或同意条款；测试字段已恢复为空。
 
 完整证据与设计见 `docs/beisen-adapter-design.md`。
+真实测试问题与下一轮待办见 `docs/beisen-next-issues.md`。
 
 ## 代码入口
 

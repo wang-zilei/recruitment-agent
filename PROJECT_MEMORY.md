@@ -90,7 +90,7 @@
 
 1. Moka v0.1.13 真实复验：国籍、学历、受教育类型、院系、毕业时间、奖学金门控和 2 个项目增栏。
 2. Moka 出生日期 `day_info` 日期选择器未实现；3 个无标签字段待新诊断确认；虚拟列表和地区级联变体未完成。
-3. 北森 add_record、服务端计划和完整真实 Session 未完成；文件与复合按钮保持人工。
+3. 北森 add_record、服务端计划和完整真实 Session 未完成；用户最近 Session 仍是 v0.1.13，证件号码回读和学习形式映射待复核。
 4. 大易真实租户未回归。
 5. 正式登录、`.doc`、OCR、生产数据库、真实 Chrome 全量验收未完成。
 6. 复杂无标签简历样本不足；未做真实付费模型验收。
@@ -99,7 +99,7 @@
 
 1. 读取 `AGENTS.md`、本文、`PROJECT_STATUS.md`、`docs/ats-platform-routing.md`、`docs/ats-moka-lessons.md`、`docs/beisen-handoff.md`。
 2. 核对 `git status`、最新提交、`127.0.0.1:5186` 和 `127.0.0.1:4318/health`。
-3. 北森：先补 add_record 和服务端计划，再用用户真实简历跑完整 Session。
+3. 北森：先确认 v0.1.14 Session，再修证件号码回读、学习形式和 add_record；待办见 `docs/beisen-next-issues.md`。
 4. Moka 仅在用户要求复验时继续；出生日期需真实弹层 DOM。
 5. 不要启动浏览器自动化，除非用户明确授权。
 

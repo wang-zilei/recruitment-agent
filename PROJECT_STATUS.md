@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-北森 v0.1.14 已接入运行时离线规则路径；真实页面合成资料烟测 28 filled / 0 failed / 23 manual。add_record 和服务端计划待补。
+北森 v0.1.14 已接入运行时离线规则路径；真实页面合成资料烟测 28 filled / 0 failed / 23 manual。用户真实测试日志仍为 v0.1.13，add_record、证件号码回读和学习形式映射待下一轮修复。
 
 ## Moka 当前基线
 
@@ -47,6 +47,12 @@
 5. 下一步：补 add_record、服务端计划，再用用户真实简历跑完整 Session。
 6. 边界：不登录、不处理验证码、不上传、不同意条款、不保存、不提交；遮挡时标记 blocked，不猜选择器。
 
+## 北森真实测试日志边界
+
+1. 2026-11-24 最近两次万兴北森 Session 的扩展版本都是 `0.1.13`，字段 ID 为旧 `f_*`，不是 `beisen:*`。
+2. 旧 Session 最近结果为 14 filled / 10 failed / 24 manual，不能作为 v0.1.14 验收结果。
+3. 下一轮先重载 `extension/dist`、刷新页面并确认 v0.1.14，再处理 `docs/beisen-next-issues.md` 中的 P0。
+
 ## 当前约束
 
 - Web 已确认简历是唯一事实来源；不得用任务岗位、历史答案或模型补造事实。
@@ -63,6 +69,7 @@
 - 2026-11-24: 北森真实页面取证；12 个区块、51 个字段和控件类型分布已确认。
 - 2026-11-24: 北森采集/控件模块、脱敏 Fixture、单元测试和设计文档落地。
 - 2026-11-24: 北森运行时接入；真实页面合成资料烟测 28 filled / 0 failed / 23 manual。
+- 2026-11-24: 复盘用户真实测试日志，确认最近 Session 仍为 v0.1.13；待办落 `docs/beisen-next-issues.md`。
 - 2026-11-24: v0.1.13 修复当前简历、项目增栏、奖学金门控、同义词；当前全量 `npm run check` 165/165。
 - 2026-11-24: 完成 Web ↔ Moka 字段对齐，新增 4 个 Web 字段，字段目录 `2026-11-24.2`。
 - 2026-11-24: v0.1.11 真实 Session 确认 4 条实习和 1 条项目增栏。
@@ -82,6 +89,6 @@
 
 ## 下次
 
-1. 读 `docs/beisen-adapter-design.md`、`docs/ats-platform-routing.md`、`docs/beisen-handoff.md`。
-2. 北森先补 add_record 和服务端计划，再跑真实简历 Session。
+1. 读 `docs/beisen-next-issues.md`、`docs/beisen-adapter-design.md`、`docs/ats-platform-routing.md`。
+2. 先确认 v0.1.14 真实 Session，再补证件号码回读、学习形式和 add_record。
 3. Moka 仅在用户要求复验时继续。
