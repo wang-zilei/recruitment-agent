@@ -110,3 +110,36 @@ assert.equal(result.audit.added, 7)
 assert.equal(result.audit.uploads + result.audit.saves + result.audit.submits, 0)
 
 console.log('Feishu fixture regression passed: detection, ATSX controls, 至今, repeat additions and readback')
+
+await page.goto(`${fixtureUrl}?failEndDate=1`)
+await page.waitForFunction(() => window.FeishuFixtureReady === true, undefined, { timeout: 10000 })
+await page.evaluate(async modules => {
+  const { fillFeishuField, resolveFeishuField } = await import(`${modules}extension/src/platforms/feishu/index.ts`)
+  const root = document.querySelector('form.atsx-form')
+  const binding = resolveFeishuField(root, {
+    fieldKey: 'feishu:education:0:0:起止时间',
+    sectionKey: 'education',
+    recordIndex: 0,
+    label: '起止时间',
+    occurrence: 0,
+  })
+  if (!binding) throw new Error('Feishu rollback fixture binding not found')
+  const outcome = await fillFeishuField(binding, ['2019-09', '2023-06'])
+  const labelText = selector => document.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() || ''
+  window.__feishuRollback = {
+    outcome,
+    begin: labelText('[data-cy="education[0].periodInputBegin"]'),
+    end: labelText('[data-cy="education[0].periodInputEnd"]'),
+    dateRanges: window.FeishuFixtureAudit.dateRanges,
+    popups: [...document.querySelectorAll('.atsx-date-picker-dropdown')].filter(node => !!node.getClientRects().length).length,
+  }
+}, modules)
+const rollback = await page.evaluate(() => window.__feishuRollback)
+console.log(JSON.stringify(rollback, null, 2))
+assert.equal(rollback.outcome.status, 'failed')
+assert.equal(rollback.outcome.reason, 'date_range_readback_mismatch')
+assert.equal(rollback.begin, 'YYYY - MM')
+assert.equal(rollback.end, 'YYYY - MM')
+assert.equal(rollback.dateRanges, 0)
+assert.equal(rollback.popups, 0)
+console.log('Feishu rollback regression passed: failed end month restored an empty period')

@@ -127,4 +127,10 @@ test('Feishu planner encodes ongoing work as 至今 and never invents an educati
   const education = planFeishu(educationSnapshot, profile)
   assert.equal(education.actions.some(action => action.fieldId === 'education-period'), false)
   assert.equal(education.manualFields.find(field => field.fieldId === 'education-period')?.reason, 'missing_confirmed_fact')
+
+  profile.projects[0].start = '2025-09'
+  profile.projects[0].end = '2025-06'
+  const reversed = planFeishu(snapshot, profile)
+  assert.equal(reversed.actions.some(action => action.fieldId === 'project-period'), false)
+  assert.equal(reversed.manualFields.find(field => field.fieldId === 'project-period')?.reason, 'invalid_date_range')
 })

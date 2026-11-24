@@ -336,65 +336,125 @@ function periodParts(value: string): [string, string] | null {
   return match ? [match[1], match[2]] : null
 }
 
+type PeriodDirection = 'Begin' | 'End'
+type PeriodPart = 'year' | 'month'
+type PeriodState = {
+  start: string
+  end: string
+  ongoing: boolean
+}
+
 function periodRoot(binding: FeishuFieldBinding): HTMLElement {
-  return binding.element.matches('.atsx-date-picker-period-month')
+  const bound = binding.element.matches('.atsx-date-picker-period-month')
     ? binding.element
     : binding.element.querySelector<HTMLElement>('.atsx-date-picker-period-month') || binding.element
+  return periodRootFrom(bound)
 }
 
 function periodDataCy(root: HTMLElement): string {
   return root.getAttribute('data-cy') || ''
 }
 
-function periodPanel(root: HTMLElement, direction: 'Begin' | 'End'): HTMLElement | undefined {
+function periodPanelNode(root: HTMLElement, direction: PeriodDirection): HTMLElement | undefined {
   const dataCy = periodDataCy(root)
   return Array.from(root.ownerDocument.querySelectorAll<HTMLElement>(`[data-cy="${attrValue(dataCy)}${direction}Dropdown"]`))
-    .find(visible)
+    .find(item => item.isConnected)
 }
 
-function periodTrigger(root: HTMLElement, direction: 'Begin' | 'End'): HTMLElement | null {
+function periodPanel(root: HTMLElement, direction: PeriodDirection): HTMLElement | undefined {
+  const panel = periodPanelNode(root, direction)
+  return panel && visible(panel) ? panel : undefined
+}
+
+function periodTrigger(root: HTMLElement, direction: PeriodDirection): HTMLElement | null {
   const dataCy = periodDataCy(root)
   return root.querySelector<HTMLElement>(`[data-cy="${attrValue(dataCy)}${direction}"]`)
 }
 
-async function choosePeriodItem(panel: HTMLElement, value: string): Promise<void> {
+function periodList(panel: HTMLElement, part: PeriodPart): HTMLElement | undefined {
+  const lists = Array.from(panel.querySelectorAll<HTMLElement>(
+    ':scope > .atsx-date-picker-period-month-panel-list',
+  ))
+  return part === 'year' ? lists[0] : lists.at(-1)
+}
+
+function periodOption(panel: HTMLElement, part: PeriodPart, value: string): HTMLElement | undefined {
+  return periodList(panel, part)?.querySelector<HTMLElement>(`[data-cy="${attrValue(value)}"]`) || undefined
+}
+
+function periodOptionAvailable(root: HTMLElement, direction: PeriodDirection, value: string): boolean {
+  const panel = periodPanelNode(root, direction)
+  if (!panel) return true
+  const part = /^\d{4}$|^-$/.test(value) ? 'year' : 'month'
+  return !!periodOption(panel, part, value)
+}
+
+function periodListContains(list: HTMLElement, item: HTMLElement): boolean {
+  const listRect = list.getBoundingClientRect()
+  const itemRect = item.getBoundingClientRect()
+  return itemRect.bottom > listRect.top && itemRect.top < listRect.bottom
+}
+
+async function revealPeriodOption(list: HTMLElement, option: HTMLElement): Promise<boolean> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (periodListContains(list, option)) return true
+    const listRect = list.getBoundingClientRect()
+    const optionRect = option.getBoundingClientRect()
+    const centeredDelta = optionRect.top - listRect.top - Math.max(0, (listRect.height - optionRect.height) / 2)
+    list.scrollTop = Math.max(0, list.scrollTop + centeredDelta)
+    list.dispatchEvent(new (viewOf(list).Event)('scroll', { bubbles: true }))
+    await sleep(list, 80)
+  }
+  return periodListContains(list, option)
+}
+
+async function choosePeriodItem(panel: HTMLElement, part: PeriodPart, value: string): Promise<void> {
   const option = await waitFor(
-    () => Array.from(panel.querySelectorAll<HTMLElement>('.atsx-date-picker-period-month-panel-list-item'))
-      .find(item => item.getAttribute('data-cy') === value && visible(item)),
+    () => periodOption(panel, part, value),
     panel,
-    1600,
+    1800,
   )
   if (!option) throw new Error(value === '-' ? 'until_now_not_found' : `period_option_not_found:${value}`)
+  const list = periodList(panel, part)
+  if (!list || !await revealPeriodOption(list, option)) {
+    throw new Error(`period_option_not_visible:${value}`)
+  }
   await clickElement(option)
 }
 
-async function chooseMonth(root: HTMLElement, direction: 'Begin' | 'End', value: string): Promise<void> {
-  const parts = periodParts(value)
-  if (!parts) throw new Error('invalid_month_value')
+async function ensurePeriodPanel(root: HTMLElement, direction: PeriodDirection): Promise<HTMLElement> {
+  let panel = await waitFor(() => periodPanel(root, direction), root, 180)
+  if (panel) return panel
   const trigger = periodTrigger(root, direction)
   if (!trigger) throw new Error(`period_${direction.toLowerCase()}_not_found`)
-  let panel = await waitFor(() => periodPanel(root, direction), root, 2200)
-  if (!panel) {
-    await clickElement(trigger)
-    panel = await waitFor(() => periodPanel(root, direction), root, 2200)
-  }
+  await positionForPopover(root)
+  await clickElement(trigger)
+  panel = await waitFor(() => periodPanel(periodRootFrom(root), direction), root, 2400)
   if (!panel) throw new Error(`period_${direction.toLowerCase()}_popup_unavailable`)
-  await choosePeriodItem(panel, parts[0])
-  panel = await waitFor(() => periodPanel(root, direction), root, 1600)
-  if (!panel) throw new Error(`period_${direction.toLowerCase()}_month_panel_unavailable`)
-  await choosePeriodItem(panel, parts[1])
+  return panel
+}
+
+function periodRootFrom(root: HTMLElement): HTMLElement {
+  const dataCy = periodDataCy(root)
+  if (!dataCy) return root
+  const item = root.isConnected ? root.closest<HTMLElement>('.atsx-form-item') : null
+  return Array.from(root.ownerDocument.querySelectorAll<HTMLElement>(
+    `.atsx-date-picker-period-month[data-cy="${attrValue(dataCy)}"]`,
+  )).find(candidate => candidate.isConnected && (!item || candidate.closest('.atsx-form-item') === item)) || root
+}
+
+async function chooseMonth(root: HTMLElement, direction: PeriodDirection, value: string): Promise<void> {
+  const parts = periodParts(value)
+  if (!parts) throw new Error('invalid_month_value')
+  let current = periodRootFrom(root)
+  await choosePeriodItem(await ensurePeriodPanel(current, direction), 'year', parts[0])
+  current = periodRootFrom(current)
+  await choosePeriodItem(await ensurePeriodPanel(current, direction), 'month', parts[1])
 }
 
 async function chooseUntilNow(root: HTMLElement): Promise<void> {
-  let panel = await waitFor(() => periodPanel(root, 'End'), root, 2200)
-  if (!panel) {
-    const trigger = periodTrigger(root, 'End')
-    if (!trigger) throw new Error('period_end_not_found')
-    await clickElement(trigger)
-    panel = await waitFor(() => periodPanel(root, 'End'), root, 2200)
-  }
-  if (!panel) throw new Error('period_end_popup_unavailable')
-  await choosePeriodItem(panel, '-')
+  const current = periodRootFrom(root)
+  await choosePeriodItem(await ensurePeriodPanel(current, 'End'), 'year', '-')
 }
 
 function periodVisible(root: HTMLElement): HTMLElement[] {
@@ -410,7 +470,7 @@ async function closePeriodLayers(root: HTMLElement): Promise<boolean> {
   return !!await waitFor(() => periodVisible(root).length === 0, root, 1200)
 }
 
-function readPeriod(root: HTMLElement): string {
+function readPeriodState(root: HTMLElement): PeriodState {
   const dataCy = periodDataCy(root)
   const value = (selector: string) => clean(root.querySelector(selector)?.textContent)
   const startYear = value(`[data-cy="${attrValue(dataCy)}Begin"] [data-cy="year"]`)
@@ -419,22 +479,57 @@ function readPeriod(root: HTMLElement): string {
   const endMonth = value(`[data-cy="${attrValue(dataCy)}End"] [data-cy="month"]`)
   const ongoing = value(`[data-cy="${attrValue(dataCy)}End"] .atsx-date-picker-period-month-label-toToday`)
   const start = periodParts(`${startYear}-${startMonth}`) ? `${startYear}-${startMonth}` : ''
-  const end = ongoing || (periodParts(`${endYear}-${endMonth}`) ? `${endYear}-${endMonth}` : '')
+  const end = ongoing ? '至今' : (periodParts(`${endYear}-${endMonth}`) ? `${endYear}-${endMonth}` : '')
+  return { start, end, ongoing: !!ongoing }
+}
+
+function periodStateValue(state: PeriodState): string {
+  const start = state.start
+  const end = state.end
   return [start, end].filter(Boolean).join(' / ')
 }
 
-function parsePeriod(value: string): [string, string] | null {
-  const parts = value.split(/\s*\/\s*/)
-  return parts.length === 2 && periodParts(parts[0]) && (periodParts(parts[1]) || /^至今$/.test(parts[1]))
-    ? [parts[0], parts[1]]
-    : null
+function readPeriod(root: HTMLElement): string {
+  return periodStateValue(readPeriodState(root))
+}
+
+async function clearPeriodDirection(root: HTMLElement, direction: PeriodDirection): Promise<boolean> {
+  const label = periodTrigger(root, direction)
+  if (!label) return false
+  const before = readPeriodState(root)
+  if (direction === 'Begin' ? !before.start : !before.end) return true
+  label.dispatchEvent(new (viewOf(label).MouseEvent)('mouseover', { bubbles: true, composed: true }))
+  const clear = await waitFor(() => label.querySelector<HTMLElement>('[data-cy="clear"]'), label, 900)
+  if (!clear) return false
+  await clickElement(clear)
+  return !!await waitFor(() => {
+    const state = readPeriodState(periodRootFrom(root))
+    return direction === 'Begin' ? !state.start : !state.end
+  }, root, 1200)
 }
 
 async function clearPeriod(root: HTMLElement): Promise<boolean> {
-  const clear = root.querySelector<HTMLElement>('[data-cy="clear"].atsx-date-picker-icon-clear')
-  if (!clear) return false
-  await clickElement(clear)
-  return !!await waitFor(() => !readPeriod(root), root, 1000)
+  let current = periodRootFrom(root)
+  const startCleared = await clearPeriodDirection(current, 'Begin')
+  current = periodRootFrom(current)
+  const endCleared = await clearPeriodDirection(current, 'End')
+  return startCleared && endCleared && !readPeriod(periodRootFrom(current))
+}
+
+async function restorePeriod(root: HTMLElement, before: PeriodState): Promise<boolean> {
+  if (!before.start && !before.end) return clearPeriod(root)
+  let current = periodRootFrom(root)
+  if (before.start) {
+    await chooseMonth(current, 'Begin', before.start)
+    current = periodRootFrom(current)
+  }
+  if (before.end === '至今') {
+    await chooseUntilNow(current)
+  } else if (before.end) {
+    await chooseMonth(current, 'End', before.end)
+  }
+  await closePeriodLayers(periodRootFrom(current))
+  return normalize(readPeriod(periodRootFrom(current))) === normalize(periodStateValue(before))
 }
 
 /** Period controls open a two-list year/month panel; selecting the start month advances to the end panel. */
@@ -444,31 +539,35 @@ export async function setFeishuMonthRange(binding: FeishuFieldBinding, value: st
     return { status: 'failed', reason: 'invalid_date_range', verified: false }
   }
   const root = periodRoot(binding)
-  const before = readPeriod(root)
+  const before = readPeriodState(root)
+  if (!periodOptionAvailable(root, 'Begin', parts[0].slice(0, 4))
+    || !periodOptionAvailable(root, 'Begin', parts[0].slice(5, 7))
+    || !periodOptionAvailable(root, 'End', /^至今$/.test(parts[1]) ? '-' : parts[1].slice(0, 4))
+    || (!/^至今$/.test(parts[1]) && !periodOptionAvailable(root, 'End', parts[1].slice(5, 7)))) {
+    return { status: 'failed', reason: 'period_option_unavailable', verified: false }
+  }
+  if (!/^至今$/.test(parts[1]) && parts[0] > parts[1]) {
+    return { status: 'failed', reason: 'invalid_date_range_order', verified: false }
+  }
   try {
     await positionForPopover(root)
     await chooseMonth(root, 'Begin', parts[0])
+    if (readPeriodState(periodRootFrom(root)).start !== parts[0]) {
+      throw new Error('period_start_readback_mismatch')
+    }
     if (/^至今$/.test(parts[1])) await chooseUntilNow(root)
     else await chooseMonth(root, 'End', parts[1])
     if (!await closePeriodLayers(root)) throw new Error('popup_not_closed')
-    const verified = normalize(readPeriod(root)) === normalize(parts.join(' / '))
+    const verified = normalize(readPeriod(periodRootFrom(root))) === normalize(parts.join(' / '))
     if (!verified) throw new Error('date_range_readback_mismatch')
     return { status: 'filled', reason: 'date_range_readback_matched', verified: true }
   } catch (error) {
-    const closed = await closePeriodLayers(root).catch(() => false)
-    const previous = parsePeriod(before)
-    try {
-      if (previous) {
-        await chooseMonth(root, 'Begin', previous[0])
-        if (/^至今$/.test(previous[1])) await chooseUntilNow(root)
-        else await chooseMonth(root, 'End', previous[1])
-      } else {
-        await clearPeriod(root)
-      }
-    } catch {
-      // The blocked/failed result still exposes that rollback was not confirmed.
-    }
-    return resultFromError(error, !closed || !previous && !!readPeriod(root))
+    const current = periodRootFrom(root)
+    const closed = await closePeriodLayers(current).catch(() => false)
+    const restored = await restorePeriod(current, before).catch(() => false)
+    const message = error instanceof Error ? error.message : String(error)
+    if (!restored) return { status: 'blocked', reason: `${message}:rollback_unverified`, verified: false }
+    return resultFromError(error, !closed)
   }
 }
 

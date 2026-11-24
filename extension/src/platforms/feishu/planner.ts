@@ -11,6 +11,10 @@ function removeField(plan: FillPlan, fieldId: string): FillPlan {
   }
 }
 
+function isMonth(value: string): boolean {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+}
+
 /** Feishu encodes an ongoing end date inside the month range control as "至今". */
 export function planFeishu(snapshot: PageSnapshot, profile: Profile): FillPlan {
   let plan = planOffline(snapshot, profile)
@@ -29,8 +33,12 @@ export function planFeishu(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const start = formatValue(row.start)
     const rawEnd = formatValue(row.end)
     const ongoing = !rawEnd || /^至今$|^present$/i.test(rawEnd)
-    if (!start || (group === 'education' && ongoing)) {
+    if (!isMonth(start) || (!ongoing && !isMonth(rawEnd)) || (group === 'education' && ongoing)) {
       plan.manualFields.push({ fieldId: field.fieldId, reason: 'missing_confirmed_fact' })
+      continue
+    }
+    if (!ongoing && start > rawEnd) {
+      plan.manualFields.push({ fieldId: field.fieldId, reason: 'invalid_date_range' })
       continue
     }
     const end = ongoing ? '至今' : rawEnd

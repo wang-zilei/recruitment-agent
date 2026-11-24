@@ -43,6 +43,8 @@
   <script>
     const audit = window.FeishuFixtureAudit = { selects: 0, dateRanges: 0, added: 0, removed: 0, uploads: 0, saves: 0, submits: 0 }
     const form = document.querySelector('form.atsx-form')
+    const periodValues = new Map()
+    const failEndDate = new URLSearchParams(location.search).has('failEndDate')
 
     function requiredLabel(label, required) {
       return `<div class="atsx-form-item-label"><label class="${required ? 'atsx-form-item-required' : ''}"><div class="customResumeForm-fieldName">${label}</div></label></div>`
@@ -261,13 +263,31 @@
       }))
     })
 
+    function periodState(id, direction) {
+      const key = `${id}:${direction}`
+      if (!periodValues.has(key)) periodValues.set(key, { year: '', month: '', ongoing: false })
+      return periodValues.get(key)
+    }
+
+    function renderPeriodLabel(id, direction) {
+      const state = periodState(id, direction)
+      const label = document.querySelector(`[data-cy="${id}${direction}"]`)
+      if (state.ongoing) {
+        label.innerHTML = '<span class="atsx-date-picker-period-month-label-toToday">至今</span>'
+        return
+      }
+      label.innerHTML = `<span class="atsx-date-picker-period-month-label-year" data-cy="year">${state.year || 'YYYY'}</span><span> - </span><span class="atsx-date-picker-period-month-label-month" data-cy="month">${state.month || 'MM'}</span>`
+    }
+
     function monthPanel(direction, id, state) {
       const popup = document.createElement('div')
       popup.className = 'atsx-date-picker-dropdown'
-      const years = Array.from({ length: 9 }, (_, index) => String(2026 - index))
-      if (direction === 'End') years.push('-')
+      const years = direction === 'End'
+        ? ['-', ...Array.from({ length: 235 }, (_, index) => String(2134 - index))]
+        : Array.from({ length: 127 }, (_, index) => String(2026 - index))
       popup.innerHTML = `<div class="atsx-date-picker-period-month-panel" data-cy="${id}${direction}Dropdown">
-        <div class="atsx-date-picker-period-month-panel-list">${years.map(value => `<div class="atsx-date-picker-period-month-panel-list-item" data-cy="${value}">${value === '-' ? '至今' : value}</div>`).join('')}</div>
+        <div class="atsx-date-picker-period-month-panel-list">${years.map(value => `<div class="atsx-date-picker-period-month-panel-list-item ${state.year === value ? 'atsx-date-picker-period-month-panel-list-item-selected' : ''}" data-cy="${value}">${value === '-' ? '至今' : value}</div>`).join('')}</div>
+        <div class="atsx-date-picker-period-month-panel-separator-line"></div>
         <div class="atsx-date-picker-period-month-panel-list">${Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0')).map(value => `<div class="atsx-date-picker-period-month-panel-list-item" data-cy="${value}">${value}</div>`).join('')}</div>
       </div>`
       document.body.appendChild(popup)
@@ -275,28 +295,37 @@
       const rect = trigger.getBoundingClientRect()
       popup.style.left = `${rect.left}px`
       popup.style.top = `${rect.bottom + 4}px`
-      popup.querySelectorAll('.atsx-date-picker-period-month-panel-list:first-child [data-cy]').forEach(option => option.addEventListener('click', () => {
-        state.value = option.getAttribute('data-cy')
-        if (direction === 'End' && state.value === '-') {
+      const panel = popup.querySelector('.atsx-date-picker-period-month-panel')
+      const yearList = panel.children[0]
+      const monthList = panel.children[2]
+      yearList.querySelectorAll('[data-cy]').forEach(option => option.addEventListener('click', () => {
+        const next = option.getAttribute('data-cy')
+        state.year = next
+        state.month = ''
+        state.ongoing = false
+        yearList.querySelectorAll('[data-cy]').forEach(item => item.classList.toggle('atsx-date-picker-period-month-panel-list-item-selected', item === option))
+        if (direction === 'End' && next === '-') {
+          state.year = ''
+          state.ongoing = true
           const end = document.querySelector(`[data-cy="${id}End"]`)
           end.innerHTML = '<span class="atsx-date-picker-period-month-label-toToday">至今</span>'
           popup.remove()
           audit.dateRanges++
-        } else {
-          popup.remove()
-          monthPanel(direction, id, state)
         }
-      }, { once: true }))
-      popup.querySelectorAll('.atsx-date-picker-period-month-panel-list:nth-child(2) [data-cy]').forEach(option => option.addEventListener('click', () => {
-        const label = document.querySelector(`[data-cy="${id}${direction}"]`)
-        label.innerHTML = `<span class="atsx-date-picker-period-month-label-year" data-cy="year">${state.value}</span><span> - </span><span class="atsx-date-picker-period-month-label-month" data-cy="month">${option.getAttribute('data-cy')}</span>`
+      }))
+      monthList.querySelectorAll('[data-cy]').forEach(option => option.addEventListener('click', () => {
+        if (direction === 'End' && failEndDate) return
+        state.month = option.getAttribute('data-cy')
+        state.ongoing = false
+        const month = option.getAttribute('data-cy')
+        document.querySelector(`[data-cy="${id}${direction}"]`).innerHTML = `<span class="atsx-date-picker-period-month-label-year" data-cy="year">${state.year}</span><span> - </span><span class="atsx-date-picker-period-month-label-month" data-cy="month">${month}</span>`
         popup.remove()
         if (direction === 'Begin') {
-          monthPanel('End', id, { value: '' })
+          monthPanel('End', id, periodState(id, 'End'))
         } else {
           audit.dateRanges++
         }
-      }, { once: true }))
+      }))
     }
 
     document.addEventListener('click', event => {
@@ -304,7 +333,46 @@
       if (!trigger) return
       const id = trigger.getAttribute('data-cy').replace(/(Begin|End)$/, '')
       document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
-      monthPanel(trigger.getAttribute('data-cy').endsWith('Begin') ? 'Begin' : 'End', id, { value: '' })
+      const direction = trigger.getAttribute('data-cy').endsWith('Begin') ? 'Begin' : 'End'
+      monthPanel(direction, id, periodState(id, direction))
+    })
+
+    document.addEventListener('mouseover', event => {
+      const label = event.target.closest('[data-cy$="InputBegin"],[data-cy$="InputEnd"]')
+      if (!label || label.querySelector('[data-cy="clear"]')) return
+      const dataCy = label.getAttribute('data-cy')
+      const direction = dataCy.endsWith('Begin') ? 'Begin' : 'End'
+      const id = dataCy.replace(/(Begin|End)$/, '')
+      const state = periodState(id, direction)
+      if (!state.year && !state.month && !state.ongoing) return
+      const clear = document.createElement('i')
+      clear.className = 'atsx-date-picker-icon atsx-date-picker-icon-clear'
+      clear.setAttribute('data-cy', 'clear')
+      clear.textContent = '×'
+      clear.addEventListener('click', clearEvent => {
+        clearEvent.stopPropagation()
+        state.year = ''
+        state.month = ''
+        state.ongoing = false
+        renderPeriodLabel(id, direction)
+        clear.remove()
+      })
+      label.appendChild(clear)
+    })
+
+    document.addEventListener('mouseout', event => {
+      const label = event.target.closest('[data-cy$="InputBegin"],[data-cy$="InputEnd"]')
+      if (!label || label.contains(event.relatedTarget)) return
+      label.querySelector('[data-cy="clear"]')?.remove()
+    })
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
+    })
+
+    document.addEventListener('pointerdown', event => {
+      if (event.target.closest('.atsx-date-picker-dropdown,[data-cy$="InputBegin"],[data-cy$="InputEnd"]')) return
+      document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
     })
 
     window.FeishuFixtureReady = true
