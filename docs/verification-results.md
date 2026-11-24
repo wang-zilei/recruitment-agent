@@ -2,11 +2,25 @@
 
 ## 当前结论（2026-11-24）
 
-1. 当前插件 v0.1.16、字段目录 `2026-11-24.4`；Moka 基线仍为 v0.1.13。
+1. 当前插件 v0.1.17、字段目录 `2026-11-24.5`；Moka 基线仍为 v0.1.13。
 2. Feishu ATSX 首版适配器已接入文本、下拉、学校搜索、年月范围、“至今”、增栏和逐字段回读。
-3. 当前自动检查 170/170 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
+3. 当前自动检查 175/175 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
 4. 北森 v0.1.15 已由用户确认真实页面已知问题修复并暂停。
-5. 以下历史证据不代表 Feishu 或其他租户已全面支持。
+5. Hotjob Dayee 已完成真实结构取证、隔离适配器代码和脱敏 Fixture；因页面 60 秒自动保存，未接入生产运行时。
+6. 以下历史证据不代表 Feishu、Hotjob 或其他租户已全面支持。
+
+## 2026-11-24 Hotjob Dayee 适配器：真实取证和脱敏 Fixture 通过，运行时因自动保存未接入
+
+用户主动授权检查 `wecruit.hotjob.cn` 的 `resumeOperation.html`。本轮只读取结构，不把个人值、完整 query 或凭证写入仓库。
+
+1. 真实页面确认为 Ant Design 3 表单：13 个 `.form-cell` 区块、61 个 input、2 个 textarea、9 个 button、0 个 iframe。
+2. 区块、可见字段、Ant Select、学校搜索、专业字典、日期、单选、文件、动态增栏和删除结构已完成取证；隐藏条件字段不进入采集。
+3. 临时空实习记录用于验证动态记录，结束后通过页面确认删除流程回滚；重新加载后实习记录数为 0，残留下拉/日期/专业弹层均为 0。
+4. 页面 bundle 包含 60 秒自动保存；真实会话观察到 `POST /resume/info/edit`。该行为与“不保存网页”边界冲突，因此 `dayee` 执行模块保持隔离，不接入 `RecruitmentRuntime`。
+5. 新增 `extension/src/platforms/dayee/`、Dayee 精确映射、脱敏 Fixture、5 项单测和 `npm run test:dayee`。
+6. `npm run test:dayee` 通过：5 个 Fixture 区块、13 个初始字段；文本、单选、普通下拉、学校搜索、专业字典、日期、学历和 1 条实习增栏全部字段级回读一致；残留弹层 0，保存/提交/上传 0。
+7. `npm run typecheck` 和 `node --import tsx --test extension/test/dayee.test.ts` 通过。
+8. 未覆盖其他 Hotjob 租户、自动保存授权、可回滚事务、完整侧栏 Session、文件和页面专有枚举。完整设计见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## 2026-11-24 Feishu ATSX 首版适配器：真实页面烟测和脱敏 Fixture 通过
 

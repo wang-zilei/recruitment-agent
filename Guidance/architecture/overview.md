@@ -13,7 +13,6 @@ recruitment-agent/
 ├── fixtures/            # 脱敏招聘表单样本
 └── Guidance/            # 项目状态与架构档案
 ```
-
 ## 技术栈
 | 层级 | 技术 | 为什么选它 |
 |------|------|-----------|
@@ -23,7 +22,6 @@ recruitment-agent/
 | 简历解析 | PDF.js、Mammoth、规则 parser | 本地提取并生成待确认 Profile |
 | AI | OpenAI-compatible 可选适配 | 只生成受限字段值或候选 ID |
 | 持久层 | Demo JSON | 当前本地验证；生产数据库待建设 |
-
 ## 系统架构图
 ```
 ┌────────────┐  确认资料  ┌────────────┐  结构化计划  ┌────────────┐
@@ -33,7 +31,6 @@ recruitment-agent/
        │ 任务状态                 │ PageSnapshot/FillPlan       │ 本地执行/回读
        └─────────────────────────┴─────────────────────────────┘
 ```
-
 ## 数据流
 ```
 用户登录 Web 并创建多版本简历
@@ -58,11 +55,13 @@ recruitment-agent/
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
-7. 北森 v0.1.15 已暂停；Feishu v0.1.16 已接入独立 ATSX 路径，真实页面合成资料烟测通过，边界见 `docs/feishu-adapter-design.md`。
+7. 北森 v0.1.15 已暂停；Feishu v0.1.16 已接入独立 ATSX 路径。
+8. Dayee v0.1.17 已落地 Hotjob Ant Design 隔离适配器，但站点自动保存阻断生产运行时，见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- Moka v0.1.13 本地通过，v0.1.11 真实 Session 为 49/1/48/2；Moka 与北森暂停，Feishu 当前租户适配器首版通过。
+- Moka v0.1.13 本地通过；Moka 与北森暂停，Feishu 当前租户适配器首版通过。
+- Hotjob Dayee 已通过脱敏 Fixture，但真实页面 60 秒自动保存与“不保存”边界冲突，运行时未接入。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 
 ## 表单覆盖与 AI 边界
@@ -75,6 +74,7 @@ recruitment-agent/
 - 插件负责 DOM 操作，模型不直接操作浏览器。
 - 服务端只接收清洗后的页面结构和最小必要资料。
 - 执行成功必须有回读证据；失败字段保持原状。
+- 宿主自动保存的站点在边界确认前只做采集、计划和复制。
 - 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码；全量真实 Chrome 验收尚未完成。
 - 岗位发现子项目独立维护 `OfficialSource -> JobPosting` 链路；官网为主源，聚合平台只作补充发现源。
 - `job-discovery` 使用独立 HTTP CLI；`assets/company-logos` 同样以纯 HTTP 维护公司级 Logo，未匹配不得用产品图标补数。

@@ -1,0 +1,331 @@
+<!-- Synthetic Dayee/Hotjob Ant Design fixture built only from confirmed live structures. -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Dayee 脱敏申请表</title>
+  <script src="/pb/js/resumeOperation.js?fixture" type="application/json"></script>
+  <style>
+    body { margin: 24px; font: 14px/1.5 sans-serif; color: #222; }
+    .resume-operation-wrap { max-width: 980px; margin: 0 auto; }
+    .form-cell { display: flex; gap: 24px; padding: 20px 0; border-bottom: 1px solid #e5e5e5; }
+    .tit-wrap { width: 180px; flex: none; } .tit { font-weight: 600; }
+    .form-cell-right { flex: 1; min-width: 0; }
+    .form-cell-inner { position: relative; }
+    .ant-form-item { display: flex; gap: 16px; margin: 12px 0; }
+    .ant-form-item-label { width: 150px; flex: none; text-align: right; }
+    .ant-form-item-control-wrapper { flex: 1; min-width: 0; }
+    .ant-input,.ant-select-selection { width: 100%; min-height: 32px; box-sizing: border-box; border: 1px solid #bbb; padding: 5px 8px; background: white; }
+    .ant-select-selection { cursor: pointer; }
+    .ant-select-search__field { width: 100%; border: 0; outline: 0; }
+    .ant-radio-wrapper { display: inline-flex; gap: 6px; margin-right: 18px; cursor: pointer; }
+    .ant-radio-input { position: absolute; opacity: 0; pointer-events: none; }
+    .ant-radio-inner { display: inline-block; width: 14px; height: 14px; border: 1px solid #999; border-radius: 50%; }
+    .ant-radio-wrapper-checked .ant-radio-inner { border: 4px solid #1677ff; }
+    .ant-upload { display: block; padding: 8px; border: 1px dashed #aaa; }
+    .add-more { padding: 8px 0; color: #1677ff; cursor: pointer; }
+    .ant-select-dropdown { position: fixed; z-index: 1000; width: 280px; max-height: 260px; overflow: auto; border: 1px solid #ccc; background: white; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+    .ant-select-dropdown-menu { list-style: none; margin: 0; padding: 4px 0; }
+    .ant-select-dropdown-menu-item { padding: 7px 12px; cursor: pointer; }
+    .ant-select-dropdown-menu-item:hover,.ant-select-dropdown-menu-item-active { background: #eef5ff; }
+    .ant-calendar-picker-container { position: fixed; z-index: 1100; top: 100px; left: 520px; width: 280px; border: 1px solid #bbb; background: white; box-shadow: 0 4px 14px rgba(0,0,0,.16); }
+    .ant-calendar { padding: 12px; }
+    .ant-calendar-input { width: 100%; box-sizing: border-box; padding: 7px; }
+    .ant-modal-wrap { position: fixed; z-index: 1200; inset: 0; background: rgba(0,0,0,.35); }
+    .ant-modal { width: 720px; max-height: 80vh; margin: 70px auto; overflow: auto; background: white; }
+    .ant-modal-body,.ant-modal-footer { padding: 16px; }
+    .ant-modal-footer { text-align: right; }
+    .search-bar input { width: 100%; box-sizing: border-box; padding: 8px; }
+    .subject-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .subject-item { padding: 6px 10px; border: 1px solid #ccc; cursor: pointer; }
+    .subject-item.active { border-color: #1677ff; background: #eef5ff; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="resume-operation-wrap">
+    <form class="ant-form ant-form-horizontal" novalidate>
+      <section class="form-cell" id="fixture-application">
+        <div class="tit-wrap"><div class="tit">应聘信息必填</div></div>
+        <div class="form-cell-right">
+          <div class="form-cell-inner">
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">毕业年份*</label></div>
+              <div class="ant-form-item-control-wrapper">
+                <div class="ant-select ant-select-enabled" data-options="2025|2026|2027">
+                  <div class="ant-select-selection ant-select-selection--single" role="combobox" aria-expanded="false" tabindex="0">
+                    <div class="ant-select-selection__rendered">
+                      <div class="ant-select-selection__placeholder">请选择毕业年份</div>
+                      <div class="ant-select-search ant-select-search--inline"><input class="ant-select-search__field" aria-label="毕业年份搜索"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-cell" id="fixture-basic">
+        <div class="tit-wrap"><div class="tit">个人基本信息必填</div></div>
+        <div class="form-cell-right">
+          <div class="form-cell-inner">
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">姓名*</label></div>
+              <div class="ant-form-item-control-wrapper"><input class="ant-input" placeholder="请填写姓名"></div>
+            </div>
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">性别*</label></div>
+              <div class="ant-form-item-control-wrapper">
+                <div class="ant-radio-group">
+                  <label class="ant-radio-wrapper"><span class="ant-radio"><input class="ant-radio-input" type="radio" name="gender"><span class="ant-radio-inner"></span></span><span>男</span></label>
+                  <label class="ant-radio-wrapper"><span class="ant-radio"><input class="ant-radio-input" type="radio" name="gender"><span class="ant-radio-inner"></span></span><span>女</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">国籍*</label></div>
+              <div class="ant-form-item-control-wrapper">
+                <div class="ant-select ant-select-enabled" data-options="中国|美国|英国">
+                  <div class="ant-select-selection ant-select-selection--single" role="combobox" aria-expanded="false" tabindex="0">
+                    <div class="ant-select-selection__rendered"><div class="ant-select-selection__placeholder">请选择国籍</div><div class="ant-select-search ant-select-search--inline"><input class="ant-select-search__field" aria-label="国籍搜索"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">出生日期*</label></div>
+              <div class="ant-form-item-control-wrapper"><span class="ant-calendar-picker"><input class="ant-calendar-picker-input ant-input" readonly placeholder="请选择出生日期"></span></div>
+            </div>
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label>微信ID</label></div>
+              <div class="ant-form-item-control-wrapper"><input class="ant-input" placeholder="海外留学生必填"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-cell" id="fixture-education">
+        <div class="tit-wrap"><div class="tit">教育经历必填</div></div>
+        <div class="form-cell-right">
+          <div class="form-cell-inner">
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">开始时间*</label></div>
+              <div class="ant-form-item-control-wrapper"><span class="ant-calendar-picker"><input class="ant-calendar-picker-input ant-input" readonly placeholder="请选择开始时间"></span></div>
+            </div>
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">结束时间*</label></div>
+              <div class="ant-form-item-control-wrapper"><span class="ant-calendar-picker"><input class="ant-calendar-picker-input ant-input" readonly placeholder="请选择结束时间"></span></div>
+            </div>
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">毕业学校*</label></div>
+              <div class="ant-form-item-control-wrapper">
+                <div class="ant-select ant-select-enabled" data-autocomplete="school">
+                  <div class="ant-select-selection ant-select-selection--single" role="combobox" aria-expanded="false" tabindex="0">
+                    <div class="ant-select-selection__rendered"><div class="ant-select-selection__placeholder">请填写毕业学校</div><div class="ant-select-search ant-select-search--inline"><input class="ant-select-search__field" aria-label="学校搜索"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ant-form-item" style="display:none">
+              <div class="ant-form-item-label"><label>毕业学校*</label></div>
+              <div class="ant-form-item-control-wrapper"><input class="ant-input" placeholder="隐藏的海外学校输入"></div>
+            </div>
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">专业*</label></div>
+              <div class="ant-form-item-control-wrapper"><input class="ant-input" placeholder="请选择专业"></div>
+            </div>
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">学历*</label></div>
+              <div class="ant-form-item-control-wrapper">
+                <div class="ant-select ant-select-enabled" data-options="本科|硕士|博士">
+                  <div class="ant-select-selection ant-select-selection--single" role="combobox" aria-expanded="false" tabindex="0"><div class="ant-select-selection__rendered"><div class="ant-select-selection__placeholder">请选择学历</div><div class="ant-select-search ant-select-search--inline"><input class="ant-select-search__field" aria-label="学历搜索"></div></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="ant-form-item">
+              <div class="ant-form-item-label"><label class="ant-form-item-required">是否最高学历*</label></div>
+              <div class="ant-form-item-control-wrapper">
+                <div class="ant-radio-group">
+                  <label class="ant-radio-wrapper"><span class="ant-radio"><input class="ant-radio-input" type="radio" name="highest"><span class="ant-radio-inner"></span></span><span>是</span></label>
+                  <label class="ant-radio-wrapper"><span class="ant-radio"><input class="ant-radio-input" type="radio" name="highest"><span class="ant-radio-inner"></span></span><span>否</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="add-more"><div class="add-more-btn">添加新的教育经历</div></div>
+        </div>
+      </section>
+
+      <section class="form-cell" id="fixture-internships">
+        <div class="tit-wrap"><div class="tit">实习经历</div></div>
+        <div class="form-cell-right">
+          <div class="add-more"><div class="add-more-btn">添加新的实习经历</div></div>
+        </div>
+      </section>
+
+      <section class="form-cell" id="fixture-skills">
+        <div class="tit-wrap"><div class="tit">其他技能</div></div>
+        <div class="form-cell-right"><div class="form-cell-inner"><div class="ant-form-item"><div class="ant-form-item-label"><label>其他技能</label></div><div class="ant-form-item-control-wrapper"><input class="ant-input" placeholder="请填写其他技能"></div></div></div></div>
+      </section>
+    </form>
+  </div>
+
+  <div id="fixture-portal"></div>
+
+  <template id="internship-template">
+    <div class="form-cell-inner">
+      <div class="ant-form-item"><div class="ant-form-item-label"><label>企业名称</label></div><div class="ant-form-item-control-wrapper"><input class="ant-input" placeholder="请填写企业名称"></div></div>
+      <div class="ant-form-item"><div class="ant-form-item-label"><label>职位名称</label></div><div class="ant-form-item-control-wrapper"><input class="ant-input" placeholder="请填写职位名称"></div></div>
+      <div class="ant-form-item"><div class="ant-form-item-label"><label>开始时间</label></div><div class="ant-form-item-control-wrapper"><span class="ant-calendar-picker"><input class="ant-calendar-picker-input ant-input" readonly placeholder="请选择开始时间"></span></div></div>
+      <div class="ant-form-item"><div class="ant-form-item-label"><label>结束时间</label></div><div class="ant-form-item-control-wrapper"><span class="ant-calendar-picker"><input class="ant-calendar-picker-input ant-input" readonly placeholder="请选择结束时间"></span></div></div>
+      <div class="ant-form-item"><div class="ant-form-item-label"><label>工作描述</label></div><div class="ant-form-item-control-wrapper"><textarea class="ant-input" placeholder="请填写工作描述"></textarea></div></div>
+    </div>
+  </template>
+
+  <script>
+    window.DayeeFixtureAudit = { adds: 0, saves: 0, submits: 0, uploads: 0, autoSaves: 0 };
+    const form = document.querySelector('form.ant-form');
+    const portal = document.querySelector('#fixture-portal');
+    const audit = window.DayeeFixtureAudit;
+    form.addEventListener('submit', event => { event.preventDefault(); audit.submits++; });
+
+    function closeDropdowns() {
+      portal.querySelectorAll('.ant-select-dropdown,.ant-calendar-picker-container').forEach(node => node.remove());
+    }
+
+    function setSelectValue(select, value) {
+      const rendered = select.querySelector('.ant-select-selection__rendered');
+      rendered.querySelector(':scope > .ant-select-selection__placeholder')?.remove();
+      let display = rendered.querySelector(':scope > .ant-select-selection-selected-value');
+      if (!display) {
+        display = document.createElement('div');
+        display.className = 'ant-select-selection-selected-value';
+        rendered.prepend(display);
+      }
+      display.textContent = value;
+      select.querySelector('[role="combobox"]').setAttribute('aria-expanded', 'false');
+      closeDropdowns();
+    }
+
+    function renderOptions(select, values) {
+      closeDropdowns();
+      const dropdown = document.createElement('div');
+      dropdown.className = 'ant-select-dropdown ant-select-dropdown--single ant-select-dropdown-placement-bottomLeft';
+      const list = document.createElement('ul');
+      list.className = 'ant-select-dropdown-menu';
+      for (const value of values) {
+        const item = document.createElement('li');
+        item.className = 'ant-select-dropdown-menu-item';
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', 'false');
+        item.textContent = value;
+        item.addEventListener('click', () => setSelectValue(select, value));
+        list.append(item);
+      }
+      dropdown.append(list);
+      const rect = select.getBoundingClientRect();
+      dropdown.style.left = `${rect.left}px`;
+      dropdown.style.top = `${rect.bottom + 2}px`;
+      portal.append(dropdown);
+      select.querySelector('[role="combobox"]').setAttribute('aria-expanded', 'true');
+    }
+
+    document.addEventListener('click', event => {
+      const trigger = event.target.closest('.ant-select [role="combobox"]');
+      if (trigger) {
+        const select = trigger.closest('.ant-select');
+        const values = select.dataset.autocomplete ? [] : (select.dataset.options || '').split('|').filter(Boolean);
+        renderOptions(select, values);
+        return;
+      }
+      const radio = event.target.closest('.ant-radio-wrapper');
+      if (radio) {
+        const group = radio.closest('.ant-radio-group');
+        group.querySelectorAll('.ant-radio-wrapper').forEach(item => {
+          item.classList.remove('ant-radio-wrapper-checked');
+          const input = item.querySelector('input[type="radio"]');
+          if (input) input.checked = false;
+        });
+        radio.classList.add('ant-radio-wrapper-checked');
+        const input = radio.querySelector('input[type="radio"]');
+        if (input) input.checked = true;
+        return;
+      }
+      const dateInput = event.target.closest('input.ant-calendar-picker-input');
+      if (dateInput) {
+        closeDropdowns();
+        const container = document.createElement('div');
+        container.className = 'ant-calendar-picker-container';
+        container.innerHTML = '<div class="ant-calendar"><div class="ant-calendar-input-wrap"><input class="ant-calendar-input" placeholder="YYYY-MM-DD"></div></div>';
+        const dateEditor = container.querySelector('.ant-calendar-input');
+        dateEditor.addEventListener('keydown', key => {
+          if (key.key !== 'Enter') return;
+          key.preventDefault();
+          dateInput.value = dateEditor.value;
+          container.remove();
+        });
+        portal.append(container);
+        dateEditor.focus();
+        return;
+      }
+      const major = event.target.closest('input[placeholder="请选择专业"]');
+      if (major) {
+        const modal = document.createElement('div');
+        modal.className = 'ant-modal-wrap ant-modal-centered school-wrap';
+        modal.innerHTML = '<div class="ant-modal"><div class="ant-modal-body"><div class="school-form"><div class="search-bar"><input placeholder="请输入专业名称"></div><div class="subject-list"></div></div></div><div class="ant-modal-footer"><button type="button">取消</button><button type="button" class="ant-btn-primary">选择</button></div></div>';
+        const search = modal.querySelector('.search-bar input');
+        const list = modal.querySelector('.subject-list');
+        const choices = ['TEST_MAJOR', '工商管理', '计算机科学与技术'];
+        let selected = '';
+        const render = () => {
+          list.replaceChildren();
+          for (const value of choices.filter(value => !search.value || value.includes(search.value))) {
+            const item = document.createElement('div');
+            item.className = 'subject-item';
+            item.textContent = value;
+            item.addEventListener('click', () => {
+              selected = value;
+              list.querySelectorAll('.subject-item').forEach(node => node.classList.remove('active'));
+              item.classList.add('active');
+            });
+            list.append(item);
+          }
+        };
+        search.addEventListener('input', render);
+        render();
+        modal.querySelector('.ant-modal-footer button').addEventListener('click', () => modal.remove());
+        modal.querySelector('.ant-btn-primary').addEventListener('click', () => {
+          if (!selected) return;
+          major.value = selected;
+          modal.remove();
+        });
+        portal.append(modal);
+        search.focus();
+        return;
+      }
+      const add = event.target.closest('.add-more');
+      if (add) {
+        const section = add.closest('.form-cell');
+        if (section?.id !== 'fixture-internships') return;
+        const right = section.querySelector('.form-cell-right');
+        const clone = document.querySelector('#internship-template').content.cloneNode(true);
+        right.insertBefore(clone, add);
+        audit.adds++;
+      }
+    });
+
+    document.addEventListener('input', event => {
+      const search = event.target.closest('.ant-select[data-autocomplete] input.ant-select-search__field');
+      if (!search) return;
+      const select = search.closest('.ant-select');
+      renderOptions(select, search.value ? [search.value] : []);
+      const field = search;
+      field.focus();
+      field.setSelectionRange(field.value.length, field.value.length);
+    });
+
+    window.DayeeFixtureReady = true;
+  </script>
+</body>
+</html>

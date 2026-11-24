@@ -7,3 +7,9 @@
 `window.FixtureAudit` 记录本地样本保存、提交、上传及增栏计数，用来验证执行器未触碰安全边界。它不是正式产品埋点。
 
 这些样本证明本地 Demo 的能力，不证明任意真实 ATS 兼容，也不将静态竞品源码研究当成与竞品同页面效果比较。
+
+平台专用样本：
+
+1. `fixtures/beisen/`：北森 Phoenix 控件和重复记录状态机。
+2. `fixtures/feishu/`：Feishu ATSX 下拉、年月范围和重复记录。
+3. `fixtures/dayee/`：Hotjob Ant Design 下拉、学校、专业字典、日期和增栏。

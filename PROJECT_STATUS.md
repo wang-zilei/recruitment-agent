@@ -4,22 +4,30 @@
 
 ## 当前阶段
 
-Feishu v0.1.16 当前影石租户适配器首版通过，等待真实 Chrome 侧栏完整 Session；Moka 与北森暂停，公司 Logo 资产库按季度维护。
+Hotjob Dayee 适配器设计与隔离代码完成，生产运行时因站点自动保存暂停；Feishu 等待真实 Chrome 侧栏完整 Session；Moka 与北森暂停，公司 Logo 资产库按季度维护。
 
 ## Feishu 当前基线
 
-1. 插件 v0.1.16，字段目录 `2026-11-24.4`。
+1. 插件 v0.1.17，字段目录 `2026-11-24.5`；Feishu 适配器基线仍为 v0.1.16。
 2. 当前支持文本、普通下拉、学校搜索、年月范围、“至今”、重复记录增栏和逐字段回读。
 3. `npm run test:feishu`：36 filled / 0 failed / 7 次增栏 / 0 残留弹层；文件、保存、提交均为 0。
 4. 真实页面采集 12 个区块、15 个当前可见字段；临时实习和教育记录均完成字段级回读并删除。
 5. 未覆盖其他 Feishu 租户、自定义字段、工作经历业务门控、完整侧栏 Session 和服务端计划。
 
+## Dayee / Hotjob 当前基线
+
+1. 真实页面为 Ant Design 3 简历操作表单，识别为 `dayee`；13 个区块、61 个 input、2 个 textarea、9 个 button、0 个 iframe。
+2. 独立代码位于 `extension/src/platforms/dayee/`，覆盖采集、Snapshot、计划、文本、普通下拉、学校搜索、专业字典、日期、单选、增栏和逐字段回读。
+3. `npm run test:dayee` 通过：Fixture 13 个初始字段，文本、单选、下拉、学校、专业、日期、学历和 1 次实习增栏全部回读一致；残留弹层 0，保存/提交/上传 0。
+4. 真实页面源码包含 60 秒自动保存，会话已观察 `POST /resume/info/edit`。执行模块未接入 `RecruitmentRuntime`。
+5. 未覆盖其他 Hotjob 租户、自动保存授权、可回滚事务、文件、多选、地区级联和完整侧栏 Session；证据见 `docs/hotjob-dayee-adapter-design.md`。
+
 ## Moka 当前基线
 
-1. 插件整体版本 v0.1.16，字段目录 `2026-11-24.4`；Moka 基线仍为 v0.1.13。
+1. 插件整体版本 v0.1.17，字段目录 `2026-11-24.5`；Moka 基线仍为 v0.1.13。
 2. v0.1.11 真实 Session：49 filled、1 failed、48 manual、2 skipped；93 个采集字段中 40 个形成映射。
 3. v0.1.12 同一 Session 读旧简历，暴露“保存不切换当前简历”问题；v0.1.13 已修复。
-4. v0.1.13 当时本地检查 149/149；当前全量 `npm run check` 170/170，真实复验待用户。
+4. v0.1.13 当时本地检查 149/149；当前全量 `npm run check` 175/175，真实复验待用户。
 5. 字段对齐：20 个 Web 有字段但未填、26 个 Web 缺字段或招聘方选择、2 个用户专用控件、1 个选项不匹配。
 6. 已补 Web 字段：微信号、其它技能、个人爱好、英语证书获得时间。
 7. 仍缺：出生日期 `day_info` DatePicker；3 个无标签字段；虚拟列表/地区级联变体；真实 v0.1.13 复验。
@@ -74,12 +82,16 @@ Feishu v0.1.16 当前影石租户适配器首版通过，等待真实 Chrome 侧
 - 站点原始源码只放 `.local/`，不提交仓库，也不复制进产品实现。
 - ATS 平台代码按适配器隔离；Moka/北森/Feishu/大易不互相 import。
 - 旧插件浮层 `#jobfill-ark-ui` 遮挡北森右侧按钮时必须 blocked，不能绕过遮挡。
+- Hotjob/Dayee 会在 60 秒后自动保存整张表单；自动保存边界未确认前不得接入生产填写运行时。
+- Hotjob 日期只验证了完整 `YYYY-MM-DD`；经历日期只有年月时必须人工处理，不能补造日期或“至今”。
 
 ## 最近完成
 
+- 2026-11-24: Hotjob Dayee 适配器隔离代码、脱敏 Fixture 和设计文档完成；`npm run test:dayee` 通过。
+- 2026-11-24: Dayee 真实页面 13 个区块取证完成；临时空实习记录已删除，残留弹层 0。
 - 2026-11-24: Feishu v0.1.16 当前租户适配器首版完成；真实页面合成资料烟测通过。
 - 2026-11-24: Feishu 脱敏 Fixture 36 filled / 0 failed / 7 次增栏。
-- 2026-11-24: `npm run check` 170/170、三端构建和 26 份 JSON 校验通过。
+- 2026-11-24: `npm run check` 175/175、三端构建和 26 份 JSON 校验通过。
 - 2026-11-24: 产出 `docs/feishu-adapter-design.md`，字段目录升至 `2026-11-24.4`。
 - 2026-11-24: 用户确认北森 v0.1.15 真实页面问题修复；北森阶段暂停并完成方法论沉淀。
 - 2026-11-24: 北森真实页面取证；12 个区块、51 个字段和控件类型分布已确认。
@@ -98,6 +110,7 @@ Feishu v0.1.16 当前影石租户适配器首版通过，等待真实 Chrome 侧
 
 - `docs/verification-results.md`：完整验收记录。
 - `docs/feishu-adapter-design.md`：Feishu 真实页面证据、控件矩阵、映射和边界。
+- `docs/hotjob-dayee-adapter-design.md`：Hotjob 真实页面证据、Ant Design 控件、日期精度和自动保存阻断。
 - `docs/moka-field-alignment-2026-11-24.md`：Moka 字段对齐。
 - `docs/ats-moka-lessons.md`：Moka 可复用经验。
 - `docs/ats-beisen-lessons.md`：北森 Phoenix 方法论、关键经验和新 ATS 清单。
@@ -110,6 +123,7 @@ Feishu v0.1.16 当前影石租户适配器首版通过，等待真实 Chrome 侧
 ## 下次
 
 1. Feishu 先在真实 Chrome 侧栏跑完整 Session，再考虑其他租户；先读 `docs/feishu-adapter-design.md`。
-2. 北森默认暂停；出现新租户、页面变化或误填复发时，先读 `docs/ats-beisen-lessons.md` 和 `docs/beisen-closeout.md`。
-3. Moka 仅在用户要求复验时继续。
-4. 公司 Logo 资产库按季度维护规则复核。
+2. Hotjob 先决定“允许站点自动保存”或“仅复制/只读”；未确认前不接入运行时，先读 `docs/hotjob-dayee-adapter-design.md`。
+3. 北森默认暂停；出现新租户、页面变化或误填复发时，先读 `docs/ats-beisen-lessons.md` 和 `docs/beisen-closeout.md`。
+4. Moka 仅在用户要求复验时继续。
+5. 公司 Logo 资产库按季度维护规则复核。

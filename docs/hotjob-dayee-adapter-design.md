@@ -1,0 +1,151 @@
+# Hotjob Dayee 招聘表单适配器设计
+
+更新时间：2026-11-24
+
+## 结论
+
+Hotjob 当前页面可按独立 `dayee` 适配器接入，页面技术栈是 Ant Design 3，不是北森 Phoenix，也不是 Moka Sugar Design。
+
+本轮已完成真实页面取证、只读采集、字段映射、日期精度策略、控件执行模块和脱敏 Fixture。文本、普通下拉、学校搜索、专业字典、日期、单选和动态增栏已通过 Fixture 字段级回读。
+
+本轮交付对应插件 `0.1.17`、字段目录 `2026-11-24.5`。
+
+当前不能把适配器接入生产自动填写运行时。原因是 Hotjob 每 60 秒自动保存整张表单，真实取证中已实际观察到 `POST /resume/info/edit`。这会绕过项目“不保存网页”的边界，并可能在用户尚未核对时把部分填写结果写入服务器。
+
+## 真实页面证据
+
+1. 页面为 `wecruit.hotjob.cn` 下的 `resumeOperation.html`；仓库只记录 hostname 和 pathname，不保存完整 query、`resumeId`、`tid`、`pid` 或 `qTid`。
+2. 页面资源包含 `/pb/js/resumeOperation.js`，本次加载版本标记为 `454b8597bd6c12087284`。
+3. 表单根为 `form.ant-form.ant-form-horizontal`，区块为 `.form-cell`，标题为 `.tit-wrap .tit`，单条记录为 `.form-cell-right > .form-cell-inner`。
+4. 真实页面采集到 13 个表单区块、61 个 input、2 个 textarea、9 个 button，未发现 iframe。
+5. 页面存在 3 个开放 Shadow Root，均来自外部工具；适配器只读取 Hotjob 主文档，不读取这些扩展 UI。
+6. 初始结构包含 1 条教育经历和 1 条家庭关系；实习、项目、科研成果、工作、外语、奖励和附件为空。
+7. 临时新增的空实习记录只用于确认动态记录结构，取证结束后已通过页面删除确认流程回滚，并核实记录数为 0。
+
+区块顺序：
+
+| 顺序 | 页面区块 | 标准资料分组 |
+| --- | --- | --- |
+| 1 | 应聘信息 | basic |
+| 2 | 个人基本信息 | basic |
+| 3 | 求职意向 | basic，招聘方选择保持人工 |
+| 4 | 教育经历 | education |
+| 5 | 实习经历 | internships |
+| 6 | 项目经验 | projects |
+| 7 | 科研成果 | papers |
+| 8 | 工作经历 | work |
+| 9 | 外语水平 | languages |
+| 10 | 奖励荣誉 | awards |
+| 11 | 家庭关系 | 无标准资料事实，保持人工 |
+| 12 | 其他技能 | basic.skills |
+| 13 | 附件 | 文件，保持人工 |
+
+## 控件事实
+
+| 控件 | 已确认结构 | 执行方式 | 回读 |
+| --- | --- | --- | --- |
+| 文本 | `input.ant-input` | 原生 value setter，派发 input/change，失焦 | 重新定位后读取 value |
+| 多行文本 | `textarea.ant-input` | 同文本 | 重新定位后读取 value |
+| 普通下拉 | `.ant-select`、内层 `[role="combobox"]` | 点击组合框，在 `.ant-select-dropdown` 中选择唯一精确项 | `.ant-select-selection-selected-value` |
+| 学校搜索 | 学校行 `.ant-select` + `input.ant-select-search__field` | 打开组件后逐字输入，只接受完整校名或唯一“使用该名称”候选 | 选中后的显示值 |
+| 专业字典 | 普通 input，placeholder 以“请选择专业”开头 | 点击后进入 `.ant-modal-wrap.school-wrap`，搜索并点击 `.subject-item`，再点“选择” | 原专业 input 的 value |
+| 日期 | `.ant-calendar-picker` | 点击只读展示输入框，在 `.ant-calendar-input` 写入 `YYYY-MM-DD` 并按 Enter | `.ant-calendar-picker-input` 的 value |
+| 单选 | `.ant-radio-group`、`.ant-radio-wrapper` | 点击对应 label | `.ant-radio-wrapper-checked` 文本 |
+| 文件 | `input[type="file"]`、`.ant-upload` | 不执行 | 保持人工 |
+| 增栏 | `.add-more` 内的 `.add-more-btn` | 点击父级 `.add-more`，等待记录数精确 +1 | `.form-cell-inner` 数量 |
+| 删除 | 非首条记录内的 `.del-btn` | 不进入填写计划 | 仅用于用户或开发清理 |
+| 区块保存/清空 | `.form-list-save-btn`、`.reset-btn` | 不执行 | 无 |
+| 页面保存/投递 | 底部 `button[type="submit"]`、“投递” | 不执行 | 无 |
+
+关键细节：
+
+1. 下拉 popup 挂在 body 级 portal，不能只在字段行内查找。
+2. 学校组件输入文字本身不是已选值，必须完成候选点击和显示值回读。
+3. 专业字典必须先选中候选，再点击弹层内唯一“选择”按钮。
+4. 日期弹层提交后可能短暂保留，必须等待层关闭；残留时返回 blocked。
+5. 隐藏的条件字段必须从采集结果排除，不能用隐藏重复行覆盖可见字段。
+6. 同一 label 可能出现可见与隐藏两份，字段定位使用“可见行 + occurrence”。
+
+## 记录状态机
+
+推荐流程：
+
+`检测平台 -> 采集区块与可见记录 -> 生成计划 -> 必要时增栏 -> 重新采集 -> 填写当前记录 -> 逐字段回读 -> 下一记录`
+
+1. 空区块没有 `.form-cell-inner`，不能用表单总行数推断记录数。
+2. 增栏只准点击当前区块 `.add-more`，成功条件是该区块记录数从 N 精确变为 N+1。
+3. 增栏后必须重新采集，不能复用旧 DOM 绑定。
+4. 页面记录多于简历记录时保持原状，不删除、不补写。
+5. 单个字段失败不阻断同一页面的其他独立区块。
+
+## 日期与人工字段
+
+1. Hotjob 日期控件已通过真实页面验证可接受 `YYYY-MM-DD`。
+2. 当前确认资料中的教育、工作、实习和项目起止时间只有年月精度，不能用月初或月末补造日期。
+3. `planDayee()` 会把年月精度字段标记为 `date_precision_insufficient`，保持人工。
+4. 页面没有“至今”控件；结束时间为空时标记 `ongoing_not_supported`，不能把空值解释成其他日期。
+5. 招聘信息来源、工作意向地、岗位调剂、潍坊工作、期望薪酬、身高、体重、家庭关系、学生干部、学习成绩分段、语言等级和离职原因保持人工，除非后续确认标准资料和唯一业务映射。
+
+## 字段映射
+
+本轮新增的 Dayee 精确规则：
+
+| 页面标签 | 标准路径 |
+| --- | --- |
+| 微信ID | `basic.wechat` |
+| 是否最高学历 | `education[].isHighestDegree` |
+| 一级学科 | `education[].majorCategory` |
+| 企业名称 / 工作描述 | `work[]` 或 `internships[]` 对应字段 |
+| 项目职务 / 个人工作 | `projects[].role` / `projects[].responsibilities` |
+| 论文名称 / 论文补充说明 | `papers[].title` / `papers[].details` |
+| 等级考试得分 | `languages[].score` |
+| 奖励名称 / 奖励级别 | `awards[].name` / `awards[].level` |
+
+已有字段目录继续覆盖姓名、性别、国籍、出生日期、邮箱、电话、教育学校/院系/学历/学位/专业/GPA、公司/职位/描述、项目名称/描述、语言、其他技能等。
+
+## 自动保存阻断
+
+页面 bundle 包含 `autoSaveResume = setInterval(saveAll(false), 60000)`。真实取证期间也观察到自动保存请求 `/resume/info/edit/...`。
+
+影响：
+
+1. 只要扩展修改了字段，页面可能在 60 秒内自行写入服务器。
+2. 自动保存时机不受扩展控制，用户点击填写时页面可能恰好处于下一个保存周期。
+3. 当前产品口径是“不保存、不提交”，因此无法把“用户已点击自动填写”视为允许自动保存。
+
+建议：
+
+1. 首版只开放识别、字段计划、复制兜底和只读诊断。
+2. 若产品接受 Hotjob 自动保存，再接入自动填写，并在开始前提示用户“页面会自动保存”。
+3. 若仍坚持不保存，需要平台提供可关闭自动保存的能力，或扩展具备可验证的事务回滚；仅依靠快速执行不能保证不落库。
+
+## 代码边界
+
+已新增：
+
+1. `extension/src/platforms/dayee/capture.ts`：平台识别、区块/记录/字段采集、字段重新定位和回读。
+2. `extension/src/platforms/dayee/snapshot.ts`：转换为共享 `PageSnapshot`。
+3. `extension/src/platforms/dayee/planner.ts`：日期精度和“至今”人工边界。
+4. `extension/src/platforms/dayee/controls.ts`：Ant Design 控件动作、字典、日期、增栏和回读。
+5. `fixtures/dayee/application.html`：只复现已确认 Ant Design 结构的脱敏 Fixture。
+6. `extension/test/dayee.test.ts`：识别、分类、映射和日期规则单测。
+7. `scripts/dayee-flow-smoke.mjs`：Fixture 浏览器全链路回归。
+
+未接入 `RecruitmentRuntime`。`fillDayeeField()` 和 `addDayeeRecord()` 目前是隔离模块，调用方不能在自动保存边界未确认时把页面送入生产填写链路。
+
+## 验证记录
+
+1. `npm run typecheck` 通过。
+2. `node --import tsx --test extension/test/dayee.test.ts`：5/5 通过。
+3. `npm run test:dayee`：5 个区块、13 个初始字段；文本、单选、下拉、出生日期、学校搜索、专业字典、学历、最高学历和 1 条实习增栏全部回读一致。
+4. Fixture 结束后残留弹层 0；文件、保存、提交和模拟自动保存计数均为 0。
+5. 真实页面取证只记录结构和控件行为；临时空记录已删除并核实回滚。
+
+## 未覆盖
+
+1. 其他 Hotjob 租户、模板配置和自定义字段。
+2. 自动保存授权方案或可验证回滚。
+3. 文件上传、照片裁剪、多文件附件和条款同意。
+4. 招聘方选择字段、家庭关系和页面专有业务枚举。
+5. 真实 Web 确认简历到插件的完整 Session。
+6. 多选、地区级联、虚拟列表和其他未出现的 Ant Design 变体。

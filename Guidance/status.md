@@ -1,39 +1,39 @@
 # 项目状态 — Recruitment Agent（简历小填填）
 
 ## 1. 当前阶段
-Feishu v0.1.16 当前租户适配器首版通过 / Moka 与北森暂停 / Logo 按季度维护
+Hotjob Dayee 隔离适配器完成 / 生产运行时被 60 秒自动保存阻断 / Feishu 完整 Session 待验
 
 ## 2. 进行中
-- Feishu ATSX 已接入文本、下拉、学校搜索、年月、“至今”、增栏和回读
+- Hotjob 已覆盖采集、Snapshot、计划、Ant Design 控件、增栏和字段回读
+- Hotjob 需先确认允许站点自动保存，或只开放识别、计划和复制
 - Feishu 待做真实 Chrome 侧栏完整 Session、其他租户和自定义字段
-- Moka 暂停，等待用户需要时做 v0.1.13 真实复验
-- 北森 v0.1.15 暂停；只在收尾文档条件触发时重启
-- Logo 2026 快照 365 / 517；岗位采集暂停
+- Moka、北森暂停；Logo 按季度维护，岗位采集暂停
 
 ## 3. 待解决
-- [P1] Feishu 完整侧栏 Session：真实确认简历、多记录、最终 summary 和字段明细
-- [P1] Feishu 其他租户差异、工作经历业务门控和自定义字段
-- [P1] Moka v0.1.13 真实复验：国籍、学历、受教育类型、院系、奖学金和项目增栏
-- [P1] Logo 按季度复核未匹配、失败、更名、并购和换标
-- [P2] 北森服务端计划、其他租户和文件类控件仅在重启时处理
+- [P0] Hotjob 自动保存边界：未确认前不得接入 `RecruitmentRuntime`
+- [P1] Feishu 完整侧栏 Session：真实确认简历、多记录、summary 和字段明细
+- [P1] Feishu 其他租户、工作经历门控和自定义字段
+- [P1] Moka v0.1.13 真实复验
+- [P1] Logo 按季度复核未匹配、失败、更名和换标
 
 ## 4. 当前约束
-- Web 已确认简历是唯一事实来源；不得用任务岗位、历史答案或模型补造事实
-- 成功必须重新解析当前 DOM 回读；点击、接口返回和即时 value 都不是成功证据
-- Feishu 下拉只接受唯一精确候选；“至今”只认结束标签状态
-- 自动填写不包含登录、验证码、文件上传、条款同意、保存或提交
-- 日志只记录标签、状态、原因、结构元数据和计数，不记录答案值或凭证
-- ATS 代码按适配器隔离；Moka/北森/Feishu/大易不互相 import
+- Web 已确认简历是唯一事实来源；不得补造事实
+- 成功必须重新解析当前 DOM 回读；点击和即时 value 不是证据
+- Hotjob 每 60 秒自动保存，执行模块保持隔离
+- Hotjob 经历日期只有年月时不得补造日或“至今”
+- 自动填写不包含登录、验证码、上传、条款、保存或提交
+- 日志不记录答案值、凭证或带 query/hash 的 URL
+- ATS 代码按适配器隔离；Moka/北森/Feishu/Dayee 不互相 import
 
 ## 5. 最近完成
-- 2026-11-24: Feishu v0.1.16 真实页面合成资料烟测通过，临时记录已清理
-- 2026-11-24: Feishu 脱敏 Fixture 36 filled / 0 failed / 7 次增栏
-- 2026-11-24: `npm run check` 170/170、三端构建和 26 份 JSON 校验通过
-- 2026-11-24: 产出 `docs/feishu-adapter-design.md` 和字段目录 `2026-11-24.4`
-- 2026-11-24: 北森 v0.1.15 用户确认修复并暂停
+- 2026-11-24: Dayee 真实页面 13 区块取证，临时空记录已删除
+- 2026-11-24: `npm run test:dayee` 通过，13 个 Fixture 字段动作和 1 次增栏
+- 2026-11-24: `npm run check` 175/175、三端构建和 26 份 JSON 校验通过
+- 2026-11-24: 插件升至 0.1.17，字段目录升至 `2026-11-24.5`
+- 2026-11-24: Feishu Fixture 36 filled / 0 failed / 7 次增栏
 
 ## 6. 本次重要记录
-- 2026-11-24T14:35 Feishu 待办：下一个对话提供填写失败字段的脱敏 outerHTML。
+- 无
 
 ## 7. 下次建议调用的 Skill
-- `ego-browser`：真实 Chrome 字段级复验；先读 `docs/feishu-adapter-design.md`
+- `ego-browser`：用户批准后跑 Feishu 或 Hotjob 真实 Session；先读对应 adapter design

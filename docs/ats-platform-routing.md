@@ -14,14 +14,14 @@
 
 | 文件 | 当前平台相关代码 | 处理方向 |
 | --- | --- | --- |
-| `extension/src/platforms.ts` | 三平台指纹、区块/记录选择器、合并后的 `selectShellSelector` | 拆成平台注册表和各平台 `detect`/选择器 |
+| `extension/src/platforms.ts` | 四平台指纹、区块/记录选择器、合并后的 `selectShellSelector` | 拆成平台注册表和各平台 `detect`/选择器 |
 | `extension/src/capture.ts` | `mokaDateGroup`、`mokaControlType`、`mokaLabel`、`platform === 'moka'` | 移入 `platforms/moka/`，通用采集调用适配器 |
 | `extension/src/executor.ts` | `sd-*` 点击节点、`sd-date`、Sugar Design 关闭逻辑 | 移入 `platforms/moka/controls.ts`，执行器调用适配器 |
 | `extension/src/runtime.ts` | `snapshot.page.platform === 'moka'` 弹层检查 | 改为适配器能力 `blocksOnResidualPopup` |
 | `extension/src/content.ts` | Moka 页面根 `#moka-version`、`apply-form-*` | 改为适配器 `formRoot` |
 | `extension/src/dom.ts` | `apply-field-*` 行选择器 | 移入 Moka 适配器 |
 | `extension/src/popups.ts` | 三平台混合的弹层/选项选择器 | 通用原语 + 各平台选择器 |
-| `packages/profile/src/index.ts` | `platformFieldMappings` 的 beisen/feishu/moka 规则 | 按平台分别维护，不共享站点选择器 |
+| `packages/profile/src/index.ts` | `platformFieldMappings` 的 beisen/feishu/moka/dayee 规则 | 按平台分别维护，不共享站点选择器 |
 
 ## 目标目录
 
@@ -44,7 +44,11 @@ extension/src/platforms/
 │   ├── planner.ts
 │   └── controls.ts
 ├── dayee/
-│   └── index.ts
+│   ├── index.ts
+│   ├── capture.ts
+│   ├── snapshot.ts
+│   ├── planner.ts
+│   └── controls.ts
 └── generic/
     └── index.ts
 ```
@@ -83,6 +87,14 @@ export type PlatformAdapter = {
 4. 平台适配器不得 import 另一个平台的代码；共享只走 `PlatformAdapter`、`dom.ts` 和 `popups.ts` 的通用原语。
 5. 平台 Fixture 分目录：`fixtures/moka/`、`fixtures/beisen/`；测试分目录：`extension/test/platforms/`。
 6. 新增平台必须先有真实页面证据和脱敏 Fixture，再写适配器。
+
+## Dayee / Hotjob 当前状态
+
+1. `wecruit.hotjob.cn` 当前租户已从真实页面确认为 Ant Design 3 表单，平台标识使用 `dayee`。
+2. 独立代码入口为 `extension/src/platforms/dayee/`，包含采集、快照、计划和控件执行。
+3. 文本、普通下拉、学校搜索、专业字典、日期、单选和增栏已通过脱敏 Fixture。
+4. 页面自身每 60 秒自动保存，因此执行模块尚未接入生产运行时。
+5. 证据、日期精度和自动保存边界见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## 迁移顺序
 

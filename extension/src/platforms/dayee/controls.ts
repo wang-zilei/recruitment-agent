@@ -1,0 +1,364 @@
+/** Design-stage Dayee Ant Design control actions with explicit DOM readback. */
+import { dictionaryCandidate } from '../../popups'
+import type { ScanRoot } from '../../dom'
+import {
+  readDayeeField,
+  resolveDayeeAddButton,
+  type DayeeFieldBinding,
+  type DayeeSectionKey,
+} from './capture'
+
+export type DayeeActionResult = {
+  status: 'filled' | 'failed' | 'blocked'
+  reason: string
+  verified: boolean
+}
+
+function clean(value: string | null | undefined): string {
+  return String(value ?? '').replace(/\s+/g, ' ').trim()
+}
+
+function normalize(value: string): string {
+  return clean(value).toLowerCase().replace(/[\s/／]/g, '')
+}
+
+function viewOf(element: Element): Window & typeof globalThis {
+  const view = element.ownerDocument.defaultView
+  if (!view) throw new Error('window_unavailable')
+  return view
+}
+
+function sleep(element: Element, milliseconds: number): Promise<void> {
+  return new Promise(resolve => viewOf(element).setTimeout(resolve, milliseconds))
+}
+
+function visible(element: Element): boolean {
+  if (!element.isConnected) return false
+  const view = viewOf(element)
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const style = view.getComputedStyle(node)
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false
+  }
+  const rect = element.getBoundingClientRect()
+  return rect.width > 0 && rect.height > 0
+}
+
+async function waitFor<T>(read: () => T | undefined | false, element: Element, timeout = 1800): Promise<T | undefined> {
+  const started = Date.now()
+  while (Date.now() - started < timeout) {
+    const result = read()
+    if (result !== undefined && result !== false) return result
+    await sleep(element, 40)
+  }
+  return undefined
+}
+
+function assertEditable(element: Element): void {
+  if (element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true') {
+    throw new Error('control_not_editable')
+  }
+}
+
+async function clickElement(element: HTMLElement): Promise<void> {
+  if (!visible(element)) throw new Error('control_not_visible')
+  const view = viewOf(element)
+  element.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+  await sleep(element, 30)
+  const rect = element.getBoundingClientRect()
+  const hit = view.document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+  if (hit && hit !== element && !element.contains(hit) && !hit.contains(element)) {
+    throw new Error(`control_obstructed:${hit.tagName.toLowerCase()}`)
+  }
+  element.focus({ preventScroll: true })
+  const init = { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, pointerType: 'mouse' }
+  element.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerdown', init) : new view.MouseEvent('mousedown', init))
+  element.dispatchEvent(new view.MouseEvent('mousedown', init))
+  element.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerup', init) : new view.MouseEvent('mouseup', init))
+  element.dispatchEvent(new view.MouseEvent('mouseup', init))
+  element.click()
+}
+
+function setNativeValue(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  const view = viewOf(element)
+  const prototype = element.tagName === 'TEXTAREA' ? view.HTMLTextAreaElement.prototype : view.HTMLInputElement.prototype
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set
+  if (!setter) throw new Error('native_setter_unavailable')
+  element.focus()
+  setter.call(element, value)
+  element.dispatchEvent(new (view.InputEvent || view.Event)('input', { bubbles: true, composed: true }))
+  element.dispatchEvent(new view.Event('change', { bubbles: true, composed: true }))
+}
+
+function pressEnter(element: Element): void {
+  const view = viewOf(element)
+  for (const type of ['keydown', 'keypress', 'keyup']) {
+    element.dispatchEvent(new view.KeyboardEvent(type, {
+      key: 'Enter',
+      code: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    }))
+  }
+}
+
+function selectDisplay(binding: DayeeFieldBinding): string {
+  return clean(binding.element.querySelector('.ant-select-selection-selected-value')?.textContent)
+}
+
+function selectPopup(binding: DayeeFieldBinding): HTMLElement | undefined {
+  const trigger = binding.element.querySelector<HTMLElement>('[role="combobox"]') || binding.element
+  const triggerRect = trigger.getBoundingClientRect()
+  return Array.from(trigger.ownerDocument.querySelectorAll<HTMLElement>('.ant-select-dropdown'))
+    .filter(visible)
+    .filter(element => !element.closest('#jobwizard-copilot-extension,#jobfill-ark-ui,#jw-selection-toolbar-host'))
+    .sort((left, right) => {
+      const leftRect = left.getBoundingClientRect()
+      const rightRect = right.getBoundingClientRect()
+      return Math.abs(leftRect.top - triggerRect.bottom) - Math.abs(rightRect.top - triggerRect.bottom)
+    })[0]
+}
+
+function optionElements(popup: HTMLElement): HTMLElement[] {
+  return Array.from(popup.querySelectorAll<HTMLElement>('li[role="option"],.ant-select-dropdown-menu-item')).filter(visible)
+}
+
+function exactOption(popup: HTMLElement, value: string, allowSchoolWrapper = false): HTMLElement | undefined {
+  const expected = normalize(value)
+  const matches = optionElements(popup).filter(option => {
+    const text = normalize(option.textContent || '')
+    if (text === expected) return true
+    return allowSchoolWrapper && (
+      text === normalize(`使用“${value}”作为我的学校`)
+      || text === normalize(`使用"${value}"作为我的学校`)
+    )
+  })
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+function dispatchOutsidePointer(element: Element): void {
+  const view = viewOf(element)
+  const body = view.document.body
+  const init = { bubbles: true, cancelable: true, composed: true, clientX: 8, clientY: 120 }
+  body.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerdown', init) : new view.MouseEvent('mousedown', init))
+  body.dispatchEvent(new view.MouseEvent('mousedown', init))
+  body.dispatchEvent(new view.MouseEvent('mouseup', init))
+  body.dispatchEvent(new view.MouseEvent('click', init))
+}
+
+async function closePopup(popup: HTMLElement, trigger: HTMLElement): Promise<boolean> {
+  if (await waitFor(() => !visible(popup), trigger, 700)) return true
+  trigger.dispatchEvent(new (viewOf(trigger).KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+  dispatchOutsidePointer(trigger)
+  return !!await waitFor(() => !visible(popup), trigger, 900)
+}
+
+function resultFromError(error: unknown, blocked = false): DayeeActionResult {
+  const message = error instanceof Error ? error.message : String(error)
+  if (blocked || message.startsWith('control_obstructed')) return { status: 'blocked', reason: message, verified: false }
+  return { status: 'failed', reason: message, verified: false }
+}
+
+/** Text and textarea values commit through the native Ant Design input path. */
+export async function fillDayeeText(binding: DayeeFieldBinding, value: string): Promise<DayeeActionResult> {
+  const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.ant-input,textarea.ant-input')
+  if (!input) return { status: 'failed', reason: 'text_control_not_found', verified: false }
+  const before = input.value
+  try {
+    assertEditable(input)
+    setNativeValue(input, value)
+    input.blur()
+    await sleep(input, 150)
+    const verified = input.isConnected && input.value === value
+    if (!verified) setNativeValue(input, before)
+    return verified
+      ? { status: 'filled', reason: 'value_readback_matched', verified: true }
+      : { status: 'failed', reason: 'value_readback_mismatch', verified: false }
+  } catch (error) {
+    try { setNativeValue(input, before) } catch { /* Preserve the original error. */ }
+    return resultFromError(error)
+  }
+}
+
+/** Select only an exact visible option; active/hover state is never treated as selected. */
+export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: string): Promise<DayeeActionResult> {
+  const root = binding.element.matches('.ant-select') ? binding.element : binding.element.closest<HTMLElement>('.ant-select')
+  const trigger = root?.querySelector<HTMLElement>('[role="combobox"]')
+  if (!root || !trigger) return { status: 'failed', reason: 'select_control_not_found', verified: false }
+  const before = selectDisplay(binding)
+  let popup: HTMLElement | undefined
+  try {
+    if (before && normalize(before) === normalize(value)) {
+      return { status: 'filled', reason: 'select_already_matched', verified: true }
+    }
+    await clickElement(trigger)
+    popup = await waitFor(() => selectPopup(binding), trigger, 1600)
+    if (!popup) throw new Error('popup_not_opened')
+    if (binding.field.controlType === 'autocomplete') {
+      const search = root.querySelector<HTMLInputElement>('input.ant-select-search__field')
+      if (!search) throw new Error('autocomplete_input_not_found')
+      setNativeValue(search, '')
+      for (let index = 1; index <= value.length; index++) {
+        setNativeValue(search, value.slice(0, index))
+        await sleep(search, 35)
+      }
+      popup = await waitFor(() => selectPopup(binding), trigger, 5000) || popup
+    }
+    const option = await waitFor(
+      () => exactOption(popup!, value, binding.field.controlType === 'autocomplete'),
+      popup,
+      3000,
+    )
+    if (!option) throw new Error('option_not_found')
+    await clickElement(option)
+    if (!await closePopup(popup, trigger)) throw new Error('popup_not_closed')
+    const verified = normalize(selectDisplay(binding)) === normalize(value)
+    return verified
+      ? { status: 'filled', reason: 'select_readback_matched', verified: true }
+      : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
+  } catch (error) {
+    if (popup && visible(popup)) await closePopup(popup, trigger).catch(() => false)
+    return resultFromError(error, !!popup && visible(popup))
+  }
+}
+
+export async function chooseDayeeRadio(binding: DayeeFieldBinding, value: string): Promise<DayeeActionResult> {
+  const group = binding.item.querySelector<HTMLElement>('.ant-radio-group')
+  if (!group) return { status: 'failed', reason: 'radio_group_not_found', verified: false }
+  const choices = Array.from(group.querySelectorAll<HTMLElement>('.ant-radio-wrapper'))
+    .filter(choice => clean(choice.textContent) === clean(value))
+  if (choices.length !== 1) return { status: 'failed', reason: 'option_not_found', verified: false }
+  try {
+    await clickElement(choices[0])
+    const verified = await waitFor(
+      () => clean(group.querySelector('.ant-radio-wrapper-checked')?.textContent) === clean(value),
+      group,
+      1200,
+    )
+    return verified
+      ? { status: 'filled', reason: 'radio_readback_matched', verified: true }
+      : { status: 'failed', reason: 'radio_readback_mismatch', verified: false }
+  } catch (error) {
+    return resultFromError(error)
+  }
+}
+
+/** The live Hotjob calendar accepts a full YYYY-MM-DD value in its editable input. */
+export async function setDayeeDate(binding: DayeeFieldBinding, value: string): Promise<DayeeActionResult> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return { status: 'failed', reason: 'invalid_day_value', verified: false }
+  }
+  const trigger = binding.item.querySelector<HTMLElement>('input.ant-calendar-picker-input')
+  if (!trigger) return { status: 'failed', reason: 'date_trigger_not_found', verified: false }
+  let container: HTMLElement | undefined
+  try {
+    await clickElement(trigger)
+    container = await waitFor(() => Array.from(trigger.ownerDocument.querySelectorAll<HTMLElement>('.ant-calendar-picker-container,.ant-calendar'))
+      .filter(visible)
+      .at(-1), trigger, 1600)
+    if (!container) throw new Error('date_popup_not_opened')
+    const input = container.matches('.ant-calendar') ? container.querySelector<HTMLInputElement>('.ant-calendar-input') : container.querySelector<HTMLInputElement>('.ant-calendar-input')
+    if (!input) throw new Error('date_input_not_found')
+    setNativeValue(input, value)
+    pressEnter(input)
+    const closed = await waitFor(() => !container!.isConnected || !visible(container!), trigger, 1400)
+    if (!closed) {
+      dispatchOutsidePointer(container)
+      throw new Error('date_popup_not_closed')
+    }
+    const verified = readDayeeField(binding) === value
+    return verified
+      ? { status: 'filled', reason: 'date_readback_matched', verified: true }
+      : { status: 'failed', reason: 'date_readback_mismatch', verified: false }
+  } catch (error) {
+    if (container && visible(container)) dispatchOutsidePointer(container)
+    return resultFromError(error, !!container && visible(container))
+  }
+}
+
+/** Major dictionary uses a Dayee modal, an exact subject candidate and explicit confirmation. */
+export async function chooseDayeeDictionary(binding: DayeeFieldBinding, value: string, educationLevel = ''): Promise<DayeeActionResult> {
+  const trigger = binding.item.querySelector<HTMLInputElement>('input.ant-input')
+  if (!trigger) return { status: 'failed', reason: 'dictionary_trigger_not_found', verified: false }
+  let modal: HTMLElement | undefined
+  try {
+    await clickElement(trigger)
+    modal = await waitFor(() => Array.from(trigger.ownerDocument.querySelectorAll<HTMLElement>('.ant-modal-wrap.school-wrap'))
+      .filter(visible)
+      .at(-1), trigger, 3000)
+    if (!modal) throw new Error('dictionary_popup_not_opened')
+    const search = modal.querySelector<HTMLInputElement>('.search-bar input')
+    if (!search) throw new Error('dictionary_search_not_found')
+    setNativeValue(search, value)
+    const option = await waitFor(() => {
+      const options = Array.from(modal!.querySelectorAll<HTMLElement>('.subject-item,.school-item'))
+        .filter(visible)
+        .map(element => ({ element, label: clean(element.textContent) }))
+      return dictionaryCandidate(options, value, educationLevel) || false
+    }, modal, 5000)
+    if (!option) throw new Error('option_not_found')
+    await clickElement(option.element)
+    const confirm = Array.from(modal.querySelectorAll<HTMLButtonElement>('button[type="button"]'))
+      .find(button => visible(button) && !button.disabled && clean(button.textContent) === '选择')
+    if (!confirm) throw new Error('dictionary_confirm_not_found')
+    await clickElement(confirm)
+    const closed = await waitFor(() => !visible(modal!), trigger, 1400)
+    if (!closed) throw new Error('dictionary_popup_not_closed')
+    return readDayeeField({ ...binding, element: trigger }) === value
+      ? { status: 'filled', reason: 'dictionary_readback_matched', verified: true }
+      : { status: 'failed', reason: 'dictionary_readback_mismatch', verified: false }
+  } catch (error) {
+    const cancel = modal ? Array.from(modal.querySelectorAll<HTMLButtonElement>('button'))
+      .find(button => clean(button.textContent) === '取消') : undefined
+    if (cancel && visible(modal!)) cancel.click()
+    return resultFromError(error, !!modal && visible(modal))
+  }
+}
+
+/** Add one record and require the record count to increase by exactly one. */
+export async function addDayeeRecord(root: ScanRoot, sectionKey: DayeeSectionKey): Promise<DayeeActionResult> {
+  const button = resolveDayeeAddButton(root, sectionKey)
+  if (!button) return { status: 'failed', reason: 'add_button_not_found', verified: false }
+  const section = button.closest<HTMLElement>('.form-cell')
+  const right = section?.querySelector<HTMLElement>(':scope > .form-cell-right')
+  const before = right ? right.querySelectorAll(':scope > .form-cell-inner').length : 0
+  try {
+    await clickElement(button)
+    const verified = await waitFor(() => {
+      const current = right?.querySelectorAll(':scope > .form-cell-inner').length || 0
+      return current === before + 1 ? true : false
+    }, button, 1800)
+    return verified
+      ? { status: 'filled', reason: 'record_count_increased', verified: true }
+      : { status: 'failed', reason: 'record_count_unchanged', verified: false }
+  } catch (error) {
+    return resultFromError(error)
+  }
+}
+
+export async function fillDayeeField(binding: DayeeFieldBinding, value: string, educationLevel = ''): Promise<DayeeActionResult> {
+  switch (binding.field.controlType) {
+    case 'text':
+    case 'textarea':
+      return fillDayeeText(binding, value)
+    case 'select':
+    case 'autocomplete':
+      return chooseDayeeSelect(binding, value)
+    case 'dictionary':
+      return chooseDayeeDictionary(binding, value, educationLevel)
+    case 'radio':
+      return chooseDayeeRadio(binding, value)
+    case 'date':
+      return setDayeeDate(binding, value)
+    case 'file':
+      return { status: 'failed', reason: 'file_control_not_supported', verified: false }
+    default:
+      return { status: 'failed', reason: 'unsupported_control', verified: false }
+  }
+}
+
+export function dayeeValueMatches(binding: DayeeFieldBinding, value: string): boolean {
+  if (binding.field.controlType === 'text' || binding.field.controlType === 'textarea' || binding.field.controlType === 'dictionary') {
+    return readDayeeField(binding) === value
+  }
+  return normalize(readDayeeField(binding)) === normalize(value)
+}

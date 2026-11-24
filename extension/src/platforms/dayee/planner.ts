@@ -1,0 +1,42 @@
+/** Preserve Dayee date precision rules on top of the shared offline planner. */
+import type { FillPlan, PageSnapshot, Profile } from '@recruitment/contracts'
+import { formatValue, resolveProfileFact } from '@recruitment/profile'
+import { planOffline } from '../../planner'
+
+const experienceGroups = new Set(['education', 'work', 'internships', 'projects'])
+
+function markManual(plan: FillPlan, fieldId: string, reason: string): FillPlan {
+  return {
+    ...plan,
+    actions: plan.actions.filter(action => action.fieldId !== fieldId),
+    manualFields: [
+      ...plan.manualFields.filter(field => field.fieldId !== fieldId),
+      { fieldId, reason },
+    ],
+  }
+}
+
+/**
+ * Hotjob uses a full-day DatePicker, while confirmed experience dates currently
+ * carry year-month precision. Do not invent a day when only YYYY-MM is known.
+ */
+export function planDayee(snapshot: PageSnapshot, profile: Profile): FillPlan {
+  let plan = planOffline(snapshot, profile)
+  for (const field of snapshot.fields) {
+    if (field.controlType !== 'date') continue
+    const section = snapshot.sections.find(item => item.sectionId === field.sectionId)
+    const group = section?.canonicalGroup as keyof Pick<Profile, 'education' | 'work' | 'internships' | 'projects'> | null
+    if (!group || !experienceGroups.has(group)) continue
+    const key = /^结束时间/.test(field.label) ? 'end' : /^开始时间/.test(field.label) ? 'start' : null
+    if (!key) continue
+    const raw = formatValue(resolveProfileFact(profile, `${group}[].${key}`, field.recordIndex)?.value)
+    if (key === 'end' && !raw) {
+      plan = markManual(plan, field.fieldId, 'ongoing_not_supported')
+      continue
+    }
+    if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      plan = markManual(plan, field.fieldId, 'date_precision_insufficient')
+    }
+  }
+  return plan
+}
