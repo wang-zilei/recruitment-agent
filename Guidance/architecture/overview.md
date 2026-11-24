@@ -50,17 +50,17 @@ recruitment-agent/
 ## ATS 平台路由
 
 1. 平台识别使用多信号；冲突时回 `generic`，不猜测。
-2. Moka、北森、Feishu、大易各自适配器目录，不互相 import。
-3. 通用采集/计划/执行/回读只依赖 `PlatformAdapter`，不写 `platform === 'moka'` 分支。
+2. Moka、北森、Feishu、大易各自适配器目录，不互相 import；Moka 已迁入 `platforms/moka/`。
+3. 通用采集/计划/执行/回读只依赖 `CaptureAdapter` / `ControlAdapter`，不写 `platform === 'moka'` 分支。
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
-7. Moka、北森、Feishu 的基础填写能力已验证；后续只按具体租户和控件长尾扩展，不重做已验证基础链路。
+7. Moka、北森、Feishu 的基础填写能力已验证；Moka 已完成平级适配器迁移，后续只按具体租户和控件长尾扩展。
 8. Dayee v0.1.27 已接入 Hotjob Ant Design 专用运行路径、标签/学历归一化、条件字段重采集、TreeSelect 触发器回退、日期精度提示、异步弹层关闭等待和无答案值 Session 登记；写入前确认自动保存，见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- 三个标准 ATS 已打通页面识别、标准字段、复合控件、重复记录和回读；Moka、北森、Feishu 分别保留长尾覆盖清单。
+- 四个标准 ATS 已接入独立适配器目录；Moka、北森、Feishu、Dayee 分别保留长尾覆盖清单。
 - Hotjob Dayee 已通过专用运行时 Fixture；真实页面写入前必须确认 60 秒自动保存。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 

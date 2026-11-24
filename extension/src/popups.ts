@@ -1,8 +1,8 @@
 /** Popup ownership and conservative candidate disambiguation, independent of resume values. */
 import { visible } from './dom'
 
-export const popupSelector = '[role="listbox"],[role="dialog"],dialog[open],.common-unmodeled-layer,.phoenix-selectList,.ant-select-dropdown,.el-select-dropdown,.next-overlay-wrapper,[class*="sd-Dropdown-dropdown-"],[class*="sd-Dropdown-panel"],[class*="sd-Select-menu-"],[class*="sd-Cascader-panel-"],[class*="sd-Cascader-menuContainer-"],[class*="sd-Menu-container-"],.ant-modal-wrap.school-wrap'
-export const optionSelector = '[role="option"],.phoenix-selectList__listItem,.list-item-container,.area-item-name,.ant-select-item-option,.el-select-dropdown__item,.next-menu-item,[class*="sd-Select-common-item-"],[class*="sd-Tag-container-"],[class*="sd-Cascader-menu-item-"],[class*="sd-Menu-content-item-"],.school-item,.subject-item'
+export const popupSelector = '[role="listbox"],[role="dialog"],dialog[open],.common-unmodeled-layer,.phoenix-selectList,.ant-select-dropdown,.el-select-dropdown,.next-overlay-wrapper,.ant-modal-wrap.school-wrap'
+export const optionSelector = '[role="option"],.phoenix-selectList__listItem,.list-item-container,.area-item-name,.ant-select-item-option,.el-select-dropdown__item,.next-menu-item,.school-item,.subject-item'
 
 /** Mounted menus can be closed by CSS without leaving the DOM. */
 export function popupOpen(element: Element): boolean {
@@ -16,12 +16,12 @@ export function popupOpen(element: Element): boolean {
 }
 
 /** Explicit ownership wins; otherwise only a unique new layer close to its trigger is trusted. */
-export function ownedPopup(trigger: HTMLElement, previous: Set<Element>): Element | undefined {
+export function ownedPopup(trigger: HTMLElement, previous: Set<Element>, selector = popupSelector): Element | undefined {
   const root = trigger.getRootNode() as Document | ShadowRoot
   const declared = trigger.getAttribute('aria-controls')?.split(/\s+/).map(id => root.getElementById?.(id)).filter((node): node is HTMLElement => !!node && popupOpen(node)) || []
   if (declared.length === 1) return declared[0]
   const ncId = trigger.getAttribute('data-nc-id') || trigger.closest('[data-nc-id]')?.getAttribute('data-nc-id')
-  const fresh = Array.from(root.querySelectorAll<HTMLElement>(popupSelector)).filter(node => !previous.has(node) && popupOpen(node))
+  const fresh = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(node => !previous.has(node) && popupOpen(node))
   if (ncId) {
     const matches = fresh.filter(node => node.getAttribute('data-nc-input-id') === ncId)
     if (matches.length === 1) return matches[0]

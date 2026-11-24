@@ -6,36 +6,36 @@
 
 1. 一次采集只确定一个平台；冲突时回 `generic`，不猜测。
 2. 每个 ATS 拥有独立适配器目录，平台之间不互相 import。
-3. 通用采集、计划、执行、回读只依赖 `PlatformAdapter` 接口，不出现 `platform === 'moka'` 这类分支扩散。
+3. 通用采集、计划、执行、回读只依赖 `CaptureAdapter` / `ControlAdapter`，不出现 `platform === 'moka'` 这类分支扩散。
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
-5. Moka 先冻结行为，北森从零取证，不复制 Moka 代码。
+5. Moka 已迁入独立适配器；四个平台共享编排、结果和诊断，不共享平台 DOM 细节。
 
-## 当前耦合点
+## 当前边界（2026-11-25）
 
-| 文件 | 当前平台相关代码 | 处理方向 |
+| 文件 | 当前职责 | 边界 |
 | --- | --- | --- |
-| `extension/src/platforms.ts` | 四平台指纹、区块/记录选择器、合并后的 `selectShellSelector` | 拆成平台注册表和各平台 `detect`/选择器 |
-| `extension/src/capture.ts` | `mokaDateGroup`、`mokaControlType`、`mokaLabel`、`platform === 'moka'` | 移入 `platforms/moka/`，通用采集调用适配器 |
-| `extension/src/executor.ts` | `sd-*` 点击节点、`sd-date`、Sugar Design 关闭逻辑 | 移入 `platforms/moka/controls.ts`，执行器调用适配器 |
-| `extension/src/runtime.ts` | `snapshot.page.platform === 'moka'` 弹层检查 | 改为适配器能力 `blocksOnResidualPopup` |
-| `extension/src/content.ts` | Moka 页面根 `#moka-version`、`apply-form-*` | 改为适配器 `formRoot` |
-| `extension/src/dom.ts` | `apply-field-*` 行选择器 | 移入 Moka 适配器 |
-| `extension/src/popups.ts` | 三平台混合的弹层/选项选择器 | 通用原语 + 各平台选择器 |
-| `packages/profile/src/index.ts` | `platformFieldMappings` 的 beisen/feishu/moka/dayee 规则 | 按平台分别维护，不共享站点选择器 |
+| `extension/src/platforms.ts` | 平台注册表和 `detectPlatform` | 只做识别，不执行平台 DOM 操作 |
+| `extension/src/platforms/moka/` | Moka 识别、采集、Sugar Design 控件 | 与北森、Feishu、Dayee 平级 |
+| `extension/src/capture.ts` | 通用结构采集和 `CaptureAdapter` 注入点 | 不包含 Moka 函数或 `platform === 'moka'` |
+| `extension/src/executor.ts` | 通用字段事务、弹层和回读 | Sugar Design 事件节点由 `mokaControlAdapter` 提供 |
+| `extension/src/runtime.ts` | 共享编排、Session、结果汇总 | 通过 `captureAdapter` / `controlAdapter` 注入平台能力 |
+| `extension/src/content.ts` | 页面根选择 | Moka 检测来自 `detectMokaPage` |
+| `extension/src/popups.ts` | 通用弹层归属和候选消歧 | 默认选择器不含 Sugar Design |
+| `packages/profile/src/index.ts` | 字段映射和值投影 | 平台映射按平台维护，不共享站点选择器 |
 
-## 目标目录
+## 当前目录
 
 ```
 extension/src/platforms/
-├── index.ts              # detectPlatform、getAdapter、平台注册表
-├── types.ts              # PlatformAdapter、ControlCapture、DateGroup 等类型
 ├── moka/
-│   ├── index.ts          # detect、区块/记录选择器、能力声明
-│   ├── capture.ts        # 日期组、控件类型、标签、回读
-│   └── controls.ts       # Sugar Design 点击、弹层、关闭、日期写入
+│   ├── index.ts
+│   ├── capture.ts        # 识别、区块/记录/字段、Sugar 日期组
+│   └── controls.ts       # Sugar Design 点击、弹层、关闭
 ├── beisen/
 │   ├── index.ts
 │   ├── capture.ts
+│   ├── snapshot.ts
+│   ├── planner.ts
 │   └── controls.ts
 ├── feishu/
 │   ├── index.ts
@@ -49,43 +49,47 @@ extension/src/platforms/
 │   ├── snapshot.ts
 │   ├── planner.ts
 │   └── controls.ts
-└── generic/
-    └── index.ts
+└── ...
 ```
 
-## 适配器契约（设计）
+## 适配器契约
 
 ```ts
 export type PlatformId = 'moka' | 'beisen' | 'feishu' | 'dayee' | 'generic'
 
-export type PlatformAdapter = {
-  id: PlatformId
-  detect(root: ScanRoot): boolean
-  sections: string
-  records: string
-  heading: string
-  captureControl(element: HTMLElement, label: string): ControlCapture | null
-  dateGroup(element: HTMLElement): DateGroup | null
-  label(element: HTMLElement, label: string): string
-  optionClickTarget(option: HTMLElement): HTMLElement
-  addButtonTarget(button: HTMLElement): HTMLElement | undefined
-  popupRoot(trigger: HTMLElement): HTMLElement | null
-  closePopup(trigger: HTMLElement): Promise<void>
-  readBinding(binding: FieldBinding): string | null
-  setDate(binding: FieldBinding, value: string, signal?: AbortSignal): Promise<void>
+export type CaptureAdapter = {
+  platform: PlatformId
+  controlSelector: string
+  sectionSelector: string
+  recordSelector: string
+  selectShellSelector: string
+  optionSelector: string
+  popupSelector: string
   blocksOnResidualPopup: boolean
+  dateGroup?(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement } | null
+  controlType?(element: HTMLElement, label: string): FieldSnapshot['controlType'] | null
+}
+
+export type ControlAdapter = {
+  optionClickTarget(option: HTMLElement): HTMLElement
+  addButtonContentTarget?(button: HTMLElement): HTMLElement | undefined
+  isSugarDropdown?(element: HTMLElement): boolean
+  clickTrigger?(binding: FieldBinding): HTMLElement
+  closeTrigger?(binding: FieldBinding): HTMLElement | null
+  popupSelector: string
+  optionSelector: string
 }
 ```
 
-接口只暴露平台能力，不暴露平台 DOM 细节。通用执行器只调用方法，不判断平台 ID。
+当前 Moka 已按该契约接入；北森、Feishu、Dayee 仍保留各自的专用运行时循环，后续迁移到同一编排器。平台 DOM 细节只能留在各自目录，共享层不得出现已知平台的选择器或分支。
 
 ## 路由规则
 
-1. 每次采集先 `detectPlatform`，再 `getAdapter(platform)`；适配器在采集周期内固定。
+1. 每次采集先 `detectPlatform`，再由注册表选择对应采集/控制适配器；适配器在采集周期内固定。
 2. 平台识别失败或多个平台同时命中时返回 `generic`，不自动选择“最像”的平台。
 3. `PageSnapshot.page.platform` 只用于服务端平台规则和诊断，不用于通用执行分支。
 4. 平台适配器不得 import 另一个平台的代码；共享只走 `PlatformAdapter`、`dom.ts` 和 `popups.ts` 的通用原语。
-5. 平台 Fixture 分目录：`fixtures/moka/`、`fixtures/beisen/`；测试分目录：`extension/test/platforms/`。
+5. 平台 Fixture 分目录：`fixtures/moka/`、`fixtures/beisen/`、`fixtures/feishu/`、`fixtures/dayee/`；测试分目录：`extension/test/platforms/`。
 6. 新增平台必须先有真实页面证据和脱敏 Fixture，再写适配器。
 
 ## Dayee / Hotjob 当前状态
@@ -96,15 +100,13 @@ export type PlatformAdapter = {
 4. 页面自身每 60 秒自动保存，因此每次执行前必须由用户确认；取消时不修改页面。
 5. 证据、日期精度和自动保存边界见 `docs/hotjob-dayee-adapter-design.md`。
 
-## 迁移顺序
+## 迁移状态
 
-1. 冻结 Moka 行为：保留现有合成 Fixture、`test:moka` 和真实 Session 基线。
-2. 引入 `PlatformAdapter` 和注册表，先用薄包装调用现有 Moka 函数，不改行为。
-3. 把 `capture.ts` 的 Moka 函数移到 `platforms/moka/capture.ts`，通用采集改为调用适配器。
-4. 把 `executor.ts` 的 Sugar Design 点击/弹层/日期逻辑移到 `platforms/moka/controls.ts`。
-5. 用适配器能力替换 `runtime.ts`、`content.ts`、`dom.ts` 中的 `platform === 'moka'` 分支。
-6. 增加边界测试：北森目录不得 import Moka，Moka 目录不得 import 北森。
-7. 北森从独立目录开始，先取证，再实现。
+1. 2026-11-25 已新增 `platforms/moka/`，Moka 采集和 Sugar Design 控件不再位于通用 `capture.ts` / `executor.ts`。
+2. 运行时通过 `CaptureAdapter` / `ControlAdapter` 注入 Moka 能力；`platform === 'moka'` 分支已移除。
+3. `npm run check` 通过 193/193、类型检查、三端构建和 26 份 JSON 校验。
+4. 浏览器 `test:moka` 因当前验收空间由用户控制而未执行，不能把该结果写成浏览器验收通过。
+5. 北森、Feishu、Dayee 的专用运行时循环仍待收口到共享编排器；这是后续工作，不影响 Moka 已成为平级适配器。
 
 ## 北森交接
 

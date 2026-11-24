@@ -1,15 +1,14 @@
 # 项目状态 — Recruitment Agent（简历小填填）
 
 ## 1. 当前阶段
-Hotjob v0.1.29 修复“学历类型 -> 学习形式”模糊匹配 / 奖励级别与日期修复待真实页面复验 / v0.1.27 Session 44 filled、7 failed、39 manual、7 skipped
+Hotjob v0.1.29 修复“学历类型 -> 学习形式”模糊匹配 / Moka 平级适配器迁移完成 / 奖励级别与日期修复待真实页面复验
 
 ## 2. 进行中
 - 用 v0.1.29 复验“学历类型”应填“全日制统招”，并复验奖励荣誉 4 条全部新增
 - 在 Web 补齐教育、实习和项目的具体日期后，复验 Hotjob 起始时间
 - 处理 Hotjob 剩余失败字段：毕业学校、学位、专业、一级学科、语言等级、奖励级别
 - 按真实 Session 与 OuterHTML 补字段映射、选项文案和控件候选
-- Feishu 等待失败字段脱敏 OuterHTML
-- Logo 国内清单 19/24；快手等 5 家无 Worldvectorlogo 公司实体，岗位采集暂停
+- Feishu 等待失败字段脱敏 OuterHTML；Logo 国内清单 19/24，岗位采集暂停
 
 ## 3. 待解决
 - [P0] Hotjob 经历日期只有年月，页面固定 `YYYY-MM-DD`：需用户在 Web 补日后复验，不得补造
@@ -18,7 +17,7 @@ Hotjob v0.1.29 修复“学历类型 -> 学习形式”模糊匹配 / 奖励级�
 - [P1] Feishu 失败字段：等待用户提供脱敏 OuterHTML
 - [P1] 自研招聘站点：大厂、央国企和银行表单取证与适配
 - [P1] Web 新字段在真实 ATS 上验证婚姻、身高体重、专利、证书和奖项映射
-- [P2] Moka、Feishu、北森只处理明确长尾租户或控件
+- [P1] 北森、Feishu、Dayee 的专用运行时循环收口到共享编排器；Moka 已完成平级迁移
 
 ## 4. 当前约束
 - Web 已确认简历是唯一事实来源；不得补造事实
@@ -36,10 +35,10 @@ Hotjob v0.1.29 修复“学历类型 -> 学习形式”模糊匹配 / 奖励级�
 - 自动填写不包含登录、验证码、上传、条款同意、保存或提交
 - 日志不记录答案值、凭证或带 query/hash 的 URL
 - ATS 代码按适配器隔离；Moka、北森、Feishu、Dayee 不互相 import
-- Worldvectorlogo 是国内企业 Logo 的继续使用来源；检索优先英文名、拼音和曾用名
+- Moka 采集和 Sugar Design 控件只存在于 `platforms/moka/`；通用 `capture.ts` / `executor.ts` 不得重新吸收
 
 ## 5. 最近完成
-- 2026-11-25: Logo 全量增至 369/517；国内清单 19/24，补入微博、滴滴、携程和蚂蚁集团
+- 2026-11-25: Moka 迁入 `platforms/moka/`，移除通用 `capture.ts` / `executor.ts` 的 Moka 分支，`npm run check` 193/193
 - 2026-11-25: v0.1.29 “学历类型”映射到 Web“学习形式”，按页面四选项模糊匹配
 - 2026-11-25: v0.1.28 奖励级别映射解除增栏阻断；全量 `npm run check` 191/191、Dayee 单测 13/13
 - 2026-11-24: v0.1.27 修复日期精度、经历可选日、籍贯 TreeSelect 触发器回退和年月无损降精度

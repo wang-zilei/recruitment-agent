@@ -1,6 +1,14 @@
 # 架构变更历史
 
-<!-- idx: Dayee v0.1.26标签句点与学历选项 | Dayee v0.1.25条件字段与TreeSelect | Dayee v0.1.23日期关闭等待 | Dayee本地计划无值登记 | Dayee v0.1.22专用运行时 | Feishu v0.1.21 年份选择 | Feishu v0.1.20 重复记录推进 | Feishu遮挡分级 | Feishu v0.1.18 年月回滚 | Dayee v0.1.17 Hotjob隔离适配器 | Feishu v0.1.16 ATSX适配器 | 北森v0.1.15增栏与重绘回读 | 公司Logo资产库子项目 | 北森v0.1.14运行时接入 | Moka暂停与ATS路由 | 真实页面最小证据阶梯 | v0.1.11多记录增栏 | 岗位纯HTTP试点 | v0.1.10实习日期组 | v0.1.9移除学习链路 | v0.1.8字段映射与诊断 | Moka状态化重复组 | 表单分层覆盖 | AI可选增强 | 目标态用户工作流 | Guidance 初始化 -->
+<!-- idx: Moka平级适配器迁移 | Dayee v0.1.26标签句点与学历选项 | Dayee v0.1.25条件字段与TreeSelect | Dayee v0.1.23日期关闭等待 | Dayee本地计划无值登记 | Dayee v0.1.22专用运行时 | Feishu v0.1.21 年份选择 | Feishu v0.1.20 重复记录推进 | Feishu遮挡分级 | Feishu v0.1.18 年月回滚 | Dayee v0.1.17 Hotjob隔离适配器 | Feishu v0.1.16 ATSX适配器 | 北森v0.1.15增栏与重绘回读 | 公司Logo资产库子项目 | 北森v0.1.14运行时接入 | Moka暂停与ATS路由 | 真实页面最小证据阶梯 | v0.1.11多记录增栏 | 岗位纯HTTP试点 | v0.1.10实习日期组 | v0.1.9移除学习链路 | v0.1.8字段映射与诊断 | Moka状态化重复组 | 表单分层覆盖 | AI可选增强 | 目标态用户工作流 | Guidance 初始化 -->
+
+## 2026-11-25 — Moka 平级适配器迁移
+
+**改了什么**: 新增 `platforms/moka/`，将 Moka 识别、Sugar Design 采集、点击、弹层和日期组迁出通用 `capture.ts` / `executor.ts`；运行时通过 `CaptureAdapter` / `ControlAdapter` 注入平台能力，并移除 `platform === 'moka'` 分支。
+
+**为什么**: 旧实现让最早接入的 Moka 留在通用路径，后接入的北森、Feishu、Dayee 使用专用适配器，形成“1 套通用 + 3 套专用”的不平级结构，通用层也被 Moka 选择器污染。
+
+**影响**: Moka 与其他三个标准 ATS 平级；通用采集/执行器不再包含 Moka 函数。`npm run check` 通过 193/193；浏览器 `test:moka` 因验收空间由用户控制未执行，真实页面验收仍待用户授权后完成。
 
 ## 2026-11-24 — Dayee v0.1.26 标签句点与学历选项
 

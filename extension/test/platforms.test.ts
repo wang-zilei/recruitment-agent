@@ -7,11 +7,24 @@ import { regionOption } from '../src/executor'
 import type { ScanRoot } from '../src/dom'
 
 test('platform fingerprints require structural signals, never just a tenant hostname', () => {
-  const root = (selectors: string[]) => ({ querySelector: (selector: string) => selectors.includes(selector) ? {} : null }) as unknown as ScanRoot
+  const root = (selectors: string[]) => {
+    const document: Record<string, unknown> = { nodeType: 9 }
+    const element = () => ({
+      nodeType: 1,
+      ownerDocument: document,
+      matches: (selector: string) => selectors.includes(selector),
+      querySelector: (selector: string) => selectors.includes(selector) ? element() : null,
+      querySelectorAll: (selector: string) => selectors.includes(selector) ? [element()] : [],
+    })
+    Object.assign(document, element(), { nodeType: 9 })
+    document.ownerDocument = document
+    return document as unknown as ScanRoot
+  }
   assert.equal(detectPlatform(root(['.phoenix-select'])), 'generic')
-  assert.equal(detectPlatform(root(['.phoenix-select', '.form-item__text'])), 'beisen')
+  assert.equal(detectPlatform(root(['.form-root', '.phoenix-select,.phoenix-input,.phoenix-textarea,.phoenix-radio-group', '.form-item--phoenix .form-item__text', '.ux-standard-form > .form'])), 'beisen')
   assert.equal(detectPlatform(root(['.form-cell', '.tit-wrap .tit'])), 'generic')
-  assert.equal(detectPlatform(root(['script[src*="/pb/js/resumeOperation.js"]', '.form-cell', '.tit-wrap .tit'])), 'dayee')
+  assert.equal(detectPlatform(root(['script[src*="/pb/js/resumeOperation.js"],link[href*="resumeOperation.css"]', '.resume-operation-wrap,.resume-content-wrap', 'form.ant-form', ':scope > .form-cell .tit-wrap .tit', '.ant-form-item .ant-form-item-control-wrapper'])), 'dayee')
+  assert.equal(detectPlatform(root(['[data-nav-id^="block-"]', '[class*="apply-fields-"]', '[class*="ctrl-"]', '[class*="sd-Dropdown-"]'])), 'moka')
 })
 
 test('dictionary candidates use exact names and level hints, rejecting duplicates and wrong levels', () => {

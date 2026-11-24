@@ -1,6 +1,7 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { ExtensionTransport, VERSION } from './client'
 import { RecruitmentRuntime } from './runtime'
+import { detectMokaPage } from './platforms/moka'
 
 const webOrigins = new Set(['http://127.0.0.1:5186', 'http://localhost:5186'])
 type ContentWindow = Window & { __recruitmentContent?: { version?: string; runtime: RecruitmentRuntime; destroy(): Promise<void> } }
@@ -13,7 +14,7 @@ export async function mountContent(view: Window = window) {
   const transport = new ExtensionTransport()
 
   const onWeb = webOrigins.has(view.location.origin)
-  const mokaPage = view.document.querySelector('#moka-version,[data-nav-id^="block-"]')
+  const mokaPage = detectMokaPage(view.document) ? view.document.querySelector('#moka-version,[data-nav-id^="block-"]') : null
   const feishuPage = view.document.querySelector<HTMLElement>('.resumeEditForm-wrapper form.atsx-form, form.atsx-form')
   const pageRoot = mokaPage
     ? view.document.querySelector<HTMLElement>('[class*="apply-form-"],.complete-form,.apply-container')

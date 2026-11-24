@@ -55,7 +55,7 @@
 14. 修改真实 ATS 控件前，必须先分析用户授权页面的源码、运行态 DOM、ARIA、事件节点和弹层关闭逻辑；严禁猜选择器。
 15. Sugar Design 选项的真实点击节点是 `sd-Select-common-item` 内部的 `sd-Menu-container`，不能只点击外层包装。
 16. 开发期使用 `npm run capture:site-source` 采集已加载源码、Source Map、运行态 DOM 和交互轨迹；原始材料只写 `.local/`。
-17. ATS 平台适配器隔离：Moka、北森、Feishu、大易各自目录，不互相 import；共享只通过 `PlatformAdapter` 接口和通用 DOM 原语。
+17. ATS 平台适配器隔离：Moka、北森、Feishu、大易各自目录，不互相 import；共享只通过 `CaptureAdapter` / `ControlAdapter` 和通用 DOM 原语。2026-11-25 Moka 已迁入 `platforms/moka/`，通用 `capture.ts` / `executor.ts` 不再包含 Moka 分支。
 18. Web 确认保存后自动把这份简历设为当前简历，避免插件继续同步旧资料。
 19. 北森 Phoenix 控件必须按真实弹层结构执行：下拉/多选/日期/学校建议共用 `.common-unmodeled-layer__layerContent`，不能按宿主尺寸判断弹层状态。
 20. 北森民族和地区必须点击单选 SVG；多选 footer 必须点击 `.phoenix-button__content`；点击文字或外层包装不能稳定触发。
@@ -106,7 +106,7 @@
 10. Feishu 支持文本、普通下拉、学校搜索、年月范围、仅年份、“至今”、失败回滚、控件遮挡分级、按已验证进度增栏和逐字段回读。
 11. Dayee/Hotjob Ant Design 适配器已接入专用 `fillDayee()` 运行时；确认自动保存后创建/刷新 Session、登记无答案值计划、回传逐字段结果；取消时不修改页面。v0.1.29 补“学历类型 -> 学习形式”映射和四选项模糊匹配。
 12. Web 已覆盖专利、证书、奖项类型、学习形式、班级排名和其他技能；隔离 Chromium 保存回读通过。
-13. Moka、北森、Feishu 已由用户确认识别、标准字段、复合控件、重复记录和回读基础链路。
+13. Moka、北森、Feishu 已由用户确认识别、标准字段、复合控件、重复记录和回读基础链路；Moka 已完成平级适配器迁移。
 14. 婚姻状况使用正式下拉；身高和体重使用数字输入并以字符串保存，旧 Profile 缺失时保持空值。
 
 ## 已验证基线

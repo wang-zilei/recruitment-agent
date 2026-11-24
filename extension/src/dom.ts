@@ -1,7 +1,7 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 export type ScanRoot = Document | HTMLElement | ShadowRoot
 export type DOMContext = { root: ScanRoot; framePath: number[] }
-export const controlSelector = 'input,select,textarea,[role="combobox"],[role="radiogroup"],[role="checkbox"],[role="radio"],[aria-haspopup="dialog"],[data-date-range],.ant-picker-range,.el-date-editor--daterange,.phoenix-select,.ant-select,.el-select,.next-select,[class*="sd-Select-container"],[class*="sd-Dropdown-container"]'
+export const controlSelector = 'input,select,textarea,[role="combobox"],[role="radiogroup"],[role="checkbox"],[role="radio"],[aria-haspopup="dialog"],[data-date-range],.ant-picker-range,.el-date-editor--daterange,.ant-select,.el-select,.next-select'
 
 
 export function ownerWindow(node: Node): Window & typeof globalThis {
@@ -53,7 +53,7 @@ export function labelOf(element: Element): string {
   const tree = element.getRootNode() as Document | ShadowRoot
   const labelled = element.getAttribute('aria-labelledby')?.split(/\s+/).map(id => tree.getElementById?.(id)?.textContent || '').join(' ')
   const labels = (element as HTMLInputElement).labels
-  const row = element.closest('[class*="apply-field-"]') || element.closest('.form-item,.form-group,.ant-form-item,.el-form-item,.mtd-form-item,[data-field],.field,[class*="fieldItem"],[class*="ctrl-"]')
+  const row = element.closest('.form-item,.form-group,.ant-form-item,.el-form-item,.mtd-form-item,[data-field],.field,[class*="fieldItem"]')
   const rowLabel = row?.querySelector('label,.label,.ant-form-item-label,.el-form-item__label,.form-item__text,[class*="filed-title-"],[class*="title-"]')
   const label = labelled || element.getAttribute('aria-label') || (labels?.length ? Array.from(labels).map(labelText).join(' ') : '') || (element.closest('label') ? labelText(element.closest('label')!) : '') || (rowLabel ? labelText(rowLabel) : '') || element.getAttribute('placeholder') || element.getAttribute('name') || ''
   return label.replace(/[\s*：:]+/g, ' ').trim().slice(0, 300)

@@ -1,18 +1,23 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
-import { PageCapture } from './capture'
+import { PageCapture, type CaptureAdapter } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
 import { detectPage, watchDetection, type Detection } from './detector'
 import { ownerWindow, type ScanRoot } from './dom'
-import { FormExecutor } from './executor'
+import { FormExecutor, genericControlAdapter, type ControlAdapter } from './executor'
 import { planOffline } from './planner'
 import { addBeisenRecord, beisenPageSnapshot, beisenValueMatches, captureBeisenPage, detectBeisenPage, fillBeisenField, planBeisen, resolveBeisenField } from './platforms/beisen'
 import { addFeishuRecord, captureFeishuPage, detectFeishuPage, feishuPageSnapshot, feishuValueMatches, fillFeishuField, planFeishu, resolveFeishuField } from './platforms/feishu'
 import { addDayeeRecord, captureDayeePage, dayeePageSnapshot, dayeeValueMatches, detectDayeePage, fillDayeeField, planDayee, resolveDayeeField } from './platforms/dayee'
+import { createMokaCapture, detectMokaPage, mokaControlAdapter } from './platforms/moka'
 import { safePageUrl } from './safety'
-import { popupOpen, popupSelector } from './popups'
+import { popupOpen } from './popups'
 
 function detectRuntime(root: ScanRoot): Detection {
+  if (detectMokaPage(root)) {
+    const controls = root.querySelectorAll('[class*="apply-field-"]').length
+    return { eligible: true, reason: 'platform_moka', recognized: controls, controls }
+  }
   if (detectBeisenPage(root)) {
     const controls = root.querySelectorAll('.form-item--phoenix').length
     return { eligible: true, reason: 'platform_beisen', recognized: controls, controls }
@@ -66,6 +71,8 @@ export function feishuRecordCanAdvance(targetCount: number, attempted: FieldResu
 
 export class RecruitmentRuntime {
   readonly captureEngine: PageCapture
+  readonly captureAdapter: CaptureAdapter
+  readonly controlAdapter: ControlAdapter
   private workspace?: WorkspaceCache
   private selectedResumeId?: string
   private unwatch?: () => void
@@ -78,7 +85,10 @@ export class RecruitmentRuntime {
   private listeners = new Set<(state: RuntimeState) => void>()
   private state: RuntimeState
   constructor(readonly root: ScanRoot, readonly transport: RuntimeTransport) {
-    this.captureEngine = new PageCapture(root)
+    const moka = detectMokaPage(root)
+    this.captureEngine = moka ? createMokaCapture(root) : new PageCapture(root)
+    this.captureAdapter = this.captureEngine.adapter
+    this.controlAdapter = moka ? mokaControlAdapter : genericControlAdapter
     const detection = detectRuntime(root)
     const document = root.nodeType === 9 ? root as Document : root.ownerDocument!
     this.state = { status: 'loading', sessionId: null, connected: false, offline: false, eligible: detection.eligible, detection, resumes: [], activeResumeId: null, company: '', position: document.title.match(/([^·|]+)(?:申请表|招聘)/)?.[1]?.trim() || '', progress: { completed: 0, total: 0 }, summary: zeroSummary(), results: [], repeatResults: [], log: [], mode: 'rules' }
@@ -164,7 +174,7 @@ export class RecruitmentRuntime {
     const executor = new FormExecutor(this.captureEngine, (fieldId, value, options) => {
       if (signal.aborted || this.disposed || !this.state.sessionId || !this.state.connected) return Promise.resolve({ optionId: null })
       return this.transport.popup(this.state.sessionId, fieldId, value, options)
-    })
+    }, this.controlAdapter)
     try {
       let snapshot = first
       const results: FieldResult[] = []
@@ -206,7 +216,7 @@ export class RecruitmentRuntime {
       }
       let plan = await buildPlan()
       const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
-      if (snapshot.page.platform === 'moka' && Array.from(document.querySelectorAll(popupSelector)).some(popupOpen)) executor.blocked = true
+      if (this.captureAdapter.blocksOnResidualPopup && Array.from(document.querySelectorAll(this.captureAdapter.popupSelector)).some(popupOpen)) executor.blocked = true
       const groupFor = (action: FillAction) => action.groupId || snapshot.repeatableGroups.find(group => group.sectionId === snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId)?.groupId
       const append = (result: FieldResult) => {
         results.push(result)
@@ -1101,7 +1111,7 @@ export class RecruitmentRuntime {
     if (reason === 'platform_beisen') return { platform: 'beisen', parser: 'beisen-phoenix-v1', runtimeVersion: VERSION }
     if (reason === 'platform_feishu') return { platform: 'feishu', parser: 'feishu-atsx-v1', runtimeVersion: VERSION }
     if (reason === 'platform_dayee') return { platform: 'dayee', parser: 'dayee-antd-v1', runtimeVersion: VERSION }
-    if (reason === 'platform_moka') return { platform: 'moka', parser: 'native-v2', runtimeVersion: VERSION }
+    if (reason === 'platform_moka') return { platform: 'moka', parser: 'moka-sugar-v1', runtimeVersion: VERSION }
     return { platform: 'generic', parser: 'native-v2', runtimeVersion: VERSION }
   }
   private async recordLog() {

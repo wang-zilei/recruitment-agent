@@ -1,5 +1,16 @@
 # Demo 验收记录
 
+## 2026-11-25 Moka 平级适配器迁移
+
+本轮只做架构迁移和脱敏回归，没有操作真实 Moka 页面。
+
+1. 新增 `extension/src/platforms/moka/`，Moka 识别、采集、Sugar Design 点击、弹层、日期组和 `sd-date` 回读迁入独立适配器。
+2. 通用 `capture.ts` 新增 `CaptureAdapter` 注入点，通用 `executor.ts` 新增 `ControlAdapter` 注入点；两者不再包含 Moka 函数或 `platform === 'moka'` 分支。
+3. `runtime.ts` 通过 `captureAdapter` / `controlAdapter` 注入 Moka 能力；`content.ts` 通过 `detectMokaPage` 选择页面根。
+4. 新增 `extension/test/architecture.test.ts`，禁止共享采集/执行器重新吸收 Moka 专属行为。
+5. `npm run check` 通过 193/193、类型检查、三端构建和 26 份 JSON 校验。
+6. `npm run test:moka` 因当前浏览器验收空间由用户控制而停止，未执行；本记录不声称浏览器字段级验收通过。
+
 ## 当前结论（2026-11-24）
 
 1. 当前插件 v0.1.29、字段目录 `2026-11-24.10`；Moka 基线仍为 v0.1.13。

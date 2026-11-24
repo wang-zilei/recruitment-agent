@@ -35,6 +35,7 @@ await demo.destroy()
 | `src/safety.ts` | 字段和动作安全门、禁止值脱敏、URL 清洗、增栏点击白名单 |
 | `src/planner.ts` | 复用共享 catalog 的离线确认资料映射 |
 | `src/platforms.ts` / `popups.ts` | 平台多信号检测、控件壳、唯一弹层归属和字典候选消歧 |
+| `src/platforms/moka/` | Moka 识别、Sugar Design 采集、点击、弹层和日期组 |
 | `src/executor.ts` | native setter、事件、下拉/弹窗/级联、等待、回读、尽力回滚 |
 | `src/runtime.ts` | 填写状态、增栏前置、批量执行、人工字段统计和结束收口 |
 | `src/client.ts` | Demo HTTP/IndexedDB 缓存与 content 到 worker 的业务消息 |

@@ -8,7 +8,8 @@ import { excludedPage } from '../src/detector.js'
 import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
 import { feishuRecordCanAdvance, recordTaskCanAdvance, summarize } from '../src/runtime.js'
-import { isRecordGateLabel, isRecordContainer, compoundDateType, mokaDateGroupKind, readBinding } from '../src/capture.js'
+import { isRecordGateLabel, isRecordContainer, compoundDateType, readBinding } from '../src/capture.js'
+import { mokaDateGroupKind } from '../src/platforms/moka/index.js'
 
 const field = (overrides: Partial<FieldSnapshot> = {}): FieldSnapshot => fieldSnapshotSchema.parse({ fieldId: 'f', label: '姓名', controlType: 'text', ...overrides })
 const snapshot = (values: Record<string, string>): PageSnapshot => ({ snapshotVersion: 1, capturedAt: '2026-10-11T00:00:00.000Z', page: { url: 'http://127.0.0.1:5186/fixture', title: '招聘申请', hostname: '127.0.0.1' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], fields: Object.entries(values).map(([fieldId, currentValue]) => field({ fieldId, currentValue })), repeatableGroups: [], iframes: [] })

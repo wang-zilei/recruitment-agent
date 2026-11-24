@@ -3,10 +3,43 @@ import { repeatableKeys, type FieldSnapshot, type PageSnapshot, type PageOption,
 import { groupLabels } from '@recruitment/profile'
 import { contexts, controlSelector, labelOf, ownerWindow, visible, type ScanRoot } from './dom'
 import { forbiddenControl, safeAddButton, safeField, safePageUrl } from './safety'
-import { detectPlatform, platformSectionSelector, platformRecordSelector, platformHeadingSelector, selectShellSelector } from './platforms'
-import { optionSelector } from './popups'
 
-export type FieldBinding = { field: FieldSnapshot; element: HTMLElement; members: HTMLElement[]; ongoing?: HTMLInputElement; options: Map<string, HTMLElement>; scope: ScanRoot }
+export type CaptureAdapter = {
+  platform: PageSnapshot['page']['platform']
+  controlSelector: string
+  sectionSelector: string
+  recordSelector: string
+  headingSelector: string
+  selectShellSelector: string
+  optionSelector: string
+  popupSelector: string
+  selectedValueSelector: string
+  blocksOnResidualPopup: boolean
+  skipControl?(element: HTMLElement): boolean
+  dateGroupOwner?(element: HTMLElement): HTMLElement | null
+  dateGroupContainer?(element: HTMLElement): HTMLElement
+  groupKey?(element: Element): RepeatableKey | null
+  dateGroup?(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement } | null
+  controlType?(element: HTMLElement, label: string): FieldSnapshot['controlType'] | null
+  label?(element: HTMLElement, label: string): string
+  adapterId?(element: HTMLElement, type: FieldSnapshot['controlType'], label: string): FieldSnapshot['adapterId']
+  dictionary?(element: HTMLElement, label: string, type: FieldSnapshot['controlType']): boolean
+}
+
+export const genericCaptureAdapter: CaptureAdapter = {
+  platform: 'generic',
+  controlSelector,
+  sectionSelector: '[data-repeat-group],section,fieldset,[role="group"],.experience-section',
+  recordSelector: '.record,.experience-item,.record-item,.model_list,fieldset',
+  headingSelector: ':scope > legend,:scope > h2,:scope > h3,:scope > header,:scope > .section-title',
+  selectShellSelector: '[role="combobox"],[aria-haspopup="dialog"],.ant-select,.el-select,.next-select',
+  optionSelector: '[role="option"]',
+  popupSelector: '[role="listbox"],[role="dialog"],dialog[open]',
+  selectedValueSelector: '.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label]',
+  blocksOnResidualPopup: false,
+}
+
+export type FieldBinding = { field: FieldSnapshot; element: HTMLElement; members: HTMLElement[]; ongoing?: HTMLInputElement; options: Map<string, HTMLElement>; scope: ScanRoot; selectShellSelector?: string; selectedValueSelector?: string; dateGroup?: boolean; dictionary?: boolean }
 export type GroupBinding = { groupId: string; key: RepeatableKey; element: HTMLElement; records: HTMLElement[]; button: HTMLElement | null }
 const aliases: Record<RepeatableKey, RegExp> = {
   education: /教育|学历|education/i, work: /工作|任职|employment|work\s*experience/i, internships: /实习|internship/i,
@@ -32,56 +65,33 @@ export function isRecordGateLabel(label: string): boolean {
 }
 
 
-export function canonicalGroup(element: Element): RepeatableKey | null {
+export function canonicalGroup(element: Element, adapter: CaptureAdapter = genericCaptureAdapter): RepeatableKey | null {
+  const adapted = adapter.groupKey?.(element)
+  if (adapted) return adapted
   const key = element.getAttribute('data-repeat-group') || element.getAttribute('data-section')
   if (repeatableKeys.includes(key as RepeatableKey)) return key as RepeatableKey
-  const navId = element.getAttribute('data-nav-id') || ''
-  if (/education/i.test(navId)) return 'education'
-  if (/practice|internship/i.test(navId)) return 'internships'
-  if (/project/i.test(navId)) return 'projects'
-  if (/work/i.test(navId)) return 'work'
-  if (/paper/i.test(navId)) return 'papers'
-  if (/patent|invention|copyright/i.test(navId)) return 'patents'
-  if (/certificate|credential|license/i.test(navId)) return 'certificates'
-  if (/language/i.test(navId)) return 'languages'
-  if (/portfolio/i.test(navId)) return 'portfolio'
-  if (/award|scholarship|honou?r/i.test(navId)) return 'awards'
-  const heading = element.getAttribute('aria-label') || element.querySelector(`:scope > legend,:scope > h2,:scope > h3,:scope > header,:scope > .section-title,${platformHeadingSelector}`)?.textContent || ''
+  const heading = element.getAttribute('aria-label') || element.querySelector(adapter.headingSelector)?.textContent || ''
 
   return (['internships', ...repeatableKeys.filter(key => key !== 'internships')] as RepeatableKey[]).find(key => aliases[key].test(heading)) || null
 }
 
 
-function recordContainers(element: HTMLElement): HTMLElement[] {
+function recordContainers(element: HTMLElement, adapter: CaptureAdapter): HTMLElement[] {
   const explicit = Array.from(element.querySelectorAll<HTMLElement>('[data-record-index]')).filter(record => !record.parentElement?.closest('[data-record-index]') && record.closest('[data-repeat-group]') === element)
   if (explicit.length) return explicit
-  const candidates = Array.from(element.querySelectorAll<HTMLElement>(`.record,.experience-item,.record-item,.model_list,fieldset,${platformRecordSelector}`)).filter(isRecordContainer)
+  const candidates = Array.from(element.querySelectorAll<HTMLElement>(adapter.recordSelector)).filter(record => isRecordContainer(record, adapter))
   if (candidates.length) return candidates
-  return element.querySelector(controlSelector) ? [element] : []
+  return element.querySelector(adapter.controlSelector) ? [element] : []
 }
 
 /** A blank Moka conditional record is valid with only its record-gate control. */
-export function isRecordContainer(record: HTMLElement): boolean {
+export function isRecordContainer(record: HTMLElement, adapter: CaptureAdapter = genericCaptureAdapter): boolean {
   if (record.matches('.date-range,.inline') || record.querySelector('.record,.record-item,.experience-item,.model_list')) return false
   const controls = record.querySelectorAll<HTMLElement>('input,select,textarea,[role="combobox"]')
   if (controls.length >= 2) return true
-  return Array.from(record.querySelectorAll<HTMLElement>(controlSelector)).some(element => isRecordGateLabel(labelOf(element)))
+  return Array.from(record.querySelectorAll<HTMLElement>(adapter.controlSelector)).some(element => isRecordGateLabel(labelOf(element)))
 }
 
-
-function mokaDateGroup(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement } | null {
-  const row = element.closest<HTMLElement>('[class*="apply-field-"]')
-  if (!row || !mokaDateGroupKind(row.className)) return null
-  const members = Array.from(row.querySelectorAll<HTMLElement>('[class*="sd-Select-container"]'))
-  if (members.length < 2 || members.length > 4) return null
-  const ongoing = row.querySelector<HTMLInputElement>('input[type="checkbox"]') || undefined
-  return { members, ongoing }
-}
-
-/** Moka uses separate single-date, range, and checkbox-backed range row variants. */
-export function mokaDateGroupKind(className: string): 'date' | null {
-  return /(?:day_info|date_info|date_group_info)/.test(className) ? 'date' : null
-}
 
 /** Date semantics require both the component count and a range label. */
 export function compoundDateType(label: string, count: number): FieldSnapshot['controlType'] {
@@ -92,14 +102,14 @@ export function compoundDateType(label: string, count: number): FieldSnapshot['c
 }
 
 
-function controlType(element: Element, label: string): FieldSnapshot['controlType'] {
+function controlType(element: Element, label: string, adapter: CaptureAdapter = genericCaptureAdapter): FieldSnapshot['controlType'] {
   const type = element.getAttribute('type')?.toLowerCase() || ''
   if (type === 'file') return 'file'
   if (/captcha|验证码|短信码|校验码|验证代码/i.test(`${label} ${element.getAttribute('name')}`)) return 'captcha'
   if (/consent|terms|同意|条款|隐私协议/i.test(`${label} ${element.getAttribute('name')}`)) return 'consent'
   if (forbiddenControl(element, label) || element.hasAttribute('readonly') || element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true') return 'readonly'
   if (element.matches('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) return 'date_range'
-  if (element.matches(selectShellSelector)) {
+  if (element.matches(adapter.selectShellSelector)) {
     if (Array.from(element.querySelectorAll('input,textarea')).some(input => ['password', 'file'].includes(input.getAttribute('type') || ''))) return 'readonly'
     return /地区|籍贯|所在地|居地|region|location/i.test(label) ? 'cascade' : 'search_select'
   }
@@ -117,29 +127,10 @@ function controlType(element: Element, label: string): FieldSnapshot['controlTyp
 }
 
 
-function mokaControlType(element: HTMLElement, _label: string): FieldSnapshot['controlType'] | null {
-  const row = element.closest<HTMLElement>('[class*="apply-field-"]')
-  if (!row) return null
-  if (element.matches('[class*="sd-Dropdown-container"]')) {
-    if (/(?:day_info|date_info)/.test(row.className)) return 'readonly'
-    if (/(?:select_info|bool_info|Select-)/.test(row.className)) return 'search_select'
-  }
-  return null
-}
-
-
-function mokaLabel(element: HTMLElement, label: string): string {
-  if (label === '证件号码' && element.matches('[class*="sd-Dropdown-container"]')) return '证件类型'
-  const selected = element.querySelector('[class*="sd-Input-display-value-"]')?.textContent?.trim() || ''
-  if (label === '手机号码' && /^\+\d{1,4}$/.test(selected)) return '手机区号'
-  return label
-}
-
-
-function controlText(element: HTMLElement): string {
+function controlText(element: HTMLElement, selectShellSelector = genericCaptureAdapter.selectShellSelector, selectedValueSelector = genericCaptureAdapter.selectedValueSelector): string {
   if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') return (element as HTMLInputElement).value.trim()
   if (element.matches(selectShellSelector)) {
-    const selected = element.querySelector('.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label],[class*="sd-Input-display-value-"],[class*="sd-Input-tag-container-"]')
+    const selected = element.querySelector(selectedValueSelector)
     const readonly = element.querySelector<HTMLInputElement>('input[readonly]')
     const nested = element.querySelector<HTMLInputElement>('input:not([type="file"]):not([type="password"])')
     const selectedText = selected?.getAttribute('data-selected-label') || selected?.textContent?.trim() || ''
@@ -149,8 +140,8 @@ function controlText(element: HTMLElement): string {
 }
 
 
-function dateRangeText(members: HTMLElement[]): string {
-  const values = members.map(controlText)
+function dateRangeText(members: HTMLElement[], selectShellSelector = genericCaptureAdapter.selectShellSelector, selectedValueSelector = genericCaptureAdapter.selectedValueSelector): string {
+  const values = members.map(member => controlText(member, selectShellSelector, selectedValueSelector))
   if (values.length < 4) return values.join(' / ')
   const joinMonth = (year: string, month: string) => {
     const normalizedYear = year.replace(/年$/, '').trim()
@@ -169,11 +160,11 @@ export function readBinding(binding: FieldBinding): string {
   if (!safeField(binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding.field.label))) return ''
   const { element, members, field } = binding
   if (field.controlType === 'date_range') {
-    const value = dateRangeText(members)
+    const value = dateRangeText(members, binding.selectShellSelector || genericCaptureAdapter.selectShellSelector, binding.selectedValueSelector || genericCaptureAdapter.selectedValueSelector)
     return (binding.ongoing?.checked ? `${value.split(' / ')[0]} / 至今` : value).slice(0, 12000)
   }
-  if (field.adapterId === 'sd-date') return members.map(controlText).map(value => value.replace(/[年月日]$/, '').trim()).map((value, index) => index && value ? value.padStart(2, '0') : value).join('-')
-  if (element.matches(selectShellSelector)) return controlText(element).slice(0, 12000)
+  if (binding.dateGroup) return members.map(member => controlText(member, binding.selectShellSelector || genericCaptureAdapter.selectShellSelector, binding.selectedValueSelector || genericCaptureAdapter.selectedValueSelector)).map(value => value.replace(/[年月日]$/, '').trim()).map((value, index) => index && value ? value.padStart(2, '0') : value).join('-')
+  if (element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector)) return controlText(element, binding.selectShellSelector || genericCaptureAdapter.selectShellSelector, binding.selectedValueSelector || genericCaptureAdapter.selectedValueSelector).slice(0, 12000)
   if (field.controlType === 'checkbox' && members.length === 1) return String(element.tagName === 'INPUT' ? (element as HTMLInputElement).checked : element.getAttribute('aria-checked') === 'true')
   if (field.controlType === 'radio' || field.controlType === 'checkbox') return members.filter(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true').map(member => member.getAttribute('value') || labelOf(member)).join(' / ')
   if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') return (element as HTMLInputElement).value.slice(0, 12000)
@@ -186,7 +177,7 @@ export class PageCapture {
   groups = new Map<string, GroupBinding>()
   gates = new Map<string, FieldBinding[]>()
   private snapshot?: PageSnapshot
-  constructor(readonly root: ScanRoot) {}
+  constructor(readonly root: ScanRoot, readonly adapter: CaptureAdapter = genericCaptureAdapter) {}
 
 
   capture(): PageSnapshot {
@@ -194,19 +185,20 @@ export class PageCapture {
     this.groups.clear()
     this.gates.clear()
     const walked = contexts(this.root)
-    const platform = detectPlatform(this.root)
+    const adapter = this.adapter
+    const platform = adapter.platform
     const fields: FieldSnapshot[] = []
     const sections = new Map<string, PageSnapshot['sections'][number]>()
     const repeatableGroups: PageSnapshot['repeatableGroups'] = []
     const groupByElement = new Map<Element, GroupBinding>()
     const occurrences = new Map<string, number>()
     walked.contexts.forEach(({ root, framePath }, contextIndex) => {
-      for (const element of root.querySelectorAll<HTMLElement>(`[data-repeat-group],section,fieldset,[role="group"],.experience-section,${platformSectionSelector}`)) {
+      for (const element of root.querySelectorAll<HTMLElement>(adapter.sectionSelector)) {
         if (element.closest('[data-recruitment-ui]') || element.matches('.date-range,.inline,[role="radiogroup"]') || element.parentElement?.closest('[data-repeat-group]') || Array.from(groupByElement.keys()).some(group => group.contains(element))) continue
-        const key = canonicalGroup(element)
+        const key = canonicalGroup(element, adapter)
         if (!key) continue
         const groupId = stableId('g', `${framePath.join('.')}/${contextIndex}/${key}/${repeatableGroups.filter(group => group.canonicalGroup === key).length}`)
-        const records = recordContainers(element)
+        const records = recordContainers(element, adapter)
         const button = Array.from(element.querySelectorAll<HTMLElement>('button,[role="button"]')).find(button => safeAddButton(button, key)) || null
         const group = { groupId, key, element, records, button }
         this.groups.set(groupId, group)
@@ -215,26 +207,26 @@ export class PageCapture {
         repeatableGroups.push({ groupId, sectionId: groupId, label: groupLabels[key], canonicalGroup: key, recordCount: records.length, addButtonId: button ? `${groupId}_add` : null })
       }
       const processed = new Set<Element>()
-      for (const element of root.querySelectorAll<HTMLElement>(controlSelector)) {
+      for (const element of root.querySelectorAll<HTMLElement>(adapter.controlSelector)) {
         if (processed.has(element) || !visible(element) || element.getAttribute('type') === 'hidden' || element.closest('[role="dialog"],dialog')) continue
-        if (element.matches('[class*="sd-Select-container"]') && element.closest('[class*="sd-Dropdown-container"]') !== element) continue
+        if (adapter.skipControl?.(element)) continue
         if (element.closest('[role="combobox"]') !== element && element.closest('[role="combobox"]')) continue
-        const shell = element.closest(selectShellSelector)
+        const shell = element.closest(adapter.selectShellSelector)
         if (shell && shell !== element) continue
         if (element.matches('input') && element.closest('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) continue
-        const groupElement = element.closest(`[data-repeat-group],section,fieldset,[role="group"],.experience-section,${platformSectionSelector}`)
+        const groupElement = element.closest(adapter.sectionSelector)
         let group: GroupBinding | undefined
         for (let ancestor: Element | null = groupElement; ancestor; ancestor = ancestor.parentElement) { group = groupByElement.get(ancestor); if (group) break }
         const recordIndex = group ? Math.max(0, group.records.findIndex(record => record === element || record.contains(element))) : 0
         const basic = element.closest('[data-section],section')
         const sectionId = group?.groupId || `${framePath.join('.') || 'top'}_${contextIndex}_${basic?.getAttribute('data-section') || 'basic'}`
         if (!sections.has(sectionId)) sections.set(sectionId, { sectionId, label: basic?.getAttribute('aria-label') || '基本信息', canonicalGroup: 'basic' })
-        let label = mokaLabel(element, labelOf(element))
-        const dateGroup = platform === 'moka' ? mokaDateGroup(element) : null
+        let label = adapter.label?.(element, labelOf(element)) ?? labelOf(element)
+        const dateGroup = adapter.dateGroup?.(element) || null
         const rangeMembers = dateGroup?.members || null
-        let type = rangeMembers ? compoundDateType(label, rangeMembers.length) : mokaControlType(element, label) || controlType(element, label)
-        const dayeeDictionary = platform === 'dayee' && element.matches('input.ant-input') && /^(学校|学校名称|毕业院校|就读院校|专业|专业名称)$/.test(label) && /^请选择/.test(element.getAttribute('placeholder') || '') && !element.closest('.ant-select,.school-wrap') && type === 'text'
-        if (dayeeDictionary) type = 'popup'
+        let type = rangeMembers ? compoundDateType(label, rangeMembers.length) : adapter.controlType?.(element, label) || controlType(element, label, adapter)
+        const dictionary = adapter.dictionary?.(element, label, type) || false
+        if (dictionary) type = 'popup'
         let members: HTMLElement[] = rangeMembers || [element]
         if (type === 'radio' || type === 'checkbox') {
           const name = element.getAttribute('name')
@@ -246,8 +238,8 @@ export class PageCapture {
         } else if (type === 'date_range' && !rangeMembers) members = Array.from(element.querySelectorAll<HTMLElement>('input')).slice(0, 2)
         if (rangeMembers) rangeMembers.forEach(member => {
           processed.add(member)
-          const dropdown = member.closest<HTMLElement>('[class*="sd-Dropdown-container"]')
-          if (dropdown) processed.add(dropdown)
+          const owner = adapter.dateGroupOwner?.(member)
+          if (owner) processed.add(owner)
         })
         if (dateGroup?.ongoing) processed.add(dateGroup.ongoing)
         const signature = `${framePath.join('.')}/${contextIndex}/${sectionId}/${recordIndex}/${label}/${element.getAttribute('name') || ''}/${type}`
@@ -255,9 +247,9 @@ export class PageCapture {
         occurrences.set(signature, occurrence + 1)
         const fieldId = stableId('f', `${signature}/${occurrence}`)
         const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel: element.getAttribute('aria-label') || '', required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true', currentValue: '', options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
-        if (dayeeDictionary) field.adapterId = 'dayee-dictionary'
-        if (rangeMembers) field.adapterId = 'sd-date'
-        const binding: FieldBinding = { field, element: rangeMembers ? element.closest<HTMLElement>('[class*="apply-field-"]')! : element, members, ...(dateGroup?.ongoing ? { ongoing: dateGroup.ongoing } : {}), options: new Map(), scope: root }
+        if (dictionary) field.adapterId = adapter.adapterId?.(element, type, label)
+        if (rangeMembers) field.adapterId = adapter.adapterId?.(element, type, label)
+        const binding: FieldBinding = { field, element: rangeMembers ? adapter.dateGroupContainer?.(element) || element : element, members, ...(dateGroup?.ongoing ? { ongoing: dateGroup.ongoing } : {}), options: new Map(), scope: root, selectShellSelector: adapter.selectShellSelector, selectedValueSelector: adapter.selectedValueSelector, ...(rangeMembers ? { dateGroup: true } : {}), ...(dictionary ? { dictionary: true } : {}) }
         if (group && isRecordGateLabel(label)) {
           field.semanticRole = 'record_gate'
           const gates = this.gates.get(group.groupId) || []
@@ -296,14 +288,14 @@ export class PageCapture {
       })
     }
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
-    this.snapshot = { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: safePageUrl(document.URL), title: document.title.slice(0, 300), hostname: ownerWindow(document).location.hostname, platform: detectPlatform(this.root) }, fields, sections: [...sections.values()].slice(0, 100), repeatableGroups: repeatableGroups.slice(0, 100), iframes: walked.iframes }
+    this.snapshot = { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: safePageUrl(document.URL), title: document.title.slice(0, 300), hostname: ownerWindow(document).location.hostname, platform }, fields, sections: [...sections.values()].slice(0, 100), repeatableGroups: repeatableGroups.slice(0, 100), iframes: walked.iframes }
     return this.snapshot
   }
 
 
   resolve(fieldId: string): FieldBinding | undefined {
     const binding = this.fields.get(fieldId)
-    if (binding?.element.isConnected && (!binding.ongoing || binding.ongoing.isConnected) && binding.members.every(member => member.isConnected) && (binding.field.adapterId === 'sd-date' || controlType(binding.element, binding.field.label) === binding.field.controlType || binding.field.adapterId === 'dayee-dictionary' && controlType(binding.element, binding.field.label) === 'text')) return binding
+    if (binding?.element.isConnected && (!binding.ongoing || binding.ongoing.isConnected) && binding.members.every(member => member.isConnected) && (binding.dateGroup || controlType(binding.element, binding.field.label, this.adapter) === binding.field.controlType || binding.dictionary && controlType(binding.element, binding.field.label, this.adapter) === 'text')) return binding
     this.capture()
     return this.fields.get(fieldId)
   }
@@ -318,7 +310,7 @@ export class PageCapture {
     const options: PageOption[] = []
     binding.options.clear()
     for (const root of roots) {
-      const candidates = Array.from(root.querySelectorAll<HTMLElement>(optionSelector))
+      const candidates = Array.from(root.querySelectorAll<HTMLElement>(this.adapter.optionSelector))
       const nodes = candidates.filter(option => !candidates.some(parent => parent !== option && parent.contains(option)))
       for (const option of nodes) {
         if (!visible(option) || option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled')) continue
