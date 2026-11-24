@@ -2,7 +2,13 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### Hotjob Dayee 误走通用采集 (2026-11-24)
+- **症状**: 页面检测为 `platform_dayee`，但两次 Session 都是 0 filled / 1 failed / 48 manual / 9 skipped，大量常见字段未匹配。
+- **根因**: `detectRuntime` 只分流北森和 Feishu，Dayee 落入通用采集；46 个有效字段被扩成 58 个，Radio 选项重复，已选“毕业年份”被重新打开后误报 `popup_not_closed`。
+- **修复**: v0.1.22 接入 `fillDayee()` 专用路径，先读写显示值，再从确认毕业月份提取四位年份；隐藏下拉用 `.ant-select-dropdown-hidden` 判断。
+- **教训**: 平台识别命中不等于专用适配器已接管；日志必须同时核对 parser 名称、字段数量和控制类型分布。
 
 ### Feishu 获奖日期精度不匹配 (2026-11-24)
 - **症状**: Web 获奖时间为 `YYYY-MM-DD`，Feishu 获奖时间输入框只显示 `YYYY`，完整日期无法匹配年份选择器。
