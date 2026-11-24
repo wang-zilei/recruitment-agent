@@ -8,6 +8,9 @@
 2. 目录首批条目和别名来自 MIT 项目 OpenJobAutofill，固定提交 `005eda98841b3671ead615ebfde5922f0dfd7c36`。来源和完整许可见根目录 `THIRD_PARTY_NOTICES.md`，三端构建均携带该文件。
 3. 填写只读取 Session 所选简历；草稿、任务中的岗位和已确认历史答案均不能替代缺失简历字段。
 4. 学历用 `education[].level`，学位用 `academicDegree`，班级/专业排名分别存储。旧 `degree/ranking` 原值保留为待核对项；只有“本科”“学士学位”等含义明确的值可作为有来源的临时兼容取值，“硕士”等歧义旧值不填入新字段。
+5. 专利和软件著作权统一存入 `patents[]`，证书存入 `certificates[]`，不把通用证书继续塞进语言能力。两条新集合对旧 Profile 默认补空数组。
+6. 竞赛、奖学金和荣誉称号统一存入 `awards[]`，由 `awards[].type` 区分；语言考试证书仍保留在 `languages[].certificate`。
+7. 实习经历不再提供或解析 `achievements`；正式工作成果仍使用 `work[].achievements`。
 
 ## 匹配顺序
 

@@ -5,7 +5,7 @@
 | 要求 | 当前证据来源 / 验证方式 |
 |---|---|
 | 独立新项目，旧仓库不动 | 新项目路径与旧仓库 git diff / status hash 比较 |
-| 七个命名共享契约和八类重复资料 | packages/contracts/schemas、contracts/profile 单元测试 |
+| 七个命名共享契约和十类重复资料 | packages/contracts/schemas、contracts/profile 单元测试 |
 | 匿名公开入口、多份简历 CRUD / 选择 | 浏览器从空工作台建立测试资料、保存、复制、切换、删除 |
 | 草稿恢复、取消、确认保存 | 刷新恢复草稿，取消恢复正式数据，服务端读取确认值 |
 | 本地简历文本/PDF/DOCX 解析 | 解析到待确认草稿，禁止自动确认；不在项目内附带简历样本 |

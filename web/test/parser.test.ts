@@ -48,6 +48,51 @@ test('import shares canonical aliases and separates qualification, degree and ra
   assert.equal(profile.work[0].achievements, 'TEST_RESULT')
 })
 
+test('patents, certificates and typed awards import as separate repeated records', () => {
+  const profile = parseResumeText([
+    '专利 / 发明成果',
+    '成果类型：发明专利',
+    '成果名称：TEST_PATENT',
+    '登记号：CN2025TEST',
+    '登记日期：2025-05-06',
+    '发明人排名：第一发明人',
+    '核心简介：TEST_PATENT_SUMMARY',
+    '证书',
+    '证书类型：职业资格',
+    '证书名称：TEST_CERTIFICATE',
+    '证书编号：TEST_CERTIFICATE_NUMBER',
+    '发证机构：TEST_ISSUER',
+    '获得日期：2025-04-03',
+    '荣誉奖励',
+    '奖项类型：竞赛奖项',
+    '竞赛级别：国家级',
+    '竞赛名称：TEST_COMPETITION',
+    '获奖时间：2025-03-02',
+    '获奖情况：TEST_AWARD_DESCRIPTION',
+  ].join('\n'))
+  assert.equal(profile.patents.length, 1)
+  assert.equal(profile.patents[0].type, '发明专利')
+  assert.equal(profile.patents[0].name, 'TEST_PATENT')
+  assert.equal(profile.patents[0].registrationNumber, 'CN2025TEST')
+  assert.equal(profile.patents[0].registrationDate, '2025-05-06')
+  assert.equal(profile.patents[0].inventorOrder, '第一发明人')
+  assert.equal(profile.certificates.length, 1)
+  assert.equal(profile.certificates[0].type, '职业资格')
+  assert.equal(profile.certificates[0].name, 'TEST_CERTIFICATE')
+  assert.equal(profile.certificates[0].issuer, 'TEST_ISSUER')
+  assert.equal(profile.certificates[0].issuedAt, '2025-04-03')
+  assert.equal(profile.awards[0].type, '竞赛奖项')
+  assert.equal(profile.awards[0].name, 'TEST_COMPETITION')
+  assert.equal(profile.awards[0].description, 'TEST_AWARD_DESCRIPTION')
+})
+
+test('internship work outcomes are ignored and never enter the description', () => {
+  const profile = parseResumeText('实习经历\nTEST_COMPANY\n产品实习生\n2025.01-2025.03\n工作职责：负责需求分析\n工作成果：TEST_SHOULD_NOT_IMPORT')
+  assert.equal(profile.internships.length, 1)
+  assert.equal(profile.internships[0].description, '负责需求分析')
+  assert.equal(profile.internships[0].achievements, '')
+})
+
 test('region aliases import into structured leaves, never dotted string keys or unvalidated regions', () => {
   const profile = parseResumeText('现居城市：上海市\n籍贯：浙江省 / 杭州市\n教育经历\n学校：TEST_SCHOOL\n学校城市：南京市')
   assert.equal(profile.basic.currentLocation.city, '上海市')

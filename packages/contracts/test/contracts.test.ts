@@ -8,6 +8,14 @@ test('empty and synthetic profiles round trip every repeated collection', () => 
   assert.deepEqual(profileSchema.parse(emptyProfile()), emptyProfile())
   assert.equal(profileSchema.parse(testProfile()).education.length, 2)
 })
+test('legacy profiles receive empty patent and certificate collections', () => {
+  const legacy = structuredClone(testProfile()) as unknown as Record<string, unknown>
+  delete legacy.patents
+  delete legacy.certificates
+  const parsed = profileSchema.parse(legacy)
+  assert.deepEqual(parsed.patents, [])
+  assert.deepEqual(parsed.certificates, [])
+})
 test('plan accepts only business action names', () => {
   assert.equal(fillPlanSchema.safeParse({ status: 'values_ready', actions: [{ actionId: '1', fieldId: '2', type: 'eval', value: 'alert(1)', source: { type: 'model' }, confidence: 1 }], manualFields: [] }).success, false)
 })

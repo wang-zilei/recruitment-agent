@@ -1,13 +1,16 @@
 /** 文件作用：网页端长期简历表单，按 OpenJobAutofill 三栏工作台一次渲染全部资料分组。 */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Plus, Trash2, UserRound, GraduationCap, BriefcaseBusiness, FolderKanban, BookOpen, Languages, Link, Award, FileText, ShieldCheck } from 'lucide-react'
+import { Plus, Trash2, UserRound, GraduationCap, BriefcaseBusiness, FolderKanban, BookOpen, Lightbulb, BadgeCheck, Languages, Link, Award, FileText, ShieldCheck } from 'lucide-react'
 import { repeatableKeys, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { emptyRecord, fieldCatalog, formatValue, getProfileValue, groupLabels, type CatalogField } from '@recruitment/profile'
 import { ProfileField } from './Fields'
 import { IconButton, Dialog } from './ui'
 
 export type ProfileGroup = 'basic' | RepeatableKey | 'selfEvaluation'
-const icons = { basic: UserRound, education: GraduationCap, work: BriefcaseBusiness, internships: BriefcaseBusiness, projects: FolderKanban, papers: BookOpen, languages: Languages, portfolio: Link, awards: Award, selfEvaluation: FileText }
+const icons = {
+  basic: UserRound, education: GraduationCap, work: BriefcaseBusiness, internships: BriefcaseBusiness, projects: FolderKanban,
+  papers: BookOpen, patents: Lightbulb, certificates: BadgeCheck, languages: Languages, portfolio: Link, awards: Award, selfEvaluation: FileText,
+}
 export const profileGroups: ProfileGroup[] = ['basic', ...repeatableKeys, 'selfEvaluation']
 const fieldOrder: Record<ProfileGroup, string[]> = {
   basic: [
@@ -32,16 +35,18 @@ const fieldOrder: Record<ProfileGroup, string[]> = {
   internships: [
     'internships[].start', 'internships[].end', 'internships[].organization',
     'internships[].department', 'internships[].industry', 'internships[].location',
-    'internships[].role', 'internships[].description', 'internships[].achievements',
+    'internships[].role', 'internships[].description',
   ],
   projects: [
     'projects[].start', 'projects[].end', 'projects[].role', 'projects[].name',
     'projects[].description', 'projects[].responsibilities', 'projects[].achievements', 'projects[].url',
   ],
   papers: ['papers[].publishedAt', 'papers[].venue', 'papers[].title', 'papers[].details', 'papers[].authorOrder'],
+  patents: ['patents[].type', 'patents[].name', 'patents[].registrationNumber', 'patents[].registrationDate', 'patents[].inventorOrder', 'patents[].summary'],
+  certificates: ['certificates[].type', 'certificates[].name', 'certificates[].number', 'certificates[].issuer', 'certificates[].issuedAt', 'certificates[].validUntil', 'certificates[].description'],
   languages: ['languages[].name', 'languages[].certificate', 'languages[].certificateDate', 'languages[].score', 'languages[].proficiency'],
   portfolio: ['portfolio[].name', 'portfolio[].url', 'portfolio[].fileName', 'portfolio[].fileType', 'portfolio[].fileSize'],
-  awards: ['awards[].date', 'awards[].name', 'awards[].level'],
+  awards: ['awards[].type', 'awards[].level', 'awards[].name', 'awards[].date', 'awards[].description'],
   selfEvaluation: ['selfEvaluation'],
 }
 const sectionTips: Record<ProfileGroup, string[]> = {
@@ -51,9 +56,11 @@ const sectionTips: Record<ProfileGroup, string[]> = {
   internships: ['实习经历与正式工作分开维护。', '每条经历只保留自己的起止时间和职责。'],
   projects: ['项目名称、个人角色和职责分开填写。', '项目链接可以填写公开展示地址。'],
   papers: ['论文名称、作者顺序和发表信息分别核对。', '公开链接可以放在论文详情中。'],
+  patents: ['成果类型、登记号、登记日期和发明人排名分别核对。', '核心简介只写确认过的技术方案、创新点和应用场景。'],
+  certificates: ['证书名称、编号、发证机构和获得日期分别维护。', '长期有效的证书可以保持有效期为空。'],
   languages: ['语种、熟练程度、证书和成绩分别维护。', '听说能力和读写能力会使用同一熟练程度。'],
   portfolio: ['作品链接可以自动填写，文件只保留元数据。', '招聘网站文件上传仍由你本人选择。'],
-  awards: ['奖项名称、级别和获得时间分别维护。', '不确定的级别保持为空。'],
+  awards: ['竞赛、奖学金和荣誉称号使用同一模块，通过奖项类型区分。', '奖项名称、级别和获得时间分别维护。'],
   selfEvaluation: ['使用完整句子描述方向、能力和代表经历。', '内容会用于表单答案生成，需要你主动确认。'],
 }
 

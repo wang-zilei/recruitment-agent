@@ -585,6 +585,118 @@
         "additionalProperties": false
       }
     },
+    "patents": {
+      "default": [],
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "name": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "registrationNumber": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "registrationDate": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "inventorOrder": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "summary": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name",
+          "registrationNumber",
+          "registrationDate",
+          "inventorOrder",
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "certificates": {
+      "default": [],
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "name": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "number": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "issuer": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "issuedAt": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "validUntil": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name",
+          "number",
+          "issuer",
+          "issuedAt",
+          "validUntil",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
     "languages": {
       "maxItems": 30,
       "type": "array",
@@ -686,6 +798,11 @@
           "id": {
             "type": "string"
           },
+          "type": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
           "name": {
             "default": "",
             "type": "string",
@@ -700,13 +817,20 @@
             "default": "",
             "type": "string",
             "maxLength": 12000
+          },
+          "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
           }
         },
         "required": [
           "id",
+          "type",
           "name",
           "date",
-          "level"
+          "level",
+          "description"
         ],
         "additionalProperties": false
       }
@@ -724,6 +848,8 @@
     "internships",
     "projects",
     "papers",
+    "patents",
+    "certificates",
     "languages",
     "portfolio",
     "awards",

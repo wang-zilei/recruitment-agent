@@ -8,7 +8,7 @@ export const beisenRepeatableGroups: Partial<Record<BeisenSectionKey, Repeatable
   internships: 'internships',
   projects: 'projects',
   awards: 'awards',
-  certificates: 'languages',
+  certificates: 'certificates',
 }
 
 export function beisenSectionId(sectionKey: BeisenSectionKey): string {

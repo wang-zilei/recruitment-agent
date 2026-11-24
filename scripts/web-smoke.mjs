@@ -52,12 +52,17 @@ console.log('Web acceptance: create')
 await page.fill('#resume-name', testName)
 await page.click('loc=role:button[name="创建草稿"]')
 const editorSections = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="profile-"]')].map(node => node.getAttribute('data-testid')))
-assert.deepEqual(editorSections, ['profile-basic', 'profile-education', 'profile-work', 'profile-internships', 'profile-projects', 'profile-papers', 'profile-languages', 'profile-portfolio', 'profile-awards', 'profile-selfEvaluation'])
+assert.deepEqual(editorSections, [
+  'profile-basic', 'profile-education', 'profile-work', 'profile-internships', 'profile-projects',
+  'profile-papers', 'profile-patents', 'profile-certificates', 'profile-languages', 'profile-portfolio',
+  'profile-awards', 'profile-selfEvaluation',
+])
 const basicFieldOrder = await page.evaluate(() => [...document.querySelectorAll('#profile-section-basic .field')].map(node => node.getAttribute('data-field-path')))
 assert.deepEqual(basicFieldOrder, [
   'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.ethnicity', 'basic.nationality',
   'basic.phone', 'basic.email', 'basic.idType', 'basic.idNumber', 'basic.politicalStatus',
   'basic.nativePlace', 'basic.currentLocation', 'basic.currentAddress', 'basic.targetPosition',
+  'basic.wechat', 'basic.skills', 'basic.hobbies',
   'basic.emergencyContact', 'basic.emergencyPhone', 'basic.emergencyRelationship',
 ])
 const optionFieldRoles = await page.evaluate(paths => paths.map(path => ({
@@ -69,6 +74,10 @@ await page.fill('loc=role:textbox[name="姓名"]', 'TEST_NAME')
 await choose('证件类型', '港澳居民来往内地通行证')
 await searchChoose('国籍', '美国', '美国', true)
 await choose('与紧急联系人关系', '母亲')
+await choose('其他技能', '需求分析')
+await choose('其他技能', 'SQL')
+await page.fill('loc=role:textbox[name="自定义技能"]', '业务建模')
+await page.click('loc=role:button[name="添加自定义技能"]')
 await page.focus('loc=role:combobox[name="性别"]')
 await page.keyboard.press('ArrowDown')
 await page.waitForSelector('.ui-select-menu', { state: 'visible', timeout: 3000 })
@@ -96,6 +105,7 @@ const confirmed = await page.evaluate(async name => {
     idType: resume?.profile.basic.idType,
     nationality: resume?.profile.basic.nationality,
     emergencyRelationship: resume?.profile.basic.emergencyRelationship,
+    skills: resume?.profile.basic.skills,
     revision: resume?.revision,
   }
 }, testName)
@@ -106,6 +116,7 @@ assert.equal(confirmed.birthDate, '1998-05-12')
 assert.equal(confirmed.idType, '港澳居民来往内地通行证')
 assert.equal(confirmed.nationality, '美国')
 assert.equal(confirmed.emergencyRelationship, '母亲')
+assert.equal(confirmed.skills, '需求分析、SQL、业务建模')
 console.log('Web acceptance: save readback')
 await page.click('.resume-nav > button >> nth=1')
 await page.click('#profile-section-education button:has-text("添加第一条记录")')
@@ -113,6 +124,8 @@ await page.fill('loc=role:textbox[name="学校"]', 'TEST_SCHOOL')
 await choose('学历', '本科')
 await choose('学位', '学士学位')
 await choose('学制', '2年')
+await choose('学习形式', '全日制（统招）')
+await choose('班级排名', '前10%')
 await choose('专业排名', '前10%')
 await searchChoose('入学时间年份', '2020', '2020', true)
 await choose('入学时间月份', '9月')
@@ -130,11 +143,38 @@ const searchMenuDesktop = await page.evaluate(() => {
 assert.ok(searchMenuDesktop.left >= 0 && searchMenuDesktop.right <= searchMenuDesktop.viewport)
 await page.screenshot({ path: '/Users/admin/Documents/ChatGPT/recruitment-agent/docs/screenshots/workspace-desktop-search-controls.png' })
 await page.click('[data-option-value="计算机类"]')
-await page.click('.resume-nav > button >> nth=6')
+const internshipFieldPaths = await page.evaluate(() => [...document.querySelectorAll('#profile-section-internships .field')].map(node => node.getAttribute('data-field-path')))
+assert.ok(!internshipFieldPaths.includes('internships[].achievements'))
+await page.click('[aria-label="滚动到语言能力"]')
 await page.click('#profile-section-languages button:has-text("添加第一条记录")')
 await choose('语言', '英语')
 await choose('语言证书', 'CET-6')
 await page.fill('loc=role:textbox[name="语言成绩"]', '580')
+await page.click('[aria-label="滚动到专利 / 发明成果"]')
+await page.click('#profile-section-patents button:has-text("添加第一条记录")')
+await choose('成果类型', '发明专利')
+await page.fill('loc=role:textbox[name="成果名称"]', 'TEST_PATENT')
+await page.fill('loc=role:textbox[name="登记号"]', 'CN2025TEST')
+await searchChoose('登记日期年份', '2025', '2025', true)
+await choose('登记日期月份', '5月')
+await choose('登记日期日期', '6日')
+await choose('发明人排名', '第一发明人')
+await page.fill('loc=role:textbox[name="核心简介"]', 'TEST_PATENT_SUMMARY')
+await page.click('[aria-label="滚动到证书"]')
+await page.click('#profile-section-certificates button:has-text("添加第一条记录")')
+await choose('证书类型', '职业资格')
+await page.fill('loc=role:textbox[name="证书名称"]', 'TEST_CERTIFICATE')
+await page.fill('loc=role:textbox[name="证书编号"]', 'TEST_CERTIFICATE_NUMBER')
+await page.fill('loc=role:textbox[name="发证机构"]', 'TEST_ISSUER')
+await searchChoose('获得日期年份', '2025', '2025', true)
+await choose('获得日期月份', '4月')
+await choose('获得日期日期', '3日')
+await page.click('[aria-label="滚动到荣誉奖励"]')
+await page.click('#profile-section-awards button:has-text("添加第一条记录")')
+await choose('奖项类型', '竞赛奖项')
+await choose('竞赛级别', '国家级')
+await page.fill('loc=role:textbox[name="竞赛名称"]', 'TEST_COMPETITION')
+await page.fill('loc=role:textbox[name="获奖情况"]', 'TEST_AWARD_DESCRIPTION')
 const educationFieldOrder = await page.evaluate(() => [...document.querySelectorAll('#profile-section-education .field')].map(node => node.getAttribute('data-field-path')))
 assert.deepEqual(educationFieldOrder, [
   'education[].start', 'education[].end', 'education[].school', 'education[].major',
@@ -150,19 +190,42 @@ const savedCollections = await page.evaluate(async id => {
   const auth = JSON.parse(localStorage.getItem('recruitment.web.v1.anonymous'))
   const workspace = await (await fetch('http://127.0.0.1:4318/v1/workspace', { headers: { Authorization: `Bearer ${auth.token}` } })).json()
   const profile = workspace.resumes.find(item => item.id === id).profile
-  return { education: profile.education[0], language: profile.languages[0] }
+  return {
+    education: profile.education[0],
+    patent: profile.patents[0],
+    certificate: profile.certificates[0],
+    language: profile.languages[0],
+    award: profile.awards[0],
+  }
 }, confirmed.id)
 assert.equal(savedCollections.education.level, '本科')
 assert.equal(savedCollections.education.academicDegree, '学士学位')
 assert.equal(savedCollections.education.degree, '')
 assert.equal(savedCollections.education.start, '2020-09')
 assert.equal(savedCollections.education.studyLength, '2年')
+assert.equal(savedCollections.education.studyMode, '全日制（统招）')
+assert.equal(savedCollections.education.classRanking, '前10%')
 assert.equal(savedCollections.education.majorRanking, '前10%')
 assert.equal(savedCollections.education.majorCategory, '计算机类')
 assert.deepEqual(savedCollections.education.schoolLocation, { province: '江苏省', city: '南京市', district: '鼓楼区' })
+assert.equal(savedCollections.patent.type, '发明专利')
+assert.equal(savedCollections.patent.name, 'TEST_PATENT')
+assert.equal(savedCollections.patent.registrationNumber, 'CN2025TEST')
+assert.equal(savedCollections.patent.registrationDate, '2025-05-06')
+assert.equal(savedCollections.patent.inventorOrder, '第一发明人')
+assert.equal(savedCollections.patent.summary, 'TEST_PATENT_SUMMARY')
+assert.equal(savedCollections.certificate.type, '职业资格')
+assert.equal(savedCollections.certificate.name, 'TEST_CERTIFICATE')
+assert.equal(savedCollections.certificate.number, 'TEST_CERTIFICATE_NUMBER')
+assert.equal(savedCollections.certificate.issuer, 'TEST_ISSUER')
+assert.equal(savedCollections.certificate.issuedAt, '2025-04-03')
 assert.equal(savedCollections.language.name, '英语')
 assert.equal(savedCollections.language.certificate, 'CET-6')
 assert.equal(savedCollections.language.score, '580')
+assert.equal(savedCollections.award.type, '竞赛奖项')
+assert.equal(savedCollections.award.level, '国家级')
+assert.equal(savedCollections.award.name, 'TEST_COMPETITION')
+assert.equal(savedCollections.award.description, 'TEST_AWARD_DESCRIPTION')
 await page.evaluate(() => document.getElementById('profile-section-education')?.scrollIntoView({ block: 'start' }))
 await page.waitForTimeout(250)
 await page.screenshot({ path: '/Users/admin/Documents/ChatGPT/recruitment-agent/docs/screenshots/workspace-desktop-controls.png' })
@@ -212,7 +275,7 @@ await page.click('[data-testid=import-resume]')
 await page.fill('#import-text', '姓名：TEST_NAME\n教育经历\n学校：TEST_SCHOOL_A\n工作经历\n公司名称：TEST_COMPANY')
 await page.waitForFunction(() => document.body.textContent.includes('识别到 2 条结构化记录'), undefined, { timeout: 3000 })
 const importSummary = await page.evaluate(() => ({ counts: document.querySelectorAll('.import-counts > div').length, hasSensitivePreview: document.querySelector('.import-summary')?.textContent?.includes('TEST_NAME') }))
-assert.equal(importSummary.counts, 9)
+assert.equal(importSummary.counts, 11)
 assert.equal(importSummary.hasSensitivePreview, false)
 await page.click('loc=role:button[name="取消导入"]')
 await page.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })

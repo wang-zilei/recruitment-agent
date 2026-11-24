@@ -8,7 +8,9 @@ const groupAliases: Record<string, string[]> = {
   basic: ['基本信息', '个人信息', 'basic', 'personal'], education: ['教育经历', '教育背景', 'education'],
   work: ['工作经历', '工作经验', 'work', 'employment'], internships: ['实习经历', 'internships', 'internship'],
   projects: ['项目经历', '项目经验', 'projects', 'project'], papers: ['论文', '期刊', 'papers', 'publication'],
-  languages: ['语言能力', '语言', 'languages', 'language'], portfolio: ['作品集', 'portfolio'], awards: ['荣誉奖励', '奖励', 'awards', 'honors'],
+  patents: ['专利', '发明成果', '软件著作权', '知识产权', 'patents', 'patent'],
+  certificates: ['证书', '资格证书', '职业资格', '执业资格', 'certificates', 'certificate'],
+  languages: ['语言能力', '语言', 'languages', 'language'], portfolio: ['作品集', 'portfolio'], awards: ['荣誉奖励', '奖励', '竞赛', '奖学金', '荣誉称号', 'awards', 'honors'],
 }
 
 

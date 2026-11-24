@@ -8,13 +8,16 @@ export const educationSchema = z.object({ ...baseRecord, school: text, college: 
 export const experienceSchema = z.object({ ...baseRecord, organization: text, department: text, industry: text, location: text, role: text, description: text, achievements: text })
 export const projectSchema = z.object({ ...baseRecord, name: text, role: text, description: text, responsibilities: text, achievements: text, url: text })
 export const paperSchema = z.object({ id: z.string(), title: text, authorOrder: text, publishedAt: text, venue: text, details: text })
+export const patentSchema = z.object({ id: z.string(), type: text, name: text, registrationNumber: text, registrationDate: text, inventorOrder: text, summary: text })
+export const certificateSchema = z.object({ id: z.string(), type: text, name: text, number: text, issuer: text, issuedAt: text, validUntil: text, description: text })
 export const languageSchema = z.object({ id: z.string(), name: text, proficiency: text, certificate: text, certificateDate: text, score: text })
 export const portfolioSchema = z.object({ id: z.string(), name: text, url: text, fileName: text, fileType: text, fileSize: z.number().nonnegative().default(0) })
-export const awardSchema = z.object({ id: z.string(), name: text, date: text, level: text })
+export const awardSchema = z.object({ id: z.string(), type: text, name: text, date: text, level: text, description: text })
 export const profileSchema = z.object({
   basic: z.object({ fullName: text, gender: text, phone: text, email: text, idNumber: text, birthDate: text, nativePlace: regionSchema, currentLocation: regionSchema, ethnicity: text, politicalStatus: text, targetPosition: text, currentAddress: text, idType: text, nationality: text, wechat: text, skills: text, hobbies: text, emergencyContact: text, emergencyPhone: text, emergencyRelationship: text }),
   education: z.array(educationSchema).max(30), work: z.array(experienceSchema).max(30), internships: z.array(experienceSchema).max(30), projects: z.array(projectSchema).max(30),
-  papers: z.array(paperSchema).max(30), languages: z.array(languageSchema).max(30), portfolio: z.array(portfolioSchema).max(30), awards: z.array(awardSchema).max(30), selfEvaluation: text,
+  papers: z.array(paperSchema).max(30), patents: z.array(patentSchema).max(30).default([]), certificates: z.array(certificateSchema).max(30).default([]),
+  languages: z.array(languageSchema).max(30), portfolio: z.array(portfolioSchema).max(30), awards: z.array(awardSchema).max(30), selfEvaluation: text,
 })
 export type Profile = z.infer<typeof profileSchema>
 export type RegionValue = z.infer<typeof regionSchema>
@@ -22,10 +25,12 @@ export type Education = z.infer<typeof educationSchema>
 export type Experience = z.infer<typeof experienceSchema>
 export type Project = z.infer<typeof projectSchema>
 export type Paper = z.infer<typeof paperSchema>
+export type Patent = z.infer<typeof patentSchema>
+export type Certificate = z.infer<typeof certificateSchema>
 export type Language = z.infer<typeof languageSchema>
 export type PortfolioItem = z.infer<typeof portfolioSchema>
 export type Award = z.infer<typeof awardSchema>
-export const repeatableKeys = ['education', 'work', 'internships', 'projects', 'papers', 'languages', 'portfolio', 'awards'] as const
+export const repeatableKeys = ['education', 'work', 'internships', 'projects', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards'] as const
 export type RepeatableKey = typeof repeatableKeys[number]
 export const resumeSchema = z.object({ id: z.string(), name: z.string().min(1).max(100), profile: profileSchema, updatedAt: z.string(), revision: z.number().int().nonnegative().default(1) })
 export type Resume = z.infer<typeof resumeSchema>

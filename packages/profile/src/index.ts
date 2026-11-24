@@ -5,9 +5,13 @@ export type { Profile, Resume, RepeatableKey } from '@recruitment/contracts'
 
 
 export function emptyProfile(): Profile {
-  return profileSchema.parse({ basic: { nativePlace: {}, currentLocation: {} }, education: [], work: [], internships: [], projects: [], papers: [], languages: [], portfolio: [], awards: [] })
+  return profileSchema.parse({ basic: { nativePlace: {}, currentLocation: {} }, education: [], work: [], internships: [], projects: [], papers: [], patents: [], certificates: [], languages: [], portfolio: [], awards: [] })
 }
-export const groupLabels: Record<RepeatableKey | 'basic' | 'selfEvaluation', string> = { basic: '基本信息', education: '教育经历', work: '工作经历', internships: '实习经历', projects: '项目经历', papers: '论文 / 期刊', languages: '语言能力', portfolio: '作品集', awards: '荣誉奖励', selfEvaluation: '自我评价' }
+export const groupLabels: Record<RepeatableKey | 'basic' | 'selfEvaluation', string> = {
+  basic: '基本信息', education: '教育经历', work: '工作经历', internships: '实习经历', projects: '项目经历',
+  papers: '论文 / 期刊', patents: '专利 / 发明成果', certificates: '证书', languages: '语言能力',
+  portfolio: '作品集', awards: '荣誉奖励', selfEvaluation: '自我评价',
+}
 export type CatalogField = { path: string; label: string; aliases: string[]; sensitive?: boolean; legacy?: boolean; kind?: 'text' | 'date' | 'month' | 'textarea' | 'url' | 'number'; options?: string[] }
 export const fieldCatalog: CatalogField[] = [
   { path: 'basic.fullName', label: '姓名', aliases: ['姓名', '真实姓名', '中文姓名', 'full name', 'fullname'] },
@@ -26,7 +30,7 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'basic.idType', label: '证件类型', aliases: ['证件类型', '证件号码类型', '身份证件类型'], sensitive: true },
   { path: 'basic.nationality', label: '国籍', aliases: ['国籍', '国籍/地区', '国家或地区', '国籍（国家或地区）'], sensitive: true },
   { path: 'basic.wechat', label: '微信号', aliases: ['微信号', '微信', 'wechat'], sensitive: true },
-  { path: 'basic.skills', label: '其它技能', aliases: ['其它技能', '其他技能', '技能', 'skills'], kind: 'textarea' },
+  { path: 'basic.skills', label: '其他技能', aliases: ['其他技能', '其它技能', '技能', 'skills'], kind: 'textarea' },
   { path: 'basic.hobbies', label: '个人爱好', aliases: ['个人爱好', '兴趣爱好', '爱好', 'hobbies'], kind: 'textarea' },
   { path: 'basic.emergencyContact', label: '紧急联系人', aliases: ['紧急联系人', '紧急联系人姓名'], sensitive: true },
   { path: 'basic.emergencyPhone', label: '紧急联系人电话', aliases: ['紧急联系人电话', '紧急人联系电话', '紧急联系电话', '紧急联系人手机号'], sensitive: true },
@@ -38,19 +42,25 @@ export const fieldCatalog: CatalogField[] = [
     ['internships', 'organization', '实习公司', '实习单位|公司名称'], ['internships', 'role', '实习职位', '职位名称|职务|实习岗位|职位'], ['internships', 'description', '实习内容', '工作职责|职责描述|实习职责'],
     ['projects', 'name', '项目名称', 'project name'], ['projects', 'role', '项目角色', '承担角色|职务'], ['projects', 'description', '项目描述', '项目内容'],
     ['papers', 'title', '论文标题', '论文名称|文章标题'], ['papers', 'authorOrder', '作者排序', '作者顺序'], ['papers', 'venue', '发表刊物', '期刊|会议'], ['papers', 'details', '论文详情', '论文摘要'],
+    ['patents', 'type', '成果类型', '专利类型|知识产权类型'], ['patents', 'name', '成果名称', '专利名称|软著名称|软件著作权名称'], ['patents', 'registrationNumber', '登记号', '专利申请号|专利授权号|授权号|软著登记号'], ['patents', 'inventorOrder', '发明人排名', '发明人排序|作者排序'], ['patents', 'summary', '核心简介', '成果简介|专利摘要|软著简介'],
+    ['certificates', 'type', '证书类型', '资格类型'], ['certificates', 'name', '证书名称', '资格名称|认证名称'], ['certificates', 'number', '证书编号', '证书号码|证件编号'], ['certificates', 'issuer', '发证机构', '颁发机构|认证机构'], ['certificates', 'description', '证书说明', '证书描述|补充说明'],
     ['languages', 'name', '语言', '语种|语言能力'], ['languages', 'proficiency', '熟练程度', '语言水平|听说能力|读写能力'], ['languages', 'certificate', '语言证书', '考试名称|英语等级'], ['languages', 'score', '语言成绩', '考试成绩|英语分数'],
     ['portfolio', 'name', '作品名称', '作品集名称'], ['portfolio', 'url', '作品链接', '作品集链接|portfolio url'], ['portfolio', 'fileName', '文件名称', '本地文件名称'], ['portfolio', 'fileType', '文件类型', '本地文件类型'], ['portfolio', 'fileSize', '文件大小', '本地文件大小'],
-    ['awards', 'name', '奖项名称', '荣誉名称'], ['awards', 'level', '奖项级别', '荣誉级别'],
+    ['awards', 'type', '奖项类型', '奖励类型|荣誉类型'], ['awards', 'name', '奖项名称', '奖励名称|竞赛名称|荣誉名称'], ['awards', 'level', '奖项级别', '奖励级别|竞赛级别|荣誉级别'], ['awards', 'description', '获奖情况', '奖项说明|奖励说明|荣誉说明'],
     ...['work', 'internships'].flatMap(group => [
-      [group, 'department', '部门', '所在部门'], [group, 'industry', '行业', '所属行业'], [group, 'location', '工作地点', '地点|实习地点'], [group, 'achievements', '工作成果', '主要业绩|实习成果'],
+      [group, 'department', '部门', '所在部门'], [group, 'industry', '行业', '所属行业'], [group, 'location', '工作地点', '地点|实习地点'],
     ]),
+    ['work', 'achievements', '工作成果', '主要业绩'],
     ['projects', 'responsibilities', '本人职责', '项目职责|项目中职责|项目中的职责'], ['projects', 'achievements', '项目成果', '项目业绩'], ['projects', 'url', '项目链接', '项目地址'],
-  ].map(([group, key, label, aliases]) => ({ path: `${group}[].${key}`, label, aliases: [label, ...aliases.split('|')], kind: ['description', 'details', 'responsibilities', 'achievements', 'courses'].includes(key) ? 'textarea' as const : key === 'url' ? 'url' as const : key === 'fileSize' ? 'number' as const : 'text' as const })),
+  ].map(([group, key, label, aliases]) => ({ path: `${group}[].${key}`, label, aliases: [label, ...aliases.split('|')], kind: ['description', 'summary', 'details', 'responsibilities', 'achievements', 'courses'].includes(key) ? 'textarea' as const : key === 'url' ? 'url' as const : key === 'fileSize' ? 'number' as const : 'text' as const })),
   ...['education', 'work', 'internships', 'projects'].flatMap(group => [
     { path: `${group}[].start`, label: group === 'education' ? '入学时间' : '开始时间', aliases: ['开始时间', '起始日期', 'start date', ...(group === 'education' ? ['入学时间'] : [])], kind: 'month' as const },
     { path: `${group}[].end`, label: group === 'education' ? '毕业时间' : '结束时间', aliases: ['结束时间', '截止日期', 'end date', ...(group === 'education' ? ['毕业时间'] : [])], kind: 'month' as const },
   ]),
   { path: 'papers[].publishedAt', label: '发表时间', aliases: ['发表日期', '发表时间'], kind: 'month' },
+  { path: 'patents[].registrationDate', label: '登记日期', aliases: ['登记时间', '授权日期'], kind: 'date' },
+  { path: 'certificates[].issuedAt', label: '获得日期', aliases: ['获得时间', '颁发日期'], kind: 'date' },
+  { path: 'certificates[].validUntil', label: '有效期至', aliases: ['截止日期', '有效期限'], kind: 'date' },
   { path: 'languages[].certificateDate', label: '证书获得时间', aliases: ['英语证书获得时间', '证书获得时间', '证书时间', '获得时间'], kind: 'month' },
   { path: 'awards[].date', label: '获奖日期', aliases: ['获奖时间', '获得时间'], kind: 'date' },
   { path: 'selfEvaluation', label: '自我评价', aliases: ['自我评价', '个人介绍', '自我介绍', '个人优势', 'self introduction'], kind: 'textarea' },
@@ -94,7 +104,7 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-24.5'
+export const FIELD_CATALOG_VERSION = '2026-11-24.6'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'feishu-basic-nationality', revision: 1, platform: 'feishu', group: 'basic', label: '国籍（地区）', path: 'basic.nationality' },
@@ -113,7 +123,7 @@ export const platformFieldMappings: FormMappingRule[] = [
   { id: 'beisen-internship-organization', revision: 2, platform: 'beisen', group: 'internships', label: '单位名称', path: 'internships[].organization' },
   { id: 'beisen-award-name', revision: 2, platform: 'beisen', group: 'awards', label: '获奖项', path: 'awards[].name' },
   { id: 'beisen-award-level', revision: 2, platform: 'beisen', group: 'awards', label: '获奖级别', path: 'awards[].level' },
-  { id: 'beisen-certificate-name', revision: 2, platform: 'beisen', group: 'languages', label: '证书名称', path: 'languages[].certificate' },
+  { id: 'beisen-certificate-name', revision: 3, platform: 'beisen', group: 'certificates', label: '证书名称', path: 'certificates[].name' },
   { id: 'dayee-basic-wechat', revision: 1, platform: 'dayee', group: 'basic', label: '微信ID', path: 'basic.wechat' },
   { id: 'dayee-education-highest-degree', revision: 1, platform: 'dayee', group: 'education', label: '是否最高学历', path: 'education[].isHighestDegree' },
   { id: 'dayee-education-major-category', revision: 1, platform: 'dayee', group: 'education', label: '一级学科', path: 'education[].majorCategory' },

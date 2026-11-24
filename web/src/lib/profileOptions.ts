@@ -45,6 +45,58 @@ export const studyLengthOptions = [
 
 export const rankingOptions = ['前1%', '前3%', '前5%', '前10%', '前15%', '前20%', '前30%', '前50%', '其他']
 
+export const studyModeOptions = [
+  '全日制',
+  '非全日制',
+  '全日制（统招）',
+  '全日制（非统招）',
+  '海外留学生',
+  '其他',
+]
+
+export const patentTypeOptions = [
+  '发明专利',
+  '实用新型专利',
+  '外观设计专利',
+  '软件著作权（软著）',
+]
+
+export const inventorOrderOptions = [
+  '第一发明人',
+  '共同第一发明人',
+  '第二发明人',
+  '第三发明人',
+  '第四发明人',
+  '第五发明人',
+  '其他',
+]
+
+export const certificateTypeOptions = [
+  '职业资格',
+  '执业资格',
+  '专业技能',
+  '语言能力',
+  '计算机与信息技术',
+  '行业认证',
+  '其他',
+]
+
+export const awardTypeOptions = [
+  '奖学金',
+  '竞赛奖项',
+  '荣誉称号',
+  '科研奖励',
+  '社会实践奖励',
+  '其他',
+]
+
+export const skillOptions = [
+  '需求分析', '用户研究', '竞品分析', '产品规划', '项目管理', '数据分析', '原型设计', '业务流程设计',
+  'Axure', 'Figma', 'Sketch', 'Visio', 'XMind', 'Jira', 'Confluence', '飞书多维表格', 'Notion',
+  'SQL', 'Python', 'Tableau', 'Power BI', 'Excel', 'Word', 'PowerPoint', 'WPS',
+  'Photoshop', 'Illustrator', 'Premiere', 'After Effects', 'AIGC', 'Prompt Engineering', 'Coze', 'Dify',
+]
+
 // 沿用本科专业类目录，并保留“其他”避免把海外或非标准专业强制归类。
 export const majorCategoryOptions = [
   '哲学类', '经济学类', '财政学类', '金融学类', '经济与贸易类', '法学类', '政治学类', '社会学类', '民族学类',

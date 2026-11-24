@@ -10,7 +10,11 @@ export type FieldBinding = { field: FieldSnapshot; element: HTMLElement; members
 export type GroupBinding = { groupId: string; key: RepeatableKey; element: HTMLElement; records: HTMLElement[]; button: HTMLElement | null }
 const aliases: Record<RepeatableKey, RegExp> = {
   education: /教育|学历|education/i, work: /工作|任职|employment|work\s*experience/i, internships: /实习|internship/i,
-  projects: /项目|project/i, papers: /论文|期刊|paper|publication/i, languages: /语言|技能|爱好|英语等级|英语分数|language/i, portfolio: /作品|portfolio/i, awards: /荣誉|奖励|奖项|奖学金|award|honor/i,
+  projects: /项目|project/i, papers: /论文|期刊|paper|publication/i,
+  patents: /专利|发明|软著|软件著作权|知识产权|patent|invention|copyright/i,
+  certificates: /证书|资格认证|职业资格|执业资格|certificate|credential|license/i,
+  languages: /语言|英语等级|英语分数|language/i, portfolio: /作品|portfolio/i,
+  awards: /荣誉|奖励|奖项|竞赛|比赛|奖学金|荣誉称号|award|honor/i,
 }
 const recordGatePattern = /(?:是否|有无)(?:具备|具有|有|存在|拥有|参加过)?(?:相关)?(?:教育|工作|实习|项目)?(?:经历|经验)/i
 
@@ -37,6 +41,8 @@ export function canonicalGroup(element: Element): RepeatableKey | null {
   if (/project/i.test(navId)) return 'projects'
   if (/work/i.test(navId)) return 'work'
   if (/paper/i.test(navId)) return 'papers'
+  if (/patent|invention|copyright/i.test(navId)) return 'patents'
+  if (/certificate|credential|license/i.test(navId)) return 'certificates'
   if (/language/i.test(navId)) return 'languages'
   if (/portfolio/i.test(navId)) return 'portfolio'
   if (/award|scholarship|honou?r/i.test(navId)) return 'awards'

@@ -30,6 +30,8 @@ export function ImportResume({ onClose, onImport }: { onClose: () => void; onImp
     ['实习', parsed.profile.internships.length],
     ['项目', parsed.profile.projects.length],
     ['论文', parsed.profile.papers.length],
+    ['专利', parsed.profile.patents.length],
+    ['证书', parsed.profile.certificates.length],
     ['语言', parsed.profile.languages.length],
     ['作品', parsed.profile.portfolio.length],
     ['荣誉', parsed.profile.awards.length],
