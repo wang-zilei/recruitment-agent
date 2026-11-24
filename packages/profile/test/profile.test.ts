@@ -15,7 +15,9 @@ test('clipboard hides phone, email and birth date by default', () => {
   const entries = clipboardEntries(testProfile())
   assert.ok(entries.length > 0)
   assert.ok(!entries.some(entry => entry.sensitive))
+  assert.ok(!entries.some(entry => ['basic.maritalStatus', 'basic.height', 'basic.weight'].includes(entry.path)))
   assert.ok(clipboardEntries(testProfile(), true).some(entry => entry.path === 'basic.phone'))
+  assert.ok(clipboardEntries(testProfile(), true).some(entry => entry.path === 'basic.height'))
 })
 test('record indexing does not copy record zero to later records', () => {
   assert.equal(getProfileValue(testProfile(), 'education[].school', 1), 'TEST_SCHOOL_B')

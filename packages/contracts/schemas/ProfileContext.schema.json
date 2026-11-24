@@ -41,6 +41,21 @@
               "type": "string",
               "maxLength": 12000
             },
+            "maritalStatus": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
+            "height": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
+            "weight": {
+              "default": "",
+              "type": "string",
+              "maxLength": 12000
+            },
             "nativePlace": {
               "type": "object",
               "properties": {
@@ -161,6 +176,9 @@
             "email",
             "idNumber",
             "birthDate",
+            "maritalStatus",
+            "height",
+            "weight",
             "nativePlace",
             "currentLocation",
             "ethnicity",

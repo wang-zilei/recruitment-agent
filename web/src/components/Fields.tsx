@@ -14,6 +14,7 @@ import {
   idTypeOptions,
   inventorOrderOptions,
   majorCategoryOptions,
+  maritalStatusOptions,
   nationalityOptions,
   patentTypeOptions,
   rankingOptions,
@@ -25,7 +26,7 @@ const enums: Record<string, string[]> = {
   gender: ['男', '女', '其他', '不愿透露'], ethnicity: ['汉族', '蒙古族', '回族', '藏族', '维吾尔族', '苗族', '彝族', '壮族', '满族', '其他'],
   politicalStatus: ['中共党员', '中共预备党员', '共青团员', '民主党派', '群众', '不愿透露'],
   degree: ['高中', '中专', '专科', '本科', '硕士', '博士', '其他'], isHighestDegree: ['是', '否'],
-  idType: idTypeOptions, nationality: nationalityOptions, emergencyRelationship: emergencyRelationshipOptions,
+  idType: idTypeOptions, nationality: nationalityOptions, maritalStatus: maritalStatusOptions, emergencyRelationship: emergencyRelationshipOptions,
   studyLength: studyLengthOptions, classRanking: rankingOptions, majorRanking: rankingOptions, majorCategory: majorCategoryOptions,
   schoolType: ['985', '211', '双一流', '普通本科', '海外院校', '其他'],
   authorOrder: ['第一作者', '共同第一作者', '通讯作者', '第二作者', '其他'],
@@ -54,6 +55,7 @@ export function ProfileField({ field, value, record, onChange }: { field: Catalo
   if (field.path === 'languages[].name') options = ['英语', '日语', '韩语', '法语', '德语', '西班牙语', '俄语', '中文', '其他']
   const string = String(value ?? '')
   const region = key === 'nativePlace' || key === 'currentLocation' || key === 'schoolLocation'
+  const numericText = field.path === 'basic.height' || field.path === 'basic.weight'
   return <div className={`field ${region || field.kind === 'textarea' ? 'full-width' : ''}`} data-field-path={field.path}>
     <label htmlFor={id}>{label}{field.sensitive && <span className="sensitive-label">敏感</span>}</label>
     {region ? <RegionField id={id} label={label} value={value as RegionValue} onChange={onChange} />
@@ -62,6 +64,17 @@ export function ProfileField({ field, value, record, onChange }: { field: Catalo
       : field.path === 'languages[].certificate' ? <LanguageCertificateField id={id} language={String(record?.name || '')} value={string} onChange={onChange} />
       : field.kind === 'date' || field.kind === 'month' ? <DateField id={id} label={label} value={string} monthOnly={field.kind === 'month'} allowPresent={key === 'end'} onChange={onChange} />
       : options?.length ? <SelectField triggerId={id} ariaLabel={label} value={string} options={options} placeholder="未填写" searchable={key === 'nationality' || key === 'majorCategory'} onChange={onChange} />
-      : <input id={id} type={field.kind === 'number' ? 'number' : field.kind === 'url' ? 'url' : key === 'email' ? 'email' : key === 'phone' ? 'tel' : key === 'idNumber' ? 'password' : 'text'} min={field.kind === 'number' ? 0 : undefined} autoComplete="off" maxLength={12000} value={string} onChange={event => onChange(field.kind === 'number' ? Math.max(0, Number(event.target.value) || 0) : event.target.value)} />}
+      : <input
+        id={id}
+        type={numericText || field.kind === 'number' ? 'number' : field.kind === 'url' ? 'url' : key === 'email' ? 'email' : key === 'phone' ? 'tel' : key === 'idNumber' ? 'password' : 'text'}
+        min={numericText ? 1 : field.kind === 'number' ? 0 : undefined}
+        step={numericText ? field.path === 'basic.weight' ? 0.1 : 1 : undefined}
+        inputMode={numericText ? 'decimal' : undefined}
+        placeholder={numericText ? field.path === 'basic.height' ? '请输入身高（cm）' : '请输入体重（kg）' : undefined}
+        autoComplete="off"
+        maxLength={12000}
+        value={string}
+        onChange={event => onChange(numericText ? event.target.value : field.kind === 'number' ? Math.max(0, Number(event.target.value) || 0) : event.target.value)}
+      />}
   </div>
 }

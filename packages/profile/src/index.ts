@@ -20,6 +20,9 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'basic.gender', label: '性别', aliases: ['性别', 'gender'], options: ['男', '女', '其他', '不愿透露'], sensitive: true },
   { path: 'basic.idNumber', label: '身份证号', aliases: ['身份证号', '证件号码', 'national id'], sensitive: true },
   { path: 'basic.birthDate', label: '出生日期', aliases: ['出生日期', '出生日期（年龄）', '生日', 'date of birth', 'birthday'], sensitive: true, kind: 'date' },
+  { path: 'basic.maritalStatus', label: '婚姻状况', aliases: ['婚姻状况', '婚姻状态', '婚否', 'marital status', 'marriage status'], sensitive: true },
+  { path: 'basic.height', label: '身高（cm）', aliases: ['身高', '身高（cm）', '身高(cm)', 'height'], sensitive: true },
+  { path: 'basic.weight', label: '体重（kg）', aliases: ['体重', '体重（kg）', '体重(kg)', 'weight'], sensitive: true },
   { path: 'basic.currentLocation', label: '现居地', aliases: ['现居地', '现居住地', '居住地', 'current location'] },
   { path: 'basic.nativePlace', label: '籍贯', aliases: ['籍贯', '祖籍', 'native place'], sensitive: true },
   { path: 'basic.ethnicity', label: '民族', aliases: ['民族', 'ethnicity'], sensitive: true },
@@ -104,7 +107,7 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-24.7'
+export const FIELD_CATALOG_VERSION = '2026-11-24.8'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'feishu-basic-nationality', revision: 1, platform: 'feishu', group: 'basic', label: '国籍（地区）', path: 'basic.nationality' },

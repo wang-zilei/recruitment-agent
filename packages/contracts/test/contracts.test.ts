@@ -8,13 +8,20 @@ test('empty and synthetic profiles round trip every repeated collection', () => 
   assert.deepEqual(profileSchema.parse(emptyProfile()), emptyProfile())
   assert.equal(profileSchema.parse(testProfile()).education.length, 2)
 })
-test('legacy profiles receive empty patent and certificate collections', () => {
+test('legacy profiles receive defaults for newly added profile fields', () => {
   const legacy = structuredClone(testProfile()) as unknown as Record<string, unknown>
   delete legacy.patents
   delete legacy.certificates
+  const basic = legacy.basic as Record<string, unknown>
+  delete basic.maritalStatus
+  delete basic.height
+  delete basic.weight
   const parsed = profileSchema.parse(legacy)
   assert.deepEqual(parsed.patents, [])
   assert.deepEqual(parsed.certificates, [])
+  assert.equal(parsed.basic.maritalStatus, '')
+  assert.equal(parsed.basic.height, '')
+  assert.equal(parsed.basic.weight, '')
 })
 test('plan accepts only business action names', () => {
   assert.equal(fillPlanSchema.safeParse({ status: 'values_ready', actions: [{ actionId: '1', fieldId: '2', type: 'eval', value: 'alert(1)', source: { type: 'model' }, confidence: 1 }], manualFields: [] }).success, false)

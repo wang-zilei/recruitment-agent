@@ -113,6 +113,8 @@ function setBasicPath(profile: Profile, path: string, raw: string): void {
   }
   if (key === 'phone') profile.basic.phone = normalizePhone(raw)
   else if (key === 'birthDate') profile.basic.birthDate = normalizeDate(raw)
+  else if (key === 'height') profile.basic.height = normalizeMeasurement(raw, 'cm|厘米')
+  else if (key === 'weight') profile.basic.weight = normalizeMeasurement(raw, 'kg|公斤|千克')
   else if (key in profile.basic) (profile.basic as unknown as Record<string, unknown>)[key] = raw
 }
 
@@ -123,6 +125,11 @@ function matchOne(text: string, pattern: RegExp): string | undefined {
 function normalizePhone(value: string): string {
   const digits = value.replace(/\D/g, '')
   return digits.length === 13 && digits.startsWith('86') ? digits.slice(2) : digits
+}
+
+function normalizeMeasurement(value: string, units: string): string {
+  const match = value.trim().match(new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*(?:${units})?$`, 'i'))
+  return match?.[1] ?? value.trim()
 }
 
 function pickOption(text: string, options: string[]): string {

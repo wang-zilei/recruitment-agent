@@ -14,7 +14,8 @@ const icons = {
 export const profileGroups: ProfileGroup[] = ['basic', ...repeatableKeys, 'selfEvaluation']
 const fieldOrder: Record<ProfileGroup, string[]> = {
   basic: [
-    'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.ethnicity', 'basic.nationality',
+    'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.maritalStatus', 'basic.height', 'basic.weight',
+    'basic.ethnicity', 'basic.nationality',
     'basic.phone', 'basic.email', 'basic.idType', 'basic.idNumber', 'basic.politicalStatus',
     'basic.nativePlace', 'basic.currentLocation', 'basic.currentAddress', 'basic.targetPosition',
     'basic.wechat', 'basic.skills', 'basic.hobbies',

@@ -14,7 +14,7 @@ export const languageSchema = z.object({ id: z.string(), name: text, proficiency
 export const portfolioSchema = z.object({ id: z.string(), name: text, url: text, fileName: text, fileType: text, fileSize: z.number().nonnegative().default(0) })
 export const awardSchema = z.object({ id: z.string(), type: text, name: text, date: text, level: text, description: text })
 export const profileSchema = z.object({
-  basic: z.object({ fullName: text, gender: text, phone: text, email: text, idNumber: text, birthDate: text, nativePlace: regionSchema, currentLocation: regionSchema, ethnicity: text, politicalStatus: text, targetPosition: text, currentAddress: text, idType: text, nationality: text, wechat: text, skills: text, hobbies: text, emergencyContact: text, emergencyPhone: text, emergencyRelationship: text }),
+  basic: z.object({ fullName: text, gender: text, phone: text, email: text, idNumber: text, birthDate: text, maritalStatus: text, height: text, weight: text, nativePlace: regionSchema, currentLocation: regionSchema, ethnicity: text, politicalStatus: text, targetPosition: text, currentAddress: text, idType: text, nationality: text, wechat: text, skills: text, hobbies: text, emergencyContact: text, emergencyPhone: text, emergencyRelationship: text }),
   education: z.array(educationSchema).max(30), work: z.array(experienceSchema).max(30), internships: z.array(experienceSchema).max(30), projects: z.array(projectSchema).max(30),
   papers: z.array(paperSchema).max(30), patents: z.array(patentSchema).max(30).default([]), certificates: z.array(certificateSchema).max(30).default([]),
   languages: z.array(languageSchema).max(30), portfolio: z.array(portfolioSchema).max(30), awards: z.array(awardSchema).max(30), selfEvaluation: text,

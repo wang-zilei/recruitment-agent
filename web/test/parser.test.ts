@@ -103,12 +103,15 @@ test('region aliases import into structured leaves, never dotted string keys or 
 })
 
 test('legacy basic resume facts are restored without inventing unknown values', () => {
-  const profile = parseResumeText('姓名：测试用户\n性别：女\n手机：+86 13900000000\n身份证号：110101199001011234\n出生年月：1990年1月\n民族：汉族\n政治面貌：群众\n籍贯：浙江省 / 杭州市\n现居地：上海市')
+  const profile = parseResumeText('姓名：测试用户\n性别：女\n手机：+86 13900000000\n身份证号：110101199001011234\n出生年月：1990年1月\n婚姻状况：未婚\n身高：168cm\n体重：55.5公斤\n民族：汉族\n政治面貌：群众\n籍贯：浙江省 / 杭州市\n现居地：上海市')
   assert.equal(profile.basic.fullName, '测试用户')
   assert.equal(profile.basic.gender, '女')
   assert.equal(profile.basic.phone, '13900000000')
   assert.equal(profile.basic.idNumber, '110101199001011234')
   assert.equal(profile.basic.birthDate, '1990-01')
+  assert.equal(profile.basic.maritalStatus, '未婚')
+  assert.equal(profile.basic.height, '168')
+  assert.equal(profile.basic.weight, '55.5')
   assert.equal(profile.basic.ethnicity, '汉族')
   assert.equal(profile.basic.politicalStatus, '群众')
   assert.deepEqual(profile.basic.nativePlace, { province: '浙江省', city: '杭州市', district: '' })

@@ -8,6 +8,7 @@ import {
   idTypeOptions,
   inventorOrderOptions,
   majorCategoryOptions,
+  maritalStatusOptions,
   nationalityOptions,
   patentTypeOptions,
   rankingOptions,
@@ -21,6 +22,7 @@ test('profile select options cover common applicant values without duplicates', 
   assert.ok(idTypeOptions.includes('护照'))
   assert.ok(emergencyRelationshipOptions.includes('父亲'))
   assert.ok(emergencyRelationshipOptions.includes('配偶'))
+  assert.deepEqual(maritalStatusOptions, ['未婚', '已婚', '离异', '丧偶', '其他', '不愿透露'])
   assert.ok(studyLengthOptions.includes('4年'))
   assert.ok(rankingOptions.includes('前10%'))
   assert.ok(studyModeOptions.includes('全日制（统招）'))

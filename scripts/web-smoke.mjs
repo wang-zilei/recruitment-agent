@@ -59,7 +59,8 @@ assert.deepEqual(editorSections, [
 ])
 const basicFieldOrder = await page.evaluate(() => [...document.querySelectorAll('#profile-section-basic .field')].map(node => node.getAttribute('data-field-path')))
 assert.deepEqual(basicFieldOrder, [
-  'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.ethnicity', 'basic.nationality',
+  'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.maritalStatus', 'basic.height', 'basic.weight',
+  'basic.ethnicity', 'basic.nationality',
   'basic.phone', 'basic.email', 'basic.idType', 'basic.idNumber', 'basic.politicalStatus',
   'basic.nativePlace', 'basic.currentLocation', 'basic.currentAddress', 'basic.targetPosition',
   'basic.wechat', 'basic.skills', 'basic.hobbies',
@@ -68,7 +69,7 @@ assert.deepEqual(basicFieldOrder, [
 const optionFieldRoles = await page.evaluate(paths => paths.map(path => ({
   path,
   role: document.querySelector(`[data-field-path="${path}"] [role="combobox"]`)?.getAttribute('role'),
-})), ['basic.idType', 'basic.nationality', 'basic.emergencyRelationship'])
+})), ['basic.idType', 'basic.maritalStatus', 'basic.nationality', 'basic.emergencyRelationship'])
 assert.ok(optionFieldRoles.every(item => item.role === 'combobox'))
 await page.fill('loc=role:textbox[name="姓名"]', 'TEST_NAME')
 await choose('证件类型', '港澳居民来往内地通行证')
@@ -88,6 +89,9 @@ await page.keyboard.press('Enter')
 await choose('出生日期年份', '1998')
 await choose('出生日期月份', '5月')
 await choose('出生日期日期', '12日')
+await choose('婚姻状况', '未婚')
+await page.fill('loc=role:spinbutton[name="身高（cm）"]', '168')
+await page.fill('loc=role:spinbutton[name="体重（kg）"]', '55.5')
 await page.click('[data-testid=save-resume]')
 await page.waitForFunction(() => document.querySelector('[data-testid=save-resume]').disabled && !document.querySelector('[data-testid=save-resume] .spin') && document.body.textContent.includes('已确认资料'), undefined, { timeout: 10000 })
 const confirmed = await page.evaluate(async name => {
@@ -102,6 +106,9 @@ const confirmed = await page.evaluate(async name => {
     name: resume?.profile.basic.fullName,
     gender: resume?.profile.basic.gender,
     birthDate: resume?.profile.basic.birthDate,
+    maritalStatus: resume?.profile.basic.maritalStatus,
+    height: resume?.profile.basic.height,
+    weight: resume?.profile.basic.weight,
     idType: resume?.profile.basic.idType,
     nationality: resume?.profile.basic.nationality,
     emergencyRelationship: resume?.profile.basic.emergencyRelationship,
@@ -113,6 +120,9 @@ assert.equal(confirmed.exists, true)
 assert.equal(confirmed.name, 'TEST_NAME')
 assert.equal(confirmed.gender, '女')
 assert.equal(confirmed.birthDate, '1998-05-12')
+assert.equal(confirmed.maritalStatus, '未婚')
+assert.equal(confirmed.height, '168')
+assert.equal(confirmed.weight, '55.5')
 assert.equal(confirmed.idType, '港澳居民来往内地通行证')
 assert.equal(confirmed.nationality, '美国')
 assert.equal(confirmed.emergencyRelationship, '母亲')

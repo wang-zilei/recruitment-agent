@@ -11,6 +11,7 @@
 5. 专利和软件著作权统一存入 `patents[]`，证书存入 `certificates[]`，不把通用证书继续塞进语言能力。两条新集合对旧 Profile 默认补空数组。
 6. 竞赛、奖学金和荣誉称号统一存入 `awards[]`，由 `awards[].type` 区分；语言考试证书仍保留在 `languages[].certificate`。
 7. 实习经历不再提供或解析 `achievements`；正式工作成果仍使用 `work[].achievements`。
+8. 婚姻状况、身高和体重分别使用 `basic.maritalStatus/height/weight`；身高和体重以数字字符串保存，缺失时保持空值。
 
 ## 匹配顺序
 

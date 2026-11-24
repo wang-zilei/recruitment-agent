@@ -28,6 +28,15 @@ export const emergencyRelationshipOptions = [
   '其他',
 ]
 
+export const maritalStatusOptions = [
+  '未婚',
+  '已婚',
+  '离异',
+  '丧偶',
+  '其他',
+  '不愿透露',
+]
+
 export const studyLengthOptions = [
   '1年',
   '1.5年',
