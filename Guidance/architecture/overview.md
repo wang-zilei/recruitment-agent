@@ -5,11 +5,11 @@
 recruitment-agent/
 ├── web/                 # 公开产品入口、简历管理与任务状态
 ├── server/              # 鉴权、状态机、PageModel、FillPlan 与诊断
-├── extension/           # MV3 入口、页面采集、执行器、回读与离线缓存
-│   └── src/platforms/   # Moka/北森/大易适配器分目录；北森独立模块已存在
+├── extension/           # MV3 入口、采集、执行与回读；src/platforms 按 ATS 隔离
 ├── packages/contracts/  # 跨端 Schema 与 TypeScript 类型
 ├── packages/profile/    # Profile 模型、字段目录与映射规则
 ├── job-discovery/       # 岗位来源台账、官网/ATS 与聚合平台采集
+├── assets/company-logos/  # 公司级 SVG、企业清单、匹配规则与人工复核报告
 ├── fixtures/            # 脱敏招聘表单样本
 └── Guidance/            # 项目状态与架构档案
 ```
@@ -77,4 +77,4 @@ recruitment-agent/
 - 执行成功必须有回读证据；失败字段保持原状。
 - 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码；全量真实 Chrome 验收尚未完成。
 - 岗位发现子项目独立维护 `OfficialSource -> JobPosting` 链路；官网为主源，聚合平台只作补充发现源。
-- `job-discovery` 使用独立 HTTP CLI、Zod、Cheerio/Acorn 解析、JSON checkpoint 和 Excel 导出；不使用浏览器。
+- `job-discovery` 使用独立 HTTP CLI；`assets/company-logos` 同样以纯 HTTP 维护公司级 Logo，未匹配不得用产品图标补数。
