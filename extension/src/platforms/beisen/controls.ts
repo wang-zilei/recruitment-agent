@@ -510,7 +510,7 @@ async function ensureYearVisible(layer: HTMLElement, year: string): Promise<HTML
 export async function setBeisenMonth(binding: BeisenFieldBinding, value: string): Promise<BeisenActionResult> {
   let layer: HTMLElement | undefined
   let trigger: HTMLElement | undefined
-  const match = value.match(/^(\d{4})-(\d{2})$/)
+  const match = value.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/)
   try {
     if (!match) throw new Error('invalid_month_value')
     const year = match[1]

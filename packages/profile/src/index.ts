@@ -57,8 +57,8 @@ export const fieldCatalog: CatalogField[] = [
     ['projects', 'responsibilities', '本人职责', '项目职责|项目中职责|项目中的职责'], ['projects', 'achievements', '项目成果', '项目业绩'], ['projects', 'url', '项目链接', '项目地址'],
   ].map(([group, key, label, aliases]) => ({ path: `${group}[].${key}`, label, aliases: [label, ...aliases.split('|')], kind: ['description', 'summary', 'details', 'responsibilities', 'achievements', 'courses'].includes(key) ? 'textarea' as const : key === 'url' ? 'url' as const : key === 'fileSize' ? 'number' as const : 'text' as const })),
   ...['education', 'work', 'internships', 'projects'].flatMap(group => [
-    { path: `${group}[].start`, label: group === 'education' ? '入学时间' : '开始时间', aliases: ['开始时间', '起始日期', 'start date', ...(group === 'education' ? ['入学时间'] : [])], kind: 'month' as const },
-    { path: `${group}[].end`, label: group === 'education' ? '毕业时间' : '结束时间', aliases: ['结束时间', '截止日期', 'end date', ...(group === 'education' ? ['毕业时间'] : [])], kind: 'month' as const },
+    { path: `${group}[].start`, label: group === 'education' ? '入学时间' : '开始时间', aliases: ['开始时间', '起始日期', 'start date', ...(group === 'education' ? ['入学时间'] : [])], kind: 'date' as const },
+    { path: `${group}[].end`, label: group === 'education' ? '毕业时间' : '结束时间', aliases: ['结束时间', '截止日期', 'end date', ...(group === 'education' ? ['毕业时间'] : [])], kind: 'date' as const },
   ]),
   { path: 'papers[].publishedAt', label: '发表时间', aliases: ['发表日期', '发表时间'], kind: 'month' },
   { path: 'patents[].registrationDate', label: '登记日期', aliases: ['登记时间', '授权日期'], kind: 'date' },
@@ -107,7 +107,7 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-24.8'
+export const FIELD_CATALOG_VERSION = '2026-11-24.9'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'feishu-basic-nationality', revision: 1, platform: 'feishu', group: 'basic', label: '国籍（地区）', path: 'basic.nationality' },

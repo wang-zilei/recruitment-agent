@@ -9,6 +9,7 @@ import {
   classifyDayeeControl,
   dayeeValueMatches,
   detectDayeePage,
+  resolveDayeeSelectTrigger,
   type DayeeFieldBinding,
 } from '../src/platforms/dayee'
 import { closeDatePopup } from '../src/platforms/dayee/controls'
@@ -69,6 +70,21 @@ test('Dayee control classification follows the observed Ant Design structures', 
   assert.equal(classifyDayeeControl(fakeItem({ date: true }), '出生日期'), 'date')
   assert.equal(classifyDayeeControl(fakeItem({ file: true }), '照片'), 'file')
   assert.equal(classifyDayeeControl(fakeItem({}), '未知控件'), 'unsupported')
+})
+
+test('Dayee select trigger falls back to the selection wrapper for a TreeSelect without combobox role', () => {
+  const role = { kind: 'role' }
+  const selection = { kind: 'selection' }
+  const root = (withRole: boolean) => ({
+    matches: (selector: string) => selector === '.ant-select',
+    querySelector: (selector: string) => {
+      if (selector === '[role="combobox"]') return withRole ? role : null
+      if (selector === '.ant-select-selection') return selection
+      return null
+    },
+  }) as unknown as HTMLElement
+  assert.equal(resolveDayeeSelectTrigger(root(true)), role as unknown as HTMLElement)
+  assert.equal(resolveDayeeSelectTrigger(root(false)), selection as unknown as HTMLElement)
 })
 
 test('Dayee field mappings use tenant-specific labels without widening other groups', () => {

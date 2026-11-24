@@ -8,7 +8,7 @@ Hotjob 当前页面可按独立 `dayee` 适配器接入，页面技术栈是 Ant
 
 本轮已完成真实页面取证、只读采集、字段映射、日期精度策略、控件执行模块和脱敏 Fixture。文本、普通下拉、学校搜索、专业字典、日期、单选和动态增栏已通过 Fixture 字段级回读。
 
-本轮交付对应插件 `0.1.26`、字段目录 `2026-11-24.8`。
+本轮交付对应插件 `0.1.27`、字段目录 `2026-11-24.9`。
 
 最新日志确认首轮失败不是选择器缺失，而是 Dayee 页面误走通用采集：58 个字段只映射 10 个，单选选项被拆成独立字段，首个“毕业年份”下拉未关闭后整页 blocked。当前运行时已改为 Dayee 专用采集、计划和执行路径。
 
@@ -23,6 +23,8 @@ v0.1.25 补条件字段重采集：选择“国籍=中国”后出现的“民�
 v0.1.26 修复最新真实 Session 的三个阻塞点：`籍贯.*` 的英文句点被纳入标签归一化；`学历` 将 `硕士/博士` 映射为页面的 `硕士研究生/博士研究生`；学校搜索改为先输入搜索词再等待候选，并在组合框点击未展开时尝试下拉箭头。
 
 v0.1.26 真实 Session `beac92e8-d29f-439b-8b99-454117f70afc` 为 41 filled / 7 failed / 54 manual / 5 skipped，扩展、runtime、Session 版本一致，parser 为 `dayee-antd-v1`。主体字段已跑通；剩余失败为籍贯 `select_control_not_found`、毕业学校/学位 `select_readback_mismatch`、专业/一级学科/语言等级/奖励级别 `option_not_found`。
+
+v0.1.27 处理日期精度和籍贯触发器：Hotjob 日期渲染器固定按 `YYYY-MM-DD` 解析和回传，确认简历中的经历日期只有年月，不能补造“日”；Web 经历日期改为可选日，补齐后 Dayee 才生成 `set_date`。籍贯 TreeSelect 在没有 `[role="combobox"]` 时回退到 `.ant-select-selection` 触发，不再误报 `select_control_not_found`。
 
 ## 真实页面证据
 
@@ -59,7 +61,7 @@ v0.1.26 真实 Session `beac92e8-d29f-439b-8b99-454117f70afc` 为 41 filled / 7 
 | 文本 | `input.ant-input` | 原生 value setter，派发 input/change，失焦 | 重新定位后读取 value |
 | 多行文本 | `textarea.ant-input` | 同文本 | 重新定位后读取 value |
 | 普通下拉 | `.ant-select`、内层 `[role="combobox"]` | 点击组合框，在 `.ant-select-dropdown` 中选择唯一精确项 | `.ant-select-selection-selected-value` |
-| 树形下拉 | `.ant-select` + `.ant-select-tree-dropdown` | 打开后搜索城市，必要时展开树节点，点击 `.ant-select-tree-node-content-wrapper` | `.ant-select-selection-selected-value` |
+| 树形下拉 | `.ant-select` + `.ant-select-tree-dropdown` | 先点 `[role="combobox"]`，缺失时点 `.ant-select-selection`；再搜索城市，必要时展开树节点，点击 `.ant-select-tree-node-content-wrapper` | `.ant-select-selection-selected-value` |
 | 学校搜索 | 学校行 `.ant-select` + `input.ant-select-search__field` | 先逐字输入搜索词再等待候选，只接受完整校名或唯一“使用该名称”候选 | 选中后的显示值 |
 | 专业字典 | 普通 input，placeholder 以“请选择专业”开头 | 点击后进入 `.ant-modal-wrap.school-wrap`，搜索并点击 `.subject-item`，再点“选择” | 原专业 input 的 value |
 | 日期 | `.ant-calendar-picker` | 点击只读展示输入框，在 `.ant-calendar-input` 写入 `YYYY-MM-DD` 并按 Enter；等待异步关闭，外部点击和 Escape 兜底 | `.ant-calendar-picker-input` 的 value |
@@ -96,9 +98,9 @@ v0.1.26 真实 Session `beac92e8-d29f-439b-8b99-454117f70afc` 为 41 filled / 7 
 
 ## 日期与人工字段
 
-1. Hotjob 日期控件已通过真实页面验证可接受 `YYYY-MM-DD`。
-2. 当前确认资料中的教育、工作、实习和项目起止时间只有年月精度，不能用月初或月末补造日期。
-3. `planDayee()` 会把年月精度字段标记为 `date_precision_insufficient`，保持人工。
+1. Hotjob 日期渲染器固定使用 `YYYY-MM-DD` 解析和回传，出生日期已验证；页面没有年月选择器，输入年月会被解析成月初并补造日期。
+2. Web 字段目录 `2026-11-24.9` 把教育、工作、实习和项目起止时间改为可选日；资料只有年月时仍保持 `YYYY-MM`，不猜测缺失的日。
+3. `planDayee()` 只为完整 `YYYY-MM-DD` 生成 `set_date`；年月精度字段标记 `date_precision_insufficient`，面板提示“请在 Web 简历补充日期后重试”。
 4. 页面没有“至今”控件；结束时间为空时标记 `ongoing_not_supported`，不能把空值解释成其他日期。
 5. 招聘信息来源、工作意向地、岗位调剂、潍坊工作、期望薪酬、身高、体重、家庭关系、学生干部、学习成绩分段、语言等级和离职原因保持人工，除非后续确认标准资料和唯一业务映射。
 
@@ -143,7 +145,7 @@ v0.1.26 真实 Session `beac92e8-d29f-439b-8b99-454117f70afc` 为 41 filled / 7 
 1. Session 记录 `extensionVersion`、`runtimeVersion`、`platform=dayee` 和 `parser=dayee-antd-v1`。
 2. `/v1/sessions/:id/client-plan` 只接收 actionId、fieldId、action type 和 manualFieldIds；请求出现答案 `value` 时校验失败。
 3. 服务端校验动作字段必须存在于当前 Snapshot，或属于已识别的重复组增栏按钮；文件、验证码、条款等禁用控件不能登记为执行动作。
-4. 扩展版本和页面运行时版本不一致时返回 `runtime_version_mismatch`，旧版本 Session 不进入 v0.1.26 验收。
+4. 扩展版本和页面运行时版本不一致时返回 `runtime_version_mismatch`，旧版本 Session 不进入 v0.1.27 验收。
 5. 发生增栏后重新采集 Snapshot、刷新本地计划并登记新动作；最终通过原 `client-event` 回传 `filled/failed/manual/skipped` 和 summary。
 6. RuntimeLog 同步记录扩展版本、运行时版本、平台和 parser，侧栏日志与任务详情可对账。
 
@@ -172,8 +174,9 @@ v0.1.26 真实 Session `beac92e8-d29f-439b-8b99-454117f70afc` 为 41 filled / 7 
 7. 真实页面取证只记录结构和控件行为；临时空记录已删除并核实回滚。
 8. Dayee Session 专项回归覆盖计划登记、版本不一致拒绝、答案值拒收、日志元数据和无值计划载荷。
 9. 日期关闭回归模拟 Enter 后弹层仍显示、外部点击 50ms 后才关闭，关闭流程等待后返回成功。
-10. `npm run check` 通过 188/188、三端构建和 26 份 JSON 校验。
+10. `npm run check` 通过 189/189、三端构建和 26 份 JSON 校验。
 11. 真实 Hotjob v0.1.26 Session：41 filled / 7 failed / 54 manual / 5 skipped；扩展、runtime、Session 均为 0.1.26，parser 为 `dayee-antd-v1`，无页面级 blocked。
+12. v0.1.27 Fixture 回归：13 filled / 0 failed / 6 manual；完整日期写入成功，年月精度的教育起止时间保持 `date_precision_insufficient`；Feishu 36 filled / 0 failed、北森 10 filled / 0 failed 未回归。
 
 ## 未覆盖
 

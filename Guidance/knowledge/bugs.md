@@ -2,7 +2,19 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### Hotjob 经历日期年月精度 (2026-11-24)
+- **症状**: 教育、实习、项目的起始时间没有填写，出生日期正常；面板只显示人工，没有执行动作。
+- **根因**: Hotjob 日期渲染器固定用 `YYYY-MM-DD` 解析和回传，没有年月面板；确认简历中的经历日期只有 `YYYY-MM`，`planDayee()` 在计划阶段标记 `date_precision_insufficient`。
+- **修复**: v0.1.27 将 Web 经历日期改为可选日，补齐 `YYYY-MM-DD` 后才生成 `set_date`；只有年月时保持人工并提示补日期，不写月初或月末。
+- **教训**: 页面日期精度高于资料精度时，不能把“填不上”当成执行器问题；先核对控件格式和资料精度，再决定补数据还是保持人工。
+
+### Hotjob 籍贯 TreeSelect 无 combobox 角色 (2026-11-24)
+- **症状**: 籍贯识别为 select，但真实 Session 返回 `select_control_not_found`，未打开弹层。
+- **根因**: Ant Design TreeSelect 在未启用搜索时没有 `[role="combobox"]`；旧逻辑只认这个角色，把缺少角色当成控件不存在。
+- **修复**: v0.1.27 增加 `resolveDayeeSelectTrigger()`，按 `[role="combobox"] -> .ant-select-selection -> .ant-select` 回退，TreeSelect 分支仍按树节点选择城市。
+- **教训**: 控件触发器要按 Ant Design 结构兜底，不能把某个 ARIA 角色当成所有 Select 变体的必需条件。
 
 ### Hotjob Fixture 通过但真实控件定位失败 (2026-11-24)
 - **症状**: v0.1.26 真实 Session 主体 41 个字段成功，但籍贯仍为 `select_control_not_found`，毕业学校/学位为 `select_readback_mismatch`；离线 Fixture 和单测均通过。

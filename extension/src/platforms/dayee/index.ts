@@ -26,6 +26,7 @@ export {
   dayeeValueMatches,
   fillDayeeField,
   fillDayeeText,
+  resolveDayeeSelectTrigger,
   setDayeeDate,
   type DayeeActionResult,
 } from './controls'

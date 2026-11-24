@@ -2,13 +2,25 @@
 
 ## 当前结论（2026-11-24）
 
-1. 当前插件 v0.1.26、字段目录 `2026-11-24.8`；Moka 基线仍为 v0.1.13。
+1. 当前插件 v0.1.27、字段目录 `2026-11-24.9`；Moka 基线仍为 v0.1.13。
 2. Feishu ATSX 适配器已接入文本、下拉、学校搜索、年月范围、仅年份日期、“至今”、失败回滚、控件遮挡分级、增栏和逐字段回读。
 3. 当前自动检查 188/188 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
 4. 北森 v0.1.15 已由用户确认真实页面已知问题修复并暂停。
 5. Hotjob Dayee 已接入专用运行时；写入前确认站点自动保存，取消时页面不变。
 6. Dayee v0.1.26 真实 Session 主体填写跑通：41 filled / 7 failed / 54 manual / 5 skipped；扩展、runtime、Session 均为 0.1.26，parser 为 `dayee-antd-v1`。
 7. 以下历史证据不代表 Feishu、Hotjob 或其他租户已全面支持。
+
+## 2026-11-24 Hotjob v0.1.27 日期精度与籍贯触发器
+
+用户反馈教育、实习和项目的起始时间没有填写，出生日期正常。真实页面 bundle 和 DOM 复核确认：
+
+1. Hotjob 日期渲染器固定用 `YYYY-MM-DD` 解析和回传，没有 `mode="month"` 或年月面板；输入 `YYYY-MM` 会被解析成月初，属于补造日期。
+2. 当前确认简历的教育、实习和项目起止时间均为 `YYYY-MM`，因此 `planDayee()` 在计划阶段标记 `date_precision_insufficient`，不是执行器失败。
+3. Web 字段目录升至 `2026-11-24.9`：经历起止时间改为可选日，用户补充日后 Dayee 才生成 `set_date`；只有年月时仍保持人工，不猜测日期。
+4. 面板字段详情把 `date_precision_insufficient` 显示为“页面要求具体到日，请在 Web 简历补充日期后重试”。
+5. 籍贯 TreeSelect 在缺少 `[role="combobox"]` 时回退到 `.ant-select-selection` 触发，修复 `select_control_not_found`。
+6. 年月型控件统一接受完整日期并无损降精度：Feishu `monthValue()` 提取年月，北森 `setBeisenMonth` 接受 `YYYY-MM-DD`，Moka 四段年月范围提取年月。
+7. 验证：`npm run typecheck` 通过；`npm test` 189/189；`npm run test:dayee` 13 filled / 0 failed / 6 manual（完整日期成功、年月精度保持人工）；`npm run test:feishu` 36 filled / 0 failed；`npm run test:beisen` 10 filled / 0 failed；三端构建和 26 份 JSON 校验通过。
 
 ## 2026-11-24 Hotjob v0.1.26 真实 Session 结果
 

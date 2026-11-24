@@ -106,7 +106,7 @@ function selectDisplay(binding: DayeeFieldBinding): string {
 }
 
 function selectPopup(binding: DayeeFieldBinding): HTMLElement | undefined {
-  const trigger = binding.element.querySelector<HTMLElement>('[role="combobox"]') || binding.element
+  const trigger = resolveDayeeSelectTrigger(binding.element) || binding.element
   const triggerRect = trigger.getBoundingClientRect()
   return Array.from(trigger.ownerDocument.querySelectorAll<HTMLElement>('.ant-select-dropdown'))
     .filter(visible)
@@ -116,6 +116,13 @@ function selectPopup(binding: DayeeFieldBinding): HTMLElement | undefined {
       const rightRect = right.getBoundingClientRect()
       return Math.abs(leftRect.top - triggerRect.bottom) - Math.abs(rightRect.top - triggerRect.bottom)
     })[0]
+}
+
+/** Ant Design TreeSelect may omit the combobox role when search is disabled. */
+export function resolveDayeeSelectTrigger(root: HTMLElement): HTMLElement | undefined {
+  return root.querySelector<HTMLElement>('[role="combobox"]')
+    || root.querySelector<HTMLElement>('.ant-select-selection')
+    || (root.matches('.ant-select') ? root : undefined)
 }
 
 function optionElements(popup: HTMLElement): HTMLElement[] {
@@ -216,7 +223,7 @@ export async function fillDayeeText(binding: DayeeFieldBinding, value: string): 
 /** Select only an exact visible option; active/hover state is never treated as selected. */
 export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: string): Promise<DayeeActionResult> {
   const root = binding.element.matches('.ant-select') ? binding.element : binding.element.closest<HTMLElement>('.ant-select')
-  const trigger = root?.querySelector<HTMLElement>('[role="combobox"]')
+  const trigger = root ? resolveDayeeSelectTrigger(root) : undefined
   if (!root || !trigger) return { status: 'failed', reason: 'select_control_not_found', verified: false }
   const before = selectDisplay(binding)
   let popup: HTMLElement | undefined

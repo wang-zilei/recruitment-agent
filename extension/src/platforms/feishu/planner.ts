@@ -11,8 +11,10 @@ function removeField(plan: FillPlan, fieldId: string): FillPlan {
   }
 }
 
-function isMonth(value: string): boolean {
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+/** Month controls accept a confirmed full date and drop the day without inventing one. */
+function monthValue(value: string): string | null {
+  const match = value.match(/^(\d{4})-(0[1-9]|1[0-2])(?:-\d{2})?$/)
+  return match ? `${match[1]}-${match[2]}` : null
 }
 
 function yearValue(value: unknown): string | null {
@@ -50,18 +52,18 @@ export function planFeishu(snapshot: PageSnapshot, profile: Profile): FillPlan {
       plan.manualFields.push({ fieldId: field.fieldId, reason: 'extra_records_manual' })
       continue
     }
-    const start = formatValue(row.start)
-    const rawEnd = formatValue(row.end)
-    const ongoing = !rawEnd || /^至今$|^present$/i.test(rawEnd)
-    if (!isMonth(start) || (!ongoing && !isMonth(rawEnd)) || (group === 'education' && ongoing)) {
+    const start = monthValue(formatValue(row.start))
+    const rawEnd = monthValue(formatValue(row.end))
+    const ongoing = !formatValue(row.end) || /^至今$|^present$/i.test(formatValue(row.end))
+    if (!start || (!ongoing && !rawEnd) || (group === 'education' && ongoing)) {
       plan.manualFields.push({ fieldId: field.fieldId, reason: 'missing_confirmed_fact' })
       continue
     }
-    if (!ongoing && start > rawEnd) {
+    if (!ongoing && start > rawEnd!) {
       plan.manualFields.push({ fieldId: field.fieldId, reason: 'invalid_date_range' })
       continue
     }
-    const end = ongoing ? '至今' : rawEnd
+    const end = ongoing ? '至今' : rawEnd!
     plan.actions.push({
       actionId: `feishu_period:${field.fieldId}`,
       fieldId: field.fieldId,

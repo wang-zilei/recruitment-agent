@@ -88,7 +88,7 @@ function dateOption(options: PageOption[], value: string): PageOption | undefine
 
 
 function monthParts(value: string): [string, string] {
-  const match = value.match(/^(\d{4})[-/.年](\d{1,2})月?$/)
+  const match = value.match(/^(\d{4})[-/.年](\d{1,2})(?:月|[-/.](\d{1,2})日?)?$/)
   if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) throw new Error('date_range_incomplete')
   return [match[1], match[2]]
 }

@@ -108,6 +108,11 @@ test('Feishu planner encodes ongoing work as 至今 and never invents an educati
   const ongoing = planFeishu(snapshot, profile)
   assert.deepEqual(ongoing.actions.find(action => action.fieldId === 'project-period')?.value, ['2025-03', '至今'])
 
+  profile.projects[0].start = '2025-03-01'
+  profile.projects[0].end = '2025-09-30'
+  const fullDate = planFeishu(snapshot, profile)
+  assert.deepEqual(fullDate.actions.find(action => action.fieldId === 'project-period')?.value, ['2025-03', '2025-09'])
+
   const educationId = 'feishu:education'
   const educationPeriod = fieldSnapshotSchema.parse({
     fieldId: 'education-period',
