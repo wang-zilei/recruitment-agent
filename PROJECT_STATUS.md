@@ -12,7 +12,7 @@ Hotjob Dayee 适配器设计与隔离代码完成，生产运行时因站点自�
 2. 当前支持文本、普通下拉、学校搜索、年月范围、“至今”、重复记录增栏和逐字段回读。
 3. `npm run test:feishu`：36 filled / 0 failed / 7 次增栏 / 0 残留弹层；文件、保存、提交均为 0。
 4. 真实页面采集 12 个区块、15 个当前可见字段；临时实习和教育记录均完成字段级回读并删除。
-5. 未覆盖其他 Feishu 租户、自定义字段、工作经历业务门控、完整侧栏 Session 和服务端计划。
+5. 未覆盖其他 Feishu 租户、自定义字段、工作经历业务门控、完整侧栏 Session 和服务端计划；失败字段待用户提供脱敏 outerHTML。
 
 ## Dayee / Hotjob 当前基线
 
@@ -122,7 +122,7 @@ Hotjob Dayee 适配器设计与隔离代码完成，生产运行时因站点自�
 
 ## 下次
 
-1. Feishu 先在真实 Chrome 侧栏跑完整 Session，再考虑其他租户；先读 `docs/feishu-adapter-design.md`。
+1. Feishu 先取得失败字段的脱敏 outerHTML，并在真实 Chrome 侧栏跑完整 Session，再考虑其他租户；先读 `docs/feishu-adapter-design.md`。
 2. Hotjob 先决定“允许站点自动保存”或“仅复制/只读”；未确认前不接入运行时，先读 `docs/hotjob-dayee-adapter-design.md`。
 3. 北森默认暂停；出现新租户、页面变化或误填复发时，先读 `docs/ats-beisen-lessons.md` 和 `docs/beisen-closeout.md`。
 4. Moka 仅在用户要求复验时继续。

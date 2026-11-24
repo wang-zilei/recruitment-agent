@@ -12,6 +12,7 @@ Hotjob Dayee 隔离适配器完成 / 生产运行时被 60 秒自动保存阻断
 ## 3. 待解决
 - [P0] Hotjob 自动保存边界：未确认前不得接入 `RecruitmentRuntime`
 - [P1] Feishu 完整侧栏 Session：真实确认简历、多记录、summary 和字段明细
+- [P1] Feishu 失败字段：等待用户提供脱敏 outerHTML 后再改适配器
 - [P1] Feishu 其他租户、工作经历门控和自定义字段
 - [P1] Moka v0.1.13 真实复验
 - [P1] Logo 按季度复核未匹配、失败、更名和换标
