@@ -51,6 +51,7 @@ export type BeisenSectionCapture = {
   sectionKey: BeisenSectionKey
   label: string
   recordCount: number
+  addButtonId: string | null
   addButtonText: string | null
 }
 
@@ -202,6 +203,17 @@ function addButtonFor(container: HTMLElement): HTMLElement | null {
   return button
 }
 
+/** Resolve a repeat-section add button by platform section and captured ID. */
+export function resolveBeisenAddButton(
+  root: ScanRoot,
+  sectionKey: BeisenSectionKey,
+  addButtonId: string,
+): HTMLElement | null {
+  const section = scanSections(root).find(item => item.key === sectionKey)
+  const button = section ? addButtonFor(section.container) : null
+  return button?.id === addButtonId ? button : null
+}
+
 function fieldKey(section: BeisenSectionKey, recordIndex: number, occurrence: number, label: string): string {
   return `beisen:${section}:${recordIndex}:${occurrence}:${label}`
 }
@@ -276,6 +288,7 @@ export function captureBeisenPage(root: ScanRoot): BeisenPageCapture {
       sectionKey: section.key,
       label: section.label,
       recordCount: section.records.length,
+      addButtonId: button?.id || null,
       addButtonText: button ? clean(button.textContent) : null,
     })
     for (const [recordIndex, form] of section.records.entries()) {

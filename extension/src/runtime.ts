@@ -6,7 +6,7 @@ import { detectPage, watchDetection, type Detection } from './detector'
 import { ownerWindow, type ScanRoot } from './dom'
 import { FormExecutor } from './executor'
 import { planOffline } from './planner'
-import { beisenPageSnapshot, captureBeisenPage, detectBeisenPage, fillBeisenField, planBeisen, resolveBeisenField } from './platforms/beisen'
+import { addBeisenRecord, beisenPageSnapshot, beisenValueMatches, captureBeisenPage, detectBeisenPage, fillBeisenField, planBeisen, resolveBeisenField } from './platforms/beisen'
 import { safePageUrl } from './safety'
 import { popupOpen, popupSelector } from './popups'
 
@@ -276,54 +276,159 @@ export class RecruitmentRuntime {
 
   /** Beisen uses the isolated Phoenix adapter until the shared PlatformAdapter migration lands. */
   private async fillBeisen(signal: AbortSignal, resume: Resume): Promise<RuntimeState> {
-    const catalog = captureBeisenPage(this.root)
-    const snapshot = beisenPageSnapshot(this.root)
-    const plan = planBeisen(snapshot, resume.profile)
-    const fieldByKey = new Map(catalog.fields.map(field => [field.fieldKey, field]))
+    let catalog = captureBeisenPage(this.root)
+    let snapshot = beisenPageSnapshot(this.root)
+    let plan = planBeisen(snapshot, resume.profile)
     const results: FieldResult[] = []
+    const processed = new Set<string>()
+    const structureIds = new Set<string>()
+    const completeRecords = new Set<string>()
+    const blockedGroups = new Set<string>()
     let blocked = false
     this.addDiagnostic({ phase: 'capture', level: 'info', code: 'beisen_snapshot_captured', message: '已采集北森 Phoenix 表单结构', parser: 'beisen-phoenix-v1', counts: { fields: snapshot.fields.length } })
     this.update({
       status: 'analyzing',
       mode: 'rules',
-      analysis: { fields: snapshot.fields.length, mapped: plan.actions.length, groups: snapshot.repeatableGroups.length },
+      analysis: { fields: snapshot.fields.length, mapped: plan.actions.filter(action => action.type !== 'add_record' && !action.purpose).length, groups: snapshot.repeatableGroups.length },
       progress: { completed: 0, total: plan.actions.length },
     })
 
     try {
-      for (const action of plan.actions) {
+      const groupFor = (action: FillAction) => action.groupId || snapshot.repeatableGroups.find(group => group.sectionId === snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId)?.groupId
+      const refreshPlan = () => {
+        catalog = captureBeisenPage(this.root)
+        snapshot = beisenPageSnapshot(this.root)
+        plan = planBeisen(snapshot, resume.profile)
+        this.update({ analysis: { fields: snapshot.fields.length, mapped: plan.actions.filter(action => action.type !== 'add_record' && !action.purpose).length, groups: snapshot.repeatableGroups.length } })
+      }
+      for (let turn = 0; turn < 1000; turn++) {
         if (signal.aborted || this.disposed) return this.getState()
-        const field = fieldByKey.get(action.fieldId)
-        const label = field?.label || action.fieldId
-        if (!field || action.type === 'add_record' || action.type === 'read_field') {
-          results.push({ actionId: action.actionId, fieldId: action.fieldId, status: 'skipped', reason: action.type === 'add_record' ? 'beisen_add_record_pending' : 'unsupported_beisen_action', verified: false, label })
-          continue
+        let batch = plan.actions.filter(action => !groupFor(action) && action.type !== 'add_record' && !action.purpose && !processed.has(action.actionId))
+        if (!batch.length) {
+          for (const task of plan.recordTasks || []) {
+            if (blockedGroups.has(task.groupId)) continue
+            const group = snapshot.repeatableGroups.find(item => item.groupId === task.groupId)
+            if (!group) continue
+            const recordLimit = task.targetCount === 0 ? 1 : Math.min(task.targetCount, group.recordCount)
+            for (let recordIndex = 0; recordIndex < recordLimit; recordIndex++) {
+              const key = `${task.groupId}:${recordIndex}`
+              if (completeRecords.has(key)) continue
+              batch = plan.actions.filter(action =>
+                groupFor(action) === task.groupId
+                && action.type !== 'add_record'
+                && !action.purpose
+                && (action.recordIndex || 0) === recordIndex
+                && !processed.has(action.actionId)
+              )
+              if (batch.length) break
+              const fieldIds = new Set(snapshot.fields
+                .filter(field => field.sectionId === group.sectionId && field.recordIndex === recordIndex && !field.semanticRole)
+                .map(field => field.fieldId))
+              const attempted = results.filter(result => fieldIds.has(result.fieldId) && !structureIds.has(result.actionId))
+              if (!recordTaskCanAdvance(task.targetCount, attempted)) {
+                blockedGroups.add(task.groupId)
+                break
+              }
+              completeRecords.add(key)
+            }
+            if (batch.length) break
+            if (!blockedGroups.has(task.groupId)) {
+              const add = plan.actions.find(action =>
+                action.type === 'add_record'
+                && action.groupId === task.groupId
+                && action.recordIndex === group.recordCount
+                && (action.afterRecordIndex === -1 || completeRecords.has(`${task.groupId}:${action.afterRecordIndex}`))
+              )
+              if (add) {
+                batch = [add]
+                break
+              }
+            }
+          }
         }
-        const binding = resolveBeisenField(this.root, {
-          fieldKey: field.fieldKey,
-          sectionKey: field.sectionKey,
-          recordIndex: field.recordIndex,
-          label: field.label,
-          occurrence: field.occurrence,
-        })
-        if (!binding) {
-          results.push({ actionId: action.actionId, fieldId: action.fieldId, status: 'failed', reason: 'beisen_binding_not_found', verified: false, label })
-          continue
+        if (!batch.length) break
+        let mutatedStructure = false
+        for (const action of batch) {
+          if (signal.aborted || this.disposed) return this.getState()
+          const structure = action.type === 'add_record' || !!action.purpose
+          if (structure) structureIds.add(action.actionId)
+          let result: FieldResult
+          if (action.type === 'add_record') {
+            const group = snapshot.repeatableGroups.find(item => item.groupId === action.groupId)
+            const section = group ? catalog.sections.find(item => `beisen:${item.sectionKey}` === group.sectionId) : undefined
+            this.update({ status: 'preparing', currentField: group ? `新增${group.label}` : '新增经历' })
+            if (!group?.addButtonId || !section || action.fieldId !== group.addButtonId || action.recordIndex !== group.recordCount || (action.afterRecordIndex !== -1 && !completeRecords.has(`${action.groupId}:${action.afterRecordIndex}`))) {
+              result = { actionId: action.actionId, fieldId: action.fieldId, status: 'failed', reason: 'beisen_add_precondition_failed', verified: false, label: group?.label || '新增经历' }
+            } else {
+              const outcome = await addBeisenRecord(this.root as Document | HTMLElement, section.sectionKey, group.addButtonId, group.recordCount)
+              result = { actionId: action.actionId, fieldId: action.fieldId, status: outcome.status === 'filled' ? 'filled' : 'failed', reason: outcome.reason, verified: outcome.verified, label: `新增${group.label}` }
+              if (outcome.status === 'blocked') blocked = true
+              if (outcome.status === 'filled') mutatedStructure = true
+              if (outcome.status !== 'filled' && action.groupId) blockedGroups.add(action.groupId)
+            }
+          } else {
+            const field = catalog.fields.find(item => item.fieldKey === action.fieldId)
+            const label = field?.label || action.fieldId
+            if (!field || action.type === 'read_field') {
+              result = { actionId: action.actionId, fieldId: action.fieldId, status: 'skipped', reason: 'unsupported_beisen_action', verified: false, label }
+            } else {
+              const binding = resolveBeisenField(this.root, {
+                fieldKey: field.fieldKey,
+                sectionKey: field.sectionKey,
+                recordIndex: field.recordIndex,
+                label: field.label,
+                occurrence: field.occurrence,
+              })
+              if (!binding) {
+                result = { actionId: action.actionId, fieldId: action.fieldId, status: 'failed', reason: 'beisen_binding_not_found', verified: false, label }
+              } else {
+                this.update({ status: 'filling', currentField: label })
+                const outcome = await fillBeisenField(binding, action.value)
+                result = {
+                  actionId: action.actionId,
+                  fieldId: action.fieldId,
+                  status: outcome.status === 'filled' ? 'filled' : 'failed',
+                  reason: outcome.reason,
+                  verified: outcome.verified,
+                  label,
+                }
+                if (outcome.status === 'blocked') blocked = true
+              }
+            }
+          }
+          results.push(result)
+          processed.add(action.actionId)
+          this.update({
+            results: [...results],
+            summary: summarize(results),
+            fieldSummary: summarize(results.filter(item => !structureIds.has(item.actionId))),
+            progress: { completed: results.length, total: Math.max(results.length, plan.actions.length) },
+          })
+          if (blocked || structure) break
         }
-        this.update({ status: 'filling', currentField: label, progress: { completed: results.length, total: plan.actions.length } })
-        const outcome = await fillBeisenField(binding, action.value)
-        results.push({
-          actionId: action.actionId,
-          fieldId: action.fieldId,
-          status: outcome.status === 'filled' ? 'filled' : 'failed',
-          reason: outcome.reason,
-          verified: outcome.verified,
-          label,
-        })
-        this.update({ results: [...results], summary: summarize(results), progress: { completed: results.length, total: plan.actions.length } })
-        if (outcome.status === 'blocked') {
-          blocked = true
-          break
+        if (blocked) break
+        if (mutatedStructure) refreshPlan()
+      }
+
+      if (!blocked && !signal.aborted && !this.disposed) {
+        const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+        await new Promise(resolve => ownerWindow(this.root).setTimeout(resolve, 220))
+        const finalActions = new Map(plan.actions.map(action => [action.actionId, action]))
+        for (const [index, result] of results.entries()) {
+          const action = finalActions.get(result.actionId)
+          if (!action || action.type === 'add_record' || result.status !== 'filled') continue
+          const field = catalog.fields.find(item => item.fieldKey === action.fieldId)
+          const binding = field ? resolveBeisenField(this.root, {
+            fieldKey: field.fieldKey,
+            sectionKey: field.sectionKey,
+            recordIndex: field.recordIndex,
+            label: field.label,
+            occurrence: field.occurrence,
+          }) : null
+          if (!binding || !beisenValueMatches(binding, action.value)) {
+            results[index] = { ...result, status: 'failed', reason: 'readback_lost_after_redraw', verified: false }
+          }
         }
       }
 
@@ -336,9 +441,22 @@ export class RecruitmentRuntime {
           status: 'manual',
           reason: manual.reason,
           verified: false,
-          label: fieldByKey.get(manual.fieldId)?.label,
+          label: catalog.fields.find(field => field.fieldKey === manual.fieldId)?.label,
         })
         actionFields.add(manual.fieldId)
+      }
+      for (const action of plan.actions) {
+        if (processed.has(action.actionId) || !(action.type === 'add_record' || action.purpose)) continue
+        structureIds.add(action.actionId)
+        const group = snapshot.repeatableGroups.find(item => item.groupId === action.groupId)
+        results.push({
+          actionId: action.actionId,
+          fieldId: action.fieldId,
+          status: 'skipped',
+          reason: blocked ? 'page_popup_blocked' : 'record_dependency_unresolved',
+          verified: false,
+          label: action.type === 'add_record' ? group ? `新增${group.label}` : '新增经历' : catalog.fields.find(field => field.fieldKey === action.fieldId)?.label,
+        })
       }
       const summary = summarize(results)
       this.update({
@@ -354,9 +472,13 @@ export class RecruitmentRuntime {
         phase: 'readback',
         level: blocked || summary.failed ? 'warning' : 'info',
         code: blocked ? 'page_popup_blocked' : 'beisen_field_readback_complete',
-        message: blocked ? '北森弹层未收起，已停止后续页面操作' : '北森已有记录的逐字段回读已完成',
+        message: blocked ? '北森弹层未收起，已停止后续页面操作' : '北森逐字段回读和重绘后校验已完成',
         parser: 'beisen-phoenix-v1',
         counts: summary,
+        details: results.map(result => {
+          const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
+          return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType }
+        }),
       })
       await this.recordLog().catch(() => {})
       return this.getState()

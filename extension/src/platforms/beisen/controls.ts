@@ -1,8 +1,11 @@
 /** 文件作用：执行北森 Phoenix 控件动作，并在每一步后做字段级回读。 */
 import {
   collapseRepeatedText,
+  captureBeisenPage,
   readBeisenField,
+  resolveBeisenAddButton,
   type BeisenFieldBinding,
+  type BeisenSectionKey,
 } from './capture'
 
 export type BeisenActionResult = {
@@ -21,6 +24,7 @@ const optionEquivalents = [
   ['大专', '专科', '大学专科', 'junior college'],
   ['高中', '普通高中'],
   ['全日制', '普通全日制', '全国普通高等院校全日制'],
+  ['非全日制', '全国普通高等院校非全日制'],
   ['校级', '院校级', '学校级'],
   ['国家级', '国家', '全国'],
   ['省级', '省区级', '省部级'],
@@ -235,6 +239,10 @@ function sameValue(binding: BeisenFieldBinding, expected: string): boolean {
   return equivalentValue(readSelectedDisplay(binding), expected)
 }
 
+function arraysEqual(actual: string[], expected: string[]): boolean {
+  return actual.length === expected.length && expected.every(item => actual.includes(clean(item)))
+}
+
 function equivalentOption(root: Element, selector: string, value: string): HTMLElement | undefined {
   const exact = exactIn(root, selector, clean(value))
   if (exact) return exact
@@ -265,7 +273,10 @@ export async function fillBeisenText(binding: BeisenFieldBinding, value: string)
     if (!input) throw new Error('text_control_not_found')
     assertEditable(input)
     setNativeValue(input, value)
-    const verified = await waitFor(() => input.value === value, input, 800)
+    input.blur()
+    // Phoenix may commit its model on blur; do not treat the immediate input.value as final.
+    await sleep(input, 120)
+    const verified = input.isConnected && input.value === value
     return verified
       ? { status: 'filled', reason: 'value_readback_matched', verified: true }
       : { status: 'failed', reason: 'value_readback_mismatch', verified: false }
@@ -585,6 +596,47 @@ export async function setBeisenUntilNow(binding: BeisenFieldBinding, checked: bo
     return verified
       ? { status: 'filled', reason: 'until_now_readback_matched', verified: true }
       : { status: 'failed', reason: 'until_now_readback_mismatch', verified: false }
+  } catch (error) {
+    return resultFromError(error)
+  }
+}
+
+/** Verify the value against a fresh binding after page updates and record additions. */
+export function beisenValueMatches(binding: BeisenFieldBinding, value: FieldValue): boolean {
+  if (binding.field.semantic === 'until_now') {
+    return readBeisenField(binding) === (value === true || value === 'true' ? 'true' : 'false')
+  }
+  if (Array.isArray(value)) {
+    if (binding.field.controlType !== 'multi_select') return false
+    const actual = readSelectedDisplay(binding).split('/').map(item => item.trim()).filter(Boolean)
+    return arraysEqual(actual, value)
+  }
+  if (typeof value === 'boolean') return false
+  if (['text', 'textarea', 'autocomplete'].includes(binding.field.controlType)) {
+    return readBeisenField(binding) === value
+  }
+  return sameValue(binding, value)
+}
+
+/** Click one captured add button and require the section record count to grow by exactly one. */
+export async function addBeisenRecord(
+  root: Document | HTMLElement,
+  sectionKey: BeisenSectionKey,
+  addButtonId: string,
+  beforeCount: number,
+): Promise<BeisenActionResult> {
+  try {
+    const button = resolveBeisenAddButton(root, sectionKey, addButtonId)
+    if (!button) throw new Error('add_button_not_found')
+    if (!visible(button)) throw new Error('control_not_visible')
+    await clickElement(button)
+    const verified = await waitFor(() => {
+      const section = captureBeisenPage(root).sections.find(item => item.sectionKey === sectionKey)
+      return section?.recordCount === beforeCount + 1
+    }, button, 2500)
+    return verified
+      ? { status: 'filled', reason: 'record_count_increased', verified: true }
+      : { status: 'failed', reason: 'record_count_unchanged', verified: false }
   } catch (error) {
     return resultFromError(error)
   }

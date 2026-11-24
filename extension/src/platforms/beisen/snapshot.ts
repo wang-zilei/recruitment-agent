@@ -62,7 +62,7 @@ export function beisenPageSnapshot(root: ScanRoot): PageSnapshot {
         label: section.label,
         canonicalGroup: repeatable,
         recordCount: section.recordCount,
-        addButtonId: null,
+        addButtonId: section.addButtonId,
         records: Array.from({ length: section.recordCount }, (_, recordIndex) => ({
           recordIndex,
           gateFieldId: null,

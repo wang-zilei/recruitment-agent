@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { ScanRoot } from '../src/dom'
 import {
+  beisenValueMatches,
   captureBeisenPage,
   classifyBeisenField,
   collapseRepeatedText,
@@ -192,6 +193,7 @@ test('Beisen capture counts sections, records, fields and add buttons without ex
   assert.equal(capture.fieldCount, 1)
   assert.equal(capture.sections[0].label, '个人信息')
   assert.equal(capture.sections[0].recordCount, 1)
+  assert.equal(capture.sections[0].addButtonId, 'fixture_addButton')
   assert.equal(capture.sections[0].addButtonText, '添加教育经历')
   assert.equal(capture.fields[0].label, '姓名')
   assert.equal(capture.fields[0].controlType, 'text')
@@ -199,7 +201,7 @@ test('Beisen capture counts sections, records, fields and add buttons without ex
   assert.equal('value' in capture.fields[0], false)
 })
 
-test('Beisen planner turns empty end dates into until-now and keeps add_record out of this slice', () => {
+test('Beisen planner turns empty end dates into until-now and plans record additions', () => {
   const groupId = 'beisen:internships'
   const field = (overrides: Record<string, unknown>) => fieldSnapshotSchema.parse({
     fieldId: 'field',
@@ -234,9 +236,53 @@ test('Beisen planner turns empty end dates into until-now and keeps add_record o
   profile.internships[0].end = ''
   profile.internships.push({ ...profile.internships[0], id: 'test-intern-2' })
   const plan = planBeisen(snapshot, profile)
-  assert.equal(plan.actions.some(action => action.type === 'add_record'), false)
+  const addition = plan.actions.find(action => action.type === 'add_record')
+  assert.equal(addition?.fieldId, `${groupId}:add`)
+  assert.equal(addition?.recordIndex, 1)
+  assert.equal(addition?.afterRecordIndex, 0)
   assert.equal(plan.actions.find(action => action.fieldId === 'until')?.value, 'true')
   assert.equal(plan.manualFields.some(item => item.fieldId === 'until'), false)
   profile.internships[0].end = '2024-06'
   assert.equal(planBeisen(snapshot, profile).actions.find(action => action.fieldId === 'until')?.value, 'false')
+})
+
+test('Beisen learning-mode aliases are unique and Other stays manual', () => {
+  const binding = (display: string): BeisenFieldBinding => ({
+    field: field({ label: '学习形式', controlType: 'select' }),
+    item: {} as HTMLElement,
+    element: {
+      querySelector: (selector: string) => selector === '.phoenix-select__content' ? { textContent: display } : null,
+      querySelectorAll: () => [],
+    } as unknown as HTMLElement,
+  })
+  assert.equal(beisenValueMatches(binding('全国普通高等院校全日制'), '全日制'), true)
+  assert.equal(beisenValueMatches(binding('全国普通高等院校非全日制'), '非全日制'), true)
+  assert.equal(beisenValueMatches(binding('海外留学生'), '非全日制'), false)
+
+  const sectionId = 'beisen:education'
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://example.invalid/form', title: '申请', hostname: 'example.invalid', platform: 'beisen' },
+    sections: [{ sectionId, label: '教育经历', canonicalGroup: 'education' }],
+    fields: [fieldSnapshotSchema.parse({
+      fieldId: 'study-mode',
+      sectionId,
+      recordIndex: 0,
+      label: '学习形式',
+      controlType: 'select',
+      editable: true,
+    })],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.education[0].studyMode = '其他'
+  const manual = planBeisen(snapshot, profile)
+  assert.equal(manual.actions.some(action => action.fieldId === 'study-mode'), false)
+  assert.equal(manual.manualFields.find(item => item.fieldId === 'study-mode')?.reason, 'ambiguous_option_manual')
+  profile.education[0].studyMode = '非全日制'
+  const mapped = planBeisen(snapshot, profile)
+  assert.equal(mapped.actions.find(action => action.fieldId === 'study-mode')?.value, '非全日制')
+  assert.equal(mapped.manualFields.some(item => item.fieldId === 'study-mode'), false)
 })

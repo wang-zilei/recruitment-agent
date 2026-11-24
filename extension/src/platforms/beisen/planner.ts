@@ -1,12 +1,24 @@
-/** 文件作用：在北森通用规则计划上补充“至今”语义，暂不启用增栏动作。 */
+/** 文件作用：在北森通用规则计划上补充“至今”语义，并保留已取证支持的增栏动作。 */
 import type { FillPlan, PageSnapshot, Profile } from '@recruitment/contracts'
 import { planOffline } from '../../planner'
 
-/** 当前北森阶段只填已有记录；增栏待统一 add_record 状态机接入。 */
+const manualOptionValues: Record<string, ReadonlySet<string>> = {
+  // 北森学习形式没有“其他”这个唯一已知选项，不能推断成留学生或专升本。
+  'education[].studyMode': new Set(['其他']),
+}
+
 export function planBeisen(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const plan = planOffline(snapshot, profile)
   const untilFieldIds = new Set(snapshot.fields.filter(field => field.label === '至今').map(field => field.fieldId))
-  const actions = plan.actions.filter(action => action.type !== 'add_record')
+  const manualFields = [...plan.manualFields]
+  const actions = plan.actions.filter(action => {
+    const path = action.source.path
+    const value = Array.isArray(action.value) ? action.value.join(' / ') : action.value
+    const ambiguous = path && manualOptionValues[path]?.has(value)
+    if (!ambiguous) return true
+    manualFields.push({ fieldId: action.fieldId, reason: 'ambiguous_option_manual' })
+    return false
+  })
 
   for (const field of snapshot.fields.filter(item => item.label === '至今')) {
     const group = snapshot.repeatableGroups.find(item => item.sectionId === field.sectionId)
@@ -33,7 +45,7 @@ export function planBeisen(snapshot: PageSnapshot, profile: Profile): FillPlan {
   return {
     ...plan,
     actions,
-    manualFields: plan.manualFields.filter(item => !untilFieldIds.has(item.fieldId)),
+    manualFields: manualFields.filter(item => !untilFieldIds.has(item.fieldId)),
     modelMode: 'rules',
   }
 }

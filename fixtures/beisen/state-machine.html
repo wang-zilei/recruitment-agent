@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>北森重复记录状态机 Fixture</title>
+  <style>
+    body { font: 14px/1.5 sans-serif; margin: 24px; }
+    section { border-bottom: 1px solid #ddd; padding: 16px 0; }
+    .form-item { margin: 8px 0; }
+    .form-item__title { display: inline-block; width: 120px; }
+    .form-item__control { display: inline-block; }
+    .phoenix-input__input { width: 260px; height: 28px; }
+    [id$="_addButton"] { cursor: pointer; display: inline-block; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="form-root">
+    <section>
+      <div>个人信息</div>
+      <div class="ux-standard-form">
+        <div class="form" id="fixture_basic_form">
+          <div class="form-item form-item--phoenix">
+            <div class="form-item__title"><label class="form-item__text">证件号码</label></div>
+            <div class="form-item__control">
+              <div class="phoenix-input"><input class="phoenix-input__input" id="fixture_id_number" type="text" placeholder="请输入"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div>教育经历</div>
+      <div class="ux-standard-form">
+        <div class="form" id="fixture_education_form">
+          <div class="form-item form-item--phoenix">
+            <div class="form-item__title"><label class="form-item__text">学校名称</label></div>
+            <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="fixture_education_addButton">添加教育经历</div>
+    </section>
+
+    <section>
+      <div>实习经历</div>
+      <div class="ux-standard-form">
+        <div class="form" id="fixture_internships_form">
+          <div class="form-item form-item--phoenix">
+            <div class="form-item__title"><label class="form-item__text">单位名称</label></div>
+            <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="fixture_internships_addButton">添加实习经历</div>
+    </section>
+
+    <section>
+      <div>项目经历</div>
+      <div class="ux-standard-form">
+        <div class="form" id="fixture_projects_form">
+          <div class="form-item form-item--phoenix">
+            <div class="form-item__title"><label class="form-item__text">项目名称</label></div>
+            <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="fixture_projects_addButton">添加项目经历</div>
+    </section>
+  </div>
+
+  <script>
+    window.BeisenFixtureAudit = { added: 0, idInvalidated: 0 }
+    const fixtureParams = new URLSearchParams(location.search)
+
+    for (const button of document.querySelectorAll('[id$="_addButton"]')) {
+      button.addEventListener('click', () => {
+        if (fixtureParams.get('add') === 'noop') return
+        const section = button.closest('section')
+        const form = section?.querySelector('.ux-standard-form > .form')
+        if (!section || !form) return
+        const clone = form.cloneNode(true)
+        for (const control of clone.querySelectorAll('input, textarea')) control.value = ''
+        form.parentElement.appendChild(clone)
+        window.BeisenFixtureAudit.added += 1
+      })
+    }
+
+    if (fixtureParams.get('idRedraw') === 'delayed') {
+      const input = document.querySelector('#fixture_id_number')
+      let scheduled = false
+      const invalidate = () => {
+        if (scheduled) return
+        scheduled = true
+        window.BeisenFixtureAudit.idInvalidated += 1
+        window.setTimeout(() => { input.value = '' }, 450)
+      }
+      input?.addEventListener('input', invalidate)
+      input?.addEventListener('blur', invalidate, { once: true })
+    }
+  </script>
+</body>
+</html>

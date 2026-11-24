@@ -7,6 +7,7 @@ export {
   detectBeisenPage,
   isBeisenDateShell,
   readBeisenField,
+  resolveBeisenAddButton,
   resolveBeisenField,
   sectionKeyForLabel,
   type BeisenControlType,
@@ -22,6 +23,8 @@ export { beisenPageSnapshot, beisenRepeatableGroups, beisenSectionId } from './s
 export { planBeisen } from './planner'
 
 export {
+  addBeisenRecord,
+  beisenValueMatches,
   chooseBeisenArea,
   chooseBeisenAutocomplete,
   chooseBeisenDictionary,
