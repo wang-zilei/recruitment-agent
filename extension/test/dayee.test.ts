@@ -227,6 +227,31 @@ test('Dayee maps the confirmed master level to the Hotjob postgraduate option', 
   assert.equal(plan.actions.find(action => action.fieldId === field.fieldId)?.value, '硕士研究生')
 })
 
+test('Dayee maps award levels to the two Hotjob options without inventing a level', () => {
+  const field = fieldSnapshotSchema.parse({
+    fieldId: 'award-level',
+    sectionId: 'dayee:awards',
+    recordIndex: 0,
+    label: '奖励级别',
+    controlType: 'select',
+    adapterId: 'ant',
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://wecruit.hotjob.cn/tenant/pb/resumeOperation.html', title: '简历操作', hostname: 'wecruit.hotjob.cn', platform: 'dayee' },
+    sections: [{ sectionId: 'dayee:awards', label: '奖励荣誉', canonicalGroup: 'awards' }],
+    fields: [field],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  for (const [level, expected] of [['校级', '其他'], ['国家级', '国家级及以上'], ['国际级', '国家级及以上'], ['国家级以下', '其他']] as const) {
+    profile.awards[0].level = level
+    assert.equal(planDayee(snapshot, profile).actions.find(action => action.fieldId === field.fieldId)?.value, expected)
+  }
+})
+
 test('Dayee select readback compares display text, not transient search input text', () => {
   const binding: DayeeFieldBinding = {
     field: {

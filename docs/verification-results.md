@@ -2,7 +2,7 @@
 
 ## 当前结论（2026-11-24）
 
-1. 当前插件 v0.1.27、字段目录 `2026-11-24.9`；Moka 基线仍为 v0.1.13。
+1. 当前插件 v0.1.28、字段目录 `2026-11-24.9`；Moka 基线仍为 v0.1.13。
 2. Feishu ATSX 适配器已接入文本、下拉、学校搜索、年月范围、仅年份日期、“至今”、失败回滚、控件遮挡分级、增栏和逐字段回读。
 3. 当前自动检查 188/188 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
 4. 北森 v0.1.15 已由用户确认真实页面已知问题修复并暂停。
@@ -21,6 +21,16 @@
 5. 籍贯 TreeSelect 在缺少 `[role="combobox"]` 时回退到 `.ant-select-selection` 触发，修复 `select_control_not_found`。
 6. 年月型控件统一接受完整日期并无损降精度：Feishu `monthValue()` 提取年月，北森 `setBeisenMonth` 接受 `YYYY-MM-DD`，Moka 四段年月范围提取年月。
 7. 验证：`npm run typecheck` 通过；`npm test` 189/189；`npm run test:dayee` 13 filled / 0 failed / 6 manual（完整日期成功、年月精度保持人工）；`npm run test:feishu` 36 filled / 0 failed；`npm run test:beisen` 10 filled / 0 failed；三端构建和 26 份 JSON 校验通过。
+
+## 2026-11-25 Hotjob v0.1.28 奖励级别与奖励增栏
+
+用户反馈奖励荣誉不能新增，且奖励级别只有“国家级及以上/其他”两个选项。最新真实 Session 结果与页面结构确认：
+
+1. 奖励记录 0 的“奖励名称”已填写，失败点是“奖励级别”`option_not_found`；`recordTaskCanAdvance` 要求当前记录所有已执行字段成功，级别失败会阻断后续 3 条奖励的增栏。
+2. 页面奖励级别只有两个选项，不能按资料原文精确匹配；`planDayee()` 增加无损桶映射。
+3. 映射规则：`国家级/国际级/全球级/世界级 -> 国家级及以上`；`校级/省级/市级/院级/其他 -> 其他`；`国家级以下/非国家级 -> 其他`；空级别保持人工，不猜“其他”。
+4. 验证：Dayee 单测 12/12，全量 190/190；类型检查通过；`npm run test:dayee` 13 filled / 0 failed / 6 manual 未回归。
+5. 真实页面奖励增栏需在 v0.1.28 重新加载后复验；本次未操作真实招聘页面。
 
 ## 2026-11-24 Hotjob v0.1.26 真实 Session 结果
 

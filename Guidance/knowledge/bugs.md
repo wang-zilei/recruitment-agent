@@ -2,7 +2,13 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### Hotjob 奖励级别失败阻断增栏 (2026-11-25)
+- **症状**: 奖励荣誉只新增了第一条，后续奖励没有继续新增；第一条的奖励名称已填写。
+- **根因**: 页面奖励级别只有“国家级及以上/其他”两个选项，资料值“校级”精确匹配失败；`recordTaskCanAdvance` 要求当前记录所有已执行字段成功，级别失败把整个奖励组标记为 blocked，后续增栏被跳过。
+- **修复**: v0.1.28 在 `planDayee()` 中映射奖励级别：国家级、国际级、全球级、世界级 -> “国家级及以上”，其余非空级别 -> “其他”，空级别保持人工。
+- **教训**: 重复记录的“不能新增”不一定是增栏按钮问题；先看当前记录是否有字段失败阻断了 `recordTaskCanAdvance`。
 
 ### Hotjob 经历日期年月精度 (2026-11-24)
 - **症状**: 教育、实习、项目的起始时间没有填写，出生日期正常；面板只显示人工，没有执行动作。

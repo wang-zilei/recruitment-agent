@@ -9,6 +9,13 @@ const dayeeEducationLevels: Record<string, string> = {
   博士: '博士研究生',
 }
 
+/** Hotjob only offers "国家级及以上" and "其他"; map the confirmed level without inventing one. */
+function dayeeAwardLevel(value: string): string {
+  const text = value.replace(/\s+/g, '')
+  if (/以下|非国家级/.test(text)) return '其他'
+  return /国家|国际|全球|世界/.test(text) ? '国家级及以上' : '其他'
+}
+
 function markManual(plan: FillPlan, fieldId: string, reason: string): FillPlan {
   return {
     ...plan,
@@ -36,6 +43,9 @@ export function planDayee(snapshot: PageSnapshot, profile: Profile): FillPlan {
       }
       if (field?.label === '学历' && action.source.path === 'education[].level' && typeof action.value === 'string') {
         return { ...action, value: dayeeEducationLevels[action.value] || action.value }
+      }
+      if (field?.label === '奖励级别' && action.source.path === 'awards[].level' && typeof action.value === 'string') {
+        return { ...action, value: dayeeAwardLevel(action.value) }
       }
       if (field?.label !== '毕业年份' || typeof action.value !== 'string') return action
       const year = action.value.match(/^(\d{4})(?:-\d{2}(?:-\d{2})?)?$/)?.[1]
