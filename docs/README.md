@@ -4,9 +4,10 @@
 
 - `ats-platform-routing.md`：ATS 路由、适配器契约和迁移顺序。
 - `ats-moka-lessons.md`：Moka 可复用经验、检查清单和已知缺口。
+- `ats-beisen-lessons.md`：北森 Phoenix 方法论、关键经验和下一条 ATS 执行清单。
 - `beisen-adapter-design.md`：北森真实页面证据、控件矩阵、字段映射和适配器设计。
 - `beisen-handoff.md`：北森当前状态和下一步交接。
-- `beisen-next-issues.md`：v0.1.15 已修项与真实 Session 待验收边界。
+- `beisen-closeout.md`：v0.1.15 用户确认、既有证据、覆盖边界和重启条件。
 - `moka-field-alignment-2026-11-24.md`：Moka 字段对齐和 v0.1.13 修复。
 - `verification-results.md`：完整验收记录。
 

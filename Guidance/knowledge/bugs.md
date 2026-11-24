@@ -1,6 +1,6 @@
 # 踩坑记录
 
-Moka 专属坑、日期组变体、Sugar Design 事件节点、籍贯级联和重复记录问题统一看 `docs/ats-moka-lessons.md`。本文件只保留跨模块长期有效的坑。
+Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
 <!-- idx: 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
 

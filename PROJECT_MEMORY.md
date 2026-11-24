@@ -35,7 +35,7 @@
 4. 插件运行时：`extension/src/runtime.ts`、`capture.ts`、`executor.ts`、`background.ts`。
 5. Web 编辑器：`web/src/components/ProfileEditor.tsx`、`Fields.tsx`。
 6. 简历解析：`web/src/lib/parser.ts` 负责文件提取，`web/src/lib/legacyResumeParser.ts` 负责结构化解析。
-7. ATS 路由与适配器边界：`docs/ats-platform-routing.md`；Moka 复盘：`docs/ats-moka-lessons.md`。
+7. ATS 路由与适配器边界：`docs/ats-platform-routing.md`；Moka 复盘：`docs/ats-moka-lessons.md`；北森方法论：`docs/ats-beisen-lessons.md`。
 
 ## 已确认决策
 
@@ -60,7 +60,7 @@
 19. 北森 Phoenix 控件必须按真实弹层结构执行：下拉/多选/日期/学校建议共用 `.common-unmodeled-layer__layerContent`，不能按宿主尺寸判断弹层状态。
 20. 北森民族和地区必须点击单选 SVG；多选 footer 必须点击 `.phoenix-button__content`；点击文字或外层包装不能稳定触发。
 21. 北森实习/项目“至今”没有原生 checked；结束时间输入被禁用是当前可靠回读信号。
-22. 北森 v0.1.15 继续走隔离的离线规则路径：PageSnapshot、planBeisen、控件执行、文本重绘后回读和重复记录增栏状态机已接入运行时；服务端北森计划待补。
+22. 北森 v0.1.15 已由用户确认真实页面问题修复并暂停；当前使用隔离的离线规则路径，服务端北森计划和非当前租户作为后续独立任务。
 
 ## 当前能力
 
@@ -72,7 +72,7 @@
 6. Web 支持完整日期、年月、省市区级联、枚举和语言证书自绘下拉。
 7. 插件生产入口为 Chrome 右侧栏，具备 Web 工作区自动连接、确认资料同步、自动填写、逐字段回读和字段复制。
 8. 字段目录 `2026-11-24.3` 支持手机区号派生、毕业月份映射、经历职位/职责别名、微信号、其它技能、个人爱好、英语证书获得时间和奖学金门控。
-9. 北森 v0.1.15 已在离线规则路径接入增栏状态机；本地 Fixture 教育、实习、项目各 1→2，延迟重绘清空会被判 failed。
+9. 北森 v0.1.15 已在离线规则路径接入增栏状态机；本地 Fixture 教育、实习、项目各 1→2，用户已确认真实页面问题修复。
 
 ## 已验证基线
 
@@ -81,7 +81,7 @@
 3. `test:platform`、`test:moka` 和 `test:panel` 通过；真正不可关闭菜单仍会 blocked。
 4. 本地开发默认端口为 Web `5186`、API `4318`。
 5. v0.1.11 真实 Moka Session：49 filled、1 failed、48 manual、2 skipped；4 条实习和 1 条项目增栏成功。
-6. Moka v0.1.13 真实复验待用户确认；当前插件 v0.1.15 已包含北森增栏和重绘后回读。
+6. Moka v0.1.13 真实复验待用户确认；北森 v0.1.15 已由用户确认修复并暂停。
 7. 北森真实页面采集与脱敏 Fixture 一致：12 个区块、51 个字段、同一控件类型分布；主要控件烟测通过。
 
 完整范围和边界只看 `docs/verification-results.md`。
@@ -90,7 +90,7 @@
 
 1. Moka v0.1.13 真实复验：国籍、学历、受教育类型、院系、毕业时间、奖学金门控和 2 个项目增栏。
 2. Moka 出生日期 `day_info` 日期选择器未实现；3 个无标签字段待新诊断确认；虚拟列表和地区级联变体未完成。
-3. 北森 v0.1.15 的服务端计划和完整真实 Session 未完成；证件号码、学习形式、多记录增栏仍需真实 Chrome 复核。
+3. 北森 v0.1.15 的服务端计划、其他租户、文件类控件和更深地区级联未覆盖；已知问题已由用户确认修复，当前暂停。
 4. 大易真实租户未回归。
 5. 正式登录、`.doc`、OCR、生产数据库、真实 Chrome 全量验收未完成。
 6. 复杂无标签简历样本不足；未做真实付费模型验收。
@@ -99,7 +99,7 @@
 
 1. 读取 `AGENTS.md`、本文、`PROJECT_STATUS.md`、`docs/ats-platform-routing.md`、`docs/ats-moka-lessons.md`、`docs/beisen-handoff.md`。
 2. 核对 `git status`、最新提交、`127.0.0.1:5186` 和 `127.0.0.1:4318/health`。
-3. 北森：加载 v0.1.15 后确认 `extensionVersion` 和 `beisen:*` 字段 ID，再复核证件号码、学习形式和多记录增栏；待办见 `docs/beisen-next-issues.md`。
+3. 北森默认暂停；新租户、组件变化或真实误填复发时，先读 `docs/ats-beisen-lessons.md`、`docs/beisen-closeout.md`。
 4. Moka 仅在用户要求复验时继续；出生日期需真实弹层 DOM。
 5. 不要启动浏览器自动化，除非用户明确授权。
 

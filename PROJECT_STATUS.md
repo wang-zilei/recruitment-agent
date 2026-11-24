@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-北森 v0.1.15 已补齐文本重绘后回读、学习形式映射和重复记录增栏状态机，本地脱敏 Fixture 通过。真实用户 Session 尚未执行，证件号码、学习形式和多记录仍需真实 Chrome 字段级复核。
+北森 v0.1.15 已由用户确认真实页面问题修复，当前阶段暂停。Moka 等待真实复验，公司 Logo 资产库按季度维护。
 
 ## Moka 当前基线
 
@@ -40,18 +40,19 @@
 
 ## 北森交接
 
-1. 目标页：`https://wondersharecampus.zhiye.com/form`。完整 query、`jobAdId`、`userId` 不写入仓库。
-2. 状态：真实页面 12 个区块、51 个字段已采集；v0.1.15 离线规则路径已接入增栏状态机和重绘后回读。
-3. 证据与设计：`docs/beisen-adapter-design.md`；Fixture：`fixtures/beisen/application.html`。
-4. 已通过真实页面合成资料烟测：28 filled、0 failed、23 manual；主要控件均已逐字段回读。
-5. 下一步：加载 v0.1.15，用用户真实简历跑完整 Session；服务端北森计划仍未接入。
+1. 状态：2026-11-24 用户确认真实页面已知问题修复；v0.1.15 暂停，不再继续改北森适配器。
+2. 证据：真实页面 12 个区块、51 个字段；设计见 `docs/beisen-adapter-design.md`。
+3. 方法论：`docs/ats-beisen-lessons.md`；收尾边界与重启条件：`docs/beisen-closeout.md`。
+4. 已通过真实页面合成资料烟测：28 filled、0 failed、23 manual；该数据不代表用户本次最终 Session。
+5. 未覆盖：服务端北森计划、其他租户、文件类控件和更深地区级联。
 6. 边界：不登录、不处理验证码、不上传、不同意条款、不保存、不提交；遮挡时标记 blocked，不猜选择器。
 
-## 北森真实测试日志边界
+## 北森真实测试结论边界
 
-1. 2026-11-24 最近两次万兴北森 Session 的扩展版本都是 `0.1.13`，字段 ID 为旧 `f_*`，不是 `beisen:*`。
-2. 旧 Session 最近结果为 14 filled / 10 failed / 24 manual，不能作为当前北森适配器验收结果。
-3. 下一轮先重载 `extension/dist`、刷新页面并确认 v0.1.15，再处理 `docs/beisen-next-issues.md` 中的真实会话 P0。
+1. 用户已确认 v0.1.15 真实页面已知问题修复。
+2. 用户未提供 Session ID、summary 和字段明细，不扩写本次真实成功指标。
+3. 该确认不接受为全部北森租户、服务端计划或文件类控件已完成。
+4. 重新开发条件：新租户/组件变化、真实误填复发、服务端计划或文件类需求。
 
 ## 当前约束
 
@@ -66,11 +67,12 @@
 
 ## 最近完成
 
+- 2026-11-24: 用户确认北森 v0.1.15 真实页面问题修复；北森阶段暂停并完成方法论沉淀。
 - 2026-11-24: 北森真实页面取证；12 个区块、51 个字段和控件类型分布已确认。
 - 2026-11-24: 北森采集/控件模块、脱敏 Fixture、单元测试和设计文档落地。
 - 2026-11-24: 北森运行时接入；真实页面合成资料烟测 28 filled / 0 failed / 23 manual。
 - 2026-11-24: 北森 v0.1.15 补文本重绘后回读、学习形式唯一映射和增栏状态机；本地 Fixture 教育/实习/项目各 1→2。
-- 2026-11-24: 复盘用户真实测试日志，确认最近 Session 仍为 v0.1.13；待办落 `docs/beisen-next-issues.md`。
+- 2026-11-24: 复盘用户真实测试日志，确认最近 Session 仍为 v0.1.13；问题边界后收敛到 `docs/beisen-closeout.md`。
 - 2026-11-24: v0.1.13 修复当前简历、项目增栏、奖学金门控、同义词；当前全量 `npm run check` 166/166。
 - 2026-11-24: 完成 Web ↔ Moka 字段对齐，新增 4 个 Web 字段，字段目录 `2026-11-24.2`。
 - 2026-11-24: v0.1.11 真实 Session 确认 4 条实习和 1 条项目增栏。
@@ -83,13 +85,15 @@
 - `docs/verification-results.md`：完整验收记录。
 - `docs/moka-field-alignment-2026-11-24.md`：Moka 字段对齐。
 - `docs/ats-moka-lessons.md`：Moka 可复用经验。
+- `docs/ats-beisen-lessons.md`：北森 Phoenix 方法论、关键经验和新 ATS 清单。
 - `docs/ats-platform-routing.md`：ATS 路由与适配器边界。
 - `docs/beisen-adapter-design.md`：北森证据、控件矩阵、字段映射和设计。
-- `docs/beisen-handoff.md`：北森当前状态和下一步交接。
+- `docs/beisen-handoff.md`：北森暂停后的交接入口。
+- `docs/beisen-closeout.md`：v0.1.15 用户确认、覆盖边界和重启条件。
 - 历史版本细节：`docs/moka-v014-log-review.md`、`docs/moka-v016-quality-review.md`、`docs/moka-v017-quality-review.md`（仅历史证据，不代表当前状态）。
 
 ## 下次
 
-1. 读 `docs/beisen-next-issues.md`、`docs/beisen-adapter-design.md`、`docs/ats-platform-routing.md`。
-2. 重载 v0.1.15，确认真实 Session 和 `beisen:*` 字段 ID；核对证件号码、学习形式和多记录增栏。
-3. Moka 仅在用户要求复验时继续。
+1. 北森默认暂停；出现新租户、页面变化或误填复发时，先读 `docs/ats-beisen-lessons.md` 和 `docs/beisen-closeout.md`。
+2. Moka 仅在用户要求复验时继续。
+3. 公司 Logo 资产库按季度维护规则复核。

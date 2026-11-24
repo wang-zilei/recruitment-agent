@@ -26,10 +26,10 @@
 3. `popups.ts` 提取校招帮研究中有价值的弹层归属与候选消歧行为，以 TypeScript 独立实现：显式 aria/data 绑定优先，再接受触发器内的唯一展开层或靠近触发器的唯一新弹层；旧弹层不得成为新字段候选。选中后必须等待弹层关闭，仍未关闭则按失败处理。
 4. 大易学校/专业使用专用字典模态步骤，按简历学历区分带层级后缀的候选，精确唯一时才选择，并点击模态中的“选择”。该动作不是保存申请或提交申请，其他按钮不自动点击。
 5. v0.1.5 将门控、等待详情和增栏前置记录纳入 FillPlan，先分析再操作；当前记录回读后才增下一条。菜单关闭失败导致 blocked，单日期和四段范围按语义区分。以上已通过脱敏回归，真实租户效果待用户手动验收。
-6. 北森 v0.1.15 继续走隔离的运行时离线规则路径；PageSnapshot、planBeisen、控件执行、重绘后回读和增栏状态机已接入，服务端北森计划待补。
+6. 北森 v0.1.15 继续走隔离的运行时离线规则路径；PageSnapshot、planBeisen、控件执行、重绘后回读和增栏状态机已接入，服务端北森计划属于后续独立任务。
 
 ## 验收边界
 
 `npm test` 验证字段/映射/资料来源；`npm run test:e2e` 验证本地 56 字段链路；`npm run test:platform` 验证平台控件；`npm run test:moka` 验证按记录重规划及菜单阻断；`npm run test:panel` 验证侧栏阶段；`npm run test:web` 验证资料管理。浏览器脚本共用一个 TaskSpace，必须串行执行。
 
-Moka 已完成 v0.1.13 本地检查，真实复验待用户；北森 v0.1.15 本地 Fixture 已验证增栏和重绘后回读，真实用户 Session 与服务端计划待补。历史失败证据见 `docs/moka-v014-log-review.md`、`docs/moka-v016-quality-review.md`、`docs/moka-v017-quality-review.md`，可复用经验见 `docs/ats-moka-lessons.md`。不能将文件名、平台指纹或合成回归当作平台已支持。未支持控件留空或返回失败；不会自动登录、上传、同意条款、保存或提交申请。
+Moka 已完成 v0.1.13 本地检查，真实复验待用户；北森 v0.1.15 已由用户确认真实页面已知问题修复并暂停，服务端计划与多租户覆盖留作后续。北森方法与经验见 `docs/ats-beisen-lessons.md`，边界见 `docs/beisen-closeout.md`。历史失败证据见 `docs/moka-v014-log-review.md`、`docs/moka-v016-quality-review.md`、`docs/moka-v017-quality-review.md`，可复用经验见 `docs/ats-moka-lessons.md`。不能将文件名、平台指纹或合成回归当作平台已支持。未支持控件留空或返回失败；不会自动登录、上传、同意条款、保存或提交申请。
