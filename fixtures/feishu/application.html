@@ -44,7 +44,9 @@
     const audit = window.FeishuFixtureAudit = { selects: 0, dateRanges: 0, added: 0, removed: 0, uploads: 0, saves: 0, submits: 0 }
     const form = document.querySelector('form.atsx-form')
     const periodValues = new Map()
-    const failEndDate = new URLSearchParams(location.search).has('failEndDate')
+    const fixtureParams = new URLSearchParams(location.search)
+    const failEndDate = fixtureParams.has('failEndDate')
+    const dateObstruction = fixtureParams.get('dateObstruction')
 
     function requiredLabel(label, required) {
       return `<div class="atsx-form-item-label"><label class="${required ? 'atsx-form-item-required' : ''}"><div class="customResumeForm-fieldName">${label}</div></label></div>`
@@ -279,6 +281,23 @@
       label.innerHTML = `<span class="atsx-date-picker-period-month-label-year" data-cy="year">${state.year || 'YYYY'}</span><span> - </span><span class="atsx-date-picker-period-month-label-month" data-cy="month">${state.month || 'MM'}</span>`
     }
 
+    function dateSurfaceOverlay(host) {
+      const overlay = document.createElement('span')
+      overlay.className = 'fixture-date-surface-overlay'
+      overlay.style.cssText = 'position:absolute;inset:0;display:block;z-index:9;pointer-events:auto'
+      host.appendChild(overlay)
+    }
+
+    function applyDateObstruction(id) {
+      if (!dateObstruction) return
+      const root = document.querySelector(`[data-cy="${id}Input"]`)
+      if (dateObstruction === 'external') {
+        const host = root.parentElement
+        host.style.position = 'relative'
+        dateSurfaceOverlay(host)
+      }
+    }
+
     function monthPanel(direction, id, state) {
       const popup = document.createElement('div')
       popup.className = 'atsx-date-picker-dropdown'
@@ -298,6 +317,10 @@
       const panel = popup.querySelector('.atsx-date-picker-period-month-panel')
       const yearList = panel.children[0]
       const monthList = panel.children[2]
+      if (dateObstruction === 'internal') {
+        panel.style.position = 'relative'
+        dateSurfaceOverlay(panel)
+      }
       yearList.querySelectorAll('[data-cy]').forEach(option => option.addEventListener('click', () => {
         const next = option.getAttribute('data-cy')
         state.year = next
@@ -373,6 +396,10 @@
     document.addEventListener('pointerdown', event => {
       if (event.target.closest('.atsx-date-picker-dropdown,[data-cy$="InputBegin"],[data-cy$="InputEnd"]')) return
       document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
+    })
+
+    document.querySelectorAll('.atsx-date-picker-period-month[data-cy$="Input"]').forEach(root => {
+      applyDateObstruction(root.getAttribute('data-cy').replace(/Input$/, ''))
     })
 
     window.FeishuFixtureReady = true

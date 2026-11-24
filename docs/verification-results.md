@@ -3,7 +3,7 @@
 ## 当前结论（2026-11-24）
 
 1. 当前插件 v0.1.18、字段目录 `2026-11-24.5`；Moka 基线仍为 v0.1.13。
-2. Feishu ATSX 适配器已接入文本、下拉、学校搜索、年月范围、“至今”、失败回滚、增栏和逐字段回读。
+2. Feishu ATSX 适配器已接入文本、下拉、学校搜索、年月范围、“至今”、失败回滚、控件遮挡分级、增栏和逐字段回读。
 3. 当前自动检查 175/175 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
 4. 北森 v0.1.15 已由用户确认真实页面已知问题修复并暂停。
 5. Hotjob Dayee 已完成真实结构取证、隔离适配器代码和脱敏 Fixture；因页面 60 秒自动保存，未接入生产运行时。
@@ -22,7 +22,7 @@
 7. `npm run typecheck` 和 `node --import tsx --test extension/test/dayee.test.ts` 通过。
 8. 未覆盖其他 Hotjob 租户、自动保存授权、可回滚事务、完整侧栏 Session、文件和页面专有枚举。完整设计见 `docs/hotjob-dayee-adapter-design.md`。
 
-## 2026-11-24 Feishu ATSX 适配器：真实页面烟测、长列表选中和失败回滚通过
+## 2026-11-24 Feishu ATSX 适配器：长列表、失败回滚和控件遮挡分级
 
 用户提供影石创新 Feishu 校招申请页和失败字段所在页面 DOM。本轮只读取结构与控件事件，不使用真实答案作为测试值，不保存、提交、上传文件或同意条款。
 
@@ -34,8 +34,12 @@
 6. 修复后目标项先滚入对应列表再点击；开始月份先回读后进入结束面板；失败时悬停唤出 `clear` 并逐端恢复，回滚未确认则 blocked。
 7. `npm run test:feishu` 在脱敏 Fixture 中完成 36 filled、0 failed、7 次增栏、0 个残留弹层；文件、保存和提交均为 0。
 8. 新增结束月失败注入：结果返回 `failed`，Begin/End 均为空白，残留弹层 0；完整链路仍通过。
-9. 仍待验证：其他 Feishu 租户、自定义字段、工作经历业务门控、真实 Chrome 侧栏完整 Session 和服务端 Feishu 计划。
-10. 完整结构、映射和边界见 `docs/feishu-adapter-design.md`。
+9. 真实运行日志：一次教育日期失败为 `filled 7 / failed 1 / manual 7 / skipped 12`，字段级原因是 `control_obstructed:span`，不是弹层残留。
+10. 修复后点击会在控件多个水平采样点检查；目标与命中元素同属日期根或日期面板时按内部 `span` 处理，执行目标本身。
+11. 外部遮挡且回滚成功只返回字段 failed，不再产生页面级 `page_popup_blocked`；可见弹层残留或回滚未确认才 blocked。
+12. 脱敏 Fixture 新增内部 `span` 和外部 `span` 两种遮挡：内部场景完成日期填写；外部场景得到 `control_obstructed:span:period_begin_trigger`，Runtime 保持 closed，后续记录仍新增和填写。
+13. 仍待验证：其他 Feishu 租户、自定义字段、工作经历业务门控、真实 Chrome 侧栏完整 Session 和服务端 Feishu 计划。
+14. 完整结构、映射和边界见 `docs/feishu-adapter-design.md`。
 
 ## 上一阶段结论（2026-11-24）
 

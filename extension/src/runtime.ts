@@ -708,7 +708,7 @@ export class RecruitmentRuntime {
         phase: 'readback',
         level: blocked || summary.failed ? 'warning' : 'info',
         code: blocked ? 'page_popup_blocked' : 'feishu_field_readback_complete',
-        message: blocked ? 'Feishu 弹层未收起，已停止后续页面操作' : 'Feishu 逐字段回读和重绘后校验已完成',
+        message: blocked ? 'Feishu 页面操作受阻，已停止后续页面操作' : 'Feishu 逐字段回读和重绘后校验已完成',
         parser: 'feishu-atsx-v1',
         counts: summary,
         details: results.map(result => {

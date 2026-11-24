@@ -143,3 +143,78 @@ assert.equal(rollback.end, 'YYYY - MM')
 assert.equal(rollback.dateRanges, 0)
 assert.equal(rollback.popups, 0)
 console.log('Feishu rollback regression passed: failed end month restored an empty period')
+
+await page.goto(`${fixtureUrl}?dateObstruction=internal`)
+await page.waitForFunction(() => window.FeishuFixtureReady === true, undefined, { timeout: 10000 })
+await page.evaluate(async modules => {
+  const { fillFeishuField, resolveFeishuField } = await import(`${modules}extension/src/platforms/feishu/index.ts`)
+  const root = document.querySelector('form.atsx-form')
+  const binding = resolveFeishuField(root, {
+    fieldKey: 'feishu:education:0:0:起止时间',
+    sectionKey: 'education',
+    recordIndex: 0,
+    label: '起止时间',
+    occurrence: 0,
+  })
+  if (!binding) throw new Error('Feishu internal obstruction fixture binding not found')
+  window.__feishuInternalObstruction = await fillFeishuField(binding, ['2019-09', '2023-06'])
+}, modules)
+const internalObstruction = await page.evaluate(() => window.__feishuInternalObstruction)
+console.log(JSON.stringify(internalObstruction, null, 2))
+assert.equal(internalObstruction.status, 'filled')
+assert.equal(internalObstruction.verified, true)
+console.log('Feishu internal span regression passed: same-surface hit accepted')
+
+await page.goto(`${fixtureUrl}?dateObstruction=external`)
+await page.waitForFunction(() => window.FeishuFixtureReady === true, undefined, { timeout: 10000 })
+await page.evaluate(async modules => {
+  const { fillFeishuField, resolveFeishuField } = await import(`${modules}extension/src/platforms/feishu/index.ts`)
+  const root = document.querySelector('form.atsx-form')
+  const binding = resolveFeishuField(root, {
+    fieldKey: 'feishu:education:0:0:起止时间',
+    sectionKey: 'education',
+    recordIndex: 0,
+    label: '起止时间',
+    occurrence: 0,
+  })
+  if (!binding) throw new Error('Feishu external obstruction fixture binding not found')
+  window.__feishuExternalObstruction = await fillFeishuField(binding, ['2019-09', '2023-06'])
+}, modules)
+const externalObstruction = await page.evaluate(() => window.__feishuExternalObstruction)
+assert.equal(externalObstruction.status, 'failed')
+assert.equal(externalObstruction.reason, 'control_obstructed:span:period_begin_trigger')
+console.log('Feishu external span regression passed: field failed without page-level block')
+
+await page.goto(`${fixtureUrl}?dateObstruction=external`)
+await page.waitForFunction(() => window.FeishuFixtureReady === true, undefined, { timeout: 10000 })
+await page.evaluate(async modules => {
+  const { RecruitmentRuntime } = await import(`${modules}extension/src/runtime.ts`)
+  const { testProfile } = await import(`${modules}tests/support/profile.ts`)
+  const profile = testProfile()
+  const runtime = new RecruitmentRuntime(document.querySelector('form.atsx-form'), {
+    loadWorkspace: async () => ({
+      resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }],
+      activeResumeId: 'test',
+      installId: 'test',
+      connected: false,
+      offline: true,
+    }),
+    selectResume: async () => {},
+    saveLog: async () => {},
+  })
+  await runtime.init()
+  const state = await runtime.startFill()
+  window.__feishuObstructionRuntime = {
+    status: state.status,
+    summary: state.summary,
+    failed: state.results.filter(item => item.status === 'failed').map(item => ({ label: item.label, reason: item.reason })),
+    added: state.results.filter(item => item.reason === 'record_count_increased').length,
+  }
+  await runtime.destroy()
+}, modules)
+const obstructionRuntime = await page.evaluate(() => window.__feishuObstructionRuntime)
+assert.equal(obstructionRuntime.status, 'closed')
+assert.ok(obstructionRuntime.summary.failed >= 1)
+assert.ok(obstructionRuntime.failed.some(item => item.reason.includes('control_obstructed:span')))
+assert.ok(obstructionRuntime.added >= 1)
+console.log('Feishu obstruction runtime passed: field failed and later records still ran')

@@ -63,7 +63,20 @@ function clickableTarget(element: HTMLElement): HTMLElement {
   return element
 }
 
-async function clickElement(element: HTMLElement): Promise<void> {
+function sharesDateSurface(target: Element, hit: Element): boolean {
+  const selector = '.atsx-date-picker-period-month,.atsx-date-picker-period-month-panel'
+  const targetSurface = target.closest(selector)
+  return !!targetSurface && targetSurface === hit.closest(selector)
+}
+
+function pointInRect(rect: DOMRect, ratio: number): { x: number; y: number } {
+  return {
+    x: rect.left + Math.max(1, Math.min(rect.width - 1, rect.width * ratio)),
+    y: rect.top + rect.height / 2,
+  }
+}
+
+async function clickElement(element: HTMLElement, context = 'control'): Promise<void> {
   const target = clickableTarget(element)
   if (!visible(target)) throw new Error('control_not_visible')
   const view = viewOf(target)
@@ -89,12 +102,30 @@ async function clickElement(element: HTMLElement): Promise<void> {
     await sleep(target, 50)
     rect = target.getBoundingClientRect()
   }
-  let hit = view.document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
-  if (hit && hit !== target && !target.contains(hit) && !hit.contains(target)) {
-    throw new Error(`control_obstructed:${hit.tagName.toLowerCase()}`)
+  const sample = () => {
+    for (const ratio of [0.5, 0.25, 0.75]) {
+      const point = pointInRect(target.getBoundingClientRect(), ratio)
+      const hit = view.document.elementFromPoint(point.x, point.y)
+      if (!hit || hit === target || target.contains(hit) || hit.contains(target) || sharesDateSurface(target, hit)) {
+        return { hit, point }
+      }
+    }
+    const point = pointInRect(target.getBoundingClientRect(), 0.5)
+    return { hit: view.document.elementFromPoint(point.x, point.y), point }
+  }
+  let { hit, point } = sample()
+  if (hit && hit !== target && !target.contains(hit) && !hit.contains(target) && !sharesDateSurface(target, hit)) {
+    target.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+    await sleep(target, 80)
+    const retried = sample()
+    hit = retried.hit
+    point = retried.point
+  }
+  if (hit && hit !== target && !target.contains(hit) && !hit.contains(target) && !sharesDateSurface(target, hit)) {
+    throw new Error(`control_obstructed:${hit.tagName.toLowerCase()}:${context}`)
   }
   target.focus({ preventScroll: true })
-  const init = { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, pointerType: 'mouse' }
+  const init = { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: point.x, clientY: point.y }
   target.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerdown', init) : new view.MouseEvent('mousedown', init))
   target.dispatchEvent(new view.MouseEvent('mousedown', init))
   target.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerup', init) : new view.MouseEvent('mouseup', init))
@@ -208,7 +239,7 @@ async function closeSelectPopup(binding: FeishuFieldBinding, popup: HTMLElement)
 
 function resultFromError(error: unknown, blocked = false): FeishuActionResult {
   const message = error instanceof Error ? error.message : String(error)
-  if (blocked || message.startsWith('control_obstructed')) return { status: 'blocked', reason: message, verified: false }
+  if (blocked) return { status: 'blocked', reason: message, verified: false }
   return { status: 'failed', reason: message, verified: false }
 }
 
@@ -419,7 +450,7 @@ async function choosePeriodItem(panel: HTMLElement, part: PeriodPart, value: str
   if (!list || !await revealPeriodOption(list, option)) {
     throw new Error(`period_option_not_visible:${value}`)
   }
-  await clickElement(option)
+  await clickElement(option, `period_${part}`)
 }
 
 async function ensurePeriodPanel(root: HTMLElement, direction: PeriodDirection): Promise<HTMLElement> {
@@ -428,7 +459,7 @@ async function ensurePeriodPanel(root: HTMLElement, direction: PeriodDirection):
   const trigger = periodTrigger(root, direction)
   if (!trigger) throw new Error(`period_${direction.toLowerCase()}_not_found`)
   await positionForPopover(root)
-  await clickElement(trigger)
+  await clickElement(trigger, `period_${direction.toLowerCase()}_trigger`)
   panel = await waitFor(() => periodPanel(periodRootFrom(root), direction), root, 2400)
   if (!panel) throw new Error(`period_${direction.toLowerCase()}_popup_unavailable`)
   return panel
@@ -501,7 +532,7 @@ async function clearPeriodDirection(root: HTMLElement, direction: PeriodDirectio
   label.dispatchEvent(new (viewOf(label).MouseEvent)('mouseover', { bubbles: true, composed: true }))
   const clear = await waitFor(() => label.querySelector<HTMLElement>('[data-cy="clear"]'), label, 900)
   if (!clear) return false
-  await clickElement(clear)
+  await clickElement(clear, `period_${direction.toLowerCase()}_clear`)
   return !!await waitFor(() => {
     const state = readPeriodState(periodRootFrom(root))
     return direction === 'Begin' ? !state.start : !state.end
