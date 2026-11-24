@@ -33,7 +33,7 @@ Feishu v0.1.16 当前租户适配器首版通过 / Moka 与北森暂停 / Logo �
 - 2026-11-24: 北森 v0.1.15 用户确认修复并暂停
 
 ## 6. 本次重要记录
-- 无
+- 2026-11-24T14:35 Feishu 待办：下一个对话提供填写失败字段的脱敏 outerHTML。
 
 ## 7. 下次建议调用的 Skill
 - `ego-browser`：真实 Chrome 字段级复验；先读 `docs/feishu-adapter-design.md`
