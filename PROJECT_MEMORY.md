@@ -137,7 +137,7 @@
 25. 2026-11-24 Hotjob v0.1.26 真实 Session `beac92e8-d29f-439b-8b99-454117f70afc`：41 filled / 7 failed / 54 manual / 5 skipped；扩展、runtime、Session 均为 0.1.26，parser 为 `dayee-antd-v1`，无页面级 blocked。
 26. 2026-11-24 v0.1.27 回归：Dayee Fixture 13 filled / 0 failed / 6 manual，完整日期写入成功、年月精度教育日期保持 `date_precision_insufficient`；Feishu 36 / 0、北森 10 / 0 未回归。
 27. 2026-11-25 v0.1.28 回归：奖励级别映射 `校级 -> 其他`、`国家级/国际级 -> 国家级及以上`；Dayee 单测 12/12，全量 190/190；真实页面奖励增栏待复验。
-28. 2026-11-25 v0.1.27 真实 Session `d5061d4a-7248-4034-9b54-7d2f741de7e8`：44 filled / 7 failed / 39 manual / 7 skipped；奖励名称已填写，奖励级别失败阻断后续奖励增栏。
+28. 2026-11-25 v0.1.27 真实 Session `d5061d4a-7248-4034-9b54-7d2f741de7e8`：44 filled / 7 failed / 39 manual / 7 skipped；`add:dayee:awards:0` 成功、`add:dayee:awards:1/2/3` 被跳过，奖励级别失败阻断后续奖励增栏。
 
 完整范围和边界只看 `docs/verification-results.md`。
 
