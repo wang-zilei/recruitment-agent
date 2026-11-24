@@ -4,7 +4,8 @@
 
 - `ats-platform-routing.md`：ATS 路由、适配器契约和迁移顺序。
 - `ats-moka-lessons.md`：Moka 可复用经验、检查清单和已知缺口。
-- `beisen-handoff.md`：北森下一次对话的交接清单。
+- `beisen-adapter-design.md`：北森真实页面证据、控件矩阵、字段映射和适配器设计。
+- `beisen-handoff.md`：北森当前状态和下一步交接。
 - `moka-field-alignment-2026-11-24.md`：Moka 字段对齐和 v0.1.13 修复。
 - `verification-results.md`：完整验收记录。
 

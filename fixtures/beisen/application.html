@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>北森 Phoenix 脱敏表单 Fixture</title>
+  <style>
+    .form-item { margin: 8px 0; }
+    .form-item__title { display: inline-block; width: 120px; }
+    .form-item__control { display: inline-block; vertical-align: top; }
+    .phoenix-select { width: 240px; min-height: 32px; border: 1px solid #ddd; }
+    .phoenix-select__content { margin: 0; padding: 0; list-style: none; }
+    .phoenix-select__input { width: 220px; border: 0; }
+    .phoenix-select__placeHolder { color: #999; }
+    .phoenix-input__input, .phoenix-textarea__realTextarea { width: 240px; }
+    .phoenix-radio-group { display: inline-flex; gap: 16px; }
+    .phoenix-checkbox { margin-left: 8px; }
+    .file-uploader__wrapper input { width: 240px; }
+  </style>
+</head>
+<body>
+  <div class="form-root">
+    <section>
+      <div id="fixture_resume_upload">上传简历</div>
+      <div class="section-body">
+        <div class="fast-upload">拖拽或点击上传简历</div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_delivery">投递意向</div>
+      <div class="section-body">
+        <div class="record">
+          <div class="ux-standard-form">
+            <div class="form" id="fixture_delivery_form">
+              <div class="form-part">
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">意向工作地点</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                      <div class="phoenix-select__switchArrow"><svg viewBox="0 0 18 18"><path d="M0 0h18v18H0z"></path></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><label class="form-item__text">推荐码</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_basic">个人信息</div>
+      <div class="section-body">
+        <div class="record">
+          <div class="ux-standard-form">
+            <div class="form" id="fixture_basic_form">
+              <div class="form-part">
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">姓名</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">性别</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-radio-group">
+                      <div class="phoenix-radio-group__radioItem"><div class="phoenix-radio"><div class="phoenix-radio__wrapper"><div class="phoenix-radio__circle-wrapper"><div class="phoenix-radio__circle"></div><div class="phoenix-radio__dot"></div></div><span class="phoenix-radio__radio-text">男</span></div></div></div>
+                      <div class="phoenix-radio-group__radioItem"><div class="phoenix-radio"><div class="phoenix-radio__wrapper"><div class="phoenix-radio__circle-wrapper"><div class="phoenix-radio__circle"></div><div class="phoenix-radio__dot"></div></div><span class="phoenix-radio__radio-text">女</span></div></div></div>
+                      <div class="phoenix-radio-group__radioItem"><div class="phoenix-radio"><div class="phoenix-radio__wrapper"><div class="phoenix-radio__circle-wrapper"><div class="phoenix-radio__circle"></div><div class="phoenix-radio__dot"></div></div><span class="phoenix-radio__radio-text">保密</span></div></div></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">出生日期</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                      <div class="phoenix-select__switchArrow"><svg viewBox="0 0 12 12"><path id="prefix__a_field_date_time_picker_birth"></path></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">邮箱</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">手机号码</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入11位手机号"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">证件号码</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">最高学历</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                      <div class="phoenix-select__switchArrow"><svg viewBox="0 0 18 18"><path d="M0 0h18v18H0z"></path></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">家庭常驻地址</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">民族</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">籍贯</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">证件照</label></div>
+                  <div class="form-item__control"><div class="file-uploader__wrapper"><input type="file" tabindex="-1"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">毕业届次</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_intent">求职意向</div>
+      <div class="section-body">
+        <div class="record">
+          <div class="ux-standard-form">
+            <div class="form" id="fixture_intent_form">
+              <div class="form-part">
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">意向工作城市</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select phoenix-select--multi">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">意向城市选择原因</label></div>
+                  <div class="form-item__control"><div class="phoenix-textarea"><textarea class="phoenix-textarea__realTextarea" placeholder="请输入"></textarea></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">招聘信息获取渠道</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">期望月薪</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><label class="form-item__text">预计报到时间</label></div>
+                  <div class="form-item__control">
+                    <div class="phoenix-select">
+                      <div class="phoenix-select__placeHolder">请选择</div>
+                      <ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul>
+                      <div class="phoenix-select__switchArrow"><svg viewBox="0 0 12 12"><path id="prefix__a_field_date_time_picker_onboard"></path></svg></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_education">教育经历</div>
+      <div class="section-body">
+        <div class="record">
+          <div class="ux-standard-form">
+            <div class="form" id="fixture_education_form">
+              <div class="form-part">
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">学校名称</label></div>
+                  <div class="form-item__control"><div class="phoenix-auto-complete-container"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">开始时间</label></div>
+                  <div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul><div class="phoenix-select__switchArrow"><svg viewBox="0 0 12 12"><path id="prefix__a_field_date_time_picker_edu_start"></path></svg></div></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">结束时间</label></div>
+                  <div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul><div class="phoenix-select__switchArrow"><svg viewBox="0 0 12 12"><path id="prefix__a_field_date_time_picker_edu_end"></path></svg></div></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">学院名称</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">专业名称</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">学历</label></div>
+                  <div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><label class="form-item__text">研究方向</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">学习形式</label></div>
+                  <div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">成绩(GPA)</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">班级排名</label></div>
+                  <div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">专业排名</label></div>
+                  <div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="fixture_education_addButton"><span>添加教育经历</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_internships">实习经历</div>
+      <div class="section-body">
+        <div class="record">
+          <div class="ux-standard-form">
+            <div class="form" id="fixture_internships_form">
+              <div class="form-part">
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><label class="form-item__text">单位名称</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><label class="form-item__text">所在部门</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><label class="form-item__text">开始时间</label></div>
+                  <div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul><div class="phoenix-select__switchArrow"><svg><path id="prefix__a_field_date_time_picker_intern_start"></path></svg></div></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><label class="form-item__text">结束时间</label></div>
+                  <div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul><div class="phoenix-select__switchArrow"><svg><path id="prefix__a_field_date_time_picker_intern_end"></path></svg></div></div></div>
+                </div>
+                <div class="phoenix-checkbox"><span class="phoenix-checkbox__box"><input type="checkbox" class="phoenix-checkbox__input"></span><span class="phoenix-checkbox__text">至今</span></div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><label class="form-item__text">职位名称</label></div>
+                  <div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div>
+                </div>
+                <div class="form-item form-item--phoenix">
+                  <div class="form-item__title"><label class="form-item__text">实习内容</label></div>
+                  <div class="form-item__control"><div class="phoenix-textarea"><textarea class="phoenix-textarea__realTextarea" placeholder="请输入"></textarea></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="fixture_internships_addButton"><span>添加实习经历</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_projects">项目经历</div>
+      <div class="section-body">
+        <div class="record">
+          <div class="ux-standard-form">
+            <div class="form" id="fixture_projects_form">
+              <div class="form-part">
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">项目名称</label></div><div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div></div>
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">职务</label></div><div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div></div>
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">开始时间</label></div><div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul><div class="phoenix-select__switchArrow"><svg><path id="prefix__a_field_date_time_picker_project_start"></path></svg></div></div></div></div>
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">结束时间</label></div><div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul><div class="phoenix-select__switchArrow"><svg><path id="prefix__a_field_date_time_picker_project_end"></path></svg></div></div></div></div>
+                <div class="phoenix-checkbox"><span class="phoenix-checkbox__box"><input type="checkbox" class="phoenix-checkbox__input"></span><span class="phoenix-checkbox__text">至今</span></div>
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">项目描述</label></div><div class="form-item__control"><div class="phoenix-textarea"><textarea class="phoenix-textarea__realTextarea" placeholder="请输入"></textarea></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="fixture_projects_addButton"><span>添加项目经历</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_awards">获奖情况</div>
+      <div class="section-body">
+        <div class="record">
+          <div class="ux-standard-form">
+            <div class="form" id="fixture_awards_form">
+              <div class="form-part">
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">获奖项</label></div><div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div></div>
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">获奖时间</label></div><div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul><div class="phoenix-select__switchArrow"><svg><path id="prefix__a_field_date_time_picker_award"></path></svg></div></div></div></div>
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">获奖级别</label></div><div class="form-item__control"><div class="phoenix-select"><div class="phoenix-select__placeHolder">请选择</div><ul class="phoenix-select__content"><li><input class="phoenix-select__input" placeholder=""></li></ul></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="fixture_awards_addButton"><span>添加获奖情况</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_certificates">证书</div>
+      <div class="section-body">
+        <div class="record">
+          <div class="ux-standard-form">
+            <div class="form" id="fixture_certificates_form">
+              <div class="form-part"><div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">证书名称</label></div><div class="form-item__control"><div class="phoenix-input"><input class="phoenix-input__input" type="text" placeholder="请输入"></div></div></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="fixture_certificates_addButton"><span>添加证书</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_additional">附加信息</div>
+      <div class="section-body">
+        <div class="record">
+          <div class="ux-standard-form">
+            <div class="form" id="fixture_additional_form">
+              <div class="form-part">
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">兴趣爱好</label></div><div class="form-item__control"><div class="phoenix-textarea"><textarea class="phoenix-textarea__realTextarea" placeholder="请输入"></textarea></div></div></div>
+                <div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">特长</label></div><div class="form-item__control"><div class="phoenix-textarea"><textarea class="phoenix-textarea__realTextarea" placeholder="请输入"></textarea></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="fixture_additional_addButton"><span>添加附加信息</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div id="fixture_resume_attachment">简历附件</div>
+      <div class="section-body"><div class="record"><div class="ux-standard-form"><div class="form" id="fixture_resume_attachment_form"><div class="form-part"><div class="form-item form-item--phoenix"><div class="form-item__title"><a class="form-item__required">*</a><label class="form-item__text">简历附件</label></div><div class="form-item__control"><div class="file-uploader__wrapper"><input type="file" tabindex="-1"></div></div></div></div></div></div></div></div>
+    </section>
+
+    <section>
+      <div id="fixture_attachments">附件</div>
+      <div class="section-body"><div class="record"><div class="ux-standard-form"><div class="form" id="fixture_attachments_form"><div class="form-part"><div class="form-item form-item--phoenix"><div class="form-item__title"><label class="form-item__text">附件</label></div><div class="form-item__control"><div class="file-uploader__wrapper"><input type="file" tabindex="-1"></div></div></div></div></div></div></div></div>
+    </section>
+  </div>
+</body>
+</html>

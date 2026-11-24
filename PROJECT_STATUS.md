@@ -4,14 +4,14 @@
 
 ## 当前阶段
 
-Moka 暂停，转入北森 ATS 路由设计与自动填写准备。本轮只做项目整理和上下文交接，不执行北森代码。
+北森真实页面取证完成，独立采集与控件模块已落地；尚未接入 PageSnapshot、FillPlan 和运行时。
 
 ## Moka 当前基线
 
 1. 插件 v0.1.13，字段目录 `2026-11-24.2`。
 2. v0.1.11 真实 Session：49 filled、1 failed、48 manual、2 skipped；93 个采集字段中 40 个形成映射。
 3. v0.1.12 同一 Session 读旧简历，暴露“保存不切换当前简历”问题；v0.1.13 已修复。
-4. v0.1.13 本地检查通过 149/149；真实复验待用户。
+4. v0.1.13 当时本地检查 149/149；当前全量 `npm run check` 155/155，真实复验待用户。
 5. 字段对齐：20 个 Web 有字段但未填、26 个 Web 缺字段或招聘方选择、2 个用户专用控件、1 个选项不匹配。
 6. 已补 Web 字段：微信号、其它技能、个人爱好、英语证书获得时间。
 7. 仍缺：出生日期 `day_info` DatePicker；3 个无标签字段；虚拟列表/地区级联变体；真实 v0.1.13 复验。
@@ -41,10 +41,11 @@ Moka 暂停，转入北森 ATS 路由设计与自动填写准备。本轮只做�
 ## 北森交接
 
 1. 目标页：`https://wondersharecampus.zhiye.com/form`。完整 query、`jobAdId`、`userId` 不写入仓库。
-2. 状态：未访问、未取证、未写代码。
-3. 第一步：用户授权页面 -> 源码/DOM/交互轨迹 -> 脱敏 Fixture -> `beisen` 适配器。
-4. 路由：见 `docs/ats-platform-routing.md`。Moka/北森代码分目录，不互相 import。
-5. 边界：不登录、不处理验证码、不上传、不同意条款、不保存、不提交；不猜选择器。
+2. 状态：真实页面 12 个区块、51 个字段已采集；独立模块在 `extension/src/platforms/beisen/`。
+3. 证据与设计：`docs/beisen-adapter-design.md`；Fixture：`fixtures/beisen/application.html`。
+4. 已通过真实页面烟测：文本、下拉、多选、字典、地区、日期、年月、学校、单选和“至今”。
+5. 下一步：映射 PageSnapshot，补 add_record 和“至今”语义，再接入通用运行时。
+6. 边界：不登录、不处理验证码、不上传、不同意条款、不保存、不提交；遮挡时标记 blocked，不猜选择器。
 
 ## 当前约束
 
@@ -55,10 +56,14 @@ Moka 暂停，转入北森 ATS 路由设计与自动填写准备。本轮只做�
 - 日志只记录字段标签、状态、原因、结构元数据和计数，不记录答案值或凭证。
 - 站点原始源码只放 `.local/`，不提交仓库，也不复制进产品实现。
 - ATS 平台代码按适配器隔离；Moka/北森/大易不互相 import。
+- 旧插件浮层 `#jobfill-ark-ui` 遮挡北森右侧按钮时必须 blocked，不能绕过遮挡。
 
 ## 最近完成
 
-- 2026-11-24: v0.1.13 修复当前简历、项目增栏、奖学金门控、同义词；`npm run check` 149/149。
+- 2026-11-24: 北森真实页面取证；12 个区块、51 个字段和控件类型分布已确认。
+- 2026-11-24: 北森采集/控件模块、脱敏 Fixture、单元测试和设计文档落地。
+- 2026-11-24: 北森真实控件烟测通过；所有合成测试值已恢复为空。
+- 2026-11-24: v0.1.13 修复当前简历、项目增栏、奖学金门控、同义词；当前全量 `npm run check` 155/155。
 - 2026-11-24: 完成 Web ↔ Moka 字段对齐，新增 4 个 Web 字段，字段目录 `2026-11-24.2`。
 - 2026-11-24: v0.1.11 真实 Session 确认 4 条实习和 1 条项目增栏。
 - 2026-11-24: 岗位发现纯 HTTP 试点 10 家、14 次请求、13 条岗位，20/20 测试通过。
@@ -71,11 +76,12 @@ Moka 暂停，转入北森 ATS 路由设计与自动填写准备。本轮只做�
 - `docs/moka-field-alignment-2026-11-24.md`：Moka 字段对齐。
 - `docs/ats-moka-lessons.md`：Moka 可复用经验。
 - `docs/ats-platform-routing.md`：ATS 路由与适配器边界。
-- `docs/beisen-handoff.md`：北森交接。
+- `docs/beisen-adapter-design.md`：北森证据、控件矩阵、字段映射和设计。
+- `docs/beisen-handoff.md`：北森当前状态和下一步交接。
 - 历史版本细节：`docs/moka-v014-log-review.md`、`docs/moka-v016-quality-review.md`、`docs/moka-v017-quality-review.md`（仅历史证据，不代表当前状态）。
 
 ## 下次
 
-1. 读 `docs/ats-platform-routing.md`、`docs/ats-moka-lessons.md`、`docs/beisen-handoff.md`。
-2. 北森先取证，不写选择器。
+1. 读 `docs/beisen-adapter-design.md`、`docs/ats-platform-routing.md`、`docs/beisen-handoff.md`。
+2. 北森先做 PageSnapshot 映射和 add_record/至今 FillPlan。
 3. Moka 仅在用户要求复验时继续。

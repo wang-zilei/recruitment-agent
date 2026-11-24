@@ -6,7 +6,7 @@ recruitment-agent/
 ├── web/                 # 公开产品入口、简历管理与任务状态
 ├── server/              # 鉴权、状态机、PageModel、FillPlan 与诊断
 ├── extension/           # MV3 入口、页面采集、执行器、回读与离线缓存
-│   └── src/platforms/   # 目标：Moka/北森/大易适配器分目录（设计见 docs/ats-platform-routing.md）
+│   └── src/platforms/   # Moka/北森/大易适配器分目录；北森独立模块已存在
 ├── packages/contracts/  # 跨端 Schema 与 TypeScript 类型
 ├── packages/profile/    # Profile 模型、字段目录与映射规则
 ├── job-discovery/       # 岗位来源台账、官网/ATS 与聚合平台采集
@@ -58,12 +58,11 @@ recruitment-agent/
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
+7. 北森采集与控件模块已落 `extension/src/platforms/beisen/`；运行时接入前不改变 Moka 行为。
 
 ## 目标态与现状
-- 长期目标态允许用户登录、多版本简历、PDF/Word 导入、插件字段展示与复制、招聘页识别和由用户明确启动填写。
-- 当前版本固定使用右侧栏作为生产入口，不向招聘页挂载浮层；Web、API 和插件可本地运行。
-- Moka v0.1.13 本地检查通过；v0.1.11 真实 Session 为 49 filled、1 failed、48 manual、2 skipped，已确认 4 条实习和 1 条项目增栏。
-- Moka 暂停；北森尚未开始，目标页待用户授权取证。
+- 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
+- Moka v0.1.13 本地通过，v0.1.11 真实 Session 为 49/1/48/2；Moka 暂停，北森已完成 12 区块、51 字段取证和独立烟测。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 
 ## 表单覆盖与 AI 边界
@@ -76,7 +75,6 @@ recruitment-agent/
 - 插件负责 DOM 操作，模型不直接操作浏览器。
 - 服务端只接收清洗后的页面结构和最小必要资料。
 - 执行成功必须有回读证据；失败字段保持原状。
-- 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码。
-- 真实 Chrome 与真实招聘页面验收尚未完成。
+- 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码；全量真实 Chrome 验收尚未完成。
 - 岗位发现子项目独立维护 `OfficialSource -> JobPosting` 链路；官网为主源，聚合平台只作补充发现源。
 - `job-discovery` 使用独立 HTTP CLI、Zod、Cheerio/Acorn 解析、JSON checkpoint 和 Excel 导出；不使用浏览器。

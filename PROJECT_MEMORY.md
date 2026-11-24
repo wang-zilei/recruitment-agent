@@ -57,6 +57,9 @@
 16. 开发期使用 `npm run capture:site-source` 采集已加载源码、Source Map、运行态 DOM 和交互轨迹；原始材料只写 `.local/`。
 17. ATS 平台适配器隔离：Moka、北森、大易各自目录，不互相 import；共享只通过 `PlatformAdapter` 接口和通用 DOM 原语。
 18. Web 确认保存后自动把这份简历设为当前简历，避免插件继续同步旧资料。
+19. 北森 Phoenix 控件必须按真实弹层结构执行：下拉/多选/日期/学校建议共用 `.common-unmodeled-layer__layerContent`，不能按宿主尺寸判断弹层状态。
+20. 北森民族和地区必须点击单选 SVG；多选 footer 必须点击 `.phoenix-button__content`；点击文字或外层包装不能稳定触发。
+21. 北森实习/项目“至今”没有原生 checked；结束时间输入被禁用是当前可靠回读信号。
 
 ## 当前能力
 
@@ -68,16 +71,17 @@
 6. Web 支持完整日期、年月、省市区级联、枚举和语言证书自绘下拉。
 7. 插件生产入口为 Chrome 右侧栏，具备 Web 工作区自动连接、确认资料同步、自动填写、逐字段回读和字段复制。
 8. 字段目录 `2026-11-24.2` 支持手机区号派生、毕业月份映射、经历职位/职责别名、微信号、其它技能、个人爱好、英语证书获得时间和奖学金门控。
-9. ATS 路由设计已落 `docs/ats-platform-routing.md`；Moka 暂停，北森待开始。
+9. 北森独立适配器已落 `extension/src/platforms/beisen/`，完成真实页面采集和主要控件烟测；尚未接入运行时。
 
 ## 已验证基线
 
-1. 2026-11-24 最近核对：`npm run check` 通过 149/149 自动测试、类型检查、三端构建和 47 份 JSON 校验。
+1. 2026-11-24 最近核对：`npm run check` 通过 155/155 自动测试、类型检查、三端构建和 22 份仓库 JSON 校验。
 2. Web 浏览器验收：连续长表单十组同时存在，教育新增保存、草稿恢复、删除和响应式布局通过。
 3. `test:platform`、`test:moka` 和 `test:panel` 通过；真正不可关闭菜单仍会 blocked。
 4. 本地开发默认端口为 Web `5186`、API `4318`。
 5. v0.1.11 真实 Moka Session：49 filled、1 failed、48 manual、2 skipped；4 条实习和 1 条项目增栏成功。
 6. v0.1.13 本地检查通过；真实复验待用户确认。
+7. 北森真实页面采集与脱敏 Fixture 一致：12 个区块、51 个字段、同一控件类型分布；主要控件烟测通过。
 
 完整范围和边界只看 `docs/verification-results.md`。
 
@@ -85,7 +89,7 @@
 
 1. Moka v0.1.13 真实复验：国籍、学历、受教育类型、院系、毕业时间、奖学金门控和 2 个项目增栏。
 2. Moka 出生日期 `day_info` 日期选择器未实现；3 个无标签字段待新诊断确认；虚拟列表和地区级联变体未完成。
-3. 北森自动填写未开始；目标页待用户授权取证。
+3. 北森 PageSnapshot、FillPlan、add_record、完整真实 Session 未完成；文件与复合按钮保持人工。
 4. 大易真实租户未回归。
 5. 正式登录、`.doc`、OCR、生产数据库、真实 Chrome 全量验收未完成。
 6. 复杂无标签简历样本不足；未做真实付费模型验收。
@@ -94,7 +98,7 @@
 
 1. 读取 `AGENTS.md`、本文、`PROJECT_STATUS.md`、`docs/ats-platform-routing.md`、`docs/ats-moka-lessons.md`、`docs/beisen-handoff.md`。
 2. 核对 `git status`、最新提交、`127.0.0.1:5186` 和 `127.0.0.1:4318/health`。
-3. 北森：先取用户授权页面的源码/DOM，不猜选择器；按路由设计建 `beisen` 适配器，不混 Moka 代码。
+3. 北森：读 `docs/beisen-adapter-design.md`，先做 PageSnapshot 映射和 add_record/至今 FillPlan，再接通用运行时。
 4. Moka 仅在用户要求复验时继续；出生日期需真实弹层 DOM。
 5. 不要启动浏览器自动化，除非用户明确授权。
 
@@ -108,3 +112,4 @@
 6. 不要在填写准确性未满意前先做纯视觉重构。
 7. 不要在未检查真实表单源码/DOM 前直接新增 Moka/北森选择器或事件补丁。
 8. 不要把 Moka 选择器、类名或事件逻辑复制到北森；只复用范式、接口和诊断方法。
+9. 不要根据北森 `.sc-*` 哈希类名或 `.form` id 区分记录；记录用区块顺序和索引。

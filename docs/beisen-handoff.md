@@ -1,53 +1,38 @@
 # 北森自动填写交接
 
-## 目标
-
-在 Moka 暂停后，开始设计第二个 ATS：北森（Beisen）。本轮只完成项目整理和上下文交接，不访问页面、不写代码、不执行浏览器自动化。
-
-## 目标页
-
-- 站点：`wondersharecampus.zhiye.com`
-- 路径：`/form`
-- 完整 query、`jobAdId`、`userId` 不写入仓库；由用户下次对话提供。
-- 页面类型：北森招聘申请表，具体租户和版本待取证。
+更新时间：2026-11-24
 
 ## 当前状态
 
-1. 未访问目标页，未采集源码/DOM，未确认控件结构。
-2. 现有 `extension/src/platforms.ts` 中的北森指纹来自旧研究，未在当前目标页验证。
-3. 北森自动填写代码未开始；不要从 Moka 复制选择器或事件逻辑。
+1. 已完成万兴科技北森 Phoenix 真实页面取证。
+2. 已建立 12 个区块、51 个字段元数据和主要控件弹层结构。
+3. 已完成独立采集与控件执行模块；尚未接入共享 `PageSnapshot`、FillPlan 或运行时。
+4. 已用真实页面验证文本、下拉、多选、字典、地区、日期、年月、学校自动完成、单选和“至今”回读。
+5. 没有保存、提交、上传文件或同意条款；测试字段已恢复为空。
 
-## 下一次对话顺序
+完整证据与设计见 `docs/beisen-adapter-design.md`。
 
-1. 用户确认已登录并授权当前页面；确认可以只读取结构和执行填写，不提交申请。
-2. 采集已加载源码、运行态 DOM、开放 Shadow DOM、iframe 和交互轨迹；原始材料只放 `.local/`。
-3. 记录表单根、区块标题、记录容器、门控、增栏按钮、控件类型、弹层根和关闭条件。
-4. 建立 `fixtures/beisen/` 脱敏 Fixture，只复现真实证据。
-5. 按 `docs/ats-platform-routing.md` 创建 `extension/src/platforms/beisen/`，不 import Moka。
-6. 补北森字段目录规则和平台映射。
-7. 补结构化诊断、字段级回读和失败恢复。
-8. 在用户授权的真实页面做字段级验收；不自动登录、验证码、上传、条款、保存或提交。
+## 代码入口
 
-## 必须先回答的问题
+- `extension/src/platforms/beisen/capture.ts`
+- `extension/src/platforms/beisen/controls.ts`
+- `extension/src/platforms/beisen/index.ts`
+- `fixtures/beisen/application.html`
+- `extension/test/beisen.test.ts`
 
-1. 页面是否要求登录，登录前后结构是否不同。
-2. 是否使用北森 Phoenix 标准控件，还是租户自定义组件。
-3. 是否有条件式重复组、增栏按钮和“是否有经历”门控。
-4. 日期、地区、学校/专业字典分别是什么控件。
-5. 弹层根节点、归属和关闭条件是什么。
-6. 哪些字段是必填、哪些是用户选择、哪些是文件/条款/提交。
+## 下一步
 
-## 代码边界
+1. 将北森采集结果映射到共享 `PageSnapshot`，保留区块、记录索引和稳定字段键。
+2. 在 `PlatformAdapter` 迁移完成后再接入通用 `PageCapture` 和 `FormExecutor`。
+3. 为教育、实习、项目、获奖、证书和附加信息补 `add_record` 状态机。
+4. 把实习、项目的“至今”作为结束日期语义写入 FillPlan，不生成独立答案字段。
+5. 补北森字段目录规则和最高学历、毕业届次、地区省份派生。
+6. 做一次完整真实 Session，验证记录增栏、残留弹层、失败字段保持原状和逐字段回读。
 
-1. 北森代码只放在 `extension/src/platforms/beisen/`、`fixtures/beisen/` 和对应测试目录。
-2. 不修改 `platforms/moka/` 来兼容北森。
-3. 通用文件只增加适配器接口调用，不新增 `platform === 'beisen'` 分支。
-4. 字段映射规则在 `packages/profile/src/index.ts` 中按平台隔离新增。
-5. 诊断复用现有结构字段，不记录答案值、Token 或带 query/hash 的 URL。
+## 未覆盖
 
-## 参考
-
-- 路由与适配器契约：`docs/ats-platform-routing.md`
-- Moka 可复用经验：`docs/ats-moka-lessons.md`
-- Moka 字段对齐：`docs/moka-field-alignment-2026-11-24.md`
-- 验收记录：`docs/verification-results.md`
+1. 文件上传、证件照、手机区号、证件类型保持人工。
+2. 当前地区控件只确认省级单选；其他租户的省市区深度待取证。
+3. 当前只验证一个北森租户，不代表所有北森版本。
+4. 旧插件浮层 `#jobfill-ark-ui` 在右侧展开时会遮挡北森弹层按钮；运行时必须把遮挡标记为 blocked。
+5. 不自动登录、验证码、上传、同意条款、保存或提交申请。

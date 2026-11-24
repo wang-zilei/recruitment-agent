@@ -4,18 +4,18 @@
 面向公开用户的自动表单填写产品，首期聚焦招聘申请表单。长期目标态是用户登录 Web，创建多份简历版本，上传 PDF/Word 并核对补充资料；已确认 Web 简历成为唯一填写基准。当前插件从浏览器右侧栏展示资料与复制兜底，并由用户点击“自动填写当前页”启动填写，不向招聘页挂载浮层。
 
 ## 现在能做什么
-已具备本地跨端 Demo：多份简历与草稿、PDF/DOCX/TXT 导入、服务端 Session/FillPlan、插件页面采集与执行、逐字段回读、诊断日志、离线缓存、字段复制和插件连接。Moka 已完成真实多记录增栏和主要选择控件修复；北森尚未开始。
+已具备本地跨端 Demo：多份简历与草稿、PDF/DOCX/TXT 导入、服务端 Session/FillPlan、插件页面采集与执行、逐字段回读、诊断日志、离线缓存、字段复制和插件连接。Moka 已完成真实多记录增栏和主要选择控件修复；北森已完成真实页面取证和独立控件烟测。
 
 ## 技术骨架
 React/Vite Web、Fastify 服务端、TypeScript MV3 插件、共享 Zod Schema、规则/可选模型编排、PDF.js 文本提取和脱敏浏览器 Fixture。当前 JSON 持久层是 Demo 实现，生产数据库与账号体系待建设。
 
 ## 当前进展
-Moka v0.1.13 本地检查通过，真实复验待用户；Moka 暂停。下一阶段先设计 ATS 平台路由与北森适配器，Moka/北森代码分目录，不互相 import。
+Moka v0.1.13 本地检查通过，真实复验待用户；Moka 暂停。北森独立采集与控件模块已落 `extension/src/platforms/beisen/`，尚未接入运行时。
 
 ## 下一步
-1. 读 `docs/ats-platform-routing.md`、`docs/ats-moka-lessons.md`、`docs/beisen-handoff.md`。
-2. 北森目标页先取用户授权的源码/DOM，不猜选择器。
-3. 按适配器接口实现北森，Moka 代码不混入。
+1. 读 `docs/beisen-adapter-design.md`、`docs/beisen-handoff.md`、`docs/ats-platform-routing.md`。
+2. 先把北森采集映射到 PageSnapshot，再补 add_record 与“至今” FillPlan。
+3. 接入通用运行时并做完整真实 Session，Moka 代码不混入。
 
 ## 关键决策
 Web 为产品主入口、插件为执行端、服务端为能力底座；标准 ATS 先 Moka、再北森、后大易；ATS 适配器隔离；AI 只作为规则不足时的可选增强；不自动提交申请。
