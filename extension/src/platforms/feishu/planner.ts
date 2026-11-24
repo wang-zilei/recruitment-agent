@@ -15,9 +15,29 @@ function isMonth(value: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
 }
 
+function yearValue(value: unknown): string | null {
+  const match = formatValue(value).match(/^(\d{4})(?:-|$)/)
+  return match?.[1] || null
+}
+
 /** Feishu encodes an ongoing end date inside the month range control as "至今". */
 export function planFeishu(snapshot: PageSnapshot, profile: Profile): FillPlan {
   let plan = planOffline(snapshot, profile)
+
+  for (const field of snapshot.fields.filter(item => item.controlType === 'month' && /^Y{4}$/i.test(item.placeholder))) {
+    const action = plan.actions.find(item => item.fieldId === field.fieldId)
+    if (!action) continue
+    const year = yearValue(Array.isArray(action.value) ? action.value[0] : action.value)
+    if (!year) {
+      plan = removeField(plan, field.fieldId)
+      plan.manualFields.push({ fieldId: field.fieldId, reason: 'invalid_year_value' })
+      continue
+    }
+    plan = {
+      ...plan,
+      actions: plan.actions.map(item => item.fieldId === field.fieldId ? { ...item, value: year } : item),
+    }
+  }
 
   for (const field of snapshot.fields.filter(item => item.controlType === 'date_range')) {
     const section = snapshot.sections.find(item => item.sectionId === field.sectionId)

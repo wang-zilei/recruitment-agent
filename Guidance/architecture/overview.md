@@ -55,12 +55,12 @@ recruitment-agent/
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
-7. 北森 v0.1.15 已暂停；Feishu 使用独立 ATSX 路径，并覆盖长列表、年月回滚、控件遮挡分级和重复记录推进。
+7. 北森 v0.1.15 已暂停；Feishu 使用独立 ATSX 路径，并覆盖长列表、年月回滚、控件遮挡分级、重复记录推进和仅年份日期。
 8. Dayee v0.1.17 已落地 Hotjob Ant Design 隔离适配器，但站点自动保存阻断生产运行时，见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- Moka v0.1.13 本地通过；Moka 与北森暂停，Feishu 年月回滚、span 遮挡分级和重复记录推进本地通过。
+- Moka v0.1.13 本地通过；Moka 与北森暂停，Feishu 年月回滚、span 遮挡分级、重复记录推进和年份选择本地通过。
 - Hotjob Dayee 已通过脱敏 Fixture，但真实页面 60 秒自动保存与“不保存”边界冲突，运行时未接入。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 

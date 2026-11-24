@@ -41,7 +41,7 @@
     <form class="atsx-form atsx-form-horizontal" autocomplete="off"></form>
   </div>
   <script>
-    const audit = window.FeishuFixtureAudit = { selects: 0, dateRanges: 0, added: 0, removed: 0, uploads: 0, saves: 0, submits: 0 }
+    const audit = window.FeishuFixtureAudit = { selects: 0, dateRanges: 0, years: 0, added: 0, removed: 0, uploads: 0, saves: 0, submits: 0 }
     const form = document.querySelector('form.atsx-form')
     const periodValues = new Map()
     const fixtureParams = new URLSearchParams(location.search)
@@ -88,10 +88,10 @@
       </div>`
     }
 
-    function monthField(label, id, options = {}) {
+    function yearField(label, id, options = {}) {
       return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, options.required)}
         <div class="atsx-form-item-control-wrapper"><div class="atsx-form-item-control"><span class="atsx-form-item-children">
-          <div class="atsx-date-picker"><input id="${id}" data-cy="${id}Input" type="text" placeholder="YYYY" class="atsx-input"></div>
+          <div class="atsx-date-picker"><input id="${id}" data-cy="${id}Input" type="text" placeholder="YYYY" class="atsx-input"><span class="atsx-calendar-picker-icon">日历</span></div>
         </span></div></div>
       </div>`
     }
@@ -129,7 +129,7 @@
           + textField('描述', `works[${index}].desc`, { textarea: true })
       } else if (sectionKey === 'awards') {
         fields = textField('获奖名称', `award[${index}].title`, { required: true })
-          + monthField('获奖时间', `award[${index}].date`)
+          + yearField('获奖时间', `award[${index}].date`)
           + textField('描述', `award[${index}].desc`, { textarea: true })
       } else if (sectionKey === 'languages') {
         fields = selectField('语言', `language[${index}].language`, ['英语', '日语', '法语'], { required: true, searchable: false })
@@ -263,6 +263,51 @@
         popup.remove()
         audit.selects++
       }))
+    })
+
+    function renderYearPanel(popup, input, startYear) {
+      popup.innerHTML = `<div class="atsx-date-picker-panel"><div class="atsx-calendar-year-panel">
+        <div class="atsx-calendar-year-panel-header">
+          <a class="atsx-calendar-year-panel-prev-decade-btn" data-cy="prev">‹</a>
+          <span>${startYear}-${startYear + 8}</span>
+          <a class="atsx-calendar-year-panel-next-decade-btn" data-cy="next">›</a>
+        </div>
+        <table class="atsx-calendar-year-panel-table"><tbody>${[0, 1, 2].map(row => `<tr>${[0, 1, 2].map(col => {
+          const year = String(startYear + row * 3 + col)
+          return `<td class="atsx-calendar-year-panel-cell"><span class="atsx-calendar-year-panel-year" data-cy="${year}">${year}</span></td>`
+        }).join('')}</tr>`).join('')}</tbody></table>
+      </div></div>`
+      popup.querySelector('.atsx-calendar-year-panel-prev-decade-btn').addEventListener('click', event => {
+        event.stopPropagation()
+        renderYearPanel(popup, input, startYear - 9)
+      })
+      popup.querySelector('.atsx-calendar-year-panel-next-decade-btn').addEventListener('click', event => {
+        event.stopPropagation()
+        renderYearPanel(popup, input, startYear + 9)
+      })
+      popup.querySelectorAll('.atsx-calendar-year-panel-year').forEach(option => option.addEventListener('click', event => {
+        event.stopPropagation()
+        input.value = option.textContent
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+        popup.remove()
+        audit.years++
+      }))
+    }
+
+    document.addEventListener('click', event => {
+      const picker = event.target.closest('.atsx-date-picker')
+      const input = picker?.querySelector('input[placeholder="YYYY"]')
+      if (!input) return
+      document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
+      const popup = document.createElement('div')
+      popup.className = 'atsx-date-picker-dropdown'
+      popup.setAttribute('data-cy', `${input.getAttribute('data-cy')}Dropdown`)
+      document.body.appendChild(popup)
+      const rect = input.getBoundingClientRect()
+      popup.style.left = `${rect.left}px`
+      popup.style.top = `${rect.bottom + 4}px`
+      renderYearPanel(popup, input, 2018)
     })
 
     function periodState(id, direction) {

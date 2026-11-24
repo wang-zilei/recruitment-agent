@@ -25,6 +25,7 @@ export {
   feishuValueMatches,
   fillFeishuField,
   fillFeishuText,
+  fillFeishuYear,
   readFeishuDisplay,
   readFeishuField,
   setFeishuMonthRange,

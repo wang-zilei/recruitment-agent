@@ -64,7 +64,7 @@ function clickableTarget(element: HTMLElement): HTMLElement {
 }
 
 function sharesDateSurface(target: Element, hit: Element): boolean {
-  const selector = '.atsx-date-picker-period-month,.atsx-date-picker-period-month-panel'
+  const selector = '.atsx-date-picker-period-month,.atsx-date-picker-period-month-panel,.atsx-date-picker,.atsx-date-picker-panel,.atsx-calendar-year-panel'
   const targetSurface = target.closest(selector)
   return !!targetSurface && targetSurface === hit.closest(selector)
 }
@@ -489,7 +489,7 @@ async function chooseUntilNow(root: HTMLElement): Promise<void> {
 }
 
 function periodVisible(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.ownerDocument.querySelectorAll<HTMLElement>('.atsx-date-picker-dropdown')).filter(visible)
+  return Array.from(root.ownerDocument.querySelectorAll<HTMLElement>('.atsx-date-picker-dropdown,.atsx-calendar-picker-container')).filter(visible)
 }
 
 async function closePeriodLayers(root: HTMLElement): Promise<boolean> {
@@ -602,9 +602,123 @@ export async function setFeishuMonthRange(binding: FeishuFieldBinding, value: st
   }
 }
 
+function yearRoot(binding: FeishuFieldBinding): HTMLElement {
+  return binding.item.querySelector<HTMLElement>('.atsx-date-picker') || binding.element
+}
+
+function yearInput(binding: FeishuFieldBinding): HTMLInputElement | null {
+  return binding.item.querySelector<HTMLInputElement>('.atsx-date-picker input.atsx-input,input.atsx-input[placeholder="YYYY"]')
+}
+
+function yearPanel(binding: FeishuFieldBinding): HTMLElement | undefined {
+  const input = yearInput(binding)
+  const dataCy = input?.getAttribute('data-cy')
+  const specific = dataCy
+    ? binding.item.ownerDocument.querySelector<HTMLElement>(`[data-cy="${attrValue(dataCy)}Dropdown"]`)
+    : null
+  const roots = specific
+    ? [specific]
+    : Array.from(binding.item.ownerDocument.querySelectorAll<HTMLElement>('.atsx-date-picker-dropdown,.atsx-calendar-picker-container'))
+  for (const root of roots) {
+    if (!root.isConnected || !visible(root)) continue
+    const panel = root.matches('.atsx-calendar-year-panel') ? root : root.querySelector<HTMLElement>('.atsx-calendar-year-panel')
+    if (panel && visible(panel)) return panel
+  }
+  return undefined
+}
+
+function yearOptions(panel: HTMLElement): HTMLElement[] {
+  return Array.from(panel.querySelectorAll<HTMLElement>('.atsx-calendar-year-panel-year')).filter(visible)
+}
+
+function exactYearOption(panel: HTMLElement, year: string): HTMLElement | undefined {
+  const matches = yearOptions(panel).filter(option => clean(option.textContent) === year)
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+async function openYearPanel(binding: FeishuFieldBinding): Promise<HTMLElement> {
+  let panel = await waitFor(() => yearPanel(binding), binding.item, 180)
+  if (panel) return panel
+  const input = yearInput(binding)
+  if (!input) throw new Error('year_input_not_found')
+  await positionForPopover(yearRoot(binding))
+  await clickElement(input, 'year_trigger')
+  panel = await waitFor(() => yearPanel(binding), binding.item, 2200)
+  if (!panel) throw new Error('year_popup_unavailable')
+  return panel
+}
+
+async function chooseYear(binding: FeishuFieldBinding, year: string): Promise<void> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const panel = await waitFor(() => yearPanel(binding), binding.item, 900)
+    if (!panel) throw new Error('year_popup_unavailable')
+    const option = exactYearOption(panel, year)
+    if (option) {
+      await clickElement(option, 'year_option')
+      return
+    }
+    const years = yearOptions(panel).map(item => Number(clean(item.textContent))).filter(Number.isFinite)
+    if (!years.length) throw new Error('year_options_unavailable')
+    const target = Number(year)
+    const navigationClass = target < Math.min(...years)
+      ? '.atsx-calendar-year-panel-prev-decade-btn'
+      : '.atsx-calendar-year-panel-next-decade-btn'
+    const navigation = panel.querySelector<HTMLElement>(navigationClass)
+    if (!navigation) throw new Error(`year_not_found:${year}`)
+    const before = years.join(',')
+    await clickElement(navigation, target < Math.min(...years) ? 'year_prev' : 'year_next')
+    await waitFor(() => yearOptions(yearPanel(binding) || panel).map(item => clean(item.textContent)).join(',') !== before, panel, 1000)
+  }
+  throw new Error(`year_not_found:${year}`)
+}
+
+async function restoreYear(binding: FeishuFieldBinding, before: string): Promise<boolean> {
+  const input = yearInput(binding)
+  if (!input) return false
+  if (input.value === before) return true
+  if (/^\d{4}$/.test(before)) {
+    await openYearPanel(binding)
+    await chooseYear(binding, before)
+  } else {
+    setNativeValue(input, '')
+  }
+  await closePeriodLayers(yearRoot(binding))
+  return yearInput(binding)?.value === before
+}
+
+/** Year pickers display one year from a confirmed date; the source date keeps its original precision. */
+export async function fillFeishuYear(binding: FeishuFieldBinding, value: string): Promise<FeishuActionResult> {
+  const year = value.match(/^(\d{4})/)?.[1]
+  const input = yearInput(binding)
+  if (!year || !/^\d{4}$/.test(year)) return { status: 'failed', reason: 'invalid_year_value', verified: false }
+  if (!input) return { status: 'failed', reason: 'year_input_not_found', verified: false }
+  if (input.disabled || yearRoot(binding).classList.contains('atsx-date-picker-disabled')) {
+    return { status: 'failed', reason: 'control_not_editable', verified: false }
+  }
+  const before = input.value
+  if (before === year) {
+    if (!await closePeriodLayers(yearRoot(binding))) return { status: 'blocked', reason: 'popup_not_closed', verified: false }
+    return { status: 'filled', reason: 'year_already_matched', verified: true }
+  }
+  try {
+    await openYearPanel(binding)
+    await chooseYear(binding, year)
+    const matched = await waitFor(() => yearInput(binding)?.value === year, binding.item, 1400)
+    if (!matched) throw new Error('year_readback_mismatch')
+    if (!await closePeriodLayers(yearRoot(binding))) throw new Error('popup_not_closed')
+    return { status: 'filled', reason: 'year_readback_matched', verified: true }
+  } catch (error) {
+    const closed = await closePeriodLayers(yearRoot(binding)).catch(() => false)
+    const restored = await restoreYear(binding, before).catch(() => false)
+    const message = error instanceof Error ? error.message : String(error)
+    if (!restored) return { status: 'blocked', reason: `${message}:rollback_unverified`, verified: false }
+    return resultFromError(error, !closed)
+  }
+}
+
 export function readFeishuField(binding: FeishuFieldBinding): string {
   const { field, item, element } = binding
-  if (field.controlType === 'text' || field.controlType === 'textarea' || field.controlType === 'month' || field.controlType === 'date') {
+  if (field.controlType === 'text' || field.controlType === 'textarea' || field.controlType === 'month' || field.controlType === 'year' || field.controlType === 'date') {
     const input = item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input')
     return clean(input?.value)
   }
@@ -628,7 +742,7 @@ export function feishuValueMatches(binding: FeishuFieldBinding, value: FieldValu
   const actual = readFeishuField(binding)
   if (Array.isArray(value)) return normalize(actual) === normalize(value.join(' / '))
   if (typeof value === 'boolean') return actual === String(value)
-  if (binding.field.controlType === 'text' || binding.field.controlType === 'textarea' || binding.field.controlType === 'month' || binding.field.controlType === 'date') return actual === value
+  if (binding.field.controlType === 'text' || binding.field.controlType === 'textarea' || binding.field.controlType === 'month' || binding.field.controlType === 'year' || binding.field.controlType === 'date') return actual === value
   return normalize(actual) === normalize(value)
 }
 
@@ -664,6 +778,8 @@ export async function fillFeishuField(binding: FeishuFieldBinding, value: FieldV
     case 'month':
     case 'date':
       return fillFeishuText(binding, value)
+    case 'year':
+      return fillFeishuYear(binding, value)
     case 'select':
     case 'autocomplete':
       return chooseFeishuSelect(binding, value)

@@ -24,6 +24,7 @@ export type FeishuControlType =
   | 'autocomplete'
   | 'month_range'
   | 'month'
+  | 'year'
   | 'date'
   | 'radio'
   | 'checkbox'
@@ -171,6 +172,7 @@ export function classifyFeishuControl(item: HTMLElement, label = fieldLabel(item
   const datePicker = item.querySelector<HTMLElement>('.atsx-date-picker')
   if (datePicker) {
     const placeholder = datePicker.querySelector<HTMLInputElement>('input')?.getAttribute('placeholder') || ''
+    if (/^Y{4}$/i.test(placeholder)) return 'year'
     return /DD|日/i.test(placeholder) ? 'date' : 'month'
   }
   if (item.querySelector('.atsx-radio-group')) return 'radio'

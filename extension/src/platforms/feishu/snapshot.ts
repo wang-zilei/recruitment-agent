@@ -22,6 +22,8 @@ function contractType(type: FeishuControlType): FieldSnapshot['controlType'] {
   switch (type) {
     case 'month_range':
       return 'date_range'
+    case 'year':
+      return 'month'
     case 'autocomplete':
       return 'search_select'
     case 'file':

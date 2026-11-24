@@ -55,7 +55,7 @@ test('Feishu detection requires ATSX form, career shell and field structure toge
 
 test('Feishu control classification follows observed ATSX structures', () => {
   assert.equal(classifyFeishuControl(fakeItem({ period: true }), '起止时间'), 'month_range')
-  assert.equal(classifyFeishuControl(fakeItem({ date: true }), '获奖时间'), 'month')
+  assert.equal(classifyFeishuControl(fakeItem({ date: true }), '获奖时间'), 'year')
   assert.equal(classifyFeishuControl(fakeItem({ select: true, autocomplete: true }), '学校名称'), 'autocomplete')
   assert.equal(classifyFeishuControl(fakeItem({ select: true }), '学历'), 'select')
   assert.equal(classifyFeishuControl(fakeItem({ textarea: true }), '描述'), 'textarea')
@@ -133,4 +133,29 @@ test('Feishu planner encodes ongoing work as 至今 and never invents an educati
   const reversed = planFeishu(snapshot, profile)
   assert.equal(reversed.actions.some(action => action.fieldId === 'project-period'), false)
   assert.equal(reversed.manualFields.find(field => field.fieldId === 'project-period')?.reason, 'invalid_date_range')
+})
+
+test('Feishu planner reduces a confirmed award date to the year-only control', () => {
+  const awardField = fieldSnapshotSchema.parse({
+    fieldId: 'award-date',
+    sectionId: 'feishu:awards',
+    recordIndex: 0,
+    label: '获奖时间',
+    controlType: 'month',
+    placeholder: 'YYYY',
+    adapterId: 'feishu',
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://tenant.jobs.feishu.cn/apply', title: '申请', hostname: 'tenant.jobs.feishu.cn', platform: 'feishu' },
+    sections: [{ sectionId: 'feishu:awards', label: '获奖', canonicalGroup: 'awards' }],
+    fields: [awardField],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.awards[0].date = '2024-10-31'
+  const plan = planFeishu(snapshot, profile)
+  assert.equal(plan.actions.find(action => action.fieldId === 'award-date')?.value, '2024')
 })

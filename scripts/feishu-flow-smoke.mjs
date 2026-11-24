@@ -18,7 +18,7 @@ await page.evaluate(async modules => {
     const profile = testProfile()
     profile.basic.nationality = '中国'
     profile.projects[0].end = ''
-    profile.awards[0].date = '2025-06'
+    profile.awards[0].date = '2025-06-15'
     const runtime = new RecruitmentRuntime(document.querySelector('form.atsx-form'), {
       loadWorkspace: async () => ({
         resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }],
@@ -101,12 +101,13 @@ assert.equal(result.values.internships[0].text[0], 'TEST_ORGANIZATION')
 assert.equal(result.values.projects[0].text[0], 'TEST_PROJECT')
 assert.equal(result.values.portfolio[0].text[0], 'https://example.invalid/portfolio')
 assert.equal(result.values.awards[0].text[0], 'TEST_AWARD')
-assert.equal(result.values.awards[0].text[1], '2025-06')
+assert.equal(result.values.awards[0].text[1], '2025')
 assert.deepEqual(result.values.languages[0].selects, ['英语', '熟练'])
 assert.equal(result.values.selfEvaluation, 'TEST_SELF_EVALUATION')
 assert.equal(result.projectUntilNow, '至今')
 assert.equal(result.popups, 0)
 assert.equal(result.audit.added, 7)
+assert.equal(result.audit.years, 1)
 assert.equal(result.audit.uploads + result.audit.saves + result.audit.submits, 0)
 
 console.log('Feishu fixture regression passed: detection, ATSX controls, 至今, repeat additions and readback')
