@@ -35,7 +35,7 @@ export async function harness(t: TestContext, options: AppOptions = {}) {
   const initial: Resume = { id: 'resume-1', name: '脱敏简历', profile: testProfile(), updatedAt: new Date(time).toISOString(), revision: 1 }
   initial.profile.basic.targetPosition = ''
   const resume = await request(`/v1/profiles/${initial.id}`, auth.token, initial, 'PUT') as Resume
-  const create = async () => request('/v1/sessions', auth.token, { installId: 'test-device', extensionVersion: '0.1.0', hostname: 'example.com', pageUrl: 'https://example.com/apply?secret=discarded#token', company: 'TEST_COMPANY', position: 'TEST_POSITION', resumeId: resume.id }) as Promise<{ sessionId: string; sessionToken: string }>
+  const create = async (extensionVersion = '0.1.0') => request('/v1/sessions', auth.token, { installId: 'test-device', extensionVersion, hostname: 'example.com', pageUrl: 'https://example.com/apply?secret=discarded#token', company: 'TEST_COMPANY', position: 'TEST_POSITION', resumeId: resume.id }) as Promise<{ sessionId: string; sessionToken: string }>
   const ready = async (page = snapshot()) => {
     const session = await create(), path = `/v1/sessions/${session.sessionId}`
     const model = await request(`${path}/analyze-page`, session.sessionToken, page) as PageModel

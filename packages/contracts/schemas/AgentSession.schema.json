@@ -36,6 +36,28 @@
     "pageUrl": {
       "type": "string"
     },
+    "extensionVersion": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "runtimeVersion": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "beisen",
+        "feishu",
+        "moka",
+        "dayee",
+        "generic"
+      ]
+    },
+    "parser": {
+      "type": "string",
+      "maxLength": 100
+    },
     "createdAt": {
       "type": "string"
     },

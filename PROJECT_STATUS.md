@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-用户确认 Moka、北森、Feishu 三个通用 ATS 基础填写能力均已验证；Hotjob v0.1.22 已接入专用运行时，等待真实 Session 复验。
+用户确认 Moka、北森、Feishu 三个通用 ATS 基础填写能力均已验证；Hotjob v0.1.22 已接入专用运行时和 Session/版本追踪，等待真实字段 Session 复验。
 
 ## 标准 ATS 基础能力
 
@@ -37,16 +37,16 @@
 3. `npm run test:dayee` 通过：专用运行时 13 filled / 0 failed / 6 manual，1 次实习增栏，残留弹层 0，保存/提交/上传 0。
 4. 用户粘贴 OuterHTML 离线回放为 13 个区块、46 个有效字段；旧通用路径的 58 字段和 Radio 选项拆分已消除。
 5. 真实页面源码包含 60 秒自动保存，会话已观察 `POST /resume/info/edit`；每次写入前必须确认，取消时页面不变。
-6. 用户确认侧栏显示 v0.1.22；任务页仍只能看到 v0.1.21 Session。专用 `fillDayee()` 未创建服务端 Session，本地 RuntimeLog 也未记录 extensionVersion。
+6. Dayee 专用路径现会在确认自动保存后创建/刷新服务端 Session，登记无答案值的本地计划元数据，并回传逐字段结果。
 7. OuterHTML 已保存到 `.local/dayee-live-evidence/2026-11-24/user-outerhtml.html`，SHA256 `33ae780e...d6c56c45`。
-8. 未覆盖真实 Hotjob v0.1.22 确认 Session、其他租户、可回滚事务、文件、多选和地区级联；证据见 `docs/hotjob-dayee-adapter-design.md`。
+8. Session 与 RuntimeLog 记录扩展版本、运行时版本、平台和 parser；版本不一致返回 409。真实 v0.1.22 Session、其他租户、可回滚事务、文件、多选和地区级联仍未覆盖；证据见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## Moka 当前基线
 
 1. 插件整体版本 v0.1.22，字段目录 `2026-11-24.7`；Moka 基础能力已由用户确认。
 2. v0.1.11 真实 Session：49 filled、1 failed、48 manual、2 skipped；93 个采集字段中 40 个形成映射。
 3. v0.1.12 同一 Session 读旧简历，暴露“保存不切换当前简历”问题；v0.1.13 已修复。
-4. v0.1.13 当时本地检查 149/149；当前全量 `npm run check` 181/181。
+4. v0.1.13 当时本地检查 149/149；当前全量 `npm run check` 184/184。
 5. 字段对齐：20 个 Web 有字段但未填、26 个 Web 缺字段或招聘方选择、2 个用户专用控件、1 个选项不匹配。
 6. 已补 Web 字段：微信号、其它技能、个人爱好、英语证书获得时间。
 7. 长尾缺口：出生日期 `day_info` DatePicker、3 个无标签字段、虚拟列表和地区级联变体。
@@ -109,15 +109,17 @@
 - Hotjob/Dayee 会在 60 秒后自动保存整张表单；每次写入前必须获得用户确认，取消时不修改页面。
 - Hotjob 日期只验证了完整 `YYYY-MM-DD`；经历日期只有年月时必须人工处理，不能补造日期或“至今”。
 - 侧栏版本、页面 runtime 版本和 Session 版本必须一致；0.1.21 任务不能作为 0.1.22 验收。
+- Dayee 的 `client-plan` 只登记动作标识和 manualFieldIds，不接收答案值；禁用控件不能登记为执行动作。
 
 ## 最近完成
 
+- 2026-11-24: 补齐 Dayee Session/版本追踪；任务页与 RuntimeLog 可核对扩展、运行时、平台和 parser，计划载荷不包含答案值。
+- 2026-11-24: `npm run check` 通过 184/184、三端构建和 26 份 JSON 校验。
 - 2026-11-24: 保存用户提供的 Hotjob OuterHTML 和日志结论到 `.local/dayee-live-evidence/2026-11-24/`。
 - 2026-11-24: 用户确认侧栏为 v0.1.22；任务页仍显示 v0.1.21，定位专用路径 Session/版本日志缺口。
 - 2026-11-24: Hotjob 日志定位：Dayee 误走通用路径，毕业年份下拉残留导致整页 blocked。
 - 2026-11-24: Dayee v0.1.22 接入专用 `RecruitmentRuntime`，增加自动保存确认和取消不写入测试。
 - 2026-11-24: 粘贴 OuterHTML 离线回放为 13 区块、46 字段；Fixture 为 13 filled / 0 failed / 6 manual。
-- 2026-11-24: `npm run check` 通过 181/181、三端构建和 26 份 JSON 校验。
 - 2026-11-24: 用户确认 Moka、北森、Feishu 三个通用招聘系统的自动填写基础能力均已验证。
 - 2026-11-24: Web 新增专利、证书和结构化荣誉模块，补齐其他技能、学习形式与班级排名。
 - 2026-11-24: Web 桌面/390px 隔离 Chromium 验收通过；服务端保存回读一致，控制台错误 0。
@@ -166,6 +168,6 @@
 
 1. 选择下一个自研招聘站点，先查真实源码和运行态 DOM，再建立隔离适配器、脱敏 Fixture 和字段级验收。
 2. Web 新字段在真实 ATS 上验证映射和回读，尤其专利、证书和奖项类型；证据记录到 `docs/web-profile-fields-2026-11-24.md`。
-3. 重新加载 v0.1.22，真实 Hotjob Session 必须核对版本与 `dayee-antd-v1` parser，并记录所有 manual 字段；先读 `.local/dayee-live-evidence/2026-11-24/README.md`。
+3. 重新加载 v0.1.22，确认 Hotjob 自动保存后跑真实字段 Session；核对扩展、运行时和 Session 版本及 `dayee-antd-v1` parser，并记录所有 manual 字段。先读 `.local/dayee-live-evidence/2026-11-24/README.md`。
 4. Moka、Feishu、北森只处理明确的长尾租户或控件，不重做已验证基础链路。
 5. 公司 Logo 资产库按季度维护规则复核。

@@ -82,6 +82,7 @@
 41. Hotjob “毕业年份”只从已确认毕业月份提取四位年份；已选值先用显示文本回读，不能为验证重新打开菜单。
 42. Hotjob 真实 OuterHTML 保存在 `.local/dayee-live-evidence/2026-11-24/user-outerhtml.html`；文件可能含真实值，禁止提交外传。
 43. 侧栏显示版本不代表服务端任务版本；Dayee 专用路径必须补 Session ID、extensionVersion、runtimeVersion 和 parser 后，才能用任务页日志验收。
+44. Dayee 使用 `/client-plan` 登记本地计划动作元数据，不接受答案值；扩展版本与 runtime 版本必须一致，禁用控件和未知字段不能登记。
 
 ## 当前能力
 
@@ -95,13 +96,13 @@
 8. 字段目录 `2026-11-24.7` 支持前述字段以及 Feishu、Dayee 和 Beisen 的精确平台映射。
 9. 北森 v0.1.15 已在离线规则路径接入增栏状态机；本地 Fixture 教育、实习、项目各 1→2，用户已确认真实页面问题修复。
 10. Feishu 支持文本、普通下拉、学校搜索、年月范围、仅年份、“至今”、失败回滚、控件遮挡分级、按已验证进度增栏和逐字段回读。
-11. Dayee/Hotjob Ant Design 适配器已接入专用 `fillDayee()` 运行时；写入前提示站点自动保存，取消时不修改页面。
+11. Dayee/Hotjob Ant Design 适配器已接入专用 `fillDayee()` 运行时；确认自动保存后创建/刷新 Session、登记无答案值计划、回传逐字段结果；取消时不修改页面。
 12. Web 已覆盖专利、证书、奖项类型、学习形式、班级排名和其他技能；隔离 Chromium 保存回读通过。
 13. Moka、北森、Feishu 已由用户确认识别、标准字段、复合控件、重复记录和回读基础链路。
 
 ## 已验证基线
 
-1. 2026-11-24 最近核对：`npm run check` 通过 181/181 自动测试、类型检查、三端构建和 26 份仓库 JSON 校验。
+1. 2026-11-24 最近核对：`npm run check` 通过 184/184 自动测试、类型检查、三端构建和 26 份仓库 JSON 校验。
 2. Web 浏览器验收：连续长表单十组同时存在，教育新增保存、草稿恢复、删除和响应式布局通过。
 3. `test:platform`、`test:moka` 和 `test:panel` 通过；真正不可关闭菜单仍会 blocked。
 4. 本地开发默认端口为 Web `5186`、API `4318`。
@@ -117,7 +118,8 @@
 14. Feishu Fixture 的 3 条 2027 年实习全部新增，日期保持 failed，公司、职位和描述继续填写。
 15. Feishu 获奖日期 `2025-06-15` 在 Fixture 中写为 `2025`，年份面板选择、输入 value 回读和弹层关闭均通过。
 16. Dayee/Hotjob 真实页面完成 13 个区块结构取证；粘贴 OuterHTML 离线回放为 46 个有效字段。`npm run test:dayee` 专用运行时为 13 filled / 0 failed / 6 manual，1 次增栏、残留弹层 0；取消自动保存时页面不变。
-17. 用户确认侧栏为 v0.1.22，但任务页仍只有 v0.1.21 Session；日志版本追踪本身存在缺陷，需先修复。
+17. 用户确认侧栏为 v0.1.22 时，任务页仍只有 v0.1.21 Session；该历史 Session 不作为 v0.1.22 真实页面验收。
+18. 2026-11-24 Dayee Session 专项回归通过：无值计划登记、版本不一致拒绝、禁用字段拒绝、最终结果回传和日志元数据均覆盖；真实 v0.1.22 Session 尚未执行。
 17. Web 隔离 Chromium 验收确认 12 个资料分区、新增字段保存回读和 390px 无横向溢出；控制台错误 0。
 18. 2026-11-24 用户确认三个通用 ATS 的自动填写基础能力均已验证；未提供统一 Session ID、summary 和逐字段指标。
 
@@ -130,7 +132,7 @@
 3. Feishu 其他租户、自定义字段、工作经历业务门控、完整 Session 指标和服务端计划未覆盖。
 4. Web 专利、证书和结构化奖项尚未在真实 ATS 上逐字段复验。
 5. 北森 v0.1.15 的服务端计划、其他租户、文件类控件和更深地区级联未覆盖；已知问题已由用户确认修复，当前暂停。
-6. Hotjob 专用 Session/版本日志追踪、v0.1.22 真实确认 Session、其他租户和更多 Ant Design 控件未覆盖。
+6. Hotjob v0.1.22 真实确认 Session、其他租户和更多 Ant Design 控件未覆盖；Session/版本日志追踪代码已完成。
 7. 正式登录、`.doc`、OCR、生产数据库和整表最终流程验收未完成。
 8. 复杂无标签简历样本不足；未做真实付费模型验收。
 
@@ -142,7 +144,7 @@
 4. 北森默认暂停；新租户、组件变化或真实误填复发时，先读 `docs/ats-beisen-lessons.md`、`docs/beisen-closeout.md`。
 5. Moka、Feishu 只处理明确的长尾租户或控件；生日日期等缺口先取真实弹层 DOM。
 6. 不要启动浏览器自动化，除非用户明确授权。
-7. Hotjob 任务先修 Session/日志版本追踪，再读 `.local/dayee-live-evidence/2026-11-24/README.md` 和设计文档分析字段结果。
+7. Hotjob 任务确认插件与 runtime 为 v0.1.22 后，读 `.local/dayee-live-evidence/2026-11-24/README.md` 和设计文档，在用户确认自动保存后跑真实 Session。
 
 ## 不要重复
 

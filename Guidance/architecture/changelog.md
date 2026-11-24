@@ -1,6 +1,14 @@
 # 架构变更历史
 
-<!-- idx: Dayee v0.1.22专用运行时 | Feishu v0.1.21 年份选择 | Feishu v0.1.20 重复记录推进 | Feishu遮挡分级 | Feishu v0.1.18 年月回滚 | Dayee v0.1.17 Hotjob隔离适配器 | Feishu v0.1.16 ATSX适配器 | 北森v0.1.15增栏与重绘回读 | 公司Logo资产库子项目 | 北森v0.1.14运行时接入 | Moka暂停与ATS路由 | 真实页面最小证据阶梯 | v0.1.11多记录增栏 | 岗位纯HTTP试点 | v0.1.10实习日期组 | v0.1.9移除学习链路 | v0.1.8字段映射与诊断 | Moka状态化重复组 | 表单分层覆盖 | AI可选增强 | 目标态用户工作流 | Guidance 初始化 -->
+<!-- idx: Dayee本地计划无值登记 | Dayee v0.1.22专用运行时 | Feishu v0.1.21 年份选择 | Feishu v0.1.20 重复记录推进 | Feishu遮挡分级 | Feishu v0.1.18 年月回滚 | Dayee v0.1.17 Hotjob隔离适配器 | Feishu v0.1.16 ATSX适配器 | 北森v0.1.15增栏与重绘回读 | 公司Logo资产库子项目 | 北森v0.1.14运行时接入 | Moka暂停与ATS路由 | 真实页面最小证据阶梯 | v0.1.11多记录增栏 | 岗位纯HTTP试点 | v0.1.10实习日期组 | v0.1.9移除学习链路 | v0.1.8字段映射与诊断 | Moka状态化重复组 | 表单分层覆盖 | AI可选增强 | 目标态用户工作流 | Guidance 初始化 -->
+
+## 2026-11-24 — Dayee 本地计划无值登记
+
+**改了什么**: AgentSession 增加 extensionVersion、runtimeVersion、platform 和 parser；新增 `/v1/sessions/:id/client-plan`，只登记本地计划动作标识与 manualFieldIds。Dayee 在自动保存确认后创建/刷新 Session，发送 `started` 和最终 `filled`；RuntimeLog 同步记录版本与 parser。
+
+**为什么**: Dayee 专用运行时原先绕过服务端 Session，导致侧栏 `0.1.22` 与任务页 `0.1.21` 无法对账；同时不能为了追踪把本地计划中的答案值上传到服务端。
+
+**影响**: 扩展与运行时版本不一致时 Session 返回 `runtime_version_mismatch`；任务详情可显示扩展、运行时、平台和 parser。真实 Hotjob v0.1.22 Session 仍需用户确认自动保存后执行。
 
 ## 2026-11-24 — Dayee v0.1.22 Hotjob 专用运行时
 

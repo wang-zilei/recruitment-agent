@@ -4,10 +4,26 @@
 
 1. 当前插件 v0.1.22、字段目录 `2026-11-24.7`；Moka 基线仍为 v0.1.13。
 2. Feishu ATSX 适配器已接入文本、下拉、学校搜索、年月范围、仅年份日期、“至今”、失败回滚、控件遮挡分级、增栏和逐字段回读。
-3. 当前自动检查 181/181 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
+3. 当前自动检查 184/184 通过；Feishu 脱敏浏览器 Fixture 为 36 filled / 0 failed / 7 次增栏。
 4. 北森 v0.1.15 已由用户确认真实页面已知问题修复并暂停。
 5. Hotjob Dayee 已接入专用运行时；写入前确认站点自动保存，取消时页面不变。
-6. 以下历史证据不代表 Feishu、Hotjob 或其他租户已全面支持。
+6. Dayee 专用路径已补服务端 Session、版本追踪和无答案值计划登记；真实 v0.1.22 Session 待用户确认自动保存后复验。
+7. 以下历史证据不代表 Feishu、Hotjob 或其他租户已全面支持。
+
+## 2026-11-24 Hotjob v0.1.22 Session 与版本追踪
+
+本轮修复 Dayee 专用路径绕过服务端 Session、任务页无法证明 v0.1.22 运行的问题。未操作真实 Hotjob 页面，不把自动测试或 Fixture 结果当作真实 Session。
+
+1. AgentSession 新增 `extensionVersion`、`runtimeVersion`、`platform` 和 `parser`；新建 Session 直接记录扩展版本，旧数据读取时从保存记录补扩展版本。
+2. 新增 `/v1/sessions/:id/client-plan`，只登记 actionId、fieldId、action type 和 manualFieldIds。请求中的答案 `value` 会因严格 Schema 被拒绝。
+3. 服务端校验登记动作属于当前 Snapshot 或重复组增栏按钮；文件、验证码、条款等禁用控件不能登记为执行动作。
+4. 扩展版本与页面 runtime 版本不一致时返回 `runtime_version_mismatch`；避免侧栏版本和 Session 版本混合验收。
+5. `fillDayee()` 在用户确认自动保存后创建/刷新 Session，执行 `create -> analyze -> client-plan -> started`；增栏后重新采集并登记新计划。
+6. 填写完成通过 `client-event` 回传 filled/failed/manual/skipped 和 summary；Session 保留平台、parser 和版本字段，逐字段结果仍由现有任务页读取。
+7. RuntimeLog 增加 extensionVersion、runtimeVersion、platform、parser；侧栏日志显示对应值，任务详情新增同一组追踪信息。
+8. 专项测试覆盖 Dayee 追踪调用顺序、计划载荷无答案值、版本不一致拒绝、禁用字段拒绝、结果回传和任务元数据读回。
+9. `npm run check` 通过：184/184 自动测试、类型检查、三端构建和 26 份 JSON 校验。
+10. 下一步仍需用户在真实 Chrome 重载 v0.1.22，确认 Hotjob 自动保存后执行一次完整字段级 Session；历史 0.1.21 Session 不作为本轮验收。
 
 ## 2026-11-24 Hotjob 首轮日志定位与 Dayee 专用运行路径
 

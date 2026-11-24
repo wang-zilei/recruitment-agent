@@ -1,6 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { z } from 'zod'
-import { diagnosticLogSchema, fieldResultSchema, fillPlanSchema, optionSchema, pageModelSchema, pageSnapshotSchema, summarySchema } from '@recruitment/contracts'
+import { clientPlanSchema, diagnosticLogSchema, fieldResultSchema, fillPlanSchema, optionSchema, pageModelSchema, pageSnapshotSchema, platformIds, summarySchema } from '@recruitment/contracts'
 import { ClientError, readExtensionContext, requestJson, validateConnection, VERSION, type Connection, type RuntimeLog, type WorkspaceCache } from './client'
 import { scrubSnapshot, safePageUrl } from './safety'
 
@@ -17,7 +17,7 @@ const sessionInputSchema = z.object({ installId: z.string().max(200), extensionV
 const connectionSchema = z.object({ serverUrl: z.string().max(300), token: z.string().min(1).max(200), workspaceId: z.string().min(1).max(200) }).strict()
 const webCredentialsSchema = z.object({ workspaceId: z.string().min(1).max(200), token: z.string().min(1).max(200) }).strict()
 const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
-const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), status: z.string().max(100), summary: summarySchema, results: z.array(fieldResultSchema).max(2000), diagnostics: z.array(diagnosticLogSchema).max(500).optional() }).strict()
+const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), status: z.string().max(100), extensionVersion: z.string().max(100), runtimeVersion: z.string().max(100), platform: z.enum(platformIds).optional(), parser: z.string().max(100), summary: summarySchema, results: z.array(fieldResultSchema).max(2000), diagnostics: z.array(diagnosticLogSchema).max(500).optional() }).strict()
 const idSchema = z.string().min(1).max(200)
 const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS'])
 
@@ -220,6 +220,11 @@ export function createBackground(api: typeof chrome) {
             data = fillPlanSchema.parse(await requestJson(scoped(state, sessionId, tabId), `/v1/sessions/${encodeURIComponent(sessionId)}/build-plan`, body))
             state.tasks[sessionId].status = 'values_ready'; break
           }
+          case 'CLIENT_PLAN': {
+            const { sessionId, plan } = z.object({ sessionId: idSchema, plan: clientPlanSchema }).strict().parse(message.payload)
+            await requestJson(scoped(state, sessionId, tabId), `/v1/sessions/${encodeURIComponent(sessionId)}/client-plan`, plan)
+            state.tasks[sessionId].status = 'values_ready'; break
+          }
           case 'CLIENT_EVENT': {
             const { sessionId, input } = z.object({ sessionId: idSchema, input: eventSchema }).strict().parse(message.payload)
             const scope = scoped(state, sessionId, tabId)
@@ -237,7 +242,7 @@ export function createBackground(api: typeof chrome) {
           case 'LOG': {
             const log = logSchema.parse(message.payload)
 
-            state.logs.push({ at: log.at, sessionId: log.sessionId, hostname: log.hostname, status: log.status, summary: log.summary, results: log.results.map(result => ({ actionId: result.actionId, fieldId: result.fieldId, status: result.status, verified: result.verified, label: result.label, reason: result.reason })), diagnostics: log.diagnostics })
+            state.logs.push({ at: log.at, sessionId: log.sessionId, hostname: log.hostname, status: log.status, extensionVersion: log.extensionVersion, runtimeVersion: log.runtimeVersion, platform: log.platform, parser: log.parser, summary: log.summary, results: log.results.map(result => ({ actionId: result.actionId, fieldId: result.fieldId, status: result.status, verified: result.verified, label: result.label, reason: result.reason })), diagnostics: log.diagnostics })
             if (state.connection) for (const diagnostic of log.diagnostics || []) await requestJson(state.connection, '/v1/diagnostics', diagnostic).catch(() => {})
             state.logs = state.logs.slice(-200); data = { stored: true }; break
           }

@@ -3,7 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { diagnosticLogSchema, fieldResultSchema, fillPlanSchema, optionSchema, pageModelSchema, pageSnapshotSchema, profileContextSchema, resumeSchema, summarySchema, type AgentSession, type Workspace } from '@recruitment/contracts'
+import { clientPlanSchema, diagnosticLogSchema, fieldResultSchema, fillPlanSchema, optionSchema, pageModelSchema, pageSnapshotSchema, profileContextSchema, resumeSchema, summarySchema, type AgentSession, type Workspace } from '@recruitment/contracts'
 import { analyze, chooseOption, fact, plan } from './planner.js'
 import { ModelGateway, type ModelOptions } from './model.js'
 import { allowedPath, ApiError, auditLabel, cleanUrl, Limiter, newToken, prohibited, sanitizeSnapshot, tokenHash, tokenMatches, validate } from './security.js'
@@ -167,7 +167,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     if (!saved.resumes.some(resume => resume.id === input.resumeId)) throw new ApiError(404, 'resume_not_found')
     limiter.take(`install:${saved.workspaceId}:${input.installId}`, 20, now())
     const sessionId = randomUUID(), sessionToken = newToken('session'), at = iso()
-    const session: AgentSession = { sessionId, status: 'created', installId: input.installId, resumeId: input.resumeId, hostname: input.hostname, pageUrl: cleanUrl(input.pageUrl, input.hostname), company: auditLabel(input.company), position: input.position, createdAt: at, updatedAt: at, expiresAt: new Date(now() + 3_600_000).toISOString(), events: [{ status: 'created', at, message: 'created' }] }
+    const session: AgentSession = { sessionId, status: 'created', installId: input.installId, resumeId: input.resumeId, hostname: input.hostname, pageUrl: cleanUrl(input.pageUrl, input.hostname), company: auditLabel(input.company), position: input.position, extensionVersion: input.extensionVersion, createdAt: at, updatedAt: at, expiresAt: new Date(now() + 3_600_000).toISOString(), events: [{ status: 'created', at, message: 'created' }] }
     db.sessions.push({ workspaceId: saved.workspaceId, tokenHash: tokenHash(sessionToken), extensionVersion: input.extensionVersion, session, actions: [], manualFieldIds: [] })
     return { sessionId, sessionToken, status: 'created' }
   }))
@@ -215,6 +215,35 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
       return { failure: 'answer_failed' }
     }
   }).then(result => { if ('failure' in result) throw new ApiError(502, result.failure ?? 'answer_failed'); return result }))
+  app.post('/v1/sessions/:id/client-plan', request => transaction(db => {
+    const saved = task(db, request), input = validate(clientPlanSchema, request.body)
+    if (!saved.snapshot) throw new ApiError(409, 'analysis_required')
+    if (!['page_analyzed', 'values_ready'].includes(saved.session.status)) throw new ApiError(409, 'invalid_session_state')
+    if (saved.session.extensionVersion !== input.runtimeVersion) throw new ApiError(409, 'runtime_version_mismatch')
+    if (new Set(input.actions.map(action => action.actionId)).size !== input.actions.length) throw new ApiError(400, 'duplicate_plan_action')
+    if (new Set(input.manualFieldIds).size !== input.manualFieldIds.length) throw new ApiError(400, 'duplicate_manual_field')
+    const fieldsById = new Map(saved.snapshot.fields.map(field => [field.fieldId, field]))
+    const addButtonIds = new Set(saved.snapshot.repeatableGroups.map(group => group.addButtonId).filter((id): id is string => !!id))
+    for (const action of input.actions) {
+      const actionField = fieldsById.get(action.fieldId)
+      const validAdd = action.type === 'add_record' && addButtonIds.has(action.fieldId)
+      if (!actionField && !validAdd) throw new ApiError(400, 'invalid_plan_field')
+      if (actionField && prohibited(actionField)) throw new ApiError(400, 'invalid_plan_field')
+    }
+    for (const fieldId of input.manualFieldIds) if (!fieldsById.has(fieldId)) throw new ApiError(400, 'invalid_manual_field')
+    if (input.manualFieldIds.some(fieldId => input.actions.some(action => action.fieldId === fieldId))) throw new ApiError(400, 'plan_field_conflict')
+    const ledger = new Map(saved.actions.map(action => [action.actionId, action]))
+    for (const action of input.actions) ledger.set(action.actionId, action)
+    if (ledger.size > 2000) throw new ApiError(409, 'action_limit')
+    saved.actions = [...ledger.values()]
+    saved.manualFieldIds = [...new Set([...saved.manualFieldIds, ...input.manualFieldIds])]
+    saved.session.runtimeVersion = input.runtimeVersion
+    saved.session.platform = input.platform
+    saved.session.parser = input.parser
+    if (saved.session.status === 'page_analyzed') transition(saved.session, 'values_ready', iso(), 'client_plan_registered')
+    else saved.session.updatedAt = iso()
+    return { status: saved.session.status, runtimeVersion: saved.session.runtimeVersion, platform: saved.session.platform, parser: saved.session.parser }
+  }))
   app.post('/v1/sessions/:id/client-event', request => transaction(db => {
     const saved = task(db, request), input = validate(eventSchema, request.body)
     const next: AgentSession['status'] = input.event === 'started' ? 'client_filling' : input.event === 'filled' ? 'closed' : input.event === 'timeout' ? 'client_timeout' : 'closed'

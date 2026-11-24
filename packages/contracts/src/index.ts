@@ -54,6 +54,8 @@ export const pageSnapshotSchema = z.object({
   iframes: z.array(z.object({ framePath: z.array(z.number()), accessible: z.boolean(), reason: z.string().optional() })).default([]),
 })
 export type PageSnapshot = z.infer<typeof pageSnapshotSchema>
+export const platformIds = ['beisen', 'feishu', 'moka', 'dayee', 'generic'] as const
+export type PlatformId = typeof platformIds[number]
 export const fieldModelSchema = z.object({ fieldId: z.string(), canonicalPath: z.string().nullable(), recordIndex: z.number().int().nonnegative(), confidence: z.number().min(0).max(1), controlType: z.enum(controlTypes), required: z.boolean(), optionSource: z.enum(['page', 'none']).default('none'), reason: z.string().optional() })
 export const pageModelSchema = z.object({ status: z.literal('page_analyzed'), pageType: z.literal('application_form'), fields: z.array(fieldModelSchema), sections: z.array(sectionSchema), repeatableGroups: z.array(repeatableGroupSchema), needsPopupDecision: z.boolean().default(false) })
 export type PageModel = z.infer<typeof pageModelSchema>
@@ -77,10 +79,17 @@ export type FillSummary = z.infer<typeof summarySchema>
 export const sessionStatuses = ['created', 'page_analyzed', 'values_ready', 'client_filling', 'closed', 'analysis_failed', 'answer_failed', 'client_timeout'] as const
 export const sessionSchema = z.object({
   sessionId: z.string(), status: z.enum(sessionStatuses), installId: z.string(), resumeId: z.string().optional(), company: z.string(), position: z.string(), hostname: z.string(), pageUrl: z.string(),
+  extensionVersion: z.string().max(100).optional(), runtimeVersion: z.string().max(100).optional(), platform: z.enum(platformIds).optional(), parser: z.string().max(100).optional(),
   createdAt: z.string(), updatedAt: z.string(), expiresAt: z.string(), summary: summarySchema.optional(), results: z.array(fieldResultSchema).optional(),
   events: z.array(z.object({ status: z.enum(sessionStatuses), at: z.string(), message: z.string() })), error: z.string().optional(),
 })
 export type AgentSession = z.infer<typeof sessionSchema>
+export const clientPlanSchema = z.object({
+  runtimeVersion: z.string().min(1).max(100), platform: z.enum(platformIds), parser: z.string().min(1).max(100),
+  actions: z.array(z.object({ actionId: z.string().min(1).max(500), fieldId: z.string().min(1).max(500), type: z.enum(actionTypes) }).strict()).max(2000),
+  manualFieldIds: z.array(z.string().min(1).max(500)).max(1000),
+}).strict()
+export type ClientPlan = z.infer<typeof clientPlanSchema>
 export const extensionContextSchema = z.object({ workspaceId: z.string().min(1), resumes: z.array(resumeSchema), activeResumeId: z.string().nullable() }).strict()
 export type ExtensionContext = z.infer<typeof extensionContextSchema>
 

@@ -740,6 +740,49 @@ export class RecruitmentRuntime {
     }
   }
 
+  /** Create or refresh the server-visible task ledger without sending local plan answer values. */
+  private async syncDayeeSession(snapshot: PageSnapshot, plan: FillPlan): Promise<boolean> {
+    if (!this.workspace || !this.state.connected) return false
+    const resumeId = this.state.activeResumeId
+    if (!resumeId) return false
+    let sessionId = this.state.sessionId
+    try {
+      if (!sessionId) {
+        sessionId = await this.transport.createSession({
+          installId: this.workspace.installId,
+          extensionVersion: VERSION,
+          hostname: snapshot.page.hostname,
+          pageUrl: snapshot.page.url,
+          company: this.state.company,
+          position: this.state.position,
+          resumeId,
+        })
+        this.update({ sessionId })
+      }
+      await this.transport.analyze(sessionId, snapshot)
+      await this.transport.clientPlan(sessionId, {
+        runtimeVersion: VERSION,
+        platform: 'dayee',
+        parser: 'dayee-antd-v1',
+        actions: plan.actions.map(action => ({ actionId: action.actionId, fieldId: action.fieldId, type: action.type })),
+        manualFieldIds: [...new Set(plan.manualFields.map(field => field.fieldId))],
+      })
+      await this.transport.event(sessionId, { event: 'started' })
+      return true
+    } catch {
+      if (sessionId) await this.closeSession(sessionId)
+      this.addDiagnostic({
+        phase: 'transport',
+        level: 'warning',
+        code: 'dayee_session_tracking_failed',
+        message: '服务端任务追踪不可用，继续使用本地确认资料',
+        parser: 'dayee-antd-v1',
+      })
+      this.update({ sessionId: null, connected: false, offline: !!this.workspace?.resumes.length, reason: 'offline_cached_plan' })
+      return false
+    }
+  }
+
   /** Dayee requires explicit acknowledgement because Hotjob persists form changes by itself. */
   private async fillDayee(signal: AbortSignal, resume: Resume): Promise<RuntimeState> {
     let catalog = captureDayeePage(this.root)
@@ -789,6 +832,7 @@ export class RecruitmentRuntime {
       return this.getState()
     }
 
+    await this.syncDayeeSession(snapshot, plan)
     const results: FieldResult[] = []
     const processed = new Set<string>()
     const structureIds = new Set<string>()
@@ -798,11 +842,12 @@ export class RecruitmentRuntime {
     let blocked = false
     try {
       const groupFor = (action: FillAction) => action.groupId || snapshot.repeatableGroups.find(group => group.sectionId === snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId)?.groupId
-      const refreshPlan = () => {
+      const refreshPlan = async () => {
         catalog = captureDayeePage(this.root)
         snapshot = dayeePageSnapshot(this.root)
         plan = planDayee(snapshot, resume.profile)
         this.update({ analysis: { fields: snapshot.fields.length, mapped: plan.actions.filter(action => action.type !== 'add_record' && !action.purpose).length, groups: snapshot.repeatableGroups.length } })
+        if (this.state.sessionId && this.state.connected) await this.syncDayeeSession(snapshot, plan)
       }
       for (let turn = 0; turn < 1000; turn++) {
         if (signal.aborted || this.disposed) return this.getState()
@@ -911,7 +956,7 @@ export class RecruitmentRuntime {
           if (blocked || structure) break
         }
         if (blocked) break
-        if (mutatedStructure) refreshPlan()
+        if (mutatedStructure) await refreshPlan()
       }
 
       if (!blocked && !signal.aborted && !this.disposed) {
@@ -965,14 +1010,24 @@ export class RecruitmentRuntime {
         })
       }
       const summary = summarize(results)
+      let resultError: string | undefined
+      if (this.state.sessionId && this.state.connected) {
+        try {
+          await this.transport.event(this.state.sessionId, { event: 'filled', results, summary })
+        } catch (error) {
+          resultError = error instanceof ClientError ? `result_ack_${error.code}` : 'filled_event_pending'
+          this.addDiagnostic({ phase: 'transport', level: 'error', code: 'filled_event_pending', message: '结果尚未被服务端确认', parser: 'dayee-antd-v1' })
+          await this.closeSession(this.state.sessionId)
+        }
+      }
       this.update({
-        status: blocked ? 'blocked' : 'closed',
+        status: blocked ? 'blocked' : resultError ? 'failed' : 'closed',
         results,
         summary,
         fieldSummary: summary,
         currentField: undefined,
         progress: { completed: results.length, total: plan.actions.length },
-        reason: blocked ? 'page_popup_blocked' : undefined,
+        reason: blocked ? 'page_popup_blocked' : resultError,
       })
       this.addDiagnostic({
         phase: 'readback',
@@ -992,6 +1047,7 @@ export class RecruitmentRuntime {
       if (!signal.aborted && !this.disposed) {
         this.addDiagnostic({ phase: 'fill', level: 'error', code: 'dayee_fill_failed', message: error instanceof Error ? error.message.slice(0, 500) : 'Hotjob 填写异常', parser: 'dayee-antd-v1' })
         this.update({ status: 'failed', reason: 'dayee_fill_failed' })
+        if (this.state.sessionId) await this.closeSession(this.state.sessionId)
         await this.recordLog().catch(() => {})
       }
       return this.getState()
@@ -1020,9 +1076,18 @@ export class RecruitmentRuntime {
     this.closingSessions.set(sessionId, closing)
     return closing
   }
+  private runtimeInfo(): { platform: NonNullable<PageSnapshot['page']['platform']>; parser: string; runtimeVersion: string } {
+    const reason = detectRuntime(this.root).reason
+    if (reason === 'platform_beisen') return { platform: 'beisen', parser: 'beisen-phoenix-v1', runtimeVersion: VERSION }
+    if (reason === 'platform_feishu') return { platform: 'feishu', parser: 'feishu-atsx-v1', runtimeVersion: VERSION }
+    if (reason === 'platform_dayee') return { platform: 'dayee', parser: 'dayee-antd-v1', runtimeVersion: VERSION }
+    if (reason === 'platform_moka') return { platform: 'moka', parser: 'native-v2', runtimeVersion: VERSION }
+    return { platform: 'generic', parser: 'native-v2', runtimeVersion: VERSION }
+  }
   private async recordLog() {
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
-    const log: RuntimeLog = { at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, status: this.state.status, summary: this.state.summary, results: [...this.state.repeatResults, ...this.state.results], diagnostics: this.diagnostics.splice(0) }
+    const runtime = this.runtimeInfo()
+    const log: RuntimeLog = { at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, status: this.state.status, extensionVersion: VERSION, ...runtime, summary: this.state.summary, results: [...this.state.repeatResults, ...this.state.results], diagnostics: this.diagnostics.splice(0) }
     this.update({ log: [...this.state.log, log].slice(-20) })
     await this.transport.saveLog(log)
   }

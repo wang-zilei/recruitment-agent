@@ -1,10 +1,10 @@
 /** 文件作用：浏览器插件测试，使用合成控件和模拟浏览器接口验证执行边界。 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fieldSnapshotSchema, fillPlanSchema, pageModelSchema, type FillAction, type FillPlan, type PageModel, type PageOption, type PageSnapshot, type Resume } from '@recruitment/contracts'
+import { fieldSnapshotSchema, fillPlanSchema, pageModelSchema, type ClientPlan, type FillAction, type FillPlan, type PageModel, type PageOption, type PageSnapshot, type Resume } from '@recruitment/contracts'
 import { testProfile } from '../../tests/support/profile'
 import { PageCapture, type FieldBinding } from '../src/capture.js'
-import { type ClientEvent, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from '../src/client.js'
+import { VERSION, type ClientEvent, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from '../src/client.js'
 import { controlSelector } from '../src/dom.js'
 import { addButtonContentTarget, FormExecutor } from '../src/executor.js'
 import { planOffline } from '../src/planner.js'
@@ -105,6 +105,7 @@ class TransportStub implements RuntimeTransport {
   readonly events: ClientEvent[] = []
   readonly logs: RuntimeLog[] = []
   readonly inputs: SessionInput[] = []
+  readonly clientPlans: ClientPlan[] = []
   snapshot?: PageSnapshot
   workspace: WorkspaceCache = { resumes: [resume('old', 'Old Name')], activeResumeId: 'old', installId: 'test-install', connected: false, offline: true }
   load = async () => structuredClone(this.workspace)
@@ -117,6 +118,7 @@ class TransportStub implements RuntimeTransport {
   async createSession(input: SessionInput) { this.calls.push('create'); this.inputs.push(input); return this.create() }
   async analyze(_sessionId: string, snapshot: PageSnapshot): Promise<PageModel> { this.calls.push('analyze'); this.snapshot = snapshot; await this.onAnalyze(); return pageModelSchema.parse({ status: 'page_analyzed', pageType: 'application_form', fields: [], sections: [], repeatableGroups: [] }) }
   async plan(): Promise<FillPlan> { this.calls.push('plan'); await this.onPlan(); return planOffline(this.snapshot!, this.workspace.resumes.find(item => item.id === this.workspace.activeResumeId)!.profile) }
+  async clientPlan(_sessionId: string, input: ClientPlan) { this.calls.push('client-plan'); this.clientPlans.push(input) }
   async event(_sessionId: string, input: ClientEvent) { this.calls.push(input.event); this.events.push(input); await this.onEvent(input) }
   async popup(_sessionId: string, _fieldId: string, _value: string | string[], _options: PageOption[]) { return { optionId: null } }
   async saveLog(log: RuntimeLog) { this.logs.push(log) }
@@ -529,6 +531,27 @@ test('startFill drops a removed explicit choice and uses the refreshed formal ac
   fixture.clean()
 })
 
+test('Dayee session tracking registers metadata and starts without writable plan values', async () => {
+  const fixture = dom()
+  const transport = new TransportStub()
+  transport.workspace = { ...transport.workspace, connected: true, offline: false }
+  const runtime = new RecruitmentRuntime(fixture.document, transport)
+  await runtime.init()
+  const snapshot = new PageCapture(fixture.document).capture()
+  const localPlan = plan([action(snapshot.fields[0].fieldId, 'set_text', 'Private answer')])
+  const tracker = runtime as unknown as { syncDayeeSession(snapshot: PageSnapshot, plan: FillPlan): Promise<boolean> }
+  assert.equal(await tracker.syncDayeeSession(snapshot, localPlan), true)
+  assert.equal(runtime.getState().sessionId, 'test-session')
+  assert.deepEqual(transport.calls, ['workspace', 'create', 'analyze', 'client-plan', 'started'])
+  assert.equal(transport.inputs[0].extensionVersion, VERSION)
+  assert.equal(transport.clientPlans[0].runtimeVersion, VERSION)
+  assert.equal(transport.clientPlans[0].platform, 'dayee')
+  assert.equal(transport.clientPlans[0].parser, 'dayee-antd-v1')
+  assert.equal(JSON.stringify(transport.clientPlans[0]).includes('Private answer'), false)
+  await runtime.destroy()
+  fixture.clean()
+})
+
 test('refresh failure keeps confirmed values usable offline', async () => {
   const fixture = dom()
   const transport = new TransportStub()
@@ -541,6 +564,11 @@ test('refresh failure keeps confirmed values usable offline', async () => {
   assert.equal(state.offline, true)
   assert.equal(fixture.inputs[0].value, 'Old Name')
   await runtime.destroy()
+  const log = transport.logs.at(-1)
+  assert.equal(log?.extensionVersion, VERSION)
+  assert.equal(log?.runtimeVersion, VERSION)
+  assert.equal(log?.platform, 'generic')
+  assert.equal(log?.parser, 'native-v2')
   fixture.clean()
 })
 

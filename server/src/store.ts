@@ -28,6 +28,7 @@ function migrateLegacyDatabase(input: unknown): unknown {
   for (const saved of db.sessions || []) {
     const session = saved.session as Record<string, unknown> | undefined
     if (!session) continue
+    if (!session.extensionVersion && typeof saved.extensionVersion === 'string') session.extensionVersion = saved.extensionVersion
     if (session.status === 'learning' || session.status === 'learning_failed') { session.status = 'closed'; delete session.error }
     for (const event of Array.isArray(session.events) ? session.events as Array<Record<string, unknown>> : []) {
       if (event.status === 'learning' || event.status === 'learning_failed') event.status = 'closed'

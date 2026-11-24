@@ -1,5 +1,5 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
-import { diagnosticLogSchema, extensionContextSchema, fillPlanSchema, pageModelSchema, type DiagnosticLog, type ExtensionContext, type FieldResult, type FillPlan, type FillSummary, type PageModel, type PageOption, type PageSnapshot, type Resume } from '@recruitment/contracts'
+import { diagnosticLogSchema, extensionContextSchema, fillPlanSchema, pageModelSchema, type ClientPlan, type DiagnosticLog, type ExtensionContext, type FieldResult, type FillPlan, type FillSummary, type PageModel, type PageOption, type PageSnapshot, type PlatformId, type Resume } from '@recruitment/contracts'
 import { scrubSnapshot } from './safety'
 
 export const VERSION = '0.1.22'
@@ -13,11 +13,12 @@ export interface RuntimeTransport {
   createSession(input: SessionInput): Promise<string>
   analyze(sessionId: string, snapshot: PageSnapshot): Promise<PageModel>
   plan(sessionId: string, model: PageModel, company: string, position: string): Promise<FillPlan>
+  clientPlan(sessionId: string, plan: ClientPlan): Promise<void>
   event(sessionId: string, input: ClientEvent): Promise<void>
   popup(sessionId: string, fieldId: string, value: string | string[], options: PageOption[]): Promise<{ optionId: string | null; path?: string[] }>
   saveLog(log: RuntimeLog): Promise<void>
 }
-export type RuntimeLog = { at: string; sessionId: string | null; hostname: string; status: string; summary: FillSummary; results: FieldResult[]; diagnostics?: DiagnosticLog[] }
+export type RuntimeLog = { at: string; sessionId: string | null; hostname: string; status: string; extensionVersion: string; runtimeVersion: string; platform?: PlatformId; parser: string; summary: FillSummary; results: FieldResult[]; diagnostics?: DiagnosticLog[] }
 
 
 export function validateConnection(input: Connection): Connection {
@@ -140,6 +141,7 @@ export class DemoTransport implements RuntimeTransport {
   }
   async analyze(sessionId: string, snapshot: PageSnapshot): Promise<PageModel> { return pageModelSchema.parse(await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/analyze-page`, scrubSnapshot(snapshot))) }
   async plan(sessionId: string, pageModel: PageModel, company: string, position: string): Promise<FillPlan> { return fillPlanSchema.parse(await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/build-plan`, { pageModel, company, position })) }
+  async clientPlan(sessionId: string, plan: ClientPlan): Promise<void> { await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/client-plan`, plan) }
   async event(sessionId: string, input: ClientEvent): Promise<void> { await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/client-event`, input) }
   async popup(sessionId: string, fieldId: string, value: string | string[], options: PageOption[]) { return requestJson<{ optionId: string | null; path?: string[] }>(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/popup-decision`, { fieldId, value, options }) }
   async saveLog(log: RuntimeLog): Promise<void> {
@@ -163,6 +165,7 @@ export class ExtensionTransport implements RuntimeTransport {
   createSession(input: SessionInput) { return this.send<string>('CREATE_SESSION', input) }
   analyze(sessionId: string, snapshot: PageSnapshot) { return this.send<PageModel>('ANALYZE', { sessionId, snapshot: scrubSnapshot(snapshot) }) }
   plan(sessionId: string, pageModel: PageModel, company: string, position: string) { return this.send<FillPlan>('PLAN', { sessionId, pageModel, company, position }) }
+  clientPlan(sessionId: string, plan: ClientPlan) { return this.send<void>('CLIENT_PLAN', { sessionId, plan }) }
   event(sessionId: string, input: ClientEvent) { return this.send<void>('CLIENT_EVENT', { sessionId, input }) }
   popup(sessionId: string, fieldId: string, value: string | string[], options: PageOption[]) { return this.send<{ optionId: string | null; path?: string[] }>('POPUP', { sessionId, fieldId, value, options }) }
   saveLog(log: RuntimeLog) { return this.send<void>('LOG', log) }

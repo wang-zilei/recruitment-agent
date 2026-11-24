@@ -190,6 +190,9 @@ button.task-row:hover { background: #f7faf9; }
 .field-results { display: grid; gap: 8px; }
 .field-results > div { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; align-items: center; border-bottom: 1px solid #edf0f1; padding-bottom: 7px; }
 .field-results > div > .muted { grid-column: 1 / -1; }
+.task-runtime-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 11px; margin-top: 18px; }
+.task-runtime-meta span { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.task-runtime-meta strong { color: var(--text); overflow-wrap: anywhere; }
 .task-detail-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; margin-top: 19px; padding-top: 12px; border-top: 1px solid var(--line); }
 .task-detail-meta span { display: flex; align-items: center; gap: 5px; }
 .checkbox-line { display: flex; align-items: flex-start; gap: 8px; margin-top: 20px; font-size: 12px; }

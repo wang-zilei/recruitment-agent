@@ -75,6 +75,52 @@ test('all repeat groups respect sections and recordIndex; education adds then re
   assert.equal(updatedModel.fields.length, expanded.fields.length)
 })
 
+test('dedicated client plans register action metadata and preserve answer values off the session payload', async t => {
+  const h = await harness(t), created = await h.create('0.1.22'), path = `/v1/sessions/${created.sessionId}`
+  const page = snapshot([
+    field('name', '姓名'),
+    field('captcha', '验证码', { controlType: 'captcha', sensitive: true }),
+  ])
+  page.repeatableGroups = [{ groupId: 'education', sectionId: 'education', label: '教育经历', canonicalGroup: 'education', recordCount: 1, addButtonId: 'education-add' }]
+  await h.request(`${path}/analyze-page`, created.sessionToken, page)
+  const clientPlan = {
+    runtimeVersion: '0.1.22',
+    platform: 'dayee',
+    parser: 'dayee-antd-v1',
+    actions: [
+      { actionId: 'local-name', fieldId: 'name', type: 'set_text' },
+      { actionId: 'add-education-1', fieldId: 'education-add', type: 'add_record' },
+    ],
+    manualFieldIds: ['captcha'],
+  }
+  await h.request(`${path}/client-plan`, created.sessionToken, { ...clientPlan, runtimeVersion: '0.1.21' }, 'POST', 409)
+  await h.request(`${path}/client-plan`, created.sessionToken, clientPlan)
+  await h.request(`${path}/client-plan`, created.sessionToken, clientPlan)
+  await h.request(`${path}/client-plan`, created.sessionToken, { ...clientPlan, actions: [{ actionId: 'forged', fieldId: 'unknown', type: 'set_text' }] }, 'POST', 400)
+  await h.request(`${path}/client-plan`, created.sessionToken, { ...clientPlan, actions: [{ actionId: 'local-name', fieldId: 'name', type: 'set_text', value: 'PRIVATE_ANSWER' }] }, 'POST', 400)
+  const registered = await h.request(path, h.auth.token)
+  assert.equal(registered.status, 'values_ready')
+  assert.equal(registered.extensionVersion, '0.1.22')
+  assert.equal(registered.runtimeVersion, '0.1.22')
+  assert.equal(registered.platform, 'dayee')
+  assert.equal(registered.parser, 'dayee-antd-v1')
+  await h.request(`${path}/client-event`, created.sessionToken, { event: 'started' })
+  const finished = await h.request(`${path}/client-event`, created.sessionToken, {
+    event: 'filled',
+    results: [
+      { actionId: 'local-name', fieldId: 'name', status: 'filled', verified: true },
+      { actionId: 'add-education-1', fieldId: 'education-add', status: 'filled', verified: true },
+      { actionId: 'manual:captcha', fieldId: 'captcha', status: 'manual', verified: false, reason: 'user_only_control' },
+    ],
+    summary: { filled: 2, failed: 0, manual: 1, skipped: 0 },
+  })
+  assert.equal(finished.status, 'closed')
+  assert.deepEqual(finished.events.map((event: { status: string }) => event.status), ['created', 'page_analyzed', 'values_ready', 'client_filling', 'closed'])
+  const disk = await readFile(h.dataFile, 'utf8')
+  assert.ok(disk.includes('local-name'))
+  assert.ok(!disk.includes('TEST_PREFILLED_NAME') && !disk.includes('PRIVATE_ANSWER'))
+})
+
 test('dates, date ranges, region projection, enum aliases and ambiguous options are conservative', async t => {
   const h = await harness(t), profile = structuredClone(h.resume.profile)
   profile.basic.birthDate = '2000年6月12日'; profile.education[0].start = '2019/9'; profile.education[0].level = '本科'; profile.education[0].academicDegree = '学士'

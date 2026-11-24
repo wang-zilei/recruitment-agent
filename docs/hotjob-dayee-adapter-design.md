@@ -14,6 +14,8 @@ Hotjob 当前页面可按独立 `dayee` 适配器接入，页面技术栈是 Ant
 
 Hotjob 每 60 秒自动保存整张表单，真实取证中已观察到 `POST /resume/info/edit`。运行时在修改页面前必须显示确认；取消后不写入任何字段，确认后才继续。
 
+Dayee 现在同时接入服务端 Session：用户确认自动保存后，插件创建任务、分析页面并登记本地计划动作元数据，填写结束回传逐字段结果。登记不包含答案值。
+
 ## 真实页面证据
 
 1. 页面为 `wecruit.hotjob.cn` 下的 `resumeOperation.html`；仓库只记录 hostname 和 pathname，不保存完整 query、`resumeId`、`tid`、`pid` 或 `qTid`。
@@ -122,6 +124,16 @@ Hotjob 每 60 秒自动保存整张表单，真实取证中已观察到 `POST /r
 1. Dayee 专用路径先完成采集、映射和计划，再显示“Hotjob 会在填写过程中自动保存，是否继续”的确认。
 2. 取消确认时，计划动作全部记为 skipped，页面不发生任何写入。
 3. 确认后才执行字段和增栏动作；该确认不沿用为长期授权。
+4. 确认后创建服务端 Session；版本字段不一致时停止 Session 登记，页面执行仍按本地确认资料继续。
+
+## Session 与版本追踪
+
+1. Session 记录 `extensionVersion`、`runtimeVersion`、`platform=dayee` 和 `parser=dayee-antd-v1`。
+2. `/v1/sessions/:id/client-plan` 只接收 actionId、fieldId、action type 和 manualFieldIds；请求出现答案 `value` 时校验失败。
+3. 服务端校验动作字段必须存在于当前 Snapshot，或属于已识别的重复组增栏按钮；文件、验证码、条款等禁用控件不能登记为执行动作。
+4. 扩展版本和页面运行时版本不一致时返回 `runtime_version_mismatch`，旧版本 Session 不进入 v0.1.22 验收。
+5. 发生增栏后重新采集 Snapshot、刷新本地计划并登记新动作；最终通过原 `client-event` 回传 `filled/failed/manual/skipped` 和 summary。
+6. RuntimeLog 同步记录扩展版本、运行时版本、平台和 parser，侧栏日志与任务详情可对账。
 
 ## 代码边界
 
@@ -146,6 +158,8 @@ Hotjob 每 60 秒自动保存整张表单，真实取证中已观察到 `POST /r
 5. Fixture 结束后残留弹层 0；文件、保存、提交和模拟自动保存计数均为 0。
 6. 实际粘贴 OuterHTML 离线回放：13 个区块、46 个有效字段；通用路径的 58 字段和 Radio 选项拆分已消除。
 7. 真实页面取证只记录结构和控件行为；临时空记录已删除并核实回滚。
+8. Dayee Session 专项回归覆盖计划登记、版本不一致拒绝、答案值拒收、日志元数据和无值计划载荷。
+9. `npm run check` 通过 184/184、三端构建和 26 份 JSON 校验。
 
 ## 未覆盖
 

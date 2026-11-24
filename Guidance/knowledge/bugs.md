@@ -6,8 +6,8 @@ Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完�
 
 ### Hotjob 运行日志版本落后 (2026-11-24)
 - **症状**: 侧栏显示插件 `0.1.22`，但任务页最新 Hotjob Session 仍只有 `0.1.21`，用户无法确认新适配器是否运行。
-- **根因**: 侧栏版本读取后台 bundle；任务页版本读取服务端 Session。Dayee 专用 `fillDayee()` 当前在创建 Session 前分流，且本地 `RuntimeLog` 未包含 `extensionVersion`。
-- **待修**: 专用路径需要统一写入可追踪 Session ID、extensionVersion、runtimeVersion 和 parser；版本不一致时阻断验收。
+- **根因**: 侧栏版本读取后台 bundle；任务页版本读取服务端 Session。Dayee 专用 `fillDayee()` 在创建 Session 前分流，本地 `RuntimeLog` 未包含版本字段。
+- **修复**: `fillDayee()` 在用户确认自动保存后创建 Session、分析快照并登记无答案值的本地计划元数据；Session 和日志增加 extensionVersion、runtimeVersion、platform 与 parser，版本不匹配返回 409。
 - **教训**: 页面识别平台和 UI 显示版本都不能替代运行 Session 的版本证据。
 
 ### Hotjob Dayee 误走通用采集 (2026-11-24)
