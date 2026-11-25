@@ -78,9 +78,9 @@ export function canonicalGroup(element: Element, adapter: CaptureAdapter = gener
 
 function recordContainers(element: HTMLElement, adapter: CaptureAdapter): HTMLElement[] {
   const explicit = Array.from(element.querySelectorAll<HTMLElement>('[data-record-index]')).filter(record => !record.parentElement?.closest('[data-record-index]') && record.closest('[data-repeat-group]') === element)
-  if (explicit.length) return explicit
   const candidates = Array.from(element.querySelectorAll<HTMLElement>(adapter.recordSelector)).filter(record => isRecordContainer(record, adapter))
-  if (candidates.length) return candidates
+  const merged = [...new Set([...explicit, ...candidates])]
+  if (merged.length) return merged
   return element.querySelector(adapter.controlSelector) ? [element] : []
 }
 
@@ -89,7 +89,10 @@ export function isRecordContainer(record: HTMLElement, adapter: CaptureAdapter =
   if (record.matches('.date-range,.inline') || record.querySelector('.record,.record-item,.experience-item,.model_list')) return false
   const controls = record.querySelectorAll<HTMLElement>('input,select,textarea,[role="combobox"]')
   if (controls.length >= 2) return true
-  return Array.from(record.querySelectorAll<HTMLElement>(adapter.controlSelector)).some(element => isRecordGateLabel(labelOf(element)))
+  return Array.from(record.querySelectorAll<HTMLElement>(adapter.controlSelector)).some(element => {
+    const label = adapter.label?.(element, labelOf(element)) ?? labelOf(element)
+    return isRecordGateLabel(label)
+  })
 }
 
 

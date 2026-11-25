@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-用户确认 Moka、北森、Feishu 三个通用 ATS 基础填写能力均已验证；当前 Web/插件升至 `2026-11-24.10` / `v0.1.30`。Hotjob v0.1.26 真实 Session 主体填写已跑通；v0.1.30 修复页面运行时版本握手。
+用户确认 Moka、北森、Feishu 三个通用 ATS 基础填写能力均已验证；当前 Web/插件升至 `2026-11-24.10` / `v0.1.31`。Hotjob v0.1.26 真实 Session 主体填写已跑通；v0.1.31 修复 Moka 空白门控记录计数回归。
 
 ## 标准 ATS 基础能力
 
@@ -50,9 +50,9 @@
 
 ## Moka 当前基线
 
-1. 插件整体版本 v0.1.30，字段目录 `2026-11-24.10`；Moka 基础能力已由用户确认。
+1. 插件整体版本 v0.1.31，字段目录 `2026-11-24.10`；Moka 基础能力已由用户确认。
 2. 2026-11-25 已迁入独立 `extension/src/platforms/moka/`：Moka 采集、Sugar Design 点击、弹层、日期组和 `sd-date` 回读不再位于通用 `capture.ts` / `executor.ts`。
-3. `runtime.ts` 通过 `CaptureAdapter` / `ControlAdapter` 注入 Moka 能力，已移除 `platform === 'moka'` 分支；`npm run check` 通过 193/193。
+3. `runtime.ts` 通过 `CaptureAdapter` / `ControlAdapter` 注入 Moka 能力，已移除 `platform === 'moka'` 分支；v0.1.31 修复空白门控记录被通用 `isRecordContainer` 过滤的问题。
 4. v0.1.11 真实 Session：49 filled、1 failed、48 manual、2 skipped；93 个采集字段中 40 个形成映射。
 5. v0.1.12 同一 Session 读旧简历，暴露“保存不切换当前简历”问题；v0.1.13 已修复。
 6. v0.1.13 当时本地检查 149/149；当前全量 `npm run check` 193/193。

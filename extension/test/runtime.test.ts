@@ -9,7 +9,7 @@ import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
 import { feishuRecordCanAdvance, recordTaskCanAdvance, summarize } from '../src/runtime.js'
 import { isRecordGateLabel, isRecordContainer, compoundDateType, readBinding } from '../src/capture.js'
-import { mokaDateGroupKind } from '../src/platforms/moka/index.js'
+import { mokaCaptureAdapter, mokaDateGroupKind } from '../src/platforms/moka/index.js'
 
 const field = (overrides: Partial<FieldSnapshot> = {}): FieldSnapshot => fieldSnapshotSchema.parse({ fieldId: 'f', label: '姓名', controlType: 'text', ...overrides })
 const snapshot = (values: Record<string, string>): PageSnapshot => ({ snapshotVersion: 1, capturedAt: '2026-10-11T00:00:00.000Z', page: { url: 'http://127.0.0.1:5186/fixture', title: '招聘申请', hostname: '127.0.0.1' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], fields: Object.entries(values).map(([fieldId, currentValue]) => field({ fieldId, currentValue })), repeatableGroups: [], iframes: [] })
@@ -102,6 +102,33 @@ test('a blank conditional record is valid with only its record gate', () => {
     querySelectorAll: (selector: string) => selector.includes('input') || selector.includes('sd-Dropdown') ? [gate] : [],
   } as unknown as HTMLElement
   assert.equal(isRecordContainer(blank), true)
+})
+
+test('a blank Moka conditional record resolves its gate through the Moka label adapter', () => {
+  const title = { textContent: '是否有实习经历' }
+  const row = { querySelector: (selector: string) => selector.includes('title-') ? title : null }
+  const gate = {
+    tagName: 'DIV',
+    closest: (selector: string) => selector.includes('apply-field-') ? row : null,
+    getAttribute: () => null,
+    getRootNode: () => ({}),
+    hasAttribute: () => false,
+    labels: [],
+    textContent: '',
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  }
+  const input = { tagName: 'INPUT', getAttribute: () => null, hasAttribute: () => false }
+  const record = {
+    matches: () => false,
+    querySelector: () => null,
+    querySelectorAll: (selector: string) => {
+      if (selector === 'input,select,textarea,[role="combobox"]') return [input]
+      if (selector.includes('sd-Dropdown')) return [gate]
+      return []
+    },
+  } as unknown as HTMLElement
+  assert.equal(isRecordContainer(record, mokaCaptureAdapter), true)
 })
 
 test('one year-month selector is not confused with a date range', () => {

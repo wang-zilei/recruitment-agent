@@ -1,6 +1,14 @@
 # 架构变更历史
 
-<!-- idx: v0.1.30页面运行时握手 | Moka平级适配器迁移 | Dayee v0.1.26标签句点与学历选项 | Dayee v0.1.25条件字段与TreeSelect | Dayee v0.1.23日期关闭等待 | Dayee本地计划无值登记 | Dayee v0.1.22专用运行时 | Feishu v0.1.21 年份选择 | Feishu v0.1.20 重复记录推进 | Feishu遮挡分级 | Feishu v0.1.18 年月回滚 | Dayee v0.1.17 Hotjob隔离适配器 | Feishu v0.1.16 ATSX适配器 | 北森v0.1.15增栏与重绘回读 | 公司Logo资产库子项目 | 北森v0.1.14运行时接入 | Moka暂停与ATS路由 | 真实页面最小证据阶梯 | v0.1.11多记录增栏 | 岗位纯HTTP试点 | v0.1.10实习日期组 | v0.1.9移除学习链路 | v0.1.8字段映射与诊断 | Moka状态化重复组 | 表单分层覆盖 | AI可选增强 | 目标态用户工作流 | Guidance 初始化 -->
+<!-- idx: v0.1.31 Moka空白门控记录 | v0.1.30页面运行时握手 | Moka平级适配器迁移 | Dayee v0.1.26标签句点与学历选项 | Dayee v0.1.25条件字段与TreeSelect | Dayee v0.1.23日期关闭等待 | Dayee本地计划无值登记 | Dayee v0.1.22专用运行时 | Feishu v0.1.21 年份选择 | Feishu v0.1.20 重复记录推进 | Feishu遮挡分级 | Feishu v0.1.18 年月回滚 | Dayee v0.1.17 Hotjob隔离适配器 | Feishu v0.1.16 ATSX适配器 | 北森v0.1.15增栏与重绘回读 | 公司Logo资产库子项目 | 北森v0.1.14运行时接入 | Moka暂停与ATS路由 | 真实页面最小证据阶梯 | v0.1.11多记录增栏 | 岗位纯HTTP试点 | v0.1.10实习日期组 | v0.1.9移除学习链路 | v0.1.8字段映射与诊断 | Moka状态化重复组 | 表单分层覆盖 | AI可选增强 | 目标态用户工作流 | Guidance 初始化 -->
+
+## 2026-11-25 — Moka v0.1.31 空白门控记录
+
+**改了什么**: `isRecordContainer()` 在判断空白门控记录时改为使用当前平台的 `adapter.label()`；`recordContainers()` 合并 `data-record-index` 与平台记录选择器的结果，不再因为一组显式记录提前返回而漏掉新记录。
+
+**为什么**: Moka 新增实习、项目、获奖记录初始只有门控控件。迁移后 `isRecordContainer()` 直接用通用 `labelOf()`，无法识别 Moka 的 `apply-field-*` 标题，导致新记录被过滤，增栏后记录数仍为 N，最终返回 `record_count_unchanged`。
+
+**影响**: Moka 空白门控记录可重新参与记录计数；学校、受教育类型和 GPA 的候选/选项差异不在本次修复中，继续按真实页面证据处理。
 
 ## 2026-11-25 — v0.1.30 页面运行时握手
 

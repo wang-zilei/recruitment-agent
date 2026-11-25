@@ -1,5 +1,15 @@
 # Demo 验收记录
 
+## 2026-11-25 Moka v0.1.30 回归日志复盘
+
+真实 Moka Session `9b28c404-067c-4bb9-b876-48469cdaef0e` 为 27 filled / 6 failed / 32 manual / 7 skipped。字段级失败如下：
+
+1. `学校名称`：`popup_option_not_found:restored`，搜索弹层已打开但没有拿到可匹配候选；v0.1.13 同页面曾为 filled，属于需要继续收敛的真实回归。
+2. `受教育类型`：`option_not_found:restored`；资料值“全日制”没有在页面候选中得到唯一精确匹配。v0.1.13 该字段原本是 manual，不是已验证自动填写能力。
+3. `GPA`：`option_not_found:restored`；资料值 `4.8` / `5` 与页面选项契约未确认匹配，不能猜测数值区间。
+4. 实习、项目、获奖：三次 `record_count_unchanged`，随后相关记录动作变为 `record_dependency_unresolved`。根因是 Moka 空白门控记录过滤时使用了通用 `labelOf()`，没有走 Moka `adapter.label()`，新记录只剩一个门控控件时被排除，记录数无法从 N 变成 N+1。
+5. v0.1.31 已修复空白门控记录识别，并新增 Moka 专项回归；学校、受教育类型和 GPA 仍需真实候选/选项证据，未放宽匹配。
+
 ## 2026-11-25 v0.1.30 页面运行时版本握手
 
 用户反馈插件显示 `page_runtime_outdated`。本轮只修改 content runtime 替换和背景页激活等待，没有操作真实招聘页面。
