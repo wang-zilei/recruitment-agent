@@ -106,12 +106,12 @@ export function createBackground(api: typeof chrome) {
     if (!current?.ok || current.version !== VERSION) {
       try { await api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES }) }
       catch { throw new ClientError('page_activation_failed') }
-      for (let attempt = 0; attempt < 20; attempt++) {
+      for (let attempt = 0; attempt < 50; attempt++) {
         try {
           const ready = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' })
           if (ready?.ok && ready.version === VERSION) break
         } catch { /* An older content runtime is still finishing its scoped task. */ }
-        if (attempt === 19) throw new ClientError('page_runtime_outdated')
+        if (attempt === 49) throw new ClientError('page_runtime_outdated')
         await new Promise(resolve => setTimeout(resolve, 100))
       }
     }

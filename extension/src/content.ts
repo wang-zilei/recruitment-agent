@@ -4,13 +4,17 @@ import { RecruitmentRuntime } from './runtime'
 import { detectMokaPage } from './platforms/moka'
 
 const webOrigins = new Set(['http://127.0.0.1:5186', 'http://localhost:5186'])
-type ContentWindow = Window & { __recruitmentContent?: { version?: string; runtime: RecruitmentRuntime; destroy(): Promise<void> } }
+type ContentWindow = Window & { __recruitmentContent?: { version?: string; runtime: RecruitmentRuntime; detach?(): void; destroy(): Promise<void> } }
 
 
 export async function mountContent(view: Window = window) {
   const local = view as ContentWindow
   if (local.__recruitmentContent?.version === VERSION) return local.__recruitmentContent
-  if (local.__recruitmentContent) await local.__recruitmentContent.destroy().catch(() => {})
+  const previous = local.__recruitmentContent
+  if (previous) {
+    previous.detach?.()
+    void previous.destroy().catch(() => {})
+  }
   const transport = new ExtensionTransport()
 
   const onWeb = webOrigins.has(view.location.origin)
@@ -54,7 +58,21 @@ export async function mountContent(view: Window = window) {
     return undefined
   }
   chrome.runtime.onMessage.addListener(messages)
-  const handle = { version: VERSION, runtime, destroy: async () => { destroyed = true; await runtime.destroy(); view.removeEventListener('message', bridge); chrome.runtime.onMessage.removeListener(messages); if (local.__recruitmentContent === handle) delete local.__recruitmentContent } }
+  const detach = () => {
+    view.removeEventListener('message', bridge)
+    chrome.runtime.onMessage.removeListener(messages)
+  }
+  const handle = {
+    version: VERSION,
+    runtime,
+    detach,
+    destroy: async () => {
+      destroyed = true
+      detach()
+      await runtime.destroy()
+      if (local.__recruitmentContent === handle) delete local.__recruitmentContent
+    },
+  }
   local.__recruitmentContent = handle
   return handle
 }
