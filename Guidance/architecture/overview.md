@@ -55,7 +55,7 @@ recruitment-agent/
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
-7. Moka、北森、Feishu 的基础填写能力已验证；Moka 已完成平级适配器迁移，后续只按具体租户和控件长尾扩展。
+7. Moka、北森、Feishu 的基础填写能力已验证；Moka 采用基础适配器 + 租户字段/规则覆盖，同一厂商不同租户不能共用单一表单 Schema。
 8. Dayee v0.1.27 已接入 Hotjob Ant Design 专用运行路径、标签/学历归一化、条件字段重采集、TreeSelect 触发器回退、日期精度提示、异步弹层关闭等待和无答案值 Session 登记；写入前确认自动保存，见 `docs/hotjob-dayee-adapter-design.md`。
 
 ## 目标态与现状
