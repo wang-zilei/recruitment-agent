@@ -1,29 +1,10 @@
 /** 文件作用：年月与完整日期字段，使用统一自绘下拉选择各日期部分。 */
 import { SelectField } from './SelectField'
+import { daysInMonth, parseDateParts, serializeDateParts } from '../lib/dateField'
 
 const currentYear = new Date().getFullYear()
 const YEAR_OPTIONS = Array.from({ length: currentYear + 6 - 1985 + 1 }, (_, index) => String(currentYear + 6 - index))
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => `${index + 1}月`)
-
-type DateParts = { year: string; month: string; day: string; structured: boolean }
-
-function parseDate(value: string): DateParts {
-  if (!value) return { year: '', month: '', day: '', structured: true }
-  const match = value.match(/^((?:19|20)\d{2})(?:-(\d{2})(?:-(\d{2}))?)?$/)
-  if (!match) return { year: '', month: '', day: '', structured: value === '至今' }
-  return { year: match[1], month: match[2] ? String(Number(match[2])) : '', day: match[3] ? String(Number(match[3])) : '', structured: true }
-}
-
-function daysInMonth(year: number, month: number) {
-  return new Date(year, month, 0).getDate()
-}
-
-function joinDate(year: string, month: string, day: string, monthOnly: boolean) {
-  if (!year) return ''
-  if (!month) return year
-  if (monthOnly || !day) return `${year}-${month.padStart(2, '0')}`
-  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
-}
 
 export function DateField({
   id,
@@ -41,7 +22,7 @@ export function DateField({
   allowPresent?: boolean
 }) {
   const isPresent = value === '至今'
-  const parsed = isPresent ? { year: '', month: '', day: '', structured: true } : parseDate(value)
+  const parsed = isPresent ? { year: '', month: '', day: '', structured: true } : parseDateParts(value)
   if (!parsed.structured) {
     return <div className="date-fallback">
       <input aria-label={`${label}原值`} value={value} onChange={event => onChange(event.target.value)} />
@@ -62,16 +43,16 @@ export function DateField({
       const nextMonth = nextYear ? month : ''
       const nextDay = nextMonth ? parsed.day : ''
       const max = Number(nextYear) && Number(nextMonth) ? daysInMonth(Number(nextYear), Number(nextMonth)) : 31
-      onChange(joinDate(nextYear, nextMonth, Number(nextDay) > max ? String(max) : nextDay, monthOnly))
+      onChange(serializeDateParts(nextYear, nextMonth, Number(nextDay) > max ? String(max) : nextDay, monthOnly))
       return
     }
     if (part === 'month') {
       const nextMonth = next
       const nextDay = nextMonth && !monthOnly && parsed.day ? String(Math.min(Number(parsed.day), daysInMonth(Number(year), Number(nextMonth)))) : ''
-      onChange(joinDate(year, nextMonth, nextDay, monthOnly))
+      onChange(serializeDateParts(year, nextMonth, nextDay, monthOnly))
       return
     }
-    onChange(joinDate(year, month, next, monthOnly))
+    onChange(serializeDateParts(year, month, next, monthOnly))
   }
 
   const isPartial = Boolean(year && (!month || (!monthOnly && !parsed.day)))
@@ -92,7 +73,6 @@ export function DateField({
       value={month ? `${month}月` : ''}
       options={MONTH_OPTIONS}
       placeholder="月"
-      searchable
       disabled={isPresent || !year}
       onChange={next => setPart('month', next.replace('月', ''))}
     />

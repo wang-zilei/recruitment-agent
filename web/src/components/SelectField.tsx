@@ -66,7 +66,7 @@ export function SelectField({
   const normalized = normalizeOptions(options)
   if (includeCurrent && value && !normalized.some(option => option.value === value)) normalized.push({ value, label: value })
   const selected = normalized.find(option => option.value === value)
-  const supportsSearch = searchable || normalized.length >= 12
+  const supportsSearch = searchable || normalized.length > 12
   const normalizedQuery = query.trim().toLocaleLowerCase('zh-CN').replace(/\s+/g, '')
   const filtered = normalizedQuery
     ? normalized.filter(option => `${option.label}${option.value}`.toLocaleLowerCase('zh-CN').replace(/\s+/g, '').includes(normalizedQuery))

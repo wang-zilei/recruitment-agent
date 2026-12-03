@@ -22,6 +22,11 @@ test('dates retain year/month precision and do not invent days', () => {
   assert.equal(normalizeDate('至今'), '至今')
   assert.equal(normalizeDate('2020-13'), '2020-13')
 })
+test('paper publication month normalizes before it reaches the Web month control', () => {
+  const profile = parseResumeText('论文 / 期刊\n论文标题：TEST_PAPER\n发表时间：2025-6\n发表刊物：TEST_VENUE')
+  assert.equal(profile.papers.length, 1)
+  assert.equal(profile.papers[0].publishedAt, '2025-06')
+})
 test('missing facts and unknown authorization remain absent', () => {
   const profile = parseResumeText('邮箱：test@example.invalid\n语言能力\n英语 CET-6：500')
   assert.equal(profile.basic.fullName, '')

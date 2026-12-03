@@ -2,7 +2,13 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Sugar日期成员执行归属 | Web缺日保存为00 | Moka平铺语言字段被分组丢弃 | Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: 论文月份解析与序列化 | Sugar日期成员执行归属 | Web缺日保存为00 | Moka平铺语言字段被分组丢弃 | Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### 论文月份解析与序列化 (2026-12-03)
+- **症状**: 论文发表时间填写 `2025-6` 或 `2025年6月` 后无法正常进入月份选择；历史问题还包括选择月份后只保存年份。
+- **根因**: 日期控件只接受两位月份；论文解析又未在入库前规范化单位数月。年月拼接曾把空值转成 `0` 或在月份分支提前返回年份。
+- **修复**: 统一解析 `YYYY-M`、`YYYY.MM`、`YYYY年M月` 等格式，校验月日范围并输出 `YYYY-MM`；论文解析入库前先规范化，12 个月选项不再强制进入搜索模式。
+- **教训**: 复合日期控件需要同时验证输入解析、中间值序列化和最大精度约束，不能只验证菜单显示。
 
 ### Sugar 日期成员执行归属 (2026-12-03)
 - **症状**: Moka 教育、实习和项目日期组全部返回 `popup_unavailable:rollback_unverified`，同一场景在修复前各字段类型正常。
@@ -147,12 +153,6 @@ Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完�
 - **根因**: readback details 未记录 section、controlType、recordIndex，也没有 mapped/manual/ignored 状态。
 - **修复**: v0.1.8 在 analyze 和 readback 诊断中补充上述结构元数据；原始值仍不落日志。
 - **教训**: 字段级结果日志必须同时保留足够结构定位信息，否则数量统计无法转化为可验证的代码修复。
-
-### 年月选择只保留年份 (2026-11-23)
-- **症状**: 年月字段选择 `2020` 和 `9月` 后，保存结果仍只有 `2020`。
-- **根因**: 日期拼接函数在 `monthOnly` 分支提前返回年份，月份选择结果被丢弃。
-- **修复**: 先判断是否选择月份，再按年月模式输出 `YYYY-MM`；浏览器回归验证 `2020-09`。
-- **教训**: 复合控件的每个中间值都要有序列化测试，不能只验证菜单显示。
 
 ### 内嵌项目符号未分点 (2026-11-23)
 - **症状**: 简历职责中的 `数分 Agent 设计…评测与效果…` 导入后仍是一大段。

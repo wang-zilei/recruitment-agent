@@ -426,7 +426,7 @@ function parsePapers(lines: string[]): Paper[] {
     item.details = textOf(fields.details) || chunk.slice(1).join('\n')
     item.authorOrder = textOf(fields.authorOrder) || pickOption(text, ['第一作者', '共同第一作者', '通讯作者', '第二作者'])
     item.venue = textOf(fields.venue)
-    item.publishedAt = textOf(fields.publishedAt) || parsePeriod(text).start
+    item.publishedAt = normalizeDate(textOf(fields.publishedAt) || parsePeriod(text).start)
     return item
   }).filter(item => item.title)
 }
