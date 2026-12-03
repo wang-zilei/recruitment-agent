@@ -1,14 +1,16 @@
 /** 文件作用：标准资料模型，定义字段目录、重复记录和本地资料读取方法。 */
-import { profileSchema, type FillAction, type FieldSnapshot, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
+import { profileSchema, type FillAction, type FieldSnapshot, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 export { planRecordStructure } from './recordPlan'
+export { absenceLabels, hasPotentialRecords, presenceFieldKeys, profileRowsForGroup, recordGateKey, resolvePresenceFact } from './presence'
 export type { Profile, Resume, RepeatableKey } from '@recruitment/contracts'
+import { presenceFieldKeys, resolvePresenceFact } from './presence'
 
 
 export function emptyProfile(): Profile {
-  return profileSchema.parse({ basic: { nativePlace: {}, currentLocation: {} }, education: [], work: [], internships: [], projects: [], papers: [], patents: [], certificates: [], languages: [], portfolio: [], awards: [] })
+  return profileSchema.parse({ basic: { nativePlace: {}, currentLocation: {} }, education: [], work: [], internships: [], projects: [], campusActivities: [], papers: [], patents: [], certificates: [], languages: [], portfolio: [], awards: [], confirmedAbsences: [] })
 }
 export const groupLabels: Record<RepeatableKey | 'basic' | 'selfEvaluation', string> = {
-  basic: '基本信息', education: '教育经历', work: '工作经历', internships: '实习经历', projects: '项目经历',
+  basic: '基本信息', education: '教育经历', work: '工作经历', internships: '实习经历', projects: '项目经历', campusActivities: '校内活动',
   papers: '论文 / 期刊', patents: '专利 / 发明成果', certificates: '证书', languages: '语言能力',
   portfolio: '作品集', awards: '荣誉奖励', selfEvaluation: '自我评价',
 }
@@ -23,6 +25,7 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'basic.maritalStatus', label: '婚姻状况', aliases: ['婚姻状况', '婚姻状态', '婚否', 'marital status', 'marriage status'], sensitive: true },
   { path: 'basic.height', label: '身高（cm）', aliases: ['身高', '身高（cm）', '身高(cm)', 'height'], sensitive: true },
   { path: 'basic.weight', label: '体重（kg）', aliases: ['体重', '体重（kg）', '体重(kg)', 'weight'], sensitive: true },
+  { path: 'basic.healthStatus', label: '健康状况', aliases: ['健康状况', '健康状态', 'health status'], sensitive: true },
   { path: 'basic.currentLocation', label: '现居地', aliases: ['现居地', '现居住地', '居住地', 'current location'] },
   { path: 'basic.nativePlace', label: '籍贯', aliases: ['籍贯', '祖籍', 'native place'], sensitive: true },
   { path: 'basic.ethnicity', label: '民族', aliases: ['民族', 'ethnicity'], sensitive: true },
@@ -44,10 +47,11 @@ export const fieldCatalog: CatalogField[] = [
     ['work', 'organization', '公司名称', '工作单位|任职公司|company|employer'], ['work', 'role', '职位', '职位名称|职务|岗位|job title'], ['work', 'description', '工作内容', '工作职责|职责描述|职位职责'],
     ['internships', 'organization', '实习公司', '实习单位|公司名称'], ['internships', 'role', '实习职位', '职位名称|职务|实习岗位|职位'], ['internships', 'description', '实习内容', '工作职责|职责描述|实习职责'],
     ['projects', 'name', '项目名称', 'project name'], ['projects', 'role', '项目角色', '承担角色|职务'], ['projects', 'description', '项目描述', '项目内容'],
-    ['papers', 'title', '论文标题', '论文名称|文章标题'], ['papers', 'authorOrder', '作者排序', '作者顺序'], ['papers', 'venue', '发表刊物', '期刊|会议'], ['papers', 'details', '论文详情', '论文摘要'],
+    ['campusActivities', 'name', '活动名称', '校内活动名称|活动项目'], ['campusActivities', 'organization', '组织 / 社团', '组织名称|社团名称|主办方'], ['campusActivities', 'role', '担任角色', '活动角色|职务'], ['campusActivities', 'description', '活动描述', '活动内容'], ['campusActivities', 'achievements', '活动成果', '主要成果'],
+    ['papers', 'title', '论文标题', '论文名称|文章标题'], ['papers', 'authorOrder', '作者排序', '作者顺序'], ['papers', 'venue', '发表刊物', '期刊|会议'], ['papers', 'isCoreJournal', '是否核心期刊', '核心期刊|期刊级别'], ['papers', 'details', '论文详情', '论文摘要'],
     ['patents', 'type', '成果类型', '专利类型|知识产权类型'], ['patents', 'name', '成果名称', '专利名称|软著名称|软件著作权名称'], ['patents', 'registrationNumber', '登记号', '专利申请号|专利授权号|授权号|软著登记号'], ['patents', 'inventorOrder', '发明人排名', '发明人排序|作者排序'], ['patents', 'summary', '核心简介', '成果简介|专利摘要|软著简介'],
     ['certificates', 'type', '证书类型', '资格类型'], ['certificates', 'name', '证书名称', '资格名称|认证名称'], ['certificates', 'number', '证书编号', '证书号码|证件编号'], ['certificates', 'issuer', '发证机构', '颁发机构|认证机构'], ['certificates', 'description', '证书说明', '证书描述|补充说明'],
-    ['languages', 'name', '语言', '语种|语言能力'], ['languages', 'proficiency', '熟练程度', '语言水平|听说能力|读写能力'], ['languages', 'certificate', '语言证书', '考试名称|英语等级'], ['languages', 'score', '语言成绩', '考试成绩|英语分数'],
+    ['languages', 'name', '语言', '语种'], ['languages', 'proficiency', '综合熟练程度', '语言水平|语言能力'], ['languages', 'listeningSpeaking', '听说能力', '听力口语'], ['languages', 'readingWriting', '读写能力', '阅读写作'], ['languages', 'certificate', '语言证书', '考试名称|英语等级'], ['languages', 'score', '语言成绩', '考试成绩|英语分数'],
     ['portfolio', 'name', '作品名称', '作品集名称'], ['portfolio', 'url', '作品链接', '作品集链接|portfolio url'], ['portfolio', 'fileName', '文件名称', '本地文件名称'], ['portfolio', 'fileType', '文件类型', '本地文件类型'], ['portfolio', 'fileSize', '文件大小', '本地文件大小'],
     ['awards', 'type', '奖项类型', '奖励类型|荣誉类型'], ['awards', 'name', '奖项名称', '奖励名称|竞赛名称|荣誉名称'], ['awards', 'level', '奖项级别', '奖励级别|竞赛级别|荣誉级别'], ['awards', 'description', '获奖情况', '奖项说明|奖励说明|荣誉说明'],
     ...['work', 'internships'].flatMap(group => [
@@ -56,7 +60,7 @@ export const fieldCatalog: CatalogField[] = [
     ['work', 'achievements', '工作成果', '主要业绩'],
     ['projects', 'responsibilities', '本人职责', '项目职责|项目中职责|项目中的职责'], ['projects', 'achievements', '项目成果', '项目业绩'], ['projects', 'url', '项目链接', '项目地址'],
   ].map(([group, key, label, aliases]) => ({ path: `${group}[].${key}`, label, aliases: [label, ...aliases.split('|')], kind: ['description', 'summary', 'details', 'responsibilities', 'achievements', 'courses'].includes(key) ? 'textarea' as const : key === 'url' ? 'url' as const : key === 'fileSize' ? 'number' as const : 'text' as const })),
-  ...['education', 'work', 'internships', 'projects'].flatMap(group => [
+  ...['education', 'work', 'internships', 'projects', 'campusActivities'].flatMap(group => [
     { path: `${group}[].start`, label: group === 'education' ? '入学时间' : '开始时间', aliases: ['开始时间', '起始日期', 'start date', ...(group === 'education' ? ['入学时间'] : [])], kind: 'date' as const },
     { path: `${group}[].end`, label: group === 'education' ? '毕业时间' : '结束时间', aliases: ['结束时间', '截止日期', 'end date', ...(group === 'education' ? ['毕业时间'] : [])], kind: 'date' as const },
   ]),
@@ -107,9 +111,35 @@ export function formatValue(value: unknown): string {
   return value == null ? '' : String(value)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-24.10'
-export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string }
+/** Reject profile values that cannot select one page-specific categorical option without a new fact. */
+export function categoricalOptionReason(path: string | null | undefined, value: unknown, options: PageOption[]): string | undefined {
+  const raw = formatValue(value).trim()
+  const labels = options.map(option => normalizeFieldLabel(option.label))
+  if (path === 'education[].studyMode' && raw === '全日制' && !labels.includes(normalizeFieldLabel('全日制')) && labels.filter(label => label.includes('全日制')).length > 1) return 'study_mode_ambiguous'
+  if (path === 'education[].gpa' && /^\d+(?:\.\d+)?$/.test(raw) && options.some(option => /^GPA\s*\d+%/i.test(option.label))) return 'gpa_category_required'
+  return undefined
+}
+
+/** Application-specific questions are not resume facts and must be answered for each submission. */
+export function applicationAnswerRequired(field: Pick<FieldSnapshot, 'label' | 'name'>): boolean {
+  return /推荐码|获取招聘信息渠道|是否内推|岗位调剂|工作地点调剂|面试地点|意向工作地点|亲友受雇|在职员工|背景调查|recommend|referr|relocat|interview location/i.test(`${field.label} ${field.name}`)
+}
+
+export const FIELD_CATALOG_VERSION = '2026-11-27.1'
+export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string; allowCrossGroup?: boolean }
 export const platformFieldMappings: FormMappingRule[] = [
+  { id: 'moka-basic-health', revision: 1, platform: 'moka', group: 'basic', label: '健康状况', path: 'basic.healthStatus' },
+  { id: 'moka-education-study-mode', revision: 1, platform: 'moka', group: 'education', label: '受教育类型', path: 'education[].studyMode' },
+  { id: 'moka-education-level', revision: 1, platform: 'moka', group: 'education', label: '学历', path: 'education[].level' },
+  { id: 'moka-education-major', revision: 1, platform: 'moka', group: 'education', label: '专业名称', path: 'education[].major' },
+  { id: 'moka-education-gpa', revision: 1, platform: 'moka', group: 'education', label: 'GPA', path: 'education[].gpa' },
+  { id: 'moka-paper-core', revision: 1, platform: 'moka', group: 'papers', label: '是否在核心期刊有论文发表', path: 'derived.hasCoreJournalPaper' },
+  { id: 'moka-language-proficiency', revision: 2, platform: 'moka', group: 'basic', label: '语言能力', path: 'derived.englishProficiency', allowCrossGroup: true },
+  { id: 'moka-language-listening', revision: 2, platform: 'moka', group: 'basic', label: '听说能力', path: 'derived.englishListeningSpeaking', allowCrossGroup: true },
+  { id: 'moka-language-reading', revision: 2, platform: 'moka', group: 'basic', label: '读写能力', path: 'derived.englishReadingWriting', allowCrossGroup: true },
+  { id: 'moka-language-certificate', revision: 2, platform: 'moka', group: 'basic', label: '英语等级', path: 'derived.englishCertificate', allowCrossGroup: true },
+  { id: 'moka-language-score', revision: 2, platform: 'moka', group: 'basic', label: '英语分数', path: 'derived.englishScore', allowCrossGroup: true },
+  { id: 'moka-language-date', revision: 2, platform: 'moka', group: 'basic', label: '英语证书获得时间', path: 'derived.englishCertificateDate', allowCrossGroup: true },
   { id: 'feishu-basic-nationality', revision: 1, platform: 'feishu', group: 'basic', label: '国籍（地区）', path: 'basic.nationality' },
   { id: 'feishu-work-description', revision: 1, platform: 'feishu', group: 'work', label: '描述', path: 'work[].description' },
   { id: 'feishu-internship-description', revision: 1, platform: 'feishu', group: 'internships', label: '描述', path: 'internships[].description' },
@@ -152,7 +182,11 @@ export const platformFieldMappings: FormMappingRule[] = [
 export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null, rules: FormMappingRule[] = platformFieldMappings): { path: string | null; reason: string } {
   let pathname = ''
   try { pathname = new URL(page.url).pathname } catch { return { path: null, reason: 'invalid_page' } }
-  const matches = rules.filter(rule => rule.group === group && isProfilePath(rule.path) && rule.path.split(/[.[]/)[0] === group && (!rule.platform || rule.platform === page.platform) && (!rule.hostname || rule.hostname === page.hostname) && (!rule.pathname || rule.pathname === pathname) && normalizeFieldLabel(rule.label) === normalizeFieldLabel(field.label))
+  const matches = rules.filter(rule => {
+    const sameGroup = rule.group === group && rule.path.split(/[.[]/)[0] === group
+    const scopedPath = sameGroup || rule.allowCrossGroup || rule.path.startsWith('derived.')
+    return scopedPath && isProfilePath(rule.path) && (!rule.platform || rule.platform === page.platform) && (!rule.hostname || rule.hostname === page.hostname) && (!rule.pathname || rule.pathname === pathname) && normalizeFieldLabel(rule.label) === normalizeFieldLabel(field.label)
+  })
   const tenant = matches.filter(rule => !!rule.hostname)
   const applicable = tenant.length ? tenant : matches
   if (applicable.length) {
@@ -162,6 +196,25 @@ export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<Field
   return { path: matchProfileField(field, group), reason: 'catalog_match' }
 }
 export const derivedFields = [
+  { path: 'derived.hasEducation', label: '是否有教育经历', aliases: ['是否有教育经历', '是否具备教育经历'] },
+  { path: 'derived.hasWorkExperience', label: '是否有工作经历', aliases: ['是否有工作经历', '是否有工作经验'] },
+  { path: 'derived.hasInternshipExperience', label: '是否有实习经历', aliases: ['是否有实习经历', '是否有相关实习经历', '是否具备实习经历'] },
+  { path: 'derived.hasProjectExperience', label: '是否有项目经历', aliases: ['是否有项目经历', '是否有项目经验', '是否具备项目经历'] },
+  { path: 'derived.hasCampusActivity', label: '是否有校内活动相关经验', aliases: ['是否有校内活动相关经验', '是否有校内活动经历', '是否有校园活动经历'] },
+  { path: 'derived.hasPaper', label: '是否有论文发表', aliases: ['是否有论文发表', '是否有论文', '是否有期刊论文'] },
+  { path: 'derived.hasCoreJournalPaper', label: '是否在核心期刊有论文发表', aliases: ['是否在核心期刊有论文发表', '是否有核心期刊论文'] },
+  { path: 'derived.hasPatent', label: '是否有个人专利/发明', aliases: ['是否有个人专利/发明', '是否有个人专利', '是否有发明专利'] },
+  { path: 'derived.hasCertificate', label: '是否有证书', aliases: ['是否有证书', '是否有资格证书', '是否有职业资格'] },
+  { path: 'derived.hasLanguage', label: '是否有语言能力', aliases: ['是否有语言能力', '是否有外语能力'] },
+  { path: 'derived.hasPortfolio', label: '是否有作品集', aliases: ['是否有作品集', '是否有作品'] },
+  { path: 'derived.hasAward', label: '是否有荣誉奖励', aliases: ['是否有荣誉奖励', '是否有获奖经历', '是否有奖项'] },
+  { path: 'derived.hasProvincialCompetition', label: '是否参加省级以上竞赛', aliases: ['是否参加省级以上竞赛', '是否有省级以上竞赛', '是否有竞赛经历'] },
+  { path: 'derived.englishProficiency', label: '英语综合能力', aliases: [] },
+  { path: 'derived.englishListeningSpeaking', label: '英语听说能力', aliases: [] },
+  { path: 'derived.englishReadingWriting', label: '英语读写能力', aliases: [] },
+  { path: 'derived.englishCertificate', label: '英语证书', aliases: [] },
+  { path: 'derived.englishScore', label: '英语成绩', aliases: [] },
+  { path: 'derived.englishCertificateDate', label: '英语证书获得时间', aliases: [] },
   { path: 'derived.phoneCountryCode', label: '手机区号', aliases: ['手机区号', '电话区号', '国家区号', '国际区号'] },
   { path: 'derived.highestSchool', label: '最高学历毕业院校', aliases: ['最高学历毕业院校', '最高学历院校', '最高学历学校'] },
   { path: 'derived.highestLevel', label: '最高学历', aliases: ['最高学历', '最高学历水平'] },
@@ -192,11 +245,11 @@ export function matchProfileField(field: Pick<FieldSnapshot, 'label' | 'ariaLabe
     const owner = item.path.split(/[.[]/)[0]
     return group ? owner === group || item.path === 'selfEvaluation' : !item.path.includes('[]')
   })
-  const derived = (!group || group === 'basic' || group === 'awards') ? derivedFields : []
+  const derived = derivedFields.filter(item => !group || group === 'basic' || group === 'awards' || presenceFieldKeys.includes(item.path))
   const exact = [...candidates, ...derived].filter(item => [item.label, ...item.aliases].some(alias => labels.includes(normalizeFieldLabel(alias))))
   const paths = [...new Set(exact.map(item => item.path))]
   if (paths.length) return paths.length === 1 ? paths[0] : null
-  if (group && field.controlType === 'date_range' && ['education', 'work', 'internships', 'projects'].includes(group) && /^(?:在校时间|就读时间|工作时间|实习时间|项目时间|起止时间|起止年月|时间范围|dateperiod|daterange)$/.test(labels[0] || '')) return `${group}[].start`
+  if (group && field.controlType === 'date_range' && ['education', 'work', 'internships', 'projects', 'campusActivities'].includes(group) && /^(?:在校时间|就读时间|工作时间|实习时间|项目时间|活动时间|起止时间|起止年月|时间范围|dateperiod|daterange)$/.test(labels[0] || '')) return `${group}[].start`
   const named = candidates.filter(item => {
     const leaf = item.path.split('.').at(-1)!
     return group && [leaf, group + leaf].map(normalizeFieldLabel).includes(normalizeFieldLabel(field.name))
@@ -240,15 +293,27 @@ export function resolveProfileFact(profile: Profile, path: string, recordIndex =
   let value: unknown
   let records: string[] = []
   if (path.startsWith('derived.')) {
+    const presence = resolvePresenceFact(profile, path)
+    if (presenceFieldKeys.includes(path)) return presence
     if (path === 'derived.phoneCountryCode') {
       const code = phoneCountryCode(profile.basic.phone)
       if (!code) return undefined
       return { value: code, source: { type: 'derived', path, inputPaths: ['basic.phone'] } }
     }
-    if (path === 'derived.hasScholarship') {
-      const scholarships = profile.awards.filter(row => /奖学金/.test(String(row.name || '')))
-      if (!scholarships.length) return undefined
-      return { value: '是', source: { type: 'derived', path, inputPaths: ['awards[].name'], recordIds: scholarships.map(row => row.id) } }
+    const englishField = {
+      'derived.englishProficiency': 'proficiency',
+      'derived.englishListeningSpeaking': 'listeningSpeaking',
+      'derived.englishReadingWriting': 'readingWriting',
+      'derived.englishCertificate': 'certificate',
+      'derived.englishScore': 'score',
+      'derived.englishCertificateDate': 'certificateDate',
+    }[path] as keyof Profile['languages'][number] | undefined
+    if (englishField) {
+      const rows = profile.languages.filter(row => /英语|english/i.test(row.name))
+      if (rows.length !== 1) return undefined
+      const value = rows[0][englishField]
+      if (!value) return undefined
+      return { value, source: { type: 'derived', path, inputPaths: [`languages[].${englishField}`], recordIds: [rows[0].id] } }
     }
     const bachelor = path.startsWith('derived.bachelor')
     const ranks = [/^小学$/, /^初中$/, /^(高中|中专)$/, /^(大专|专科)$/, /^本科$/, /^硕士(?:研究生)?$/, /^博士(?:研究生)?$/]

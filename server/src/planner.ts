@@ -1,5 +1,5 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
-import { fieldCatalog, derivedFields, groupLabels, formatValue, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
 import { repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
@@ -7,7 +7,8 @@ const regions = ['basic.currentLocation', 'basic.nativePlace', 'education[].scho
 const groupAliases: Record<string, string[]> = {
   basic: ['基本信息', '个人信息', 'basic', 'personal'], education: ['教育经历', '教育背景', 'education'],
   work: ['工作经历', '工作经验', 'work', 'employment'], internships: ['实习经历', 'internships', 'internship'],
-  projects: ['项目经历', '项目经验', 'projects', 'project'], papers: ['论文', '期刊', 'papers', 'publication'],
+  projects: ['项目经历', '项目经验', 'projects', 'project'], campusActivities: ['校内活动', '校园活动', '社团', 'campus activities', 'student activities'],
+  papers: ['论文', '期刊', 'papers', 'publication'],
   patents: ['专利', '发明成果', '软件著作权', '知识产权', 'patents', 'patent'],
   certificates: ['证书', '资格证书', '职业资格', '执业资格', 'certificates', 'certificate'],
   languages: ['语言能力', '语言', 'languages', 'language'], portfolio: ['作品集', 'portfolio'], awards: ['荣誉奖励', '奖励', '竞赛', '奖学金', '荣誉称号', 'awards', 'honors'],
@@ -74,6 +75,7 @@ const synonyms: string[][] = [
   ['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', 'bachelor'], ['学士', "bachelor's degree"],
   ['硕士', '研究生硕士', 'master', "master's degree"], ['博士', 'doctor', 'phd'], ['是', 'yes', 'true'], ['否', 'no', 'false'],
   ['全日制', 'fulltime'], ['非全日制', 'parttime'],
+  ['全日制统招', '全日制统分统招'],
 ]
 function equivalents(value: string): string[] {
   const normal = normalize(value)
@@ -112,16 +114,11 @@ function dateValue(raw: string, control: 'month' | 'date'): string | null {
 export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile, _position: string, mode: FillPlan['modelMode'] = 'mock'): FillPlan {
   const structure = planRecordStructure(snapshot, profile)
   const actions: FillAction[] = [...structure.actions]
-  const manualFields: FillPlan['manualFields'] = []
+  const manualFields: FillPlan['manualFields'] = [...structure.manualFields]
   for (const mapping of model.fields) {
     const field = snapshot.fields.find(item => item.fieldId === mapping.fieldId)
     if (!field) continue
-    if (field.semanticRole === 'record_gate') {
-      const group = snapshot.repeatableGroups.find(group => group.sectionId === field.sectionId)
-      const target = group ? profile[group.canonicalGroup].length : 0
-      if (group && field.recordIndex >= target && (target > 0 || group.records?.find(record => record.recordIndex === field.recordIndex)?.detailFieldIds.length)) manualFields.push({ fieldId: field.fieldId, reason: 'extra_records_manual' })
-      continue
-    }
+    if (field.semanticRole === 'record_gate') continue
     const manual = (reason: string) => { manualFields.push({ fieldId: field.fieldId, reason }) }
     if (prohibited(field) || !field.editable) { manual('user_only_control'); continue }
     const path = mapping.canonicalPath
@@ -130,7 +127,7 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     const resolved = path ? resolveProfileFact(profile, path, mapping.recordIndex) : undefined
     const raw = resolved?.value
     const source = resolved?.source || { type: 'profile' as const, ...(path ? { path } : {}) }
-    if (raw === undefined || raw === null || formatValue(raw) === '' || (typeof raw === 'number' && raw === 0)) { manual(path ? 'missing_confirmed_fact' : 'unknown_field'); continue }
+    if (raw === undefined || raw === null || formatValue(raw) === '' || (typeof raw === 'number' && raw === 0)) { manual(path ? 'missing_confirmed_fact' : applicationAnswerRequired(field) ? 'user_application_answer_required' : 'unknown_field'); continue }
     let value: string | string[] = typeof raw === 'object' ? regions.includes(path ?? '') ? Object.values(raw).filter(Boolean) as string[] : '' : String(raw)
     let type: FillAction['type'] = 'set_text'
     if (field.controlType === 'date' || field.controlType === 'month') {
@@ -147,6 +144,8 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     } else if (['cascade', 'popup'].includes(field.controlType) || (field.controlType === 'search_select' && !field.options.length)) {
       type = 'open_popup'
     } else if (['select', 'search_select', 'radio', 'checkbox'].includes(field.controlType)) {
+      const categoryReason = categoricalOptionReason(path, raw, field.options)
+      if (categoryReason) { manual(categoryReason); continue }
       const requested = field.controlType === 'checkbox' ? Array.isArray(value) ? value : value.split(/\s*[/、]\s*/) : [Array.isArray(value) ? value.join(' / ') : value]
       const selected = requested.map(part => chooseOption(field.options, part))
       if (!requested.length || selected.some(option => !option)) { manual('option_not_found'); continue }
@@ -166,7 +165,7 @@ export function safeMapping(snapshot: PageSnapshot, field: FieldSnapshot, path: 
   if (positionField(field) || /工作授权|签证|薪资|期望薪|身份证|证件|work.?authorization|visa|salary|national.?id/i.test(`${field.label} ${field.name}`)) return false
   const group = canonicalGroup(snapshot, field)
   const owner = path.split(/[.[]/)[0]
-  if (group && owner !== group && path !== 'selfEvaluation') return false
+  if (group && owner !== group && !path.startsWith('derived.') && path !== 'selfEvaluation') return false
 
   if (fieldCatalog.find(item => item.path === path)?.sensitive) return false
   return owner === 'basic' || path === 'selfEvaluation' || repeatableKeys.includes(owner as RepeatableKey)

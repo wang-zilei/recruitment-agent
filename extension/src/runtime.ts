@@ -1,5 +1,5 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
-import { fillPlanSchema, type DiagnosticLog, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
+import { calculateFieldCoverage, fillPlanSchema, type DiagnosticLog, type FieldCoverage, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
 import { PageCapture, type CaptureAdapter } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
 import { detectPage, watchDetection, type Detection } from './detector'
@@ -38,7 +38,7 @@ export type RuntimeState = {
   status: RuntimeStatus; sessionId: string | null; connected: boolean; offline: boolean; eligible: boolean; detection: Detection;
   resumes: { id: string; name: string; revision: number }[]; activeResumeId: string | null; company: string; position: string;
   progress: { completed: number; total: number }; summary: FillSummary; results: FieldResult[]; repeatResults: FieldResult[];
-  analysis?: { fields: number; mapped: number; groups: number }; currentField?: string; fieldSummary?: FillSummary;
+  analysis?: { fields: number; mapped: number; groups: number }; currentField?: string; fieldSummary?: FillSummary; coverage?: FieldCoverage;
   log: RuntimeLog[]; reason?: string; mode: 'rules' | 'mock' | 'configured';
 }
 const zeroSummary = (): FillSummary => ({ filled: 0, failed: 0, manual: 0, skipped: 0 })
@@ -164,13 +164,14 @@ export class RecruitmentRuntime {
       return this.getState()
     }
     this.busy = true
-    this.update({ status: 'analyzing', sessionId: null, reason: undefined, analysis: undefined, currentField: undefined, fieldSummary: zeroSummary(), summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [] })
+    this.update({ status: 'analyzing', sessionId: null, reason: undefined, analysis: undefined, currentField: undefined, fieldSummary: zeroSummary(), coverage: undefined, summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [] })
     if (signal.aborted || this.disposed) return this.getState()
     if (detectBeisenPage(this.root)) return this.fillBeisen(signal, resume)
     if (detectFeishuPage(this.root)) return this.fillFeishu(signal, resume)
     if (detectDayeePage(this.root)) return this.fillDayee(signal, resume)
     const first = this.captureEngine.capture()
-    const sessionInput = { installId: this.workspace!.installId, extensionVersion: VERSION, hostname: first.page.hostname, pageUrl: first.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
+    const runtime = this.runtimeInfo()
+    const sessionInput = { installId: this.workspace!.installId, extensionVersion: VERSION, runtimeVersion: runtime.runtimeVersion, platform: runtime.platform, parser: runtime.parser, hostname: first.page.hostname, pageUrl: first.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
     const executor = new FormExecutor(this.captureEngine, (fieldId, value, options) => {
       if (signal.aborted || this.disposed || !this.state.sessionId || !this.state.connected) return Promise.resolve({ optionId: null })
       return this.transport.popup(this.state.sessionId, fieldId, value, options)
@@ -285,7 +286,8 @@ export class RecruitmentRuntime {
         actionFields.add(manual.fieldId)
       }
       const summary = summarize(results)
-      this.update({ results, summary, fieldSummary: summarize(results.filter(result => !structureIds.has(result.actionId))), currentField: undefined, reason: executor.blocked ? 'page_popup_blocked' : this.state.reason })
+      const coverage = calculateFieldCoverage(snapshot.fields, results)
+      this.update({ results, summary, coverage, fieldSummary: summarize(results.filter(result => !structureIds.has(result.actionId))), currentField: undefined, reason: executor.blocked ? 'page_popup_blocked' : this.state.reason })
       this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: 'native-v2', counts: summary, details: results.map(result => {
         const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
         return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType, placeholder: field?.placeholder || undefined, name: field?.name || undefined }
@@ -293,7 +295,7 @@ export class RecruitmentRuntime {
       if (signal.aborted || this.disposed) return this.getState()
       let resultError: string | undefined
       if (this.state.sessionId && this.state.connected) {
-        try { await this.transport.event(this.state.sessionId, { event: 'filled', results, summary }) }
+        try { await this.transport.event(this.state.sessionId, { event: 'filled', results, summary, coverage }) }
         catch (error) { resultError = error instanceof ClientError ? `result_ack_${error.code}` : 'filled_event_pending'; this.addDiagnostic({ phase: 'transport', level: 'error', code: 'filled_event_pending', message: '结果尚未被服务端确认', parser: 'native-v2' }) }
       }
       if (signal.aborted || this.disposed) return this.getState()
@@ -1117,7 +1119,7 @@ export class RecruitmentRuntime {
   private async recordLog() {
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
     const runtime = this.runtimeInfo()
-    const log: RuntimeLog = { at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, status: this.state.status, extensionVersion: VERSION, ...runtime, summary: this.state.summary, results: [...this.state.repeatResults, ...this.state.results], diagnostics: this.diagnostics.splice(0) }
+    const log: RuntimeLog = { at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, status: this.state.status, extensionVersion: VERSION, ...runtime, summary: this.state.summary, coverage: this.state.coverage, results: [...this.state.repeatResults, ...this.state.results], diagnostics: this.diagnostics.splice(0) }
     this.update({ log: [...this.state.log, log].slice(-20) })
     await this.transport.saveLog(log)
   }

@@ -45,8 +45,8 @@ export async function mountContent(view: Window = window) {
     if (sender.id !== chrome.runtime.id || message?.source !== 'recruitment-background') return
     if (message.op === 'PING_RUNTIME') { respond({ ok: true, version: VERSION }); return }
     if (message.op === 'RUNTIME_STATUS') {
-      const { status, progress, summary, analysis, currentField, reason, fieldSummary } = runtime.getState()
-      respond({ state: { status, progress, summary, analysis, currentField, reason, fieldSummary } }); return
+      const { status, progress, summary, analysis, currentField, reason, fieldSummary, coverage } = runtime.getState()
+      respond({ state: { status, progress, summary, analysis, currentField, reason, fieldSummary, coverage } }); return
     }
     if (message.op === 'CAPTURE') { respond({ snapshot: runtime.capture() }); return }
     if (message.op === 'REFRESH') { void runtime.refresh().then(() => respond({ ok: true })); return true }

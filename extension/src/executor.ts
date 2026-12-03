@@ -9,7 +9,7 @@ export type PopupDecision = (fieldId: string, value: string | string[], options:
 type CandidateMatcher = (options: PageOption[], value: string) => PageOption | undefined
 const normalized = (value: string) => value.trim().toLowerCase().replace(/[\s/／]/g, '')
 const joined = (value: string | string[]) => Array.isArray(value) ? value.join(' / ') : value
-const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', '大学本科', 'bachelor'], ['学士', '学士学位', "bachelor's degree"], ['硕士', '硕士研究生', '硕士学位', 'master'], ['博士', '博士研究生', '博士学位', 'phd'], ['身份证', '居民身份证'], ['是', '有', '具备', 'yes', 'true'], ['否', '无', '没有', '不具备', 'no', 'false']]
+const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', '大学本科', 'bachelor'], ['学士', '学士学位', "bachelor's degree"], ['硕士', '硕士研究生', '硕士学位', 'master'], ['博士', '博士研究生', '博士学位', 'phd'], ['身份证', '居民身份证'], ['是', '有', '具备', 'yes', 'true'], ['否', '无', '没有', '不具备', 'no', 'false'], ['全日制统招', '全日制统分统招']]
 
 
 export type ControlAdapter = {
@@ -17,6 +17,7 @@ export type ControlAdapter = {
   addButtonContentTarget?(button: HTMLElement): HTMLElement | undefined
   isSugarDropdown?(element: HTMLElement): boolean
   isSearchable?(binding: FieldBinding): boolean
+  dateMemberOwner?(element: HTMLElement): HTMLElement
   clickTrigger?(binding: FieldBinding): HTMLElement
   closeTrigger?(binding: FieldBinding): HTMLElement | null
   popupSelector: string
@@ -341,7 +342,8 @@ export class FormExecutor {
 
 
   private memberBinding(binding: FieldBinding, element: HTMLElement): FieldBinding {
-    return { ...binding, element, members: [element], options: new Map(), field: { ...binding.field, controlType: 'search_select' } }
+    const owner = this.adapter.dateMemberOwner?.(element) || element
+    return { ...binding, element: owner, members: [element], options: new Map(), field: { ...binding.field, controlType: 'search_select' } }
   }
 
 

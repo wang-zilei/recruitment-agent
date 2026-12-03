@@ -99,6 +99,76 @@
       ],
       "additionalProperties": false
     },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "captured": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "verified": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "missingProfile": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "needsUser": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "unsupported": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "unaccounted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "requiredUnresolved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "autoFillComplete": {
+          "type": "boolean"
+        },
+        "fullyResolved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "captured",
+        "verified",
+        "missingProfile",
+        "needsUser",
+        "unsupported",
+        "failed",
+        "skipped",
+        "unaccounted",
+        "requiredUnresolved",
+        "autoFillComplete",
+        "fullyResolved"
+      ],
+      "additionalProperties": false
+    },
     "results": {
       "type": "array",
       "items": {

@@ -107,6 +107,7 @@ test('dedicated client plans register action metadata and preserve answer values
   await h.request(`${path}/client-event`, created.sessionToken, { event: 'started' })
   const finished = await h.request(`${path}/client-event`, created.sessionToken, {
     event: 'filled',
+    coverage: { captured: 2, verified: 1, missingProfile: 0, needsUser: 1, unsupported: 0, failed: 0, skipped: 0, unaccounted: 0, requiredUnresolved: 0, autoFillComplete: true, fullyResolved: false },
     results: [
       { actionId: 'local-name', fieldId: 'name', status: 'filled', verified: true },
       { actionId: 'add-education-1', fieldId: 'education-add', status: 'filled', verified: true },
@@ -115,6 +116,8 @@ test('dedicated client plans register action metadata and preserve answer values
     summary: { filled: 2, failed: 0, manual: 1, skipped: 0 },
   })
   assert.equal(finished.status, 'closed')
+  assert.equal(finished.coverage?.captured, 2)
+  assert.equal(finished.coverage?.autoFillComplete, true)
   assert.deepEqual(finished.events.map((event: { status: string }) => event.status), ['created', 'page_analyzed', 'values_ready', 'client_filling', 'closed'])
   const disk = await readFile(h.dataFile, 'utf8')
   assert.ok(disk.includes('local-name'))

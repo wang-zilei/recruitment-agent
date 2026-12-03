@@ -2,7 +2,25 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: Sugar日期成员执行归属 | Web缺日保存为00 | Moka平铺语言字段被分组丢弃 | Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 年月选择丢月份 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### Sugar 日期成员执行归属 (2026-12-03)
+- **症状**: Moka 教育、实习和项目日期组全部返回 `popup_unavailable:rollback_unverified`，同一场景在修复前各字段类型正常。
+- **根因**: 日期组采集成员是内层 `label`，弹层归属在外层 `sd-Dropdown-container`；执行器把 label 当作独立触发器，`ownedPopup()` 无法从它确认所属菜单。
+- **修复**: `ControlAdapter` 增加 `dateMemberOwner()`，Moka 日期成员执行前回到最近的外层 dropdown；新增架构回归。
+- **教训**: 复合控件的读取成员不一定等于执行触发器；采集结构和执行归属必须分别建模。
+
+### Web 缺日保存为 `YYYY-MM-00` (2026-12-03)
+- **症状**: 只选择教育入学年月时，保存值为 `2020-09-00`，浏览器验收期待 `2020-09`。
+- **根因**: `DateField.parseDate()` 对缺失月份或日期调用 `Number('')`，得到字符串 `"0"`；后续拼接把空日当作已选值。
+- **修复**: 缺失的月、日保持空字符串，只对真实存在的部分做数字归一化。
+- **教训**: 可选精度日期必须显式保留“部分为空”，不能把空字符串转换成零值。
+
+### Moka 平铺语言字段被分组丢弃 (2026-12-03)
+- **症状**: 英语等级、英语分数、证书时间、语言能力、听说和读写全部为 `unknown_field`。
+- **根因**: Moka 将这些控件放在“基本信息”，规则却声明为 `languages` 区块；平台规则同时被“视觉分组必须等于路径 owner”限制。
+- **修复**: 为代码管理的 Moka 规则增加显式 `allowCrossGroup`，通过唯一英语记录派生事实，并限制作用域为 Moka。
+- **教训**: 视觉区块和资料领域可能不同；跨区块映射必须显式、平台受限、可追溯，不能放宽全局标签匹配。
 
 ### Moka 租户字段差异被忽略 (2026-11-25)
 - **症状**: CATL 与 AfterShokz 都使用 Moka，但教育类型、专业、GPA、奖学金经历和英语水平字段不一致；一个租户的详细字段不能直接代表另一个租户。

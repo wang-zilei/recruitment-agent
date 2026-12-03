@@ -1,6 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillPlan, PageModel, PageSnapshot, Profile, FieldSnapshot } from '@recruitment/contracts'
-import { formatValue, matchProfileField, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, formatValue, matchProfileField, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
 import { safeField } from './safety'
 
 export function matchPath(field: FieldSnapshot, group: string | null): string | null {
@@ -17,14 +17,9 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
   const model = analyzeOffline(snapshot)
   const structure = planRecordStructure(snapshot, profile)
   const actions: FillPlan['actions'] = [...structure.actions]
-  const manualFields: FillPlan['manualFields'] = []
+  const manualFields: FillPlan['manualFields'] = [...structure.manualFields]
   for (const field of snapshot.fields) {
-    if (field.semanticRole === 'record_gate') {
-      const group = snapshot.repeatableGroups.find(group => group.sectionId === field.sectionId)
-      const target = group ? profile[group.canonicalGroup].length : 0
-      if (group && field.recordIndex >= target && (target > 0 || group.records?.find(record => record.recordIndex === field.recordIndex)?.detailFieldIds.length)) manualFields.push({ fieldId: field.fieldId, reason: 'extra_records_manual' })
-      continue
-    }
+    if (field.semanticRole === 'record_gate') continue
     const mapped = model.fields.find(item => item.fieldId === field.fieldId)
     const path = mapped?.canonicalPath
     if (!safeField(field)) { manualFields.push({ fieldId: field.fieldId, reason: 'user_only_control' }); continue }
@@ -32,10 +27,12 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
     let raw = fact?.value
     if (field.controlType === 'date_range') {
       const group = snapshot.sections.find(section => section.sectionId === field.sectionId)?.canonicalGroup
-      if (path?.endsWith('.start') && group && ['education', 'work', 'internships', 'projects'].includes(group)) raw = [resolveProfileFact(profile, `${group}[].start`, field.recordIndex)?.value, resolveProfileFact(profile, `${group}[].end`, field.recordIndex)?.value].map(formatValue)
+      if (path?.endsWith('.start') && group && ['education', 'work', 'internships', 'projects', 'campusActivities'].includes(group)) raw = [resolveProfileFact(profile, `${group}[].start`, field.recordIndex)?.value, resolveProfileFact(profile, `${group}[].end`, field.recordIndex)?.value].map(formatValue)
     }
     const value = Array.isArray(raw) ? raw.map(formatValue) : formatValue(raw)
-    if (!value || (Array.isArray(value) && value.some(item => !item))) { manualFields.push({ fieldId: field.fieldId, reason: path ? 'missing_confirmed_fact' : 'unknown_field' }); continue }
+    if (!value || (Array.isArray(value) && value.some(item => !item))) { manualFields.push({ fieldId: field.fieldId, reason: path ? 'missing_confirmed_fact' : applicationAnswerRequired(field) ? 'user_application_answer_required' : 'unknown_field' }); continue }
+    const categoryReason = categoricalOptionReason(path, raw, field.options)
+    if (categoryReason) { manualFields.push({ fieldId: field.fieldId, reason: categoryReason }); continue }
     const type = field.controlType === 'radio' ? 'choose_radio' : field.controlType === 'checkbox' ? 'choose_checkbox' : field.controlType === 'date' || field.controlType === 'month' ? 'set_date' : field.controlType === 'date_range' ? 'set_date_range' : ['select', 'search_select', 'cascade', 'popup'].includes(field.controlType) ? 'select_option' : 'set_text'
     if (fact && type === 'set_date_range' && path) fact.source.inputPaths = [path, path.replace(/\.start$/, '.end')]
     const educationLevel = path && /^education\[\]\.(school|major)$/.test(path) ? formatValue(resolveProfileFact(profile, 'education[].level', field.recordIndex)?.value) : ''

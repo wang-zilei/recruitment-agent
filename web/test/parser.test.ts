@@ -215,6 +215,7 @@ test('company names, business headings and campus sections stay in their own fie
     '校园经历',
     '示例大学商学院学生会 学生会主席 2023.09-2024.09',
     '项目统筹与交付：负责校园活动落地',
+    '项目经历',
     '《示例项目》 课程项目组长 2026.03-2026.05',
     '市场分析：负责市场机会评估',
     '个人优势',
@@ -237,10 +238,14 @@ test('company names, business headings and campus sections stay in their own fie
   assert.match(profile.internships[0].description, /销售与解决方案支持/)
   assert.match(profile.internships[1].description, /数据资产监控体系建设/)
 
-  assert.deepEqual(profile.projects.map(item => item.name), ['示例大学商学院学生会', '《示例项目》'])
-  assert.deepEqual(profile.projects.map(item => item.role), ['学生会主席', '课程项目组长'])
-  assert.match(profile.projects[0].description, /项目统筹与交付/)
-  assert.match(profile.projects[1].description, /市场分析/)
+  assert.deepEqual(profile.campusActivities.map(item => item.organization), ['示例大学商学院学生会'])
+  assert.deepEqual(profile.campusActivities.map(item => item.role), ['学生会主席'])
+  assert.deepEqual(profile.campusActivities.map(item => item.start), ['2023-09'])
+  assert.match(profile.campusActivities[0].description, /项目统筹与交付/)
+
+  assert.deepEqual(profile.projects.map(item => item.name), ['《示例项目》'])
+  assert.deepEqual(profile.projects.map(item => item.role), ['课程项目组长'])
+  assert.match(profile.projects[0].description, /市场分析/)
 
   assert.ok(profile.awards.some(item => item.name.includes('国家励志奖学金')))
   assert.ok(profile.languages.some(item => item.certificate === 'CET-6' && item.score === '593'))

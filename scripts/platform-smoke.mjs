@@ -82,6 +82,7 @@ const emptyMoka = await page.evaluate(async modules => {
   const { RecruitmentRuntime } = await import(modules + 'extension/src/runtime.ts')
   const { emptyProfile } = await import(modules + 'packages/profile/src/index.ts')
   const profile = emptyProfile()
+  profile.confirmedAbsences = ['education', 'internships', 'projects']
   const runtime = new RecruitmentRuntime(document.body, { loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }), selectResume: async () => {}, saveLog: async () => {} })
   await runtime.init()
   const state = await runtime.startFill()

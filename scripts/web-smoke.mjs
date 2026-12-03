@@ -53,13 +53,13 @@ await page.fill('#resume-name', testName)
 await page.click('loc=role:button[name="创建草稿"]')
 const editorSections = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="profile-"]')].map(node => node.getAttribute('data-testid')))
 assert.deepEqual(editorSections, [
-  'profile-basic', 'profile-education', 'profile-work', 'profile-internships', 'profile-projects',
+  'profile-basic', 'profile-declarations', 'profile-education', 'profile-work', 'profile-internships', 'profile-projects', 'profile-campusActivities',
   'profile-papers', 'profile-patents', 'profile-certificates', 'profile-languages', 'profile-portfolio',
   'profile-awards', 'profile-selfEvaluation',
 ])
 const basicFieldOrder = await page.evaluate(() => [...document.querySelectorAll('#profile-section-basic .field')].map(node => node.getAttribute('data-field-path')))
 assert.deepEqual(basicFieldOrder, [
-  'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.maritalStatus', 'basic.height', 'basic.weight',
+  'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.maritalStatus', 'basic.height', 'basic.weight', 'basic.healthStatus',
   'basic.ethnicity', 'basic.nationality',
   'basic.phone', 'basic.email', 'basic.idType', 'basic.idNumber', 'basic.politicalStatus',
   'basic.nativePlace', 'basic.currentLocation', 'basic.currentAddress', 'basic.targetPosition',
@@ -90,8 +90,12 @@ await choose('出生日期年份', '1998')
 await choose('出生日期月份', '5月')
 await choose('出生日期日期', '12日')
 await choose('婚姻状况', '未婚')
-await page.fill('loc=role:spinbutton[name="身高（cm）"]', '168')
-await page.fill('loc=role:spinbutton[name="体重（kg）"]', '55.5')
+await page.fill('[data-field-path="basic.height"] input', '168')
+await page.fill('[data-field-path="basic.weight"] input', '55.5')
+await choose('健康状况', '无病史')
+const declarationCount = await page.evaluate(() => document.querySelectorAll('#profile-section-declarations input[type=checkbox]').length)
+assert.equal(declarationCount, 14)
+await page.click('[data-testid="absence-provincialCompetitions"]')
 await page.click('[data-testid=save-resume]')
 await page.waitForFunction(() => document.querySelector('[data-testid=save-resume]').disabled && !document.querySelector('[data-testid=save-resume] .spin') && document.body.textContent.includes('已确认资料'), undefined, { timeout: 10000 })
 const confirmed = await page.evaluate(async name => {
@@ -109,10 +113,12 @@ const confirmed = await page.evaluate(async name => {
     maritalStatus: resume?.profile.basic.maritalStatus,
     height: resume?.profile.basic.height,
     weight: resume?.profile.basic.weight,
+    healthStatus: resume?.profile.basic.healthStatus,
     idType: resume?.profile.basic.idType,
     nationality: resume?.profile.basic.nationality,
     emergencyRelationship: resume?.profile.basic.emergencyRelationship,
     skills: resume?.profile.basic.skills,
+    confirmedAbsences: resume?.profile.confirmedAbsences,
     revision: resume?.revision,
   }
 }, testName)
@@ -123,10 +129,12 @@ assert.equal(confirmed.birthDate, '1998-05-12')
 assert.equal(confirmed.maritalStatus, '未婚')
 assert.equal(confirmed.height, '168')
 assert.equal(confirmed.weight, '55.5')
+assert.equal(confirmed.healthStatus, '无病史')
 assert.equal(confirmed.idType, '港澳居民来往内地通行证')
 assert.equal(confirmed.nationality, '美国')
 assert.equal(confirmed.emergencyRelationship, '母亲')
 assert.equal(confirmed.skills, '需求分析、SQL、业务建模')
+assert.deepEqual(confirmed.confirmedAbsences, ['provincialCompetitions'])
 console.log('Web acceptance: save readback')
 await page.click('.resume-nav > button >> nth=1')
 await page.click('#profile-section-education button:has-text("添加第一条记录")')
@@ -134,7 +142,7 @@ await page.fill('loc=role:textbox[name="学校"]', 'TEST_SCHOOL')
 await choose('学历', '本科')
 await choose('学位', '学士学位')
 await choose('学制', '2年')
-await choose('学习形式', '全日制（统招）')
+await choose('学习形式', '全日制统招')
 await choose('班级排名', '前10%')
 await choose('专业排名', '前10%')
 await searchChoose('入学时间年份', '2020', '2020', true)
@@ -160,6 +168,12 @@ await page.click('#profile-section-languages button:has-text("添加第一条记
 await choose('语言', '英语')
 await choose('语言证书', 'CET-6')
 await page.fill('loc=role:textbox[name="语言成绩"]', '580')
+await page.fill('loc=role:textbox[name="听说能力"]', '熟练')
+await page.fill('loc=role:textbox[name="读写能力"]', '熟练')
+await page.click('[aria-label="滚动到论文 / 期刊"]')
+await page.click('#profile-section-papers button:has-text("添加第一条记录")')
+await choose('是否核心期刊', '是')
+await page.fill('loc=role:textbox[name="论文标题"]', 'TEST_PAPER')
 await page.click('[aria-label="滚动到专利 / 发明成果"]')
 await page.click('#profile-section-patents button:has-text("添加第一条记录")')
 await choose('成果类型', '发明专利')
@@ -205,6 +219,7 @@ const savedCollections = await page.evaluate(async id => {
     patent: profile.patents[0],
     certificate: profile.certificates[0],
     language: profile.languages[0],
+    paper: profile.papers[0],
     award: profile.awards[0],
   }
 }, confirmed.id)
@@ -213,7 +228,7 @@ assert.equal(savedCollections.education.academicDegree, '学士学位')
 assert.equal(savedCollections.education.degree, '')
 assert.equal(savedCollections.education.start, '2020-09')
 assert.equal(savedCollections.education.studyLength, '2年')
-assert.equal(savedCollections.education.studyMode, '全日制（统招）')
+assert.equal(savedCollections.education.studyMode, '全日制统招')
 assert.equal(savedCollections.education.classRanking, '前10%')
 assert.equal(savedCollections.education.majorRanking, '前10%')
 assert.equal(savedCollections.education.majorCategory, '计算机类')
@@ -232,6 +247,10 @@ assert.equal(savedCollections.certificate.issuedAt, '2025-04-03')
 assert.equal(savedCollections.language.name, '英语')
 assert.equal(savedCollections.language.certificate, 'CET-6')
 assert.equal(savedCollections.language.score, '580')
+assert.equal(savedCollections.language.listeningSpeaking, '熟练')
+assert.equal(savedCollections.language.readingWriting, '熟练')
+assert.equal(savedCollections.paper.isCoreJournal, '是')
+assert.equal(savedCollections.paper.title, 'TEST_PAPER')
 assert.equal(savedCollections.award.type, '竞赛奖项')
 assert.equal(savedCollections.award.level, '国家级')
 assert.equal(savedCollections.award.name, 'TEST_COMPETITION')

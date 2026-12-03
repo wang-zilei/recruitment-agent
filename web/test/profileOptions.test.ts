@@ -25,7 +25,7 @@ test('profile select options cover common applicant values without duplicates', 
   assert.deepEqual(maritalStatusOptions, ['未婚', '已婚', '离异', '丧偶', '其他', '不愿透露'])
   assert.ok(studyLengthOptions.includes('4年'))
   assert.ok(rankingOptions.includes('前10%'))
-  assert.ok(studyModeOptions.includes('全日制（统招）'))
+  assert.ok(studyModeOptions.includes('全日制统招'))
   assert.ok(studyModeOptions.includes('海外留学生'))
   assert.deepEqual(patentTypeOptions, ['发明专利', '实用新型专利', '外观设计专利', '软件著作权（软著）'])
   assert.ok(inventorOrderOptions.includes('共同第一发明人'))

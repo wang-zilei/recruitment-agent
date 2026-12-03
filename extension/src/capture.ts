@@ -43,7 +43,8 @@ export type FieldBinding = { field: FieldSnapshot; element: HTMLElement; members
 export type GroupBinding = { groupId: string; key: RepeatableKey; element: HTMLElement; records: HTMLElement[]; button: HTMLElement | null }
 const aliases: Record<RepeatableKey, RegExp> = {
   education: /教育|学历|education/i, work: /工作|任职|employment|work\s*experience/i, internships: /实习|internship/i,
-  projects: /项目|project/i, papers: /论文|期刊|paper|publication/i,
+  projects: /项目|project/i, campusActivities: /校内活动|校园活动|社团|campus\s*activit|student\s*activit/i,
+  papers: /论文|期刊|paper|publication/i,
   patents: /专利|发明|软著|软件著作权|知识产权|patent|invention|copyright/i,
   certificates: /证书|资格认证|职业资格|执业资格|certificate|credential|license/i,
   languages: /语言|英语等级|英语分数|language/i, portfolio: /作品|portfolio/i,

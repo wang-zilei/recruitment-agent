@@ -50,6 +50,11 @@
           "type": "string",
           "maxLength": 12000
         },
+        "healthStatus": {
+          "default": "",
+          "type": "string",
+          "maxLength": 12000
+        },
         "nativePlace": {
           "type": "object",
           "properties": {
@@ -173,6 +178,7 @@
         "maritalStatus",
         "height",
         "weight",
+        "healthStatus",
         "nativePlace",
         "currentLocation",
         "ethnicity",
@@ -557,6 +563,65 @@
         "additionalProperties": false
       }
     },
+    "campusActivities": {
+      "default": [],
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "end": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "name": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "organization": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "role": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "description": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "achievements": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "name",
+          "organization",
+          "role",
+          "description",
+          "achievements"
+        ],
+        "additionalProperties": false
+      }
+    },
     "papers": {
       "maxItems": 30,
       "type": "array",
@@ -586,6 +651,11 @@
             "type": "string",
             "maxLength": 12000
           },
+          "isCoreJournal": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
           "details": {
             "default": "",
             "type": "string",
@@ -598,6 +668,7 @@
           "authorOrder",
           "publishedAt",
           "venue",
+          "isCoreJournal",
           "details"
         ],
         "additionalProperties": false
@@ -734,6 +805,16 @@
             "type": "string",
             "maxLength": 12000
           },
+          "listeningSpeaking": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
+          "readingWriting": {
+            "default": "",
+            "type": "string",
+            "maxLength": 12000
+          },
           "certificate": {
             "default": "",
             "type": "string",
@@ -754,6 +835,8 @@
           "id",
           "name",
           "proficiency",
+          "listeningSpeaking",
+          "readingWriting",
           "certificate",
           "certificateDate",
           "score"
@@ -857,6 +940,30 @@
       "default": "",
       "type": "string",
       "maxLength": 12000
+    },
+    "confirmedAbsences": {
+      "default": [],
+      "maxItems": 14,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "education",
+          "work",
+          "internships",
+          "projects",
+          "campusActivities",
+          "papers",
+          "patents",
+          "certificates",
+          "languages",
+          "portfolio",
+          "awards",
+          "scholarships",
+          "coreJournalPapers",
+          "provincialCompetitions"
+        ]
+      }
     }
   },
   "required": [
@@ -865,13 +972,15 @@
     "work",
     "internships",
     "projects",
+    "campusActivities",
     "papers",
     "patents",
     "certificates",
     "languages",
     "portfolio",
     "awards",
-    "selfEvaluation"
+    "selfEvaluation",
+    "confirmedAbsences"
   ],
   "additionalProperties": false
 }

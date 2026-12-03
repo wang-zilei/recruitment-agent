@@ -1,5 +1,20 @@
 # Demo 验收记录
 
+## 2026-12-03 v0.1.33 Web 字段完整性、无经历声明与字段覆盖率
+
+本轮补齐 Web 可确认资料字段，并把“没有真实经历”从缺值中独立出来。验收覆盖 Web 本地 Chromium 和 Moka 脱敏运行态，不代表 v0.1.33 已在真实 Moka 租户通过。
+
+1. Web 新增并保存健康状况、独立校内活动、论文核心期刊标记、英语综合/听说/读写能力及 14 类“已确认没有”声明。
+2. `confirmedAbsences` 与空记录分离；空列表仍保持缺失，只有用户明确声明后才生成“否”。奖项和论文父级声明可推导奖学金、竞赛和核心期刊子门控。
+3. Moka 平铺语言字段通过受限跨区块规则映射到唯一英语记录；校内活动、论文、专利等派生门控不再因视觉区块不同被判为 `unknown_field`。
+4. 学习形式“全日制”和新页面枚举不一致时返回 `study_mode_ambiguous`；数值 GPA 遇到 `GPA 5%/20%/...` 分段时返回 `gpa_category_required`，都不猜测新事实。
+5. 任务页新增唯一字段覆盖率，区分已回读、需补资料、需本人处理、页面不支持、写入失败和跳过；Session 同时记录 Moka、runtimeVersion 和 parser。
+6. 修复 Web 年月日期未选日时保存为 `YYYY-MM-00` 的串值问题。
+7. 修复 Sugar Design 日期组成员是内层 label、弹层归属在外层 dropdown 时的误判断；日期组执行改为从所属 dropdown 打开并回读。
+8. `npm run check` 通过 204/204、类型检查、三端构建和 26 份 JSON 校验；`npm run test:web` 通过保存回读、14 类声明、草稿、文本导入和移动端。
+9. `npm run test:moka` 通过普通、外部关闭、门控卡住、不可关闭门控和在线五种场景；成功场景 20 filled / 0 failed / 1 manual，在线 Session 为 `moka` + `0.1.33` + `moka-sugar-v1`，覆盖率统计无未记录字段。
+10. 待真实 Moka 复验：英语字段、派生门控、选项提示和 v0.1.32 暴露的获奖增栏 `record_count_unchanged`。脱敏 Fixture 当前只证明通用状态机和日期组修复。
+
 ## 2026-11-25 Moka v0.1.30 回归日志复盘
 
 真实 Moka Session `9b28c404-067c-4bb9-b876-48469cdaef0e` 为 27 filled / 6 failed / 32 manual / 7 skipped。字段级失败如下：

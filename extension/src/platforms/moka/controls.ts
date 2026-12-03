@@ -23,6 +23,7 @@ export const mokaControlAdapter: ControlAdapter = {
   addButtonContentTarget,
   isSugarDropdown: element => element.matches('[class*="sd-Dropdown-container"]'),
   isSearchable: binding => !/(?:Select-|select_info|bool_info)/.test(binding.element.closest<HTMLElement>('[class*="apply-field-"]')?.className || ''),
+  dateMemberOwner: element => element.closest<HTMLElement>('[class*="sd-Dropdown-container-"]') || element,
   clickTrigger: sugarTrigger,
   closeTrigger: binding => binding.element.matches('[class*="sd-Dropdown-container"]')
     ? binding.element.querySelector<HTMLElement>('[class*="sd-Select-container-"],label[class*="sd-Input-container-"]')

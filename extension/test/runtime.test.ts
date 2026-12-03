@@ -42,15 +42,15 @@ test('BOSS routes are excluded before field inspection', () => {
 })
 
 test('offline planner covers all repeat groups without leaking portfolio file metadata', () => {
-  const groups = ['education', 'work', 'internships', 'projects', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards'] as const
-  const labels = ['学校', '公司名称', '实习公司', '项目名称', '论文标题', '成果名称', '证书名称', '语言', '作品链接', '奖项名称']
+  const groups = ['education', 'work', 'internships', 'projects', 'campusActivities', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards'] as const
+  const labels = ['学校', '公司名称', '实习公司', '项目名称', '活动名称', '论文标题', '成果名称', '证书名称', '语言', '作品链接', '奖项名称']
   const data = snapshot({})
   data.sections = groups.map(group => ({ sectionId: group, label: group, canonicalGroup: group }))
   data.fields = groups.map((group, index) => field({ fieldId: group, sectionId: group, label: labels[index] }))
   data.fields.push(field({ fieldId: 'filename', sectionId: 'portfolio', label: '文件名称' }))
   const plan = planOffline(data, testProfile())
   assert.ok(fillPlanSchema.safeParse(plan).success)
-  assert.equal(plan.actions.length, 10)
+  assert.equal(plan.actions.length, 11)
   assert.deepEqual(plan.manualFields.map(item => item.fieldId), ['filename'])
 })
 

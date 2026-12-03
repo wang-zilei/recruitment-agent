@@ -1,6 +1,14 @@
 # 架构变更历史
 
-<!-- idx: Moka租户覆盖分层 | v0.1.31 Moka空白门控记录 | v0.1.30页面运行时握手 | Moka平级适配器迁移 | Dayee v0.1.26标签句点与学历选项 | Dayee v0.1.25条件字段与TreeSelect | Dayee v0.1.23日期关闭等待 | Dayee本地计划无值登记 | Dayee v0.1.22专用运行时 | Feishu v0.1.21 年份选择 | Feishu v0.1.20 重复记录推进 | Feishu遮挡分级 | Feishu v0.1.18 年月回滚 | Dayee v0.1.17 Hotjob隔离适配器 | Feishu v0.1.16 ATSX适配器 | 北森v0.1.15增栏与重绘回读 | 公司Logo资产库子项目 | 北森v0.1.14运行时接入 | Moka暂停与ATS路由 | 真实页面最小证据阶梯 | v0.1.11多记录增栏 | 岗位纯HTTP试点 | v0.1.10实习日期组 | v0.1.9移除学习链路 | v0.1.8字段映射与诊断 | Moka状态化重复组 | 表单分层覆盖 | AI可选增强 | 目标态用户工作流 | Guidance 初始化 -->
+<!-- idx: v0.1.33字段完整性与覆盖率 | Moka租户覆盖分层 | v0.1.31 Moka空白门控记录 | v0.1.30页面运行时握手 | Moka平级适配器迁移 | Dayee v0.1.26标签句点与学历选项 | Dayee v0.1.25条件字段与TreeSelect | Dayee v0.1.23日期关闭等待 | Dayee本地计划无值登记 | Dayee v0.1.22专用运行时 | Feishu v0.1.21 年份选择 | Feishu v0.1.20 重复记录推进 | Feishu遮挡分级 | Feishu v0.1.18 年月回滚 | Dayee v0.1.17 Hotjob隔离适配器 | Feishu v0.1.16 ATSX适配器 | 北森v0.1.15增栏与重绘回读 | 公司Logo资产库子项目 | 北森v0.1.14运行时接入 | Moka暂停与ATS路由 | 真实页面最小证据阶梯 | v0.1.11多记录增栏 | 岗位纯HTTP试点 | v0.1.10实习日期组 | v0.1.9移除学习链路 | v0.1.8字段映射与诊断 | Moka状态化重复组 | 表单分层覆盖 | AI可选增强 | 目标态用户工作流 | Guidance 初始化 -->
+
+## 2026-12-03 — v0.1.33 字段完整性与覆盖率
+
+**改了什么**: Profile 增加健康状况、独立校内活动、核心期刊标记、英语听说/读写和 `confirmedAbsences`；页面模型增加唯一字段覆盖率；Moka 支持平铺语言字段的受限跨区块规则和派生门控；Sugar 日期成员执行回到所属 dropdown；Session 创建时写入 platform/runtime/parser。
+
+**为什么**: 空记录不能证明用户没有经历，旧任务统计又混入结构按钮，用户无法判断整页究竟哪些字段成功。Moka 语言字段位于基本信息、日期组弹层归属在外层容器，旧分组假设会造成 `unknown_field` 和 `popup_unavailable`。
+
+**影响**: Web 可明确区分空列表和已确认没有；任务页按唯一采集字段显示回读、补资料、需本人、失败和跳过。Moka Fixture 五场景通过，真实 Moka 租户仍需 v0.1.33 复验，获奖增栏 `record_count_unchanged` 未关闭。
 
 ## 2026-11-25 — Moka 租户覆盖分层
 

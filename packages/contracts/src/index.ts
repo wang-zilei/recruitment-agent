@@ -7,30 +7,36 @@ const baseRecord = { id: z.string(), start: text, end: text }
 export const educationSchema = z.object({ ...baseRecord, school: text, college: text, schoolLocation: regionSchema, level: text, academicDegree: text, degree: text, major: text, majorCategory: text, tutorName: text, studyMode: text, isHighestDegree: text, gpa: text, ranking: text, classRanking: text, majorRanking: text, studyLength: text, schoolType: text, courses: text, researchDirection: text })
 export const experienceSchema = z.object({ ...baseRecord, organization: text, department: text, industry: text, location: text, role: text, description: text, achievements: text })
 export const projectSchema = z.object({ ...baseRecord, name: text, role: text, description: text, responsibilities: text, achievements: text, url: text })
-export const paperSchema = z.object({ id: z.string(), title: text, authorOrder: text, publishedAt: text, venue: text, details: text })
+export const campusActivitySchema = z.object({ ...baseRecord, name: text, organization: text, role: text, description: text, achievements: text })
+export const paperSchema = z.object({ id: z.string(), title: text, authorOrder: text, publishedAt: text, venue: text, isCoreJournal: text, details: text })
 export const patentSchema = z.object({ id: z.string(), type: text, name: text, registrationNumber: text, registrationDate: text, inventorOrder: text, summary: text })
 export const certificateSchema = z.object({ id: z.string(), type: text, name: text, number: text, issuer: text, issuedAt: text, validUntil: text, description: text })
-export const languageSchema = z.object({ id: z.string(), name: text, proficiency: text, certificate: text, certificateDate: text, score: text })
+export const languageSchema = z.object({ id: z.string(), name: text, proficiency: text, listeningSpeaking: text, readingWriting: text, certificate: text, certificateDate: text, score: text })
 export const portfolioSchema = z.object({ id: z.string(), name: text, url: text, fileName: text, fileType: text, fileSize: z.number().nonnegative().default(0) })
 export const awardSchema = z.object({ id: z.string(), type: text, name: text, date: text, level: text, description: text })
+export const absenceKeys = ['education', 'work', 'internships', 'projects', 'campusActivities', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards', 'scholarships', 'coreJournalPapers', 'provincialCompetitions'] as const
+export type AbsenceKey = typeof absenceKeys[number]
 export const profileSchema = z.object({
-  basic: z.object({ fullName: text, gender: text, phone: text, email: text, idNumber: text, birthDate: text, maritalStatus: text, height: text, weight: text, nativePlace: regionSchema, currentLocation: regionSchema, ethnicity: text, politicalStatus: text, targetPosition: text, currentAddress: text, idType: text, nationality: text, wechat: text, skills: text, hobbies: text, emergencyContact: text, emergencyPhone: text, emergencyRelationship: text }),
+  basic: z.object({ fullName: text, gender: text, phone: text, email: text, idNumber: text, birthDate: text, maritalStatus: text, height: text, weight: text, healthStatus: text, nativePlace: regionSchema, currentLocation: regionSchema, ethnicity: text, politicalStatus: text, targetPosition: text, currentAddress: text, idType: text, nationality: text, wechat: text, skills: text, hobbies: text, emergencyContact: text, emergencyPhone: text, emergencyRelationship: text }),
   education: z.array(educationSchema).max(30), work: z.array(experienceSchema).max(30), internships: z.array(experienceSchema).max(30), projects: z.array(projectSchema).max(30),
+  campusActivities: z.array(campusActivitySchema).max(30).default([]),
   papers: z.array(paperSchema).max(30), patents: z.array(patentSchema).max(30).default([]), certificates: z.array(certificateSchema).max(30).default([]),
   languages: z.array(languageSchema).max(30), portfolio: z.array(portfolioSchema).max(30), awards: z.array(awardSchema).max(30), selfEvaluation: text,
+  confirmedAbsences: z.array(z.enum(absenceKeys)).max(absenceKeys.length).default([]),
 })
 export type Profile = z.infer<typeof profileSchema>
 export type RegionValue = z.infer<typeof regionSchema>
 export type Education = z.infer<typeof educationSchema>
 export type Experience = z.infer<typeof experienceSchema>
 export type Project = z.infer<typeof projectSchema>
+export type CampusActivity = z.infer<typeof campusActivitySchema>
 export type Paper = z.infer<typeof paperSchema>
 export type Patent = z.infer<typeof patentSchema>
 export type Certificate = z.infer<typeof certificateSchema>
 export type Language = z.infer<typeof languageSchema>
 export type PortfolioItem = z.infer<typeof portfolioSchema>
 export type Award = z.infer<typeof awardSchema>
-export const repeatableKeys = ['education', 'work', 'internships', 'projects', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards'] as const
+export const repeatableKeys = ['education', 'work', 'internships', 'projects', 'campusActivities', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards'] as const
 export type RepeatableKey = typeof repeatableKeys[number]
 export const resumeSchema = z.object({ id: z.string(), name: z.string().min(1).max(100), profile: profileSchema, updatedAt: z.string(), revision: z.number().int().nonnegative().default(1) })
 export type Resume = z.infer<typeof resumeSchema>
@@ -76,11 +82,20 @@ export const fieldResultSchema = z.object({ actionId: z.string(), fieldId: z.str
 export type FieldResult = z.infer<typeof fieldResultSchema>
 export const summarySchema = z.object({ filled: z.number().int().nonnegative(), failed: z.number().int().nonnegative(), manual: z.number().int().nonnegative(), skipped: z.number().int().nonnegative() })
 export type FillSummary = z.infer<typeof summarySchema>
+export const fieldCoverageSchema = z.object({
+  captured: z.number().int().nonnegative(), verified: z.number().int().nonnegative(),
+  missingProfile: z.number().int().nonnegative(), needsUser: z.number().int().nonnegative(),
+  unsupported: z.number().int().nonnegative(), failed: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(), unaccounted: z.number().int().nonnegative(),
+  requiredUnresolved: z.number().int().nonnegative(),
+  autoFillComplete: z.boolean(), fullyResolved: z.boolean(),
+})
+export type FieldCoverage = z.infer<typeof fieldCoverageSchema>
 export const sessionStatuses = ['created', 'page_analyzed', 'values_ready', 'client_filling', 'closed', 'analysis_failed', 'answer_failed', 'client_timeout'] as const
 export const sessionSchema = z.object({
   sessionId: z.string(), status: z.enum(sessionStatuses), installId: z.string(), resumeId: z.string().optional(), company: z.string(), position: z.string(), hostname: z.string(), pageUrl: z.string(),
   extensionVersion: z.string().max(100).optional(), runtimeVersion: z.string().max(100).optional(), platform: z.enum(platformIds).optional(), parser: z.string().max(100).optional(),
-  createdAt: z.string(), updatedAt: z.string(), expiresAt: z.string(), summary: summarySchema.optional(), results: z.array(fieldResultSchema).optional(),
+  createdAt: z.string(), updatedAt: z.string(), expiresAt: z.string(), summary: summarySchema.optional(), coverage: fieldCoverageSchema.optional(), results: z.array(fieldResultSchema).optional(),
   events: z.array(z.object({ status: z.enum(sessionStatuses), at: z.string(), message: z.string() })), error: z.string().optional(),
 })
 export type AgentSession = z.infer<typeof sessionSchema>
@@ -101,6 +116,41 @@ export const diagnosticLogSchema = z.object({
 export type DiagnosticLog = z.infer<typeof diagnosticLogSchema>
 export const workspaceSchema = z.object({ resumes: z.array(resumeSchema), activeResumeId: z.string().nullable(), sessions: z.array(sessionSchema), diagnostics: z.array(diagnosticLogSchema).default([]) })
 export type Workspace = z.infer<typeof workspaceSchema>
+
+const missingProfileReasons = new Set([
+  'missing_confirmed_fact', 'missing_experience_declaration', 'date_precision_insufficient',
+  'date_precision_or_format', 'date_range_incomplete', 'invalid_date_range', 'invalid_year_value',
+  'ongoing_not_supported', 'experience_declaration_conflict', 'study_mode_ambiguous', 'gpa_category_required',
+])
+const userActionReasons = new Set([
+  'user_only_control', 'file_metadata_local_only', 'extra_records_manual', 'record_add_unavailable',
+  'unsafe_or_unavailable_control', 'not_editable', 'user_application_answer_required',
+])
+
+/** Count unique captured fields so task readers know whether the whole form was handled. */
+export function calculateFieldCoverage(fields: FieldSnapshot[], results: FieldResult[]): FieldCoverage {
+  const byField = new Map<string, FieldResult[]>()
+  for (const result of results) byField.set(result.fieldId, [...(byField.get(result.fieldId) || []), result])
+  const counts = { verified: 0, missingProfile: 0, needsUser: 0, unsupported: 0, failed: 0, skipped: 0, unaccounted: 0, requiredUnresolved: 0 }
+  for (const field of fields) {
+    const fieldResults = byField.get(field.fieldId) || []
+    let bucket: keyof typeof counts = 'unaccounted'
+    if (fieldResults.some(result => result.status === 'filled' && result.verified)) bucket = 'verified'
+    else if (fieldResults.some(result => result.status === 'failed')) bucket = 'failed'
+    else {
+      const result = fieldResults.find(item => item.status === 'manual') || fieldResults.find(item => item.status === 'skipped')
+      if (result?.reason === 'page_popup_blocked' || result?.reason === 'operation_cancelled' || result?.reason === 'record_dependency_unresolved') bucket = 'skipped'
+      else if (result && missingProfileReasons.has(result.reason || '')) bucket = 'missingProfile'
+      else if (result && userActionReasons.has(result.reason || '')) bucket = 'needsUser'
+      else if (result) bucket = 'unsupported'
+      else if (!field.editable || ['file', 'captcha', 'consent', 'readonly'].includes(field.controlType)) bucket = 'needsUser'
+    }
+    counts[bucket]++
+    if (field.required && bucket !== 'verified') counts.requiredUnresolved++
+  }
+  const autoFillComplete = counts.missingProfile === 0 && counts.unsupported === 0 && counts.failed === 0 && counts.skipped === 0 && counts.unaccounted === 0
+  return { captured: fields.length, ...counts, autoFillComplete, fullyResolved: fields.length > 0 && counts.verified === fields.length }
+}
 
 
 export function jsonSchemas() {

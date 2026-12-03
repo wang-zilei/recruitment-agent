@@ -3,12 +3,12 @@
  * 输入输出：接收已提取的简历文本，输出待确认 Profile；不读取文件、不访问网络。
  * 副作用：无。
  */
-import { profileSchema, type Certificate, type Education, type Experience, type Paper, type Patent, type Profile, type Project, type RegionValue } from '@recruitment/contracts'
+import { profileSchema, type CampusActivity, type Certificate, type Education, type Experience, type Paper, type Patent, type Profile, type Project, type RegionValue } from '@recruitment/contracts'
 import { emptyProfile, emptyRecord, matchProfileField } from '@recruitment/profile'
 import { formatDutyText } from './formatDutyText'
 import { divisionTree, provinces } from './regions'
 
-type SectionKey = 'education' | 'work' | 'intern' | 'project' | 'paper' | 'patent' | 'certificate' | 'award' | 'language' | 'portfolio' | 'self' | 'other'
+type SectionKey = 'education' | 'work' | 'intern' | 'project' | 'campus' | 'paper' | 'patent' | 'certificate' | 'award' | 'language' | 'portfolio' | 'self' | 'other'
 type LabeledRecord = Record<string, unknown>
 
 const DATE_TOKEN = '(?:19|20)\\d{2}(?:[年./-](?:1[0-2]|0?[1-9]))?(?:[月./-](?:3[01]|[12]\\d|0?[1-9]))?日?'
@@ -30,6 +30,7 @@ const AWARD_HIGHLIGHT = /(?:奖学金|优秀学生|优秀干部|三好学生|标
 const newEducation = () => emptyRecord('education') as Education
 const newExperience = () => emptyRecord('work') as Experience
 const newProject = () => emptyRecord('projects') as Project
+const newCampusActivity = () => emptyRecord('campusActivities') as CampusActivity
 const newPaper = () => emptyRecord('papers') as Paper
 const newPatent = () => emptyRecord('patents') as Patent
 const newCertificate = () => emptyRecord('certificates') as Certificate
@@ -83,6 +84,7 @@ export function parseResumeText(text: string): Profile {
   profile.work = experiences.work
   profile.internships = experiences.internships
   profile.projects = parseProjects(sections.project)
+  profile.campusActivities = parseCampusActivities(sections.campus)
   profile.papers = parsePapers(sections.paper)
   profile.patents = parsePatents(sections.patent)
   profile.certificates = parseCertificates(sections.certificate)
@@ -178,7 +180,7 @@ function parseRegion(text: string, label?: RegExp): RegionValue {
 }
 
 function splitSections(lines: string[]): Record<SectionKey, string[]> {
-  const buckets: Record<SectionKey, string[]> = { education: [], work: [], intern: [], project: [], paper: [], patent: [], certificate: [], award: [], language: [], portfolio: [], self: [], other: [] }
+  const buckets: Record<SectionKey, string[]> = { education: [], work: [], intern: [], project: [], campus: [], paper: [], patent: [], certificate: [], award: [], language: [], portfolio: [], self: [], other: [] }
   let current: SectionKey = 'other'
   for (const line of lines) {
     const heading = classifyHeading(line)
@@ -198,7 +200,8 @@ function classifyHeading(line: string): SectionKey | null {
   if (/教育经历|教育背景|教育$/.test(compact) && compact.length < 12) return 'education'
   if (/实习经历|实习背景/.test(compact) && compact.length < 12) return 'intern'
   if (/工作经历|工作经验|职业经历/.test(compact) && compact.length < 12) return 'work'
-  if (/项目经历|项目经验|校园经历|校园实践|校园项目|项目$/.test(compact) && compact.length < 12) return 'project'
+  if (/校园经历|校园实践|校内活动|社团经历/.test(compact) && compact.length < 12) return 'campus'
+  if (/项目经历|项目经验|项目$/.test(compact) && compact.length < 12) return 'project'
   if (/论文|期刊|发表/.test(compact) && compact.length < 12) return 'paper'
   if (/专利|发明成果|软件著作权|软著|知识产权/.test(compact) && compact.length < 14) return 'patent'
   if (/证书|资格认证|职业资格|执业资格|技能认证|认证证书/.test(compact) && compact.length < 14) return 'certificate'
@@ -389,7 +392,27 @@ function parseProjects(lines: string[]): Project[] {
     item.responsibilities = textOf(fields.responsibilities)
     item.achievements = textOf(fields.achievements)
     item.url = textOf(fields.url) || text.match(/https?:\/\/[^\s|｜]+/)?.[0] || ''
+    item.description = formatDutyText(descriptionLines(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1), 'campusActivities').join('\n'))
+    return item
+  }).filter(item => item.name)
+}
+
+function parseCampusActivities(lines: string[]): CampusActivity[] {
+  return chunkRecords(lines, [/(?:活动名称|校内活动|校园经历|学生会|社团|协会|俱乐部)[:：]?/], [YEAR]).map(chunk => {
+    const dateIndex = chunk.findIndex(line => !!parsePeriod(line).start)
+    const text = chunk.join(' ')
+    const titleLines = chunk.slice(0, dateIndex >= 0 ? dateIndex + 1 : 1)
+    const title = titleLines.join(' ').replace(DATE_RANGE, '').replace(/^[•·\-\d.、]+\s*/, '').trim()
+    const fields = labeledFields(chunk, 'campusActivities')
+    const item = newCampusActivity()
+    item.role = textOf(fields.role) || findRole(title)
+    item.organization = textOf(fields.organization) || (item.role ? title.replace(item.role, '').trim() : title)
+    item.name = textOf(fields.name) || item.organization
+    const period = parsePeriod(text)
+    item.start = period.start
+    item.end = period.end
     item.description = formatDutyText(descriptionLines(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1), 'projects').join('\n'))
+    item.achievements = textOf(fields.achievements)
     return item
   }).filter(item => item.name)
 }

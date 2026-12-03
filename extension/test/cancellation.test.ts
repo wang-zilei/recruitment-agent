@@ -7,7 +7,7 @@ import { PageCapture, type FieldBinding } from '../src/capture.js'
 import { VERSION, type ClientEvent, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from '../src/client.js'
 import { controlSelector } from '../src/dom.js'
 import { FormExecutor } from '../src/executor.js'
-import { addButtonContentTarget } from '../src/platforms/moka/index.js'
+import { addButtonContentTarget, mokaControlAdapter } from '../src/platforms/moka/index.js'
 import { planOffline } from '../src/planner.js'
 import { RecruitmentRuntime } from '../src/runtime.js'
 
@@ -201,6 +201,14 @@ test('Sugar Design add fallback targets the inner visible content', () => {
   Object.defineProperty(button, 'querySelector', { value: (selector: string) => selector.includes('sd-Button-content') ? content : null })
   assert.equal(addButtonContentTarget(button as unknown as HTMLElement), content as unknown as HTMLElement)
   fixture.clean()
+})
+
+test('Sugar date parts execute from their owning dropdown instead of the inner label', () => {
+  const owner = { className: 'sd-Dropdown-container-test' } as unknown as HTMLElement
+  const label = {
+    closest: (selector: string) => selector.includes('sd-Dropdown-container') ? owner : null,
+  } as unknown as HTMLElement
+  assert.equal(mokaControlAdapter.dateMemberOwner?.(label), owner)
 })
 
 test('execute cancellation after the first clear rolls back that field without writing the next', async () => {

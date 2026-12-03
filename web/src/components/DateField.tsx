@@ -11,7 +11,7 @@ function parseDate(value: string): DateParts {
   if (!value) return { year: '', month: '', day: '', structured: true }
   const match = value.match(/^((?:19|20)\d{2})(?:-(\d{2})(?:-(\d{2}))?)?$/)
   if (!match) return { year: '', month: '', day: '', structured: value === '至今' }
-  return { year: match[1], month: String(Number(match[2] || '')), day: String(Number(match[3] || '')), structured: true }
+  return { year: match[1], month: match[2] ? String(Number(match[2])) : '', day: match[3] ? String(Number(match[3])) : '', structured: true }
 }
 
 function daysInMonth(year: number, month: number) {

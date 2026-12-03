@@ -3,7 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify'
 import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { clientPlanSchema, diagnosticLogSchema, fieldResultSchema, fillPlanSchema, optionSchema, pageModelSchema, pageSnapshotSchema, profileContextSchema, resumeSchema, summarySchema, type AgentSession, type Workspace } from '@recruitment/contracts'
+import { calculateFieldCoverage, clientPlanSchema, diagnosticLogSchema, fieldCoverageSchema, fieldResultSchema, fillPlanSchema, optionSchema, pageModelSchema, pageSnapshotSchema, platformIds, profileContextSchema, resumeSchema, summarySchema, type AgentSession, type Workspace } from '@recruitment/contracts'
 import { analyze, chooseOption, fact, plan } from './planner.js'
 import { ModelGateway, type ModelOptions } from './model.js'
 import { allowedPath, ApiError, auditLabel, cleanUrl, Limiter, newToken, prohibited, sanitizeSnapshot, tokenHash, tokenMatches, validate } from './security.js'
@@ -17,9 +17,9 @@ export type AppOptions = {
   model?: ModelOptions; unknownFormFallback?: boolean; rateLimit?: number; audit?: (entry: { event: string; status: number }) => void
 }
 const idSchema = z.object({ id: z.string().min(1).max(200) }).strict()
-const createSessionSchema = z.object({ installId: z.string().min(1).max(200), extensionVersion: z.string().min(1).max(100), hostname: z.string().min(1).max(300), pageUrl: z.string().max(2000), company: z.string().max(300), position: z.string().max(300), resumeId: z.string().min(1).max(200) }).strict()
+const createSessionSchema = z.object({ installId: z.string().min(1).max(200), extensionVersion: z.string().min(1).max(100), runtimeVersion: z.string().min(1).max(100).optional(), platform: z.enum(platformIds).optional(), parser: z.string().min(1).max(100).optional(), hostname: z.string().min(1).max(300), pageUrl: z.string().max(2000), company: z.string().max(300), position: z.string().max(300), resumeId: z.string().min(1).max(200) }).strict()
 const buildSchema = z.object({ pageModel: pageModelSchema, profileContext: profileContextSchema.optional(), company: z.string().max(300).optional(), position: z.string().max(300).optional() }).strict()
-const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
+const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), coverage: fieldCoverageSchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
 const popupSchema = z.object({ fieldId: z.string().min(1).max(200), value: z.union([z.string().max(12000), z.array(z.string().max(300)).max(3)]), options: z.array(optionSchema).max(500) }).strict()
 const diagnosticInputSchema = diagnosticLogSchema.omit({ id: true }).extend({ id: z.string().optional() }).strict()
 
@@ -167,7 +167,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     if (!saved.resumes.some(resume => resume.id === input.resumeId)) throw new ApiError(404, 'resume_not_found')
     limiter.take(`install:${saved.workspaceId}:${input.installId}`, 20, now())
     const sessionId = randomUUID(), sessionToken = newToken('session'), at = iso()
-    const session: AgentSession = { sessionId, status: 'created', installId: input.installId, resumeId: input.resumeId, hostname: input.hostname, pageUrl: cleanUrl(input.pageUrl, input.hostname), company: auditLabel(input.company), position: input.position, extensionVersion: input.extensionVersion, createdAt: at, updatedAt: at, expiresAt: new Date(now() + 3_600_000).toISOString(), events: [{ status: 'created', at, message: 'created' }] }
+    const session: AgentSession = { sessionId, status: 'created', installId: input.installId, resumeId: input.resumeId, hostname: input.hostname, pageUrl: cleanUrl(input.pageUrl, input.hostname), company: auditLabel(input.company), position: input.position, extensionVersion: input.extensionVersion, runtimeVersion: input.runtimeVersion, platform: input.platform, parser: input.parser, createdAt: at, updatedAt: at, expiresAt: new Date(now() + 3_600_000).toISOString(), events: [{ status: 'created', at, message: 'created' }] }
     db.sessions.push({ workspaceId: saved.workspaceId, tokenHash: tokenHash(sessionToken), extensionVersion: input.extensionVersion, session, actions: [], manualFieldIds: [] })
     return { sessionId, sessionToken, status: 'created' }
   }))
@@ -248,7 +248,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     const saved = task(db, request), input = validate(eventSchema, request.body)
     const next: AgentSession['status'] = input.event === 'started' ? 'client_filling' : input.event === 'filled' ? 'closed' : input.event === 'timeout' ? 'client_timeout' : 'closed'
     if (input.event === 'filled' && !['client_filling', 'closed'].includes(saved.session.status)) throw new ApiError(409, 'invalid_session_state')
-    if (input.event !== 'filled' && (input.results || input.summary)) throw new ApiError(400, 'results_only_on_filled')
+    if (input.event !== 'filled' && (input.results || input.summary || input.coverage)) throw new ApiError(400, 'results_only_on_filled')
     if (input.event === 'filled') {
       if (saved.session.status === 'closed') return saved.session
       const results = input.results ?? []
@@ -269,9 +269,12 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
         if (input.summary.filled !== summary.filled || input.summary.failed !== summary.failed || input.summary.skipped !== summary.skipped || input.summary.manual < summary.manual || input.summary.manual > saved.manualFieldIds.length + results.filter(result => result.status === 'manual' && saved.actions.some(action => action.actionId === result.actionId)).length) throw new ApiError(400, 'summary_mismatch')
         summary.manual = input.summary.manual
       }
+      const coverage = calculateFieldCoverage(saved.snapshot?.fields || [], results)
+      if (input.coverage && JSON.stringify(input.coverage) !== JSON.stringify(coverage)) throw new ApiError(400, 'coverage_mismatch')
       requireTransition(saved.session, next)
       saved.session.summary = summary
-      saved.session.results = results.map(result => ({ actionId: saved.actions.some(action => action.actionId === result.actionId) ? result.actionId : `manual_${result.fieldId}`, fieldId: result.fieldId, status: result.status, verified: result.verified, label: auditLabel(saved.snapshot?.fields.find(field => field.fieldId === result.fieldId)?.label ?? 'repeat_record'), ...(result.reason ? { reason: result.status === 'filled' ? 'verified' : 'client_reported' } : {}) }))
+      saved.session.coverage = coverage
+      saved.session.results = results.map(result => ({ actionId: saved.actions.some(action => action.actionId === result.actionId) ? result.actionId : `manual_${result.fieldId}`, fieldId: result.fieldId, status: result.status, verified: result.verified, label: auditLabel(saved.snapshot?.fields.find(field => field.fieldId === result.fieldId)?.label ?? 'repeat_record'), ...(result.reason ? { reason: result.status === 'filled' ? 'verified' : /^[a-z][a-z0-9_:-]{0,119}$/.test(result.reason) ? result.reason : 'client_reported' } : {}) }))
     }
     if (saved.session.status === next && ['client_filling', 'closed', 'client_timeout'].includes(next)) return saved.session
     requireTransition(saved.session, next)

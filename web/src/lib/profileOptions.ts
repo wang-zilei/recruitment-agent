@@ -55,10 +55,9 @@ export const studyLengthOptions = [
 export const rankingOptions = ['前1%', '前3%', '前5%', '前10%', '前15%', '前20%', '前30%', '前50%', '其他']
 
 export const studyModeOptions = [
-  '全日制',
+  '全日制统招',
+  '全日制非统招',
   '非全日制',
-  '全日制（统招）',
-  '全日制（非统招）',
   '海外留学生',
   '其他',
 ]

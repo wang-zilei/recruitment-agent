@@ -1,12 +1,12 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
-import { diagnosticLogSchema, extensionContextSchema, fillPlanSchema, pageModelSchema, type ClientPlan, type DiagnosticLog, type ExtensionContext, type FieldResult, type FillPlan, type FillSummary, type PageModel, type PageOption, type PageSnapshot, type PlatformId, type Resume } from '@recruitment/contracts'
+import { diagnosticLogSchema, extensionContextSchema, fillPlanSchema, pageModelSchema, type ClientPlan, type DiagnosticLog, type ExtensionContext, type FieldCoverage, type FieldResult, type FillPlan, type FillSummary, type PageModel, type PageOption, type PageSnapshot, type PlatformId, type Resume } from '@recruitment/contracts'
 import { scrubSnapshot } from './safety'
 
-export const VERSION = '0.1.31'
+export const VERSION = '0.1.33'
 export type Connection = { serverUrl: string; token: string; workspaceId: string }
 export type WorkspaceCache = { resumes: Resume[]; activeResumeId: string | null; installId: string; connected: boolean; offline: boolean; reason?: string }
-export type SessionInput = { installId: string; extensionVersion: string; hostname: string; pageUrl: string; company: string; position: string; resumeId: string }
-export type ClientEvent = { event: 'started' | 'filled' | 'timeout' | 'closed'; summary?: FillSummary; results?: FieldResult[] }
+export type SessionInput = { installId: string; extensionVersion: string; runtimeVersion?: string; platform?: PlatformId; parser?: string; hostname: string; pageUrl: string; company: string; position: string; resumeId: string }
+export type ClientEvent = { event: 'started' | 'filled' | 'timeout' | 'closed'; summary?: FillSummary; coverage?: FieldCoverage; results?: FieldResult[] }
 export interface RuntimeTransport {
   loadWorkspace(): Promise<WorkspaceCache>
   selectResume(id: string): Promise<void>
@@ -18,7 +18,7 @@ export interface RuntimeTransport {
   popup(sessionId: string, fieldId: string, value: string | string[], options: PageOption[]): Promise<{ optionId: string | null; path?: string[] }>
   saveLog(log: RuntimeLog): Promise<void>
 }
-export type RuntimeLog = { at: string; sessionId: string | null; hostname: string; status: string; extensionVersion: string; runtimeVersion: string; platform?: PlatformId; parser: string; summary: FillSummary; results: FieldResult[]; diagnostics?: DiagnosticLog[] }
+export type RuntimeLog = { at: string; sessionId: string | null; hostname: string; status: string; extensionVersion: string; runtimeVersion: string; platform?: PlatformId; parser: string; summary: FillSummary; coverage?: FieldCoverage; results: FieldResult[]; diagnostics?: DiagnosticLog[] }
 
 
 export function validateConnection(input: Connection): Connection {

@@ -25,12 +25,13 @@ import {
 const enums: Record<string, string[]> = {
   gender: ['男', '女', '其他', '不愿透露'], ethnicity: ['汉族', '蒙古族', '回族', '藏族', '维吾尔族', '苗族', '彝族', '壮族', '满族', '其他'],
   politicalStatus: ['中共党员', '中共预备党员', '共青团员', '民主党派', '群众', '不愿透露'],
-  degree: ['高中', '中专', '专科', '本科', '硕士', '博士', '其他'], isHighestDegree: ['是', '否'],
+  degree: ['高中', '中专', '专科', '本科', '硕士', '博士', '其他'], isHighestDegree: ['是', '否'], isCoreJournal: ['是', '否'],
+  healthStatus: ['无病史', '有病史', '其他'],
   idType: idTypeOptions, nationality: nationalityOptions, maritalStatus: maritalStatusOptions, emergencyRelationship: emergencyRelationshipOptions,
   studyLength: studyLengthOptions, classRanking: rankingOptions, majorRanking: rankingOptions, majorCategory: majorCategoryOptions,
   schoolType: ['985', '211', '双一流', '普通本科', '海外院校', '其他'],
   authorOrder: ['第一作者', '共同第一作者', '通讯作者', '第二作者', '其他'],
-  name: [], proficiency: ['母语', '精通', '熟练', '良好', '一般'], level: ['国家级', '省级', '市级', '校级', '其他'],
+  name: [], proficiency: ['母语', '精通', '熟练', '良好', '一般'], level: ['国际级', '国家级', '省级', '市级', '校级', '其他'],
 }
 export function ProfileField({ field, value, record, onChange }: { field: CatalogField; value: unknown; record?: Record<string, unknown>; onChange: (value: unknown) => void }) {
   const id = useId()
@@ -66,6 +67,7 @@ export function ProfileField({ field, value, record, onChange }: { field: Catalo
       : options?.length ? <SelectField triggerId={id} ariaLabel={label} value={string} options={options} placeholder="未填写" searchable={key === 'nationality' || key === 'majorCategory'} onChange={onChange} />
       : <input
         id={id}
+        aria-label={label}
         type={numericText || field.kind === 'number' ? 'number' : field.kind === 'url' ? 'url' : key === 'email' ? 'email' : key === 'phone' ? 'tel' : key === 'idNumber' ? 'password' : 'text'}
         min={numericText ? 1 : field.kind === 'number' ? 0 : undefined}
         step={numericText ? field.path === 'basic.weight' ? 0.1 : 1 : undefined}

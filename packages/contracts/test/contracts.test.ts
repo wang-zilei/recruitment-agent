@@ -1,7 +1,7 @@
 /** 文件作用：跨端数据契约，定义网页、服务端和插件共享的结构与校验规则。 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fillPlanSchema, jsonSchemas, pageSnapshotSchema, profileSchema } from '../src/index'
+import { calculateFieldCoverage, fillPlanSchema, jsonSchemas, pageSnapshotSchema, profileSchema, type FieldResult, type FieldSnapshot } from '../src/index'
 import { emptyProfile } from '@recruitment/profile'
 import { testProfile } from '../../../tests/support/profile'
 test('empty and synthetic profiles round trip every repeated collection', () => {
@@ -16,12 +16,36 @@ test('legacy profiles receive defaults for newly added profile fields', () => {
   delete basic.maritalStatus
   delete basic.height
   delete basic.weight
+  delete basic.healthStatus
+  delete legacy.campusActivities
+  delete legacy.confirmedAbsences
   const parsed = profileSchema.parse(legacy)
   assert.deepEqual(parsed.patents, [])
   assert.deepEqual(parsed.certificates, [])
   assert.equal(parsed.basic.maritalStatus, '')
   assert.equal(parsed.basic.height, '')
   assert.equal(parsed.basic.weight, '')
+  assert.equal(parsed.basic.healthStatus, '')
+  assert.deepEqual(parsed.campusActivities, [])
+  assert.deepEqual(parsed.confirmedAbsences, [])
+})
+
+test('field coverage counts unique fields and separates auto failures from user-only work', () => {
+  const fields: FieldSnapshot[] = [
+    { fieldId: 'name', sectionId: 'basic', recordIndex: 0, label: '姓名', controlType: 'text', placeholder: '', name: '', ariaLabel: '', required: true, currentValue: '', options: [], editable: true, framePath: [], sensitive: false },
+    { fieldId: 'date', sectionId: 'education', recordIndex: 0, label: '入学时间', controlType: 'month', placeholder: '', name: '', ariaLabel: '', required: true, currentValue: '', options: [], editable: true, framePath: [], sensitive: false },
+    { fieldId: 'file', sectionId: 'portfolio', recordIndex: 0, label: '简历附件', controlType: 'file', placeholder: '', name: '', ariaLabel: '', required: false, currentValue: '', options: [], editable: false, framePath: [], sensitive: false },
+  ]
+  const results: FieldResult[] = [
+    { actionId: 'a', fieldId: 'name', status: 'filled', verified: true },
+    { actionId: 'b', fieldId: 'date', status: 'manual', verified: false, reason: 'missing_confirmed_fact' },
+    { actionId: 'c', fieldId: 'name', status: 'filled', verified: true },
+  ]
+  assert.deepEqual(calculateFieldCoverage(fields, results), {
+    captured: 3, verified: 1, missingProfile: 1, needsUser: 1, unsupported: 0, failed: 0, skipped: 0, unaccounted: 0,
+    requiredUnresolved: 1, autoFillComplete: false, fullyResolved: false,
+  })
+  assert.equal(calculateFieldCoverage(fields.slice(0, 1), [results[0]]).fullyResolved, true)
 })
 test('plan accepts only business action names', () => {
   assert.equal(fillPlanSchema.safeParse({ status: 'values_ready', actions: [{ actionId: '1', fieldId: '2', type: 'eval', value: 'alert(1)', source: { type: 'model' }, confidence: 1 }], manualFields: [] }).success, false)

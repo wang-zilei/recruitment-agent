@@ -7,6 +7,7 @@ const navGroups: Array<[RegExp, RepeatableKey]> = [
   [/education/i, 'education'],
   [/practice|internship/i, 'internships'],
   [/project/i, 'projects'],
+  [/campus|activit|校内活动|校园活动|社团/i, 'campusActivities'],
   [/work/i, 'work'],
   [/paper/i, 'papers'],
   [/patent|invention|copyright/i, 'patents'],
@@ -60,7 +61,7 @@ function mokaLabel(element: HTMLElement, label: string): string {
 
 function mokaGroupKey(element: Element): RepeatableKey | null {
   const key = element.getAttribute('data-repeat-group') || element.getAttribute('data-section')
-  if (['education', 'work', 'internships', 'projects', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards'].includes(key || '')) return key as RepeatableKey
+  if (['education', 'work', 'internships', 'projects', 'campusActivities', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards'].includes(key || '')) return key as RepeatableKey
   const navId = element.getAttribute('data-nav-id') || ''
   return navGroups.find(([pattern]) => pattern.test(navId))?.[1] || null
 }

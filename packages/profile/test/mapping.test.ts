@@ -1,7 +1,7 @@
 /** Verify one canonical source per fact, many label aliases and non-mutating derivations. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fieldCatalog, matchProfileField, resolveFormMapping, resolveProfileFact, type FormMappingRule } from '../src/index'
+import { categoricalOptionReason, fieldCatalog, matchProfileField, resolveFormMapping, resolveProfileFact, type FormMappingRule } from '../src/index'
 import { testProfile } from '../../../tests/support/profile'
 
 const field = (label: string, name = '') => ({ label, name, ariaLabel: '', controlType: 'text' as const })
@@ -27,9 +27,17 @@ test('aliases map many-to-one without prefix stealing or crossing sections', () 
   assert.equal(matchProfileField(field('微信号'), 'basic'), 'basic.wechat')
   assert.equal(matchProfileField(field('其它技能'), 'basic'), 'basic.skills')
   assert.equal(matchProfileField(field('个人爱好'), 'basic'), 'basic.hobbies')
-  assert.equal(matchProfileField(field('听说能力'), 'languages'), 'languages[].proficiency')
-  assert.equal(matchProfileField(field('读写能力'), 'languages'), 'languages[].proficiency')
+  assert.equal(matchProfileField(field('语言能力'), 'languages'), 'languages[].proficiency')
+  assert.equal(matchProfileField(field('听说能力'), 'languages'), 'languages[].listeningSpeaking')
+  assert.equal(matchProfileField(field('读写能力'), 'languages'), 'languages[].readingWriting')
   assert.equal(matchProfileField(field('是否有获得校级以上奖学金'), 'awards'), 'derived.hasScholarship')
+  assert.equal(matchProfileField(field('是否有校内活动相关经验'), 'campusActivities'), 'derived.hasCampusActivity')
+  assert.equal(matchProfileField(field('是否在核心期刊有论文发表'), 'papers'), 'derived.hasCoreJournalPaper')
+  assert.equal(matchProfileField(field('是否有个人专利/发明'), 'patents'), 'derived.hasPatent')
+  assert.equal(matchProfileField(field('是否有证书'), 'certificates'), 'derived.hasCertificate')
+  assert.equal(matchProfileField(field('是否有语言能力'), 'languages'), 'derived.hasLanguage')
+  assert.equal(matchProfileField(field('是否有作品集'), 'portfolio'), 'derived.hasPortfolio')
+  assert.equal(matchProfileField(field('是否有荣誉奖励'), 'awards'), 'derived.hasAward')
   assert.equal(matchProfileField(field('职位名称'), 'internships'), 'internships[].role')
   assert.equal(matchProfileField(field('工作职责'), 'internships'), 'internships[].description')
   assert.equal(matchProfileField(field('实习成果'), 'internships'), null)
@@ -88,10 +96,43 @@ test('scholarship gate answers yes only from an award that names a scholarship',
   profile.awards = [{ ...profile.awards[0], id: 'award-scholarship', name: '国家励志奖学金' }]
   assert.deepEqual(resolveProfileFact(profile, 'derived.hasScholarship'), {
     value: '是',
-    source: { type: 'derived', path: 'derived.hasScholarship', inputPaths: ['awards[].name'], recordIds: ['award-scholarship'] },
+    source: { type: 'derived', path: 'derived.hasScholarship', inputPaths: ['awards[].type', 'awards[].name'], recordIds: ['award-scholarship'] },
   })
   profile.awards = [{ ...profile.awards[0], id: 'award-honor', name: '优秀学生干部' }]
   assert.equal(resolveProfileFact(profile, 'derived.hasScholarship'), undefined)
+})
+
+test('confirmed absence answers no, while absence with matching records stays unresolved', () => {
+  const profile = testProfile()
+  profile.projects = []
+  profile.confirmedAbsences = ['projects']
+  assert.deepEqual(resolveProfileFact(profile, 'derived.hasProjectExperience'), {
+    value: '否',
+    source: { type: 'derived', path: 'derived.hasProjectExperience', inputPaths: ['confirmedAbsences'] },
+  })
+  profile.projects = [{ ...testProfile().projects[0], id: 'project-conflict' }]
+  assert.equal(resolveProfileFact(profile, 'derived.hasProjectExperience'), undefined)
+})
+
+test('parent absence declarations resolve dependent gates without inventing facts', () => {
+  const profile = testProfile()
+  profile.papers = []
+  profile.confirmedAbsences = ['papers']
+  assert.equal(resolveProfileFact(profile, 'derived.hasCoreJournalPaper')?.value, '否')
+  profile.awards = []
+  profile.confirmedAbsences = ['awards']
+  assert.equal(resolveProfileFact(profile, 'derived.hasScholarship')?.value, '否')
+  assert.equal(resolveProfileFact(profile, 'derived.hasProvincialCompetition')?.value, '否')
+})
+
+test('English fields resolve from the single confirmed English language record', () => {
+  const profile = testProfile()
+  assert.deepEqual(resolveProfileFact(profile, 'derived.englishCertificate'), {
+    value: 'CET-6',
+    source: { type: 'derived', path: 'derived.englishCertificate', inputPaths: ['languages[].certificate'], recordIds: ['test-language'] },
+  })
+  profile.languages.push({ ...profile.languages[0], id: 'duplicate-english' })
+  assert.equal(resolveProfileFact(profile, 'derived.englishCertificate'), undefined)
 })
 
 test('unknown levels, multiple highest markers and ambiguous legacy values never become facts', () => {
@@ -130,4 +171,27 @@ test('tenant mappings are hostname/route scoped and conflict rather than picking
   assert.equal(resolveFormMapping({ ...page, hostname: 'other.test', url: 'https://other.test/form' }, field('院校信息'), 'education', rules).path, 'education[].school')
   assert.equal(resolveFormMapping({ ...page, url: 'https://tenant.test/list' }, field('院校信息'), 'education', rules).path, 'education[].school')
   assert.equal(resolveFormMapping(page, field('院校信息'), 'education', [...rules, { ...rules[1], id: 'conflict', path: 'education[].major' }]).path, null)
+})
+
+test('Moka flat language fields map across visual sections without widening other platforms', () => {
+  const moka = { url: 'https://app.mokahr.com/apply', hostname: 'app.mokahr.com', title: '', platform: 'moka' as const }
+  const generic = { ...moka, platform: 'generic' as const }
+  assert.equal(resolveFormMapping(moka, field('英语等级'), 'basic').path, 'derived.englishCertificate')
+  assert.equal(resolveFormMapping(moka, field('听说能力'), 'basic').path, 'derived.englishListeningSpeaking')
+  assert.equal(resolveFormMapping(moka, field('是否有校内活动相关经验'), 'campusActivities').path, 'derived.hasCampusActivity')
+  assert.equal(resolveFormMapping(moka, field('是否在核心期刊有论文发表'), 'papers').path, 'derived.hasCoreJournalPaper')
+  assert.equal(resolveFormMapping(generic, field('英语等级'), 'basic').path, null)
+})
+
+test('categorical page options never guess study mode or GPA bands', () => {
+  const studyModeOptions = [
+    { id: '1', label: '全日制统分统招', value: '全日制统分统招' },
+    { id: '2', label: '海外及港澳台留学（全日制）', value: '海外及港澳台留学（全日制）' },
+  ]
+  assert.equal(categoricalOptionReason('education[].studyMode', '全日制', studyModeOptions), 'study_mode_ambiguous')
+  assert.equal(categoricalOptionReason('education[].studyMode', '全日制统招', studyModeOptions), undefined)
+  assert.equal(categoricalOptionReason('education[].gpa', '4.8', [
+    { id: '1', label: 'GPA 5%', value: 'GPA 5%' },
+    { id: '2', label: 'GPA 20%', value: 'GPA 20%' },
+  ]), 'gpa_category_required')
 })

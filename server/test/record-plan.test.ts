@@ -31,6 +31,26 @@ test('hidden record gates appear in the analyzed structure and generate derived 
   assert.equal(saved.summary.filled, 2)
 })
 
+test('an empty gate stays manual unless the confirmed profile explicitly declares no records', async t => {
+  const h = await harness(t)
+  const profile = structuredClone(h.resume.profile)
+  profile.projects = []
+  await h.request(`/v1/profiles/${h.resume.id}`, h.auth.token, { ...h.resume, profile }, 'PUT')
+  const page = snapshot([field('gate', '是否有项目经验', { sectionId: 'projects', semanticRole: 'record_gate', controlType: 'search_select' })])
+  page.sections = [{ sectionId: 'projects', label: '项目经历', canonicalGroup: 'projects' }]
+  page.repeatableGroups = [{ groupId: 'projects', sectionId: 'projects', label: '项目经历', canonicalGroup: 'projects', recordCount: 1, addButtonId: null, records: [{ recordIndex: 0, gateFieldId: 'gate', gateState: 'unset', detailFieldIds: [] }] }]
+  const unknown = await h.ready(page)
+  assert.equal(unknown.plan.actions.some((action: { purpose?: string }) => action.purpose === 'record_gate'), false)
+  assert.equal(unknown.plan.manualFields.find((item: { fieldId: string }) => item.fieldId === 'gate')?.reason, 'missing_experience_declaration')
+
+  profile.confirmedAbsences = ['projects']
+  await h.request(`/v1/profiles/${h.resume.id}`, h.auth.token, { ...h.resume, profile, revision: h.resume.revision + 1 }, 'PUT')
+  const absent = await h.ready(page)
+  const gate = absent.plan.actions.find((action: { purpose?: string }) => action.purpose === 'record_gate')
+  assert.equal(gate?.value, '否')
+  assert.equal(absent.plan.manualFields.some((item: { fieldId: string }) => item.fieldId === 'gate'), false)
+})
+
 test('multiple planned additions for one button coexist with manual results, but duplicate field writes do not', async t => {
   const h = await harness(t)
   const profile = structuredClone(h.resume.profile)

@@ -43,11 +43,11 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'gate-uncloseable', 'onl
     if (onlineAuth) {
       const response = await fetch(`http://127.0.0.1:4318/v1/sessions/${state.sessionId}`, { headers: { Authorization: `Bearer ${onlineAuth.token}` } })
       const saved = await response.json()
-      output.saved = { status: saved.status, summary: saved.summary, resultCount: saved.results?.length, analysisRounds: saved.events.filter(event => event.status === 'page_analyzed').length }
-      online.release()
+      output.saved = { status: saved.status, platform: saved.platform, runtimeVersion: saved.runtimeVersion, parser: saved.parser, summary: saved.summary, coverage: saved.coverage, resultCount: saved.results?.length, analysisRounds: saved.events.filter(event => event.status === 'page_analyzed').length }
     }
     return output
   })
+  console.log(JSON.stringify({ close, ...result }, null, 2))
   assert.ok(result.initialAnalyzed)
   if (close === 'gate-uncloseable') {
     assert.equal(result.status, 'blocked')
@@ -66,11 +66,15 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'gate-uncloseable', 'onl
   }
   if (close === 'online') {
     assert.equal(result.saved.status, 'closed')
+    assert.equal(result.saved.platform, 'moka')
+    assert.equal(result.saved.runtimeVersion, '0.1.33')
+    assert.equal(result.saved.parser, 'moka-sugar-v1')
+    assert.equal(result.saved.coverage.failed, 0)
+    assert.equal(result.saved.coverage.unaccounted, 0)
     assert.equal(result.saved.resultCount, 21)
     assert.equal(result.saved.summary.filled, 20)
     assert.equal(result.saved.summary.manual, 1)
     assert.ok(result.saved.analysisRounds >= 5)
   }
-  console.log(JSON.stringify({ close, ...result }, null, 2))
 }
 console.log('Moka stateful runtime passed: analyze first, fill/readback before add, trigger-close recovery and uncloseable-menu blocking')
