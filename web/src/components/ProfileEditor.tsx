@@ -1,24 +1,17 @@
 /** 文件作用：网页端长期简历表单，按 OpenJobAutofill 三栏工作台一次渲染全部资料分组。 */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Plus, Trash2, UserRound, GraduationCap, BriefcaseBusiness, FolderKanban, BookOpen, Lightbulb, BadgeCheck, Languages, Link, Award, FileText, ShieldCheck, UsersRound, ClipboardCheck } from 'lucide-react'
-import { absenceKeys, repeatableKeys, type AbsenceKey, type Profile, type RepeatableKey } from '@recruitment/contracts'
-import { absenceLabels, emptyRecord, fieldCatalog, formatValue, getProfileValue, groupLabels, hasPotentialRecords, type CatalogField } from '@recruitment/profile'
+import { Plus, Trash2, UserRound, GraduationCap, BriefcaseBusiness, FolderKanban, BookOpen, Lightbulb, BadgeCheck, Languages, Link, Award, FileText, ShieldCheck, UsersRound } from 'lucide-react'
+import { repeatableKeys, type AbsenceKey, type Profile, type RepeatableKey } from '@recruitment/contracts'
+import { emptyRecord, fieldCatalog, formatValue, getProfileValue, groupLabels, type CatalogField } from '@recruitment/profile'
 import { ProfileField } from './Fields'
 import { IconButton, Dialog } from './ui'
 
-export type ProfileGroup = 'basic' | 'declarations' | RepeatableKey | 'selfEvaluation'
+export type ProfileGroup = 'basic' | RepeatableKey | 'selfEvaluation'
 const icons = {
   basic: UserRound, education: GraduationCap, work: BriefcaseBusiness, internships: BriefcaseBusiness, projects: FolderKanban,
   campusActivities: UsersRound, papers: BookOpen, patents: Lightbulb, certificates: BadgeCheck, languages: Languages, portfolio: Link, awards: Award, selfEvaluation: FileText,
-  declarations: ClipboardCheck,
 }
-export const profileGroups: ProfileGroup[] = ['basic', 'declarations', ...repeatableKeys, 'selfEvaluation']
-const declarationKeys: AbsenceKey[] = [...absenceKeys]
-const absenceParent: Partial<Record<AbsenceKey, AbsenceKey>> = {
-  scholarships: 'awards',
-  provincialCompetitions: 'awards',
-  coreJournalPapers: 'papers',
-}
+export const profileGroups: ProfileGroup[] = ['basic', ...repeatableKeys, 'selfEvaluation']
 const fieldOrder: Record<ProfileGroup, string[]> = {
   basic: [
     'basic.fullName', 'basic.gender', 'basic.birthDate', 'basic.maritalStatus', 'basic.height', 'basic.weight', 'basic.healthStatus',
@@ -28,7 +21,6 @@ const fieldOrder: Record<ProfileGroup, string[]> = {
     'basic.wechat', 'basic.skills', 'basic.hobbies',
     'basic.emergencyContact', 'basic.emergencyPhone', 'basic.emergencyRelationship',
   ],
-  declarations: [],
   education: [
     'education[].start', 'education[].end', 'education[].school', 'education[].major',
     'education[].studyLength', 'education[].schoolLocation', 'education[].academicDegree',
@@ -61,7 +53,6 @@ const fieldOrder: Record<ProfileGroup, string[]> = {
 }
 const sectionTips: Record<ProfileGroup, string[]> = {
   basic: ['先核对姓名、联系方式和证件信息。', '缺失值保持为空，不按常见信息补全。'],
-  declarations: ['只勾选已经确认没有的经历或资料。', '未勾选表示尚未确认，系统不会自动回答“否”。'],
   education: ['学校、学院、学历、专业和起止时间分别核对。', '学历或学位为空时，毕业时间等派生字段无法自动填写。'],
   work: ['公司、岗位、起止时间和职责分别填写。', '没有内容的字段可以留空。'],
   internships: ['实习经历与正式工作分开维护。', '每条经历只保留自己的起止时间和职责。'],
@@ -77,7 +68,6 @@ const sectionTips: Record<ProfileGroup, string[]> = {
 }
 
 function sectionFields(profile: Profile, group: ProfileGroup): CatalogField[] {
-  if (group === 'declarations') return []
   return fieldCatalog.filter(field => {
     const inGroup = group === 'selfEvaluation'
       ? field.path === group
@@ -92,7 +82,6 @@ function sectionFields(profile: Profile, group: ProfileGroup): CatalogField[] {
 }
 
 function completion(profile: Profile, group: ProfileGroup) {
-  if (group === 'declarations') return { filled: profile.confirmedAbsences.filter(key => declarationKeys.includes(key)).length, total: declarationKeys.length }
   const fields = sectionFields(profile, group)
   if (!fields.length) return { filled: 0, total: 0 }
   if (group === 'basic' || group === 'selfEvaluation') {
@@ -138,19 +127,11 @@ export function ProfileEditor({ profile, onChange, header, footer }: { profile: 
     next.confirmedAbsences = next.confirmedAbsences.filter(key => !inheritedAbsences.has(key))
     onChange(next)
   }
-  const toggleAbsence = (key: AbsenceKey, checked: boolean) => {
-    const next = structuredClone(profile)
-    const values = new Set(next.confirmedAbsences)
-    if (checked) values.add(key)
-    else values.delete(key)
-    next.confirmedAbsences = [...values]
-    onChange(next)
-  }
   const navigate = (group: ProfileGroup) => {
     setActiveGroup(group)
     document.getElementById(`profile-section-${group}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const deletingGroup = profileGroups.find((group): group is RepeatableKey => group !== 'basic' && group !== 'declarations' && group !== 'selfEvaluation' && profile[group].some(item => item.id === deleting))
+  const deletingGroup = profileGroups.find((group): group is RepeatableKey => group !== 'basic' && group !== 'selfEvaluation' && profile[group].some(item => item.id === deleting))
 
   useEffect(() => {
     const sections = profileGroups.map(group => document.getElementById(`profile-section-${group}`)).filter((section): section is HTMLElement => !!section)
@@ -169,31 +150,21 @@ export function ProfileEditor({ profile, onChange, header, footer }: { profile: 
       const SectionIcon = icons[item]
       const state = completion(profile, item)
       const ratio = state.total ? state.filled / state.total : 0
-      const label = item === 'declarations' ? '经历声明' : groupLabels[item]
-      return <button type="button" key={item} className={item === activeGroup ? 'active' : ''} onClick={() => navigate(item)} aria-label={`滚动到${label}`}><SectionIcon size={16} /><span className="nav-title">{label}</span><span className={`completion-badge ${ratio >= 0.8 ? 'is-good' : ratio >= 0.2 ? 'is-partial' : 'is-empty'}`}>{item === 'declarations' ? `已声明 ${state.filled}` : `${state.filled}/${state.total}`}</span></button>
+      const label = groupLabels[item]
+      return <button type="button" key={item} className={item === activeGroup ? 'active' : ''} onClick={() => navigate(item)} aria-label={`滚动到${label}`}><SectionIcon size={16} /><span className="nav-title">{label}</span><span className={`completion-badge ${ratio >= 0.8 ? 'is-good' : ratio >= 0.2 ? 'is-partial' : 'is-empty'}`}>{state.filled}/{state.total}</span></button>
     })}</aside>
     <section className="profile-card card">
       <div className="profile-card-head">{header}</div>
       <div className="profile-sections">
       {profileGroups.map(group => {
-        const repeats = group !== 'basic' && group !== 'declarations' && group !== 'selfEvaluation'
+        const repeats = group !== 'basic' && group !== 'selfEvaluation'
         const records = repeats ? profile[group] : []
         const fields = sectionFields(profile, group)
         const Icon = icons[group]
-        const label = group === 'declarations' ? '经历声明' : groupLabels[group]
+        const label = groupLabels[group]
         return <section className="profile-section" id={`profile-section-${group}`} data-profile-group={group} aria-labelledby={`group-heading-${group}`} data-testid={`profile-${group}`} key={group}>
           <div className="section-heading"><h2 id={`group-heading-${group}`}><Icon size={19} />{label}</h2>{repeats && <button type="button" className="button secondary" disabled={records.length >= 30} onClick={() => addRecord(group as RepeatableKey)}><Plus size={16} />添加记录</button>}</div>
-          {group === 'declarations' ? <div className="absence-grid">{declarationKeys.map(key => {
-            const hasRecords = hasPotentialRecords(profile, key)
-            const inheritedFrom = absenceParent[key]
-            const inherited = !!inheritedFrom && profile.confirmedAbsences.includes(inheritedFrom)
-            const checked = profile.confirmedAbsences.includes(key) || inherited
-            const disabled = hasRecords || inherited
-            return <label className={`absence-option ${checked ? 'checked' : ''}`} key={key}>
-              <input type="checkbox" data-testid={`absence-${key}`} checked={checked} disabled={disabled} onChange={event => toggleAbsence(key, event.target.checked)} />
-              <span><strong>{absenceLabels[key]}</strong><small>{hasRecords ? '已有相关记录，不能声明没有' : inherited ? `已随“${absenceLabels[inheritedFrom!]}”声明为没有` : checked ? '已确认没有，可自动回答“否”' : '尚未确认'}</small></span>
-            </label>
-          })}</div> : repeats ? records.length ? records.map((record, index) => <article key={record.id} className="record" data-testid={`record-${group}-${index}`}>
+          {repeats ? records.length ? records.map((record, index) => <article key={record.id} className="record" data-testid={`record-${group}-${index}`}>
             <div className="record-heading"><div className="record-index mono">{String(index + 1).padStart(2, '0')}</div><h3>{String((record as unknown as Record<string, unknown>).school || (record as unknown as Record<string, unknown>).organization || (record as unknown as Record<string, unknown>).name || (record as unknown as Record<string, unknown>).title || `记录 ${index + 1}`)}</h3><IconButton icon={Trash2} label={`删除${groupLabels[group]}记录 ${index + 1}`} onClick={() => setDeleting(record.id)} /></div>
             <div className="field-grid">{fields.map(field => <ProfileField key={field.path} field={field} value={getProfileValue(profile, field.path, index)} record={record as unknown as Record<string, unknown>} onChange={value => setField(field.path, value, index)} />)}</div>
           </article>) : <div className="section-empty"><Icon size={26} /><p>尚无{groupLabels[group]}</p><button type="button" className="button secondary" onClick={() => addRecord(group as RepeatableKey)}><Plus size={16} />添加第一条记录</button></div>
@@ -212,7 +183,7 @@ export function ProfileEditor({ profile, onChange, header, footer }: { profile: 
       </div>
       <article className="tip-card">
         <div className="tip-kicker">当前模块</div>
-        <h3>{activeGroup === 'declarations' ? '经历声明' : groupLabels[activeGroup]}</h3>
+        <h3>{groupLabels[activeGroup]}</h3>
         {sectionTips[activeGroup].map(tip => <p key={tip}>{tip}</p>)}
       </article>
       <article className="tip-card">

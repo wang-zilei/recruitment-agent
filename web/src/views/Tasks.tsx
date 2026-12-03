@@ -16,8 +16,8 @@ export const fieldReasonText = (reason?: string) => {
   const code = reason?.split(':')[0] || ''
   const labels: Record<string, string> = {
     missing_confirmed_fact: '确认简历缺少这个事实',
-    missing_experience_declaration: '请补充经历，或在“经历声明”确认没有',
-    experience_declaration_conflict: '经历记录与“已确认没有”声明冲突',
+    missing_experience_declaration: '请在 Web 补充对应经历；空白记录不代表已确认没有',
+    experience_declaration_conflict: '已有经历记录与底层缺席声明冲突，需要人工核对',
     unknown_field: '字段尚未匹配到标准资料',
     user_only_control: '需要本人操作',
     user_application_answer_required: '每次投递需要本人回答',

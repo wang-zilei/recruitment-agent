@@ -53,7 +53,7 @@ await page.fill('#resume-name', testName)
 await page.click('loc=role:button[name="创建草稿"]')
 const editorSections = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="profile-"]')].map(node => node.getAttribute('data-testid')))
 assert.deepEqual(editorSections, [
-  'profile-basic', 'profile-declarations', 'profile-education', 'profile-work', 'profile-internships', 'profile-projects', 'profile-campusActivities',
+  'profile-basic', 'profile-education', 'profile-work', 'profile-internships', 'profile-projects', 'profile-campusActivities',
   'profile-papers', 'profile-patents', 'profile-certificates', 'profile-languages', 'profile-portfolio',
   'profile-awards', 'profile-selfEvaluation',
 ])
@@ -93,9 +93,11 @@ await choose('婚姻状况', '未婚')
 await page.fill('[data-field-path="basic.height"] input', '168')
 await page.fill('[data-field-path="basic.weight"] input', '55.5')
 await choose('健康状况', '无病史')
-const declarationCount = await page.evaluate(() => document.querySelectorAll('#profile-section-declarations input[type=checkbox]').length)
-assert.equal(declarationCount, 14)
-await page.click('[data-testid="absence-provincialCompetitions"]')
+const declarationUi = await page.evaluate(() => ({
+  sectionCount: document.querySelectorAll('#profile-section-declarations, [data-testid=profile-declarations]').length,
+  navPresent: [...document.querySelectorAll('.resume-nav button')].some(button => button.textContent?.includes('经历声明')),
+}))
+assert.deepEqual(declarationUi, { sectionCount: 0, navPresent: false })
 await page.click('[data-testid=save-resume]')
 await page.waitForFunction(() => document.querySelector('[data-testid=save-resume]').disabled && !document.querySelector('[data-testid=save-resume] .spin') && document.body.textContent.includes('已确认资料'), undefined, { timeout: 10000 })
 const confirmed = await page.evaluate(async name => {
@@ -134,7 +136,7 @@ assert.equal(confirmed.idType, '港澳居民来往内地通行证')
 assert.equal(confirmed.nationality, '美国')
 assert.equal(confirmed.emergencyRelationship, '母亲')
 assert.equal(confirmed.skills, '需求分析、SQL、业务建模')
-assert.deepEqual(confirmed.confirmedAbsences, ['provincialCompetitions'])
+assert.deepEqual(confirmed.confirmedAbsences, [])
 console.log('Web acceptance: save readback')
 await page.click('.resume-nav > button >> nth=1')
 await page.click('#profile-section-education button:has-text("添加第一条记录")')
