@@ -15,7 +15,7 @@ test('full-profile Web fixture is current and covers every field catalog path', 
   assert.deepEqual(JSON.parse(text), fullCoverageBackup())
   const backup = parseBackup(text)
   const profile = backup.resumes[0].profile
-  for (const group of repeatableKeys) assert.ok(profile[group].length > 0, group)
+  for (const group of repeatableKeys) assert.ok(profile[group].length >= 3, `${group}: expected at least 3 records`)
   for (const field of fieldCatalog) {
     const group = field.path.match(/^(\w+)\[\]\./)?.[1]
     const count = group ? profile[group as keyof ProfileCollections].length : 1

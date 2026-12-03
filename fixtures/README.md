@@ -2,7 +2,7 @@
 
 `application.html` 使用独立招聘页面 DOM。字段值均为 `TEST_*` 占位值，不包含任何个人简历资料。项目不保留简历文件样本。
 
-`full-profile.acceptance.backup.json` 覆盖全部 Web 简历字段。可在 Web“设置 / 备份”中点击“载入全字段 Mock”，确认导入为草稿后再核对保存；样本使用 `example.invalid` 和测试标识，不含真实候选人资料。
+`full-profile.acceptance.backup.json` 覆盖全部 Web 简历字段，所有可重复分组各 3 条。可在 Web“设置 / 备份”中点击“载入全字段 Mock”，确认导入为草稿后再核对保存；样本使用 `example.invalid` 和测试标识，不含真实候选人资料。
 
 覆盖：预填清理、文本/邮箱/手机号、radio、原生下拉、搜索下拉、地区级联、日期/月、工作日期范围、动态教育增栏、项目和作品、弹窗、同源 iframe、open Shadow DOM。未知问题保留用户已有值，身份证无依据留空。
 

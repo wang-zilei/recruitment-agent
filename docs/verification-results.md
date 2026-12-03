@@ -1,10 +1,19 @@
 # Demo 验收记录
 
+## 2026-12-04 Web 全字段 Mock 多记录扩容
+
+全字段 Mock 的 11 个重复记录组统一扩为每组 3 条，共 33 条，用于验证多记录增栏、索引、逐条写入和回读。
+
+1. 教育、工作、实习、项目、校内活动、论文、专利、证书、语言、作品和获奖均为 3 条。
+2. 完整性测试逐组校验至少 3 条，并逐条校验每条记录的每个 `fieldCatalog` 路径非空。
+3. `npm run test --workspace web` 通过 40/40；全量 `npm run check` 通过 208/208、类型检查、三端构建和 28 份 JSON 校验。
+4. 本轮未启动浏览器自动化；用户手动导入、保存回读和真实 ATS 多记录执行仍需验收。
+
 ## 2026-12-03 Web 全字段 Mock 与论文月份修复
 
 Web 设置页新增全字段 Mock 导入；论文单位数月、点号和中文年月可正常解析，保存值统一为 `YYYY-MM`。
 
-1. `fixtures/full-profile.acceptance.backup.json` 覆盖 `fieldCatalog` 全部路径和所有重复记录组，可由“设置 / 备份 -> 载入全字段 Mock”导入为本地草稿。
+1. `fixtures/full-profile.acceptance.backup.json` 覆盖 `fieldCatalog` 全部路径，可由“设置 / 备份 -> 载入全字段 Mock”导入为本地草稿。
 2. Mock 使用测试身份、`example.invalid` 和公开机构名，不含真实候选人资料；文件字段只保留元数据。
 3. 论文解析将 `2025-6`、`2025年6月`、`2025/6` 等格式规范为 `2025-06`；日期控件兼容既有旧格式并拒绝非法月日。
 4. `npm run test --workspace web` 通过 40/40；全量 `npm run check` 通过 208/208、类型检查、三端构建和 28 份 JSON 校验。
