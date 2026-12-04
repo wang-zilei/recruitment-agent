@@ -2,7 +2,13 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: 论文月份解析与序列化 | Sugar日期成员执行归属 | Web缺日保存为00 | Moka平铺语言字段被分组丢弃 | Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: Logotypus同名产品与重复实体 | 论文月份解析与序列化 | Sugar日期成员执行归属 | Web缺日保存为00 | Moka平铺语言字段被分组丢弃 | Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### Logotypus 同名产品与重复实体 (2026-12-04)
+- **症状**: `Keep` 误命中 Google Keep；Lenovo/Trip 曾重复建文件；`L'Oréal` 等变音字符生成错误 slug。
+- **根因**: 搜索索引包含产品和品牌，批准别名不足；从全名和缩写分别建文件时未先做实体归一化。
+- **修复**: 加入实体批准别名与排除清单，合并重复公司；slug 先剥离变音符号和无用标点，再用 `--clean-stale` 删除旧生成名。
+- **教训**: 同名英文词不能直接当公司；主目录生成前必须同时检查实体、别名、文件名碰撞和旧文件残留。
 
 ### 论文月份解析与序列化 (2026-12-03)
 - **症状**: 论文发表时间填写 `2025-6` 或 `2025年6月` 后无法正常进入月份选择；历史问题还包括选择月份后只保存年份。

@@ -9,7 +9,7 @@ recruitment-agent/
 ├── packages/contracts/  # 跨端 Schema 与 TypeScript 类型
 ├── packages/profile/    # Profile 模型、字段目录与映射规则
 ├── job-discovery/       # 岗位来源台账、官网/ATS 与聚合平台采集
-├── assets/company-logos/  # 公司级 SVG、企业清单、匹配规则与人工复核报告
+├── assets/company-logos/  # by-company 主目录、来源 SVG、别名索引和招聘信号
 ├── fixtures/            # 脱敏招聘表单样本
 └── Guidance/            # 项目状态与架构档案
 ```
@@ -46,7 +46,6 @@ recruitment-agent/
 → 弹层不能收起则 blocked；未解决字段使用复制兜底
 → 用户核对和补填；本轮结束后只保留结果和覆盖率，不生成学习候选
 ```
-
 ## ATS 平台路由
 
 1. 平台识别使用多信号；ATS 冲突停止，已登记公司结构失效不得落入通用层。
@@ -78,3 +77,4 @@ recruitment-agent/
 - 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码；全量真实 Chrome 验收尚未完成。
 - 岗位发现子项目独立维护 `OfficialSource -> JobPosting` 链路；官网为主源，聚合平台只作补充发现源。
 - `job-discovery` 使用独立 HTTP CLI；`assets/company-logos` 同样以纯 HTTP 维护公司级 Logo，未匹配不得用产品图标补数。
+- `assets/company-logos/by-company/` 是唯一公司级主目录；`company-name-index.json` 供匹配，来源目录只保留采集证据。
