@@ -1,5 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillPlan, PageModel, PageSnapshot, Profile, FieldSnapshot } from '@recruitment/contracts'
+import { pageModelSchema } from '@recruitment/contracts'
 import { applicationAnswerRequired, categoricalOptionReason, formatValue, matchProfileField, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
 import { safeField } from './safety'
 
@@ -9,7 +10,7 @@ export function matchPath(field: FieldSnapshot, group: string | null): string | 
 
 
 export function analyzeOffline(snapshot: PageSnapshot): PageModel {
-  return { status: 'page_analyzed', pageType: 'application_form', sections: snapshot.sections, repeatableGroups: snapshot.repeatableGroups, needsPopupDecision: snapshot.fields.some(field => ['popup', 'cascade'].includes(field.controlType)), fields: snapshot.fields.map(field => ({ fieldId: field.fieldId, canonicalPath: safeField(field) ? resolveFormMapping(snapshot.page, field, snapshot.sections.find(section => section.sectionId === field.sectionId)?.canonicalGroup || null).path : null, recordIndex: field.recordIndex, confidence: 1, controlType: field.controlType, required: field.required, optionSource: field.options.length ? 'page' : 'none' })) }
+  return pageModelSchema.parse({ status: 'page_analyzed', pageType: 'application_form', sections: snapshot.sections, repeatableGroups: snapshot.repeatableGroups, needsPopupDecision: snapshot.fields.some(field => ['popup', 'cascade'].includes(field.controlType)), fields: snapshot.fields.map(field => ({ fieldId: field.fieldId, canonicalPath: safeField(field) ? resolveFormMapping(snapshot.page, field, snapshot.sections.find(section => section.sectionId === field.sectionId)?.canonicalGroup || null).path : null, recordIndex: field.recordIndex, confidence: 1, controlType: field.controlType, required: field.required, optionSource: field.options.length ? 'page' : 'none' })) })
 }
 
 

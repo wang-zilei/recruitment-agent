@@ -6,13 +6,19 @@ import { detectFeishuPage } from './platforms/feishu'
 import { detectMokaPage } from './platforms/moka'
 
 export type FormPlatform = 'beisen' | 'feishu' | 'moka' | 'dayee' | 'generic'
+export type AtsPlatform = Exclude<FormPlatform, 'generic'>
 
-const detectors: Array<[FormPlatform, (root: ScanRoot) => boolean]> = [
+const detectors: Array<[AtsPlatform, (root: ScanRoot) => boolean]> = [
   ['moka', detectMokaPage],
   ['beisen', detectBeisenPage],
   ['feishu', detectFeishuPage],
   ['dayee', detectDayeePage],
 ]
+
+/** Reports all structural matches so the router can distinguish ambiguity from a miss. */
+export function matchAtsPlatforms(root: ScanRoot): AtsPlatform[] {
+  return detectors.filter(([, detect]) => detect(root)).map(([platform]) => platform)
+}
 
 /** Return one platform only when its adapter-specific structural signals all match. */
 export function detectPlatform(root: ScanRoot): FormPlatform {

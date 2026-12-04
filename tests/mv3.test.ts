@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { FillPlan, PageModel, PageSnapshot, Resume, Workspace } from '@recruitment/contracts'
+import { pageModelSchema } from '@recruitment/contracts'
 import { emptyProfile } from '@recruitment/profile'
 import type { RuntimeTransport, SessionInput } from '../extension/src/client'
 import { ChromeHarness, Clock, bridgeWindow, contentHarness, extensionId, readManifest, runBundle, serverOrigin, settle, webOrigin } from './support/mv3'
@@ -82,7 +83,7 @@ function snapshot(value = 'synthetic-baseline'): PageSnapshot {
 
 function pageModel(): PageModel {
   const page = snapshot()
-  return { status: 'page_analyzed', pageType: 'application_form', sections: page.sections, repeatableGroups: [], needsPopupDecision: false, fields: page.fields.map(field => ({ fieldId: field.fieldId, canonicalPath: field.editable ? 'basic.fullName' : null, recordIndex: 0, confidence: 1, controlType: field.controlType, required: false, optionSource: 'none' })) }
+  return pageModelSchema.parse({ status: 'page_analyzed', pageType: 'application_form', sections: page.sections, repeatableGroups: [], needsPopupDecision: false, fields: page.fields.map(field => ({ fieldId: field.fieldId, canonicalPath: field.editable ? 'basic.fullName' : null, recordIndex: 0, confidence: 1, controlType: field.controlType, required: false, optionSource: 'none' })) })
 }
 
 

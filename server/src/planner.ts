@@ -1,6 +1,6 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
 import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
-import { repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
+import { pageModelSchema, repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
 const regions = ['basic.currentLocation', 'basic.nativePlace', 'education[].schoolLocation']
@@ -38,14 +38,14 @@ export function matchField(snapshot: PageSnapshot, field: FieldSnapshot): string
 
 
 export function analyze(snapshot: PageSnapshot): PageModel {
-  return {
+  return pageModelSchema.parse({
     status: 'page_analyzed', pageType: 'application_form', sections: snapshot.sections, repeatableGroups: snapshot.repeatableGroups,
     needsPopupDecision: snapshot.fields.some(field => !prohibited(field) && ['popup', 'cascade'].includes(field.controlType)),
     fields: snapshot.fields.map(field => {
       const path = matchField(snapshot, field)
       return { fieldId: field.fieldId, canonicalPath: path, recordIndex: field.recordIndex, confidence: path ? 0.98 : 0, controlType: field.controlType, required: field.required, optionSource: field.options.length ? 'page' : 'none', reason: path ? resolveFormMapping(snapshot.page, field, canonicalGroup(snapshot, field)).reason : 'manual_field' }
     }),
-  }
+  })
 }
 
 

@@ -5,6 +5,10 @@ import { fieldSnapshotSchema, pageSnapshotSchema, type FieldSnapshot } from '@re
 import { emptyProfile } from '@recruitment/profile'
 import { buildGenericPlan, type GenericEvidence } from '../src/generic-fill/plan'
 import { GenericFillSession } from '../src/generic-fill/session'
+import { routeForm } from '../src/form-router'
+import { RecruitmentRuntime } from '../src/runtime'
+import type { RuntimeTransport } from '../src/client'
+import type { SiteAdapter } from '../src/sites/site-adapter'
 
 function profile() {
   const data = emptyProfile()
@@ -56,12 +60,15 @@ function syntheticForm() {
   const events: string[] = []
   const listeners = new Map<string, EventListener>()
   const doc = {
-    URL: 'https://example.invalid/form', title: 'Application', location: { hostname: 'example.invalid' },
-    defaultView: { getComputedStyle: () => ({ display: 'block', visibility: 'visible' }), Event, setTimeout: (resolve: () => void) => queueMicrotask(resolve) },
+    nodeType: 9, URL: 'https://example.invalid/form', title: '招聘申请', location: new URL('https://example.invalid/form'),
+    querySelector: (_selector: string) => null as unknown,
+    querySelectorAll: (selector: string) => selector === 'form' ? [form] : [],
+    defaultView: { getComputedStyle: () => ({ display: 'block', visibility: 'visible' }), Event, setTimeout: (resolve: () => void) => queueMicrotask(resolve), clearTimeout: () => {}, confirm: () => true, location: new URL('https://example.invalid/form') },
   }
   const controls: Input[] = []
   const form = {
     ownerDocument: doc, isConnected: true, parentElement: null, closest: () => null, querySelectorAll: () => controls,
+    querySelector: (_selector: string) => null as unknown, getAttribute: () => null,
     addEventListener: (type: string, callback: EventListener) => listeners.set(type, callback),
     removeEventListener: (type: string) => listeners.delete(type),
   }
@@ -90,8 +97,85 @@ function syntheticForm() {
   const name = new Input('name', '姓名')
   const email = new Input('email', '邮箱')
   controls.push(name, email)
-  return { session: new GenericFillSession(form as unknown as HTMLFormElement, profile()), name, email, events, listeners, doc, controls, Input }
+  return { session: new GenericFillSession(form as unknown as HTMLFormElement, profile()), name, email, events, listeners, doc, controls, Input, root: doc as unknown as Document, form }
 }
+
+function transport() {
+  const calls: [string, unknown][] = []
+  const api: RuntimeTransport = {
+    loadWorkspace: async () => ({ resumes: [{ id: 'chosen', name: 'Confirmed', revision: 3, updatedAt: '', profile: profile() }], activeResumeId: 'chosen', installId: 'test', connected: true, offline: false }),
+    selectResume: async () => {},
+    createSession: async input => { calls.push(['create', input]); return 'session' },
+    analyze: async (_id, snapshot) => { calls.push(['capture', snapshot]); return plan([]).model },
+    plan: async () => { throw new Error('local route must not ask for server answers') },
+    clientPlan: async (_id, input) => { calls.push(['plan', input]) },
+    event: async (_id, input) => { calls.push([input.event, input]) },
+    popup: async () => { throw new Error('native route must not open a popup') },
+    saveLog: async log => { calls.push(['log', log]) },
+  }
+  return { api, calls }
+}
+
+const fakeSite = (detect = () => true): SiteAdapter => ({
+  platform: 'alibaba', parser: 'synthetic-site', detect,
+  capture: () => { throw new Error('synthetic capture failure') },
+  plan: () => { throw new Error('not called') }, execute: async () => { throw new Error('not called') }, verify: () => false,
+})
+
+test('routing checks ATS before owned company URLs and enables generic only on a qualified miss', () => {
+  const { root, doc, controls, Input, form } = syntheticForm()
+  controls.push(new Input('gender', '性别'))
+  assert.equal(routeForm(root).kind, 'generic')
+  let probes = 0
+  const sites = [{ url: doc.URL, adapter: fakeSite(() => { probes++; return true }) }]
+  assert.equal(routeForm(root, sites).kind, 'site')
+  assert.equal(routeForm(root, [{ url: doc.URL, adapter: fakeSite(() => false) }]).detection.reason, 'site_structure_unavailable')
+  assert.equal(routeForm(root, [...sites, ...sites]).detection.reason, 'site_route_ambiguous')
+  doc.querySelector = selector => ['[data-nav-id^="block-"]', '[class*="apply-fields-"]', '[class*="ctrl-"]', '[class*="sd-Dropdown-"]'].includes(selector) ? form : null
+  assert.equal(routeForm(root, sites).kind, 'ats')
+  assert.equal(probes, 1)
+})
+
+test('routing leaves ambiguous forms and login forms unchanged', () => {
+  const { root, form } = syntheticForm()
+  form.querySelector = () => ({ type: 'password' })
+  assert.equal(routeForm(root).detection.reason, 'generic_login_form')
+  const second = { ...form }
+  const doc = Object.assign(root, { querySelectorAll: (selector: string) => selector === 'form' ? [form, second] : [] })
+  assert.equal(routeForm(doc).detection.reason, 'generic_form_ambiguous')
+})
+
+test('existing runtime executes the generic route using confirmed data and registers no answer values', async () => {
+  const { root, name, email, controls, Input, listeners } = syntheticForm()
+  controls.push(new Input('gender', '性别'))
+  email.value = 'kept@example.invalid'
+  const { api, calls } = transport()
+  const runtime = new RecruitmentRuntime(root, api)
+  assert.equal(runtime.capture().page.platform, 'generic')
+  const result = await runtime.startFill()
+  assert.equal(result.status, 'closed')
+  assert.equal(result.detection.reason, 'generic_fallback')
+  assert.deepEqual(result.summary, { filled: 2, manual: 1, failed: 0, skipped: 0 })
+  assert.equal(result.results.find(field => field.label === '邮箱')?.reason, 'existing_value_preserved')
+  assert.equal(name.value, '示例用户')
+  assert.equal(email.value, 'kept@example.invalid')
+  assert.deepEqual(calls.map(([event]) => event), ['create', 'capture', 'plan', 'started', 'filled', 'log'])
+  assert.doesNotMatch(JSON.stringify(calls), /示例用户|kept@example\.invalid/)
+  assert.equal(listeners.size, 0)
+})
+
+test('cancelling generic confirmation and failing a matched site never writes or falls through', async () => {
+  const { root, doc, controls, Input, events } = syntheticForm()
+  controls.push(new Input('gender', '性别'))
+  doc.defaultView.confirm = () => false
+  const { api, calls } = transport()
+  assert.equal((await new RecruitmentRuntime(root, api).startFill()).reason, 'generic_not_confirmed')
+  const result = await new RecruitmentRuntime(root, api, [{ url: doc.URL, adapter: fakeSite() }]).startFill()
+  assert.equal(result.detection.reason, 'site_alibaba')
+  assert.equal(result.reason, 'local_fill_failed')
+  assert.deepEqual(events, [])
+  assert.ok(calls.every(([event]) => event === 'log'))
+})
 
 test('generic lab preview is read-only; confirmed actions run once and are read back', async () => {
   const { session, name, email, events, listeners } = syntheticForm()

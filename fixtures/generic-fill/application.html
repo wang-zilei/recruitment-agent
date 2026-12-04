@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>招聘申请 · 通用控件测试表单</title>
+<title>招聘申请 · 通用填写回归表单</title>
 <style>
   :root { color-scheme: light dark; font: 15px system-ui, sans-serif; }
   body { max-width: 640px; margin: 32px auto; padding: 0 16px; }
@@ -13,7 +13,7 @@
   output { display: block; margin-top: 12px; }
 </style>
 <h1>招聘申请 · 通用控件测试</h1>
-<form autocomplete="off">
+<form id="application-form" autocomplete="off">
   <label>姓名 <input name="name"></label>
   <label>邮箱 <input name="email" type="email"></label>
   <label>性别 <select name="gender"><option value="">请选择</option><option value="f">女</option><option value="m">男</option></select></label>

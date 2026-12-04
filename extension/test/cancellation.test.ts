@@ -7,7 +7,7 @@ import { PageCapture, type FieldBinding } from '../src/capture.js'
 import { VERSION, type ClientEvent, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from '../src/client.js'
 import { controlSelector } from '../src/dom.js'
 import { FormExecutor } from '../src/executor.js'
-import { addButtonContentTarget, mokaControlAdapter } from '../src/platforms/moka/index.js'
+import { addButtonContentTarget, mokaCaptureAdapter, mokaControlAdapter } from '../src/platforms/moka/index.js'
 import { planOffline } from '../src/planner.js'
 import { RecruitmentRuntime } from '../src/runtime.js'
 
@@ -51,7 +51,7 @@ class FakeInput extends FakeElement {
 }
 
 
-function dom() {
+function dom(ats = false) {
   const timers = new Map<number, ReturnType<typeof setTimeout>>()
   const intervals = new Map<number, ReturnType<typeof setInterval>>()
   const listeners = new Map<string, Set<EventListener>>()
@@ -60,8 +60,9 @@ function dom() {
   const location = new URL('https://fixture.test/career/application')
   const document = {
     nodeType: 9, URL: location.href, title: 'Career application', defaultView: undefined as unknown as Window,
-    querySelectorAll: (selector: string) => selector === '*' || selector === controlSelector ? inputs : [],
-    querySelector: () => null, getElementById: () => null,
+    querySelectorAll: (selector: string) => selector === '*' || selector === controlSelector || (ats && selector === mokaCaptureAdapter.controlSelector) ? inputs : [],
+    querySelector: (selector: string) => ats && ['[data-nav-id^="block-"]', '[class*="apply-fields-"]', '[class*="ctrl-"]', '[class*="sd-Dropdown-"]'].includes(selector) ? inputs[0] : null,
+    getElementById: () => null,
   } as unknown as Document
   const view = {
     location, HTMLInputElement: FakeInput, HTMLTextAreaElement: FakeInput, HTMLSelectElement: FakeInput, Event,
@@ -333,7 +334,7 @@ test('popup decisions returning after cancellation cannot click an option or the
 })
 
 test('runtime destroy cancels executor writes, never starts another write, and is idempotent', async () => {
-  const fixture = dom()
+  const fixture = dom(true)
   const transport = new TransportStub()
   const runtime = new RecruitmentRuntime(fixture.document, transport)
   await runtime.init()
@@ -371,7 +372,7 @@ test('runtime destroy during refresh prevents session creation and all writes', 
 })
 
 test('runtime explicitly closes a server session that arrives after destroy', async () => {
-  const fixture = dom()
+  const fixture = dom(true)
   const transport = new TransportStub()
   transport.workspace.connected = true
   const create = deferred<string>()
@@ -392,7 +393,7 @@ test('runtime explicitly closes a server session that arrives after destroy', as
 
 for (const phase of ['analyze', 'plan', 'started'] as const) {
   test(`runtime destroy during ${phase} stops the session without any writes or result sync`, async () => {
-    const fixture = dom()
+    const fixture = dom(true)
     const transport = new TransportStub()
     transport.workspace.connected = true
     const pending = deferred<void>()
@@ -419,7 +420,7 @@ for (const phase of ['analyze', 'plan', 'started'] as const) {
 }
 
 test('runtime analyzes before record preparation and cancellation stops before a second add', async () => {
-  const fixture = dom()
+  const fixture = dom(true)
   const transport = new TransportStub()
   transport.workspace.connected = true
   const runtime = new RecruitmentRuntime(fixture.document, transport)
@@ -451,7 +452,7 @@ test('runtime analyzes before record preparation and cancellation stops before a
 })
 
 test('runtime destroy during field readback preserves partial progress and never sends filled', async () => {
-  const fixture = dom()
+  const fixture = dom(true)
   const transport = new TransportStub()
   transport.workspace.connected = true
   const waiting = deferred<void>()
@@ -477,7 +478,7 @@ test('runtime destroy during field readback preserves partial progress and never
 })
 
 test('runtime close during filled acknowledgement does not alter the closed result', async () => {
-  const fixture = dom()
+  const fixture = dom(true)
   const transport = new TransportStub()
   transport.workspace.connected = true
   const acknowledgement = deferred<void>()
@@ -496,7 +497,7 @@ test('runtime close during filled acknowledgement does not alter the closed resu
 })
 
 test('startFill refreshes the formal active resume and revision before selecting confirmed values', async () => {
-  const fixture = dom()
+  const fixture = dom(true)
   const transport = new TransportStub()
   const runtime = new RecruitmentRuntime(fixture.document, transport)
   await runtime.init()
@@ -512,7 +513,7 @@ test('startFill refreshes the formal active resume and revision before selecting
 })
 
 test('startFill preserves an explicit floating selection but fills the fresh revision of that ID', async () => {
-  const fixture = dom()
+  const fixture = dom(true)
   const transport = new TransportStub()
   const runtime = new RecruitmentRuntime(fixture.document, transport)
   await runtime.init()
@@ -527,7 +528,7 @@ test('startFill preserves an explicit floating selection but fills the fresh rev
 })
 
 test('startFill drops a removed explicit choice and uses the refreshed formal active ID', async () => {
-  const fixture = dom()
+  const fixture = dom(true)
   const transport = new TransportStub()
   const runtime = new RecruitmentRuntime(fixture.document, transport)
   await runtime.init()
@@ -562,7 +563,7 @@ test('Dayee session tracking registers metadata and starts without writable plan
 })
 
 test('refresh failure keeps confirmed values usable offline', async () => {
-  const fixture = dom()
+  const fixture = dom(true)
   const transport = new TransportStub()
   const runtime = new RecruitmentRuntime(fixture.document, transport)
   await runtime.init()
@@ -576,8 +577,8 @@ test('refresh failure keeps confirmed values usable offline', async () => {
   const log = transport.logs.at(-1)
   assert.equal(log?.extensionVersion, VERSION)
   assert.equal(log?.runtimeVersion, VERSION)
-  assert.equal(log?.platform, 'generic')
-  assert.equal(log?.parser, 'native-v2')
+  assert.equal(log?.platform, 'moka')
+  assert.equal(log?.parser, 'moka-sugar-v1')
   fixture.clean()
 })
 

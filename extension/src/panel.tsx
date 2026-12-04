@@ -49,12 +49,23 @@ function Panel() {
     return code || fallback
   }
   const runtimeReasonText = (reason?: string) => {
+    if (reason === 'generic_not_confirmed' || reason === 'site_not_confirmed') return '本次未确认，页面未修改。'
+    if (reason === 'generic_rollback_unverified' || reason === 'site_write_blocked') return '无法确认字段已恢复，已停止后续填写。'
+    if (reason === 'site_structure_unavailable') return '专用表单尚未加载或结构已变化，本次未填写。'
+    if (reason === 'site_route_ambiguous' || reason === 'ats_route_ambiguous') return '页面匹配到多个专用表单，未开始填写。'
+    if (reason === 'form_route_changed') return '页面或表单已变化，已停止填写。'
+    if (reason === 'generic_form_ambiguous') return '页面有多个表单，无法确认填写范围。'
+    if (reason === 'generic_login_form' || reason === 'not_recruitment_form') return '未识别到可填写的招聘表单。'
+    if (reason === 'local_fill_failed') return '当前填写流程未完成，未切换到其他方式。'
     if (reason === 'dayee_auto_save_not_confirmed') return 'Hotjob 会自动保存简历。本次未确认，页面未修改。'
     if (reason === 'dayee_fill_failed') return 'Hotjob 专用填写路径异常，请查看运行日志。'
     if (reason === 'page_popup_blocked') return '弹层未关闭，后续填写已停止。'
     return reason || ''
   }
   const fieldReasonText = (reason?: string) => {
+    if (reason === 'existing_value_preserved') return '已保留页面上的值或本轮手填操作'
+    if (reason === 'no_strong_label' || reason === 'label_conflict' || reason === 'duplicate_mapping') return '字段指向不明确，未写入'
+    if (reason === 'unsupported_control' || reason === 'section_unresolved') return '当前未支持此控件或区块'
     if (reason === 'date_precision_insufficient') return '页面要求具体到日，请在 Web 简历补充日期后重试'
     if (reason === 'ongoing_not_supported') return '页面没有“至今”控件，需要手动选择结束日期'
     if (reason === 'missing_confirmed_fact') return '确认简历中没有这个事实'

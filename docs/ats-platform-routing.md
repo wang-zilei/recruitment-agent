@@ -1,16 +1,18 @@
 # ATS 平台路由与适配器边界
 
-本文定义 Moka、北森、Feishu、大易和未知表单的路由方式，目标是让不同 ATS 的选择器和事件逻辑保持隔离。
+本文定义标准 ATS、自研招聘站点和通用表单三层路由，目标是只让一个路由分析并写入当前页面。
 
 ## 目标
 
-1. 一次采集只确定一个平台；冲突时回 `generic`，不猜测。
+1. 一次采集只确定一个路由；标准 ATS 冲突时停止，不猜测。
 2. 每个 ATS 拥有独立适配器目录，平台之间不互相 import。
 3. 通用采集、计划、执行、回读只依赖 `CaptureAdapter` / `ControlAdapter`，不出现 `platform === 'moka'` 这类分支扩散。
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
 5. Moka 已迁入独立适配器；四个平台共享编排、结果和诊断，不共享平台 DOM 细节。
+6. 自研站点必须先登记精确 URL 和结构探针；URL 命中但结构不符时停止，不落入通用层。
+7. 通用层只在前两层均未命中且页面满足唯一表单、招聘语义和至少 3 个确定字段映射时启用。
 
-## 当前边界（2026-11-25）
+## 当前边界（2026-12-04）
 
 | 文件 | 当前职责 | 边界 |
 | --- | --- | --- |
@@ -18,7 +20,10 @@
 | `extension/src/platforms/moka/` | Moka 识别、采集、Sugar Design 控件 | 与北森、Feishu、Dayee 平级 |
 | `extension/src/capture.ts` | 通用结构采集和 `CaptureAdapter` 注入点 | 不包含 Moka 函数或 `platform === 'moka'` |
 | `extension/src/executor.ts` | 通用字段事务、弹层和回读 | Sugar Design 事件节点由 `mokaControlAdapter` 提供 |
-| `extension/src/runtime.ts` | 共享编排、Session、结果汇总 | 通过 `captureAdapter` / `controlAdapter` 注入平台能力 |
+| `extension/src/form-router.ts` | 三层路由裁决 | ATS 优先，自研站点次之，通用表单最后 |
+| `extension/src/sites/` | 已取证自研站点适配器 | 精确 URL、结构探针、本地计划、执行和回读 |
+| `extension/src/generic-fill/` | 未知招聘表单采集和保守填写 | 只处理原生控件，不接管 ATS 或已登记站点 |
+| `extension/src/runtime.ts` | 共享编排、Session、结果汇总 | 路由只选一次，专用路径失败不得降级 |
 | `extension/src/content.ts` | 页面根选择 | Moka 检测来自 `detectMokaPage` |
 | `extension/src/popups.ts` | 通用弹层归属和候选消歧 | 默认选择器不含 Sugar Design |
 | `packages/profile/src/index.ts` | 字段映射和值投影 | 平台映射按平台维护，不共享站点选择器 |
@@ -50,6 +55,9 @@ extension/src/platforms/
 │   ├── planner.ts
 │   └── controls.ts
 └── ...
+
+extension/src/sites/         # 精确 URL + 结构探针的已取证公司适配器
+extension/src/generic-fill/  # 前两层未命中后的原生控件通用层
 ```
 
 ## 适配器契约
@@ -85,12 +93,21 @@ export type ControlAdapter = {
 
 ## 路由规则
 
-1. 每次采集先 `detectPlatform`，再由注册表选择对应采集/控制适配器；适配器在采集周期内固定。
-2. 平台识别失败或多个平台同时命中时返回 `generic`，不自动选择“最像”的平台。
-3. `PageSnapshot.page.platform` 只用于服务端平台规则和诊断，不用于通用执行分支。
-4. 平台适配器不得 import 另一个平台的代码；共享只走 `PlatformAdapter`、`dom.ts` 和 `popups.ts` 的通用原语。
-5. 平台 Fixture 分目录：`fixtures/moka/`、`fixtures/beisen/`、`fixtures/feishu/`、`fixtures/dayee/`；测试分目录：`extension/test/platforms/`。
-6. 新增平台必须先有真实页面证据和脱敏 Fixture，再写适配器。
+1. 每次填写先匹配标准 ATS；多个 ATS 同时命中时返回 `ats_route_ambiguous`。
+2. 标准 ATS 未命中时匹配自研站点精确 URL；URL 命中但结构失效时返回 `site_structure_unavailable`。
+3. 前两层都未命中后再尝试通用层；专用路由一旦命中，执行失败不会改跑通用层。
+4. `PageSnapshot.page.platform` 只用于服务端平台规则和诊断，不用于通用执行分支。
+5. 平台适配器不得 import 另一个平台的代码；共享只走 `PlatformAdapter`、`dom.ts` 和 `popups.ts` 的通用原语。
+6. 平台 Fixture 分目录：`fixtures/moka/`、`fixtures/beisen/`、`fixtures/feishu/`、`fixtures/dayee/`；测试分目录：`extension/test/platforms/`。
+7. 新增平台必须先有真实页面证据和脱敏 Fixture，再写适配器。
+
+## 通用层启用条件
+
+1. 页面只有一个可见 `<form>`，且未命中前提 ATS 或自研站点 URL。
+2. 标题、区块标题或路径包含招聘、应聘、简历、career、resume 或 application 语义。
+3. 表单不是登录表单，不超过 200 个候选控件。
+4. 至少 3 个字段能通过强标签证据唯一映射到当前确认资料目录。
+5. 页面有多个表单、多个 ATS 或多个自研站点同时命中时停止，不能选择“最像”的一个。
 
 ## Dayee / Hotjob 当前状态
 
@@ -104,9 +121,9 @@ export type ControlAdapter = {
 
 1. 2026-11-25 已新增 `platforms/moka/`，Moka 采集和 Sugar Design 控件不再位于通用 `capture.ts` / `executor.ts`。
 2. 运行时通过 `CaptureAdapter` / `ControlAdapter` 注入 Moka 能力；`platform === 'moka'` 分支已移除。
-3. `npm run check` 通过 193/193、类型检查、三端构建和 26 份 JSON 校验。
-4. 浏览器 `test:moka` 因当前验收空间由用户控制而未执行，不能把该结果写成浏览器验收通过。
-5. 北森、Feishu、Dayee 的专用运行时循环仍待收口到共享编排器；这是后续工作，不影响 Moka 已成为平级适配器。
+3. 2026-12-04 v0.1.34 增加统一三层路由；通用层只在 ATS 和自研站点均未命中时启用。
+4. 类型检查、三端构建和 231 项非浏览器测试通过；真实招聘站点写入验收尚未执行。
+5. 北森、Feishu、Dayee 的专用运行时循环仍待收口到共享编排器；这是后续工作，不影响现有验证边界。
 
 ## 北森交接
 

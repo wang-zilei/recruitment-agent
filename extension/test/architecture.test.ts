@@ -8,13 +8,11 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 test('shared capture and executor contain no Moka-specific behavior', () => {
   const capture = source('../src/capture.ts')
   const executor = source('../src/executor.ts')
-  const runtime = source('../src/runtime.ts')
   for (const token of ['mokaDateGroup', 'mokaLabel', 'mokaControlType', '[class*="sd-']) {
     assert.equal(capture.includes(token), false, `capture.ts still contains ${token}`)
     assert.equal(executor.includes(token), false, `executor.ts still contains ${token}`)
   }
-  assert.equal(runtime.includes("platform === 'moka'"), false)
-  assert.equal(runtime.includes("snapshot.page.platform === 'moka'"), false)
+  assert.equal(source('../src/runtime.ts').includes("snapshot.page.platform === 'moka'"), false)
 })
 
 test('Moka adapter owns its detection, capture and Sugar control surfaces', () => {

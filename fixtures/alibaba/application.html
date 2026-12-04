@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- Minimal, synthetic representation of the observed Atlantis DOM; no site code or candidate data. -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Alibaba Atlantis fixture</title>
+<div class="resume-form">
+  <div id="personalInfo"><form class="next-form">
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label for="name" required>姓名</label></div>
+      <div class="next-form-item-control"><span class="next-input"><input id="name" placeholder="请输入"></span></div>
+    </div>
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label for="email" required>邮箱</label></div>
+      <div class="next-form-item-control"><span class="next-input"><input id="email" placeholder="请输入"></span></div>
+    </div>
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label for="idCard">身份证号</label></div>
+      <div class="next-form-item-control"><span class="next-input"><input id="idCard" disabled></span></div>
+    </div>
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label for="nationality">国家/地区</label></div>
+      <div class="next-form-item-control"><span class="next-select next-select-trigger next-no-search"><span class="next-select-trigger-search"><input id="nationality" aria-label="select" aria-expanded="false" role="combobox" readonly></span></span></div>
+    </div>
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label for="mobile">手机</label></div>
+      <div class="next-form-item-control">
+        <span class="next-select next-select-trigger next-has-search"><input id="mobile" role="combobox" aria-label="select" aria-expanded="false"></span>
+        <span class="next-number-picker"><span class="next-input"><input aria-label="number picker"></span></span>
+      </div>
+    </div>
+  </form></div>
+  <div id="educationInfo"><form class="next-form">
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label>时间</label></div>
+      <div class="next-form-item-control"><div class="next-range-picker"><div class="next-range-picker-trigger">
+        <span class="next-input next-range-picker-trigger-input"><input role="combobox" aria-expanded="false" placeholder="起始日期" readonly></span>
+        <span class="next-input next-range-picker-trigger-input"><input role="combobox" aria-expanded="false" placeholder="结束日期" readonly></span>
+      </div></div></div>
+    </div>
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label for="tfitem_1.school">学校全称</label></div>
+      <div class="next-form-item-control"><span class="next-select next-select-trigger next-has-search"><input id="tfitem_1.school" role="combobox" aria-label="select" aria-expanded="false"></span></div>
+    </div>
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label for="tfitem_1.academy">所在院系</label></div>
+      <div class="next-form-item-control"><span class="next-input"><input id="tfitem_1.academy" type="input"></span></div>
+    </div>
+  </form></div>
+  <div id="experienceInfo"><form class="next-form">
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label for="tfitem_3.description">工作描述</label></div>
+      <div class="next-form-item-control"><span class="next-input next-input-textarea"><textarea id="tfitem_3.description"></textarea></span></div>
+    </div>
+    <div class="next-form-item">
+      <div class="next-form-item-control"><label>至今 <input type="checkbox" class="next-checkbox-input"></label></div>
+    </div>
+  </form></div>
+  <form class="next-form">
+    <input type="file" hidden>
+    <div class="next-form-item"><div class="next-form-item-control"><span class="next-input"><input id="fileMark"></span></div></div>
+    <div class="next-form-item">
+      <div class="next-form-item-label"><label for="otherInformation">其它<span>介绍提示</span></label></div>
+      <div class="next-form-item-control"><span class="next-input next-input-textarea"><textarea id="otherInformation" maxlength="3000" placeholder="请输入自我评价或其它补充信息"></textarea></span></div>
+    </div>
+    <div class="next-form-item">
+      <div class="next-form-item-control"><label>声明 <input type="checkbox" class="next-checkbox-input"></label></div>
+    </div>
+    <button type="submit">保存</button>
+  </form>
+</div>
+<div class="next-overlay-wrapper" hidden><ul class="next-menu" role="listbox"></ul></div>
+</html>

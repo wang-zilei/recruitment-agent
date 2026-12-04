@@ -8,6 +8,11 @@ import type { GenericEvidence } from './plan'
 type NativeControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 export type GenericBinding = { element: NativeControl; field: FieldSnapshot; evidence: GenericEvidence }
 
+/** Keep browser-only options and targeting metadata out of page reports and task registration. */
+export function genericStructure(snapshot: PageSnapshot): PageSnapshot {
+  return { ...snapshot, fields: snapshot.fields.map(field => ({ ...field, placeholder: '', name: '', ariaLabel: '', options: [] })) }
+}
+
 const selector = 'input,textarea,select,[role="combobox"],[role="radiogroup"],[role="checkbox"],[contenteditable]:not([contenteditable="false"])'
 const inputTypes = new Map<string, FieldSnapshot['controlType']>([
   ['text', 'text'], ['email', 'text'], ['tel', 'text'], ['url', 'text'],
@@ -62,7 +67,7 @@ export class GenericCapture {
       const labels = labelEvidence(element)
       const label = labels[0] ?? ''
       const explicitAutocomplete = element.getAttribute('autocomplete') ?? ''
-      const locked = element.matches(':disabled,[readonly],[aria-disabled="true"]') || !!element.closest('[aria-disabled="true"]')
+      const locked = element.matches(':disabled,[readonly]') || !!element.closest('[aria-disabled="true"],[aria-readonly="true"]')
       const unsafe = forbiddenControl(element, labels.join(' ')) || /\b(?:username|current-password|new-password|one-time-code|cc-[\w-]+)\b/i.test(explicitAutocomplete)
       const isMultiple = tag === 'SELECT' && (native as HTMLSelectElement).multiple
       const controlType = !native || isMultiple || element.matches('[role="combobox"],[aria-haspopup],[list]') ? 'popup'

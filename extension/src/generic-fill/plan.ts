@@ -15,7 +15,8 @@ function candidates(label: string): string[] {
   return catalog.filter(item => [item.label, ...item.aliases].some(alias => normalizeFieldLabel(alias) === normalized)).map(item => item.path)
 }
 
-function mapping(field: FieldSnapshot, evidence: GenericEvidence | undefined) {
+/** Identifies one canonical fact from strong, mutually consistent label evidence. */
+export function genericFieldMapping(field: FieldSnapshot, evidence: GenericEvidence | undefined) {
   const result = (path: string | null, reason: string) => ({ field, path, reason })
   if (!safeField(field) || incompatibleText.test(`${field.label} ${field.name} ${field.placeholder} ${evidence?.labels.join(' ')}`)) return result(null, 'user_only_control')
   if (applicationAnswerRequired(field) || /薪资|薪酬|工作授权|签证|salary|compensation|work.authorization|visa/i.test(`${field.label} ${field.name} ${evidence?.labels.join(' ')}`)) return result(null, 'user_application_answer_required')
@@ -38,7 +39,7 @@ function nativeDate(value: string, type: 'date' | 'month'): string | undefined {
 
 /** Resolves exact labels and unique choices; no profile value is inferred from the page. */
 export function buildGenericPlan(snapshot: PageSnapshot, evidence: ReadonlyMap<string, GenericEvidence>, profile: Profile) {
-  const mapped = snapshot.fields.map(field => mapping(field, evidence.get(field.fieldId)))
+  const mapped = snapshot.fields.map(field => genericFieldMapping(field, evidence.get(field.fieldId)))
   const pathCounts = new Map<string, number>()
   for (const { path } of mapped) if (path) pathCounts.set(path, (pathCounts.get(path) ?? 0) + 1)
   const model = pageModelSchema.parse({

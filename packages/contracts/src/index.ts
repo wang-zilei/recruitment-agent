@@ -44,25 +44,44 @@ export type Resume = z.infer<typeof resumeSchema>
 export const controlTypes = ['text', 'textarea', 'select', 'search_select', 'radio', 'checkbox', 'date', 'month', 'date_range', 'cascade', 'popup', 'file', 'captcha', 'consent', 'readonly'] as const
 export const optionSchema = z.object({ id: z.string(), label: z.string().max(300), value: z.string().max(300), path: z.array(z.string()).optional() })
 export type PageOption = z.infer<typeof optionSchema>
+export const fieldEvidenceSources = ['explicit', 'aria_labelledby', 'aria_label', 'native_label', 'row_label', 'adapter', 'placeholder', 'name', 'none'] as const
+export const labelEvidenceSchema = z.object({ source: z.enum(fieldEvidenceSources), text: z.string().max(300) }).strict()
+export const fieldEvidenceSchema = z.object({
+  labelSource: z.enum(fieldEvidenceSources).default('none'),
+  labelCandidates: z.array(labelEvidenceSchema).max(8).default([]),
+  controlSignals: z.array(z.string().max(100)).max(16).default([]),
+  confidence: z.number().min(0).max(1).default(0),
+}).strict()
+export type FieldEvidence = z.infer<typeof fieldEvidenceSchema>
 export const fieldSnapshotSchema = z.object({
   fieldId: z.string(), sectionId: z.string().default('basic'), recordIndex: z.number().int().nonnegative().default(0), label: z.string().max(300),
   controlType: z.enum(controlTypes), placeholder: text, name: text, ariaLabel: text, required: z.boolean().default(false), currentValue: text,
   options: z.array(optionSchema).max(500).default([]), editable: z.boolean().default(true), framePath: z.array(z.number()).default([]), domPath: z.string().optional(), sensitive: z.boolean().default(false),
   adapterId: z.enum(['dayee-dictionary', 'phoenix', 'feishu', 'sd', 'sd-date', 'ant', 'element', 'next']).optional(),
   semanticRole: z.literal('record_gate').optional(),
+  evidence: fieldEvidenceSchema.optional(),
 })
 export type FieldSnapshot = z.infer<typeof fieldSnapshotSchema>
 export const sectionSchema = z.object({ sectionId: z.string(), label: z.string(), canonicalGroup: z.string().nullable().default(null) })
 export const repeatableGroupSchema = z.object({ groupId: z.string(), sectionId: z.string(), label: z.string(), canonicalGroup: z.enum(repeatableKeys), recordCount: z.number().int().nonnegative(), addButtonId: z.string().nullable().default(null), records: z.array(z.object({ recordIndex: z.number().int().nonnegative(), gateFieldId: z.string().nullable(), gateState: z.enum(['yes', 'no', 'unset']), detailFieldIds: z.array(z.string()) })).max(30).optional() })
+export const platformIds = ['beisen', 'feishu', 'moka', 'dayee', 'alibaba', 'bytedance', 'generic'] as const
+export type PlatformId = typeof platformIds[number]
 export const pageSnapshotSchema = z.object({
-  snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300), platform: z.enum(['beisen', 'feishu', 'moka', 'dayee', 'generic']).optional() }),
+  snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300), platform: z.enum(platformIds).optional() }),
   sections: z.array(sectionSchema).max(100), fields: z.array(fieldSnapshotSchema).max(1000), repeatableGroups: z.array(repeatableGroupSchema).max(100),
   iframes: z.array(z.object({ framePath: z.array(z.number()), accessible: z.boolean(), reason: z.string().optional() })).default([]),
 })
 export type PageSnapshot = z.infer<typeof pageSnapshotSchema>
-export const platformIds = ['beisen', 'feishu', 'moka', 'dayee', 'generic'] as const
-export type PlatformId = typeof platformIds[number]
-export const fieldModelSchema = z.object({ fieldId: z.string(), canonicalPath: z.string().nullable(), recordIndex: z.number().int().nonnegative(), confidence: z.number().min(0).max(1), controlType: z.enum(controlTypes), required: z.boolean(), optionSource: z.enum(['page', 'none']).default('none'), reason: z.string().optional() })
+export const mappingTiers = ['tenant_exact', 'platform_exact', 'global_exact', 'model', 'manual'] as const
+export type MappingTier = typeof mappingTiers[number]
+export const unknownFieldReasons = ['no_label', 'no_catalog_match', 'mapping_conflict', 'unsafe_control', 'unsupported_control', 'low_confidence'] as const
+export type UnknownFieldReason = typeof unknownFieldReasons[number]
+export const fieldModelSchema = z.object({
+  fieldId: z.string(), canonicalPath: z.string().nullable(), recordIndex: z.number().int().nonnegative(), confidence: z.number().min(0).max(1),
+  controlType: z.enum(controlTypes), required: z.boolean(), optionSource: z.enum(['page', 'none']).default('none'), reason: z.string().optional(),
+  mappingTier: z.enum(mappingTiers).default('manual'), mappingEvidence: z.array(z.string().max(300)).max(20).default([]),
+  unknownReason: z.enum(unknownFieldReasons).optional(),
+})
 export const pageModelSchema = z.object({ status: z.literal('page_analyzed'), pageType: z.literal('application_form'), fields: z.array(fieldModelSchema), sections: z.array(sectionSchema), repeatableGroups: z.array(repeatableGroupSchema), needsPopupDecision: z.boolean().default(false) })
 export type PageModel = z.infer<typeof pageModelSchema>
 export const profileContextSchema = z.object({ resumeId: z.string(), profile: profileSchema, paths: z.array(z.string()).optional() })

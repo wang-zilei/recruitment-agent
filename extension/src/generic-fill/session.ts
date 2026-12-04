@@ -1,8 +1,8 @@
 /** Drives preview, the guarded native write pass and final readback on the current page. */
-import type { FieldResult, FillAction, Profile } from '@recruitment/contracts'
+import type { ClientPlan, FieldResult, FillAction, PageSnapshot, Profile } from '@recruitment/contracts'
 import { ownerWindow } from '../dom'
 import { actionAllowed } from '../safety'
-import { GenericCapture, type GenericBinding } from './capture'
+import { GenericCapture, genericStructure, type GenericBinding } from './capture'
 import { buildGenericPlan } from './plan'
 
 export type GenericPreviewRow = Pick<FieldResult, 'fieldId' | 'label' | 'reason'> & { status: 'ready' | 'manual' }
@@ -17,8 +17,14 @@ function verifyOption(binding: GenericBinding, value: string) {
   return options.length === 1 && !options[0].matches(':disabled,[hidden],[aria-hidden="true"]') && !options[0].closest('optgroup[disabled],optgroup[hidden]')
 }
 
-function pause(form: HTMLFormElement) {
-  return new Promise<void>(resolve => ownerWindow(form).setTimeout(resolve, 120))
+function pause(form: HTMLFormElement, signal?: AbortSignal) {
+  if (signal?.aborted) return Promise.resolve()
+  const view = ownerWindow(form)
+  return new Promise<void>(resolve => {
+    const done = () => { view.clearTimeout(timer); signal?.removeEventListener('abort', done); resolve() }
+    const timer = view.setTimeout(done, 120)
+    signal?.addEventListener('abort', done, { once: true })
+  })
 }
 
 function bindingSignature(binding: GenericBinding, value: string) {
@@ -43,6 +49,7 @@ export class GenericFillSession {
   private readonly profile: Profile
   private readonly initialUrl: string
   private actions: FillAction[] = []
+  private snapshot?: PageSnapshot
   private signatures = new Map<string, string>()
   private rows: GenericPreviewRow[] = []
   private readonly touched = new WeakSet<EventTarget>()
@@ -61,6 +68,7 @@ export class GenericFillSession {
   preview(): GenericPreviewRow[] {
     if (this.state !== 'idle' || !this.validScope()) return []
     const scan = this.capture.scan()
+    this.snapshot = scan.snapshot
     const { plan } = buildGenericPlan(scan.snapshot, scan.evidence, this.profile)
     this.actions = scan.truncated ? [] : plan.actions
     for (const action of this.actions) {
@@ -79,6 +87,16 @@ export class GenericFillSession {
     return structuredClone(this.rows)
   }
 
+  /** Exposes only structure and action identities for the existing task ledger. */
+  registration(): { snapshot: PageSnapshot; actions: ClientPlan['actions']; manualFieldIds: string[] } | undefined {
+    if (this.state !== 'previewed' || !this.snapshot) return
+    return {
+      snapshot: genericStructure(this.snapshot),
+      actions: this.actions.map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type })),
+      manualFieldIds: this.rows.filter(row => row.status === 'manual').map(row => row.fieldId),
+    }
+  }
+
   /** Drops an unused preview, including its write authorization and input listeners. */
   dispose() {
     if (this.state === 'running') return
@@ -87,6 +105,7 @@ export class GenericFillSession {
 
   private close() {
     this.state = 'closed'
+    this.snapshot = undefined
     this.actions = []
     this.signatures.clear()
     this.rows = []
@@ -95,19 +114,26 @@ export class GenericFillSession {
   }
 
   /** Executes the preview exactly once and renders later drift as a failure, not success. */
-  async execute(): Promise<FieldResult[]> {
+  async execute(signal?: AbortSignal, canWrite = () => true): Promise<FieldResult[]> {
     if (this.state !== 'previewed') return []
     this.state = 'running'
     const results: FieldResult[] = []
     const verified = new Map<string, { element: GenericBinding['element']; value: string }>()
     let blocked = false
+    let scopeLost = false
+    const routeStillOwnsForm = () => {
+      scopeLost ||= !this.validScope() || !canWrite()
+      return !scopeLost
+    }
     try {
       for (const action of this.actions) {
         const row = this.rows.find(item => item.fieldId === action.fieldId)
         const result = (status: FieldResult['status'], reason: string, passed = false) => {
           results.push({ actionId: action.actionId, fieldId: action.fieldId, label: row?.label, status, reason, verified: passed })
         }
-        if (blocked || !this.validScope()) { result('skipped', blocked ? 'rollback_unverified' : 'scope_changed'); continue }
+        if (signal?.aborted || blocked || !routeStillOwnsForm()) {
+          result('skipped', signal?.aborted ? 'operation_cancelled' : blocked ? 'rollback_unverified' : 'scope_changed'); continue
+        }
         const scan = this.capture.scan()
         const binding = scan.bindings.get(action.fieldId)
         if (!binding || scan.truncated) { result('skipped', 'binding_changed'); continue }
@@ -127,10 +153,10 @@ export class GenericFillSession {
           return live?.element === element && actionAllowed(action, live.field) && signature === bindingSignature(live, value)
         }
         try {
-          writeNative(element, value, stillOwned)
-          await pause(this.form)
+          writeNative(element, value, () => !signal?.aborted && stillOwned() && routeStillOwnsForm())
+          await pause(this.form, signal)
           const latest = this.validScope() ? this.capture.scan().bindings.get(action.fieldId) : undefined
-          if (latest?.element === element && actionAllowed(action, latest.field) && !this.touched.has(element) && element.value === value && element.validity.valid && verifyOption(latest, value) && signature === bindingSignature(latest, value)) {
+          if (!signal?.aborted && latest?.element === element && actionAllowed(action, latest.field) && !this.touched.has(element) && element.value === value && element.validity.valid && verifyOption(latest, value) && signature === bindingSignature(latest, value) && routeStillOwnsForm()) {
             verified.set(action.fieldId, { element, value })
             result('filled', 'verified', true)
             continue
@@ -139,14 +165,14 @@ export class GenericFillSession {
         if (this.touched.has(element)) { result('manual', 'existing_value_preserved'); continue }
         let restored = false
         try {
-          if (stillOwned() && element.value !== before) {
+          if (!scopeLost && stillOwned() && element.value !== before) {
             writeNative(element, before, stillOwned)
-            await pause(this.form)
+            await pause(this.form, signal)
           }
           restored = stillOwned() && element.value === before
         } catch { /* Fail closed when the original value can no longer be verified. */ }
         blocked = !restored
-        result('failed', restored ? 'readback_mismatch:restored' : 'readback_mismatch:rollback_unverified')
+        result('failed', `${signal?.aborted ? 'operation_cancelled' : 'readback_mismatch'}:${restored ? 'restored' : 'rollback_unverified'}`)
       }
       const final = this.validScope() ? this.capture.scan() : undefined
       const actionByField = new Map(this.actions.map(action => [action.fieldId, action]))

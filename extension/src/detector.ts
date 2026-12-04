@@ -41,13 +41,14 @@ export function detectPage(root: ScanRoot): Detection {
 }
 
 
-export function watchDetection(root: ScanRoot, onChange: (detection: Detection) => void): () => void {
+/** Polls using the same detection policy as the owning runtime. */
+export function watchDetection(root: ScanRoot, onChange: (detection: Detection) => void, detect = detectPage): () => void {
   const view = ownerWindow(root)
   let attempts = 0
   let url = view.location.href
   const check = () => {
     if (url !== view.location.href) { url = view.location.href; attempts = 0 }
-    if (attempts++ < 15) onChange(detectPage(root))
+    if (attempts++ < 15) onChange(detect(root))
   }
   check()
   const interval = view.setInterval(check, 2000)

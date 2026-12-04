@@ -1,4 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
+import type { FieldEvidence } from '@recruitment/contracts'
+
 export type ScanRoot = Document | HTMLElement | ShadowRoot
 export type DOMContext = { root: ScanRoot; framePath: number[] }
 export const controlSelector = 'input,select,textarea,[role="combobox"],[role="radiogroup"],[role="checkbox"],[role="radio"],[aria-haspopup="dialog"],[data-date-range],.ant-picker-range,.el-date-editor--daterange,.ant-select,.el-select,.next-select'
@@ -47,18 +49,39 @@ export function visible(element: Element): boolean {
 }
 
 
-export function labelOf(element: Element): string {
-  const marked = element.getAttribute('data-field-label') || element.closest('[data-field-label]')?.getAttribute('data-field-label')
-  if (marked) return marked.slice(0, 300)
-  const tree = element.getRootNode() as Document | ShadowRoot
+type LabelCandidate = FieldEvidence['labelCandidates'][number]
+
+function cleanLabel(value: string | null | undefined): string {
+  return (value || '').replace(/[\s*：:]+/g, ' ').trim().slice(0, 300)
+}
+
+/** Preserve where a label came from so generic mapping can reject weak evidence later. */
+export function labelEvidenceOf(element: Element): { label: string; source: FieldEvidence['labelSource']; candidates: LabelCandidate[] } {
+  const candidates: LabelCandidate[] = []
+  const add = (source: LabelCandidate['source'], value: string | null | undefined) => {
+    const text = cleanLabel(value)
+    if (text && !candidates.some(candidate => candidate.source === source && candidate.text === text)) candidates.push({ source, text })
+  }
+  add('explicit', element.getAttribute('data-field-label') || element.closest('[data-field-label]')?.getAttribute('data-field-label'))
+  const tree = typeof element.getRootNode === 'function' ? element.getRootNode() as Document | ShadowRoot : element.ownerDocument
   const labelled = element.getAttribute('aria-labelledby')?.split(/\s+/).map(id => tree.getElementById?.(id)?.textContent || '').join(' ')
   const labels = (element as HTMLInputElement).labels
   const row = element.closest('.form-item,.form-group,.ant-form-item,.el-form-item,.mtd-form-item,[data-field],.field,[class*="fieldItem"]')
   const rowLabel = row?.querySelector('label,.label,.ant-form-item-label,.el-form-item__label,.form-item__text,[class*="filed-title-"],[class*="title-"]')
-  const label = labelled || element.getAttribute('aria-label') || (labels?.length ? Array.from(labels).map(labelText).join(' ') : '') || (element.closest('label') ? labelText(element.closest('label')!) : '') || (rowLabel ? labelText(rowLabel) : '') || element.getAttribute('placeholder') || element.getAttribute('name') || ''
-  return label.replace(/[\s*：:]+/g, ' ').trim().slice(0, 300)
+  add('aria_labelledby', labelled)
+  add('aria_label', element.getAttribute('aria-label'))
+  add('native_label', labels?.length ? Array.from(labels).map(labelText).join(' ') : '')
+  add('native_label', element.closest('label') ? labelText(element.closest('label')!) : '')
+  add('row_label', rowLabel ? labelText(rowLabel) : '')
+  add('placeholder', element.getAttribute('placeholder'))
+  add('name', element.getAttribute('name'))
+  return { label: candidates[0]?.text || '', source: candidates[0]?.source || 'none', candidates: candidates.slice(0, 8) }
 }
 
+
+export function labelOf(element: Element): string {
+  return labelEvidenceOf(element).label
+}
 
 export function labelText(label: Element): string {
   const clone = label.cloneNode(true) as Element

@@ -1,37 +1,23 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
-import { calculateFieldCoverage, fillPlanSchema, type DiagnosticLog, type FieldCoverage, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
+import { calculateFieldCoverage, fillPlanSchema, pageSnapshotSchema, platformIds, type ClientPlan, type DiagnosticLog, type FieldCoverage, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
 import { PageCapture, type CaptureAdapter } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
-import { detectPage, watchDetection, type Detection } from './detector'
+import { watchDetection, type Detection } from './detector'
 import { ownerWindow, type ScanRoot } from './dom'
 import { FormExecutor, genericControlAdapter, type ControlAdapter } from './executor'
 import { planOffline } from './planner'
-import { addBeisenRecord, beisenPageSnapshot, beisenValueMatches, captureBeisenPage, detectBeisenPage, fillBeisenField, planBeisen, resolveBeisenField } from './platforms/beisen'
-import { addFeishuRecord, captureFeishuPage, detectFeishuPage, feishuPageSnapshot, feishuValueMatches, fillFeishuField, planFeishu, resolveFeishuField } from './platforms/feishu'
-import { addDayeeRecord, captureDayeePage, dayeePageSnapshot, dayeeValueMatches, detectDayeePage, fillDayeeField, planDayee, resolveDayeeField } from './platforms/dayee'
-import { createMokaCapture, detectMokaPage, mokaControlAdapter } from './platforms/moka'
-import { safePageUrl } from './safety'
+import { addBeisenRecord, beisenPageSnapshot, beisenValueMatches, captureBeisenPage, fillBeisenField, planBeisen, resolveBeisenField } from './platforms/beisen'
+import { addFeishuRecord, captureFeishuPage, feishuPageSnapshot, feishuValueMatches, fillFeishuField, planFeishu, resolveFeishuField } from './platforms/feishu'
+import { addDayeeRecord, captureDayeePage, dayeePageSnapshot, dayeeValueMatches, fillDayeeField, planDayee, resolveDayeeField } from './platforms/dayee'
+import { createMokaCapture, mokaControlAdapter } from './platforms/moka'
+import { actionAllowed, safePageUrl } from './safety'
 import { popupOpen } from './popups'
+import { routeForm, type FormRoute } from './form-router'
+import { GenericCapture, genericStructure } from './generic-fill/capture'
+import { GenericFillSession } from './generic-fill/session'
+import { companySiteAdapters, type CompanyRouteEntry } from './sites'
 
-function detectRuntime(root: ScanRoot): Detection {
-  if (detectMokaPage(root)) {
-    const controls = root.querySelectorAll('[class*="apply-field-"]').length
-    return { eligible: true, reason: 'platform_moka', recognized: controls, controls }
-  }
-  if (detectBeisenPage(root)) {
-    const controls = root.querySelectorAll('.form-item--phoenix').length
-    return { eligible: true, reason: 'platform_beisen', recognized: controls, controls }
-  }
-  if (detectFeishuPage(root)) {
-    const controls = root.querySelectorAll('.atsx-form-item').length
-    return { eligible: true, reason: 'platform_feishu', recognized: controls, controls }
-  }
-  if (detectDayeePage(root)) {
-    const controls = root.querySelectorAll('.form-cell .ant-form-item').length
-    return { eligible: true, reason: 'platform_dayee', recognized: controls, controls }
-  }
-  return detectPage(root)
-}
+type LocalRun = { snapshot: PageSnapshot; actions: ClientPlan['actions']; manualFieldIds: string[] }
 
 export type RuntimeStatus = 'loading' | 'unconnected' | 'ready' | 'preparing' | 'analyzing' | 'filling' | 'blocked' | 'closed' | 'failed'
 export type RuntimeState = {
@@ -70,9 +56,9 @@ export function feishuRecordCanAdvance(targetCount: number, attempted: FieldResu
 
 
 export class RecruitmentRuntime {
-  readonly captureEngine: PageCapture
-  readonly captureAdapter: CaptureAdapter
-  readonly controlAdapter: ControlAdapter
+  captureEngine: PageCapture
+  captureAdapter: CaptureAdapter
+  controlAdapter: ControlAdapter
   private workspace?: WorkspaceCache
   private selectedResumeId?: string
   private unwatch?: () => void
@@ -84,12 +70,14 @@ export class RecruitmentRuntime {
   private closingSessions = new Map<string, Promise<void>>()
   private listeners = new Set<(state: RuntimeState) => void>()
   private state: RuntimeState
-  constructor(readonly root: ScanRoot, readonly transport: RuntimeTransport) {
-    const moka = detectMokaPage(root)
+  private runRoute?: FormRoute
+  constructor(readonly root: ScanRoot, readonly transport: RuntimeTransport, private readonly sites: readonly CompanyRouteEntry[] = companySiteAdapters) {
+    const route = this.route()
+    const moka = route.kind === 'ats' && route.platform === 'moka'
     this.captureEngine = moka ? createMokaCapture(root) : new PageCapture(root)
     this.captureAdapter = this.captureEngine.adapter
     this.controlAdapter = moka ? mokaControlAdapter : genericControlAdapter
-    const detection = detectRuntime(root)
+    const { detection } = route
     const document = root.nodeType === 9 ? root as Document : root.ownerDocument!
     this.state = { status: 'loading', sessionId: null, connected: false, offline: false, eligible: detection.eligible, detection, resumes: [], activeResumeId: null, company: '', position: document.title.match(/([^·|]+)(?:申请表|招聘)/)?.[1]?.trim() || '', progress: { completed: 0, total: 0 }, summary: zeroSummary(), results: [], repeatResults: [], log: [], mode: 'rules' }
   }
@@ -97,7 +85,7 @@ export class RecruitmentRuntime {
 
   async init(): Promise<void> {
     if (this.disposed || this.unwatch) return
-    this.unwatch = watchDetection(this.root, detection => this.update({ detection, eligible: detection.eligible }))
+    this.unwatch = watchDetection(this.root, detection => this.update({ detection, eligible: detection.eligible }), () => this.route().detection)
     if (this.disposed) { this.unwatch(); this.unwatch = undefined; return }
     await this.refresh()
   }
@@ -123,11 +111,21 @@ export class RecruitmentRuntime {
 
   subscribe(listener: (state: RuntimeState) => void): () => void { if (!this.disposed) this.listeners.add(listener); listener(this.getState()); return () => { this.listeners.delete(listener) } }
 
-  capture() {
-    if (detectBeisenPage(this.root)) return beisenPageSnapshot(this.root)
-    if (detectFeishuPage(this.root)) return feishuPageSnapshot(this.root)
-    if (detectDayeePage(this.root)) return dayeePageSnapshot(this.root)
-    return this.captureEngine.capture()
+  private route() { return routeForm(this.root, this.sites) }
+
+  /** Page inspection and execution use the same route priority. */
+  capture(): PageSnapshot {
+    const route = this.route()
+    if (route.kind === 'site') return route.adapter.capture(this.root)
+    if (route.kind === 'generic') return genericStructure(new GenericCapture(route.form).scan().snapshot)
+    if (route.kind === 'ats') {
+      if (route.platform === 'beisen') return beisenPageSnapshot(this.root)
+      if (route.platform === 'feishu') return feishuPageSnapshot(this.root)
+      if (route.platform === 'dayee') return dayeePageSnapshot(this.root)
+      return createMokaCapture(this.root).capture()
+    }
+    const location = ownerWindow(this.root).location
+    return { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: safePageUrl(location.href), title: '', hostname: location.hostname }, fields: [], sections: [], repeatableGroups: [], iframes: [] }
   }
 
   async configure(input: { resumeId?: string; company?: string; position?: string }): Promise<void> {
@@ -153,22 +151,31 @@ export class RecruitmentRuntime {
   private async fill(signal: AbortSignal): Promise<RuntimeState> {
     await this.refresh()
     if (signal.aborted || this.disposed) return this.getState()
-    const detection = detectRuntime(this.root)
-    this.addDiagnostic({ phase: 'detect', level: detection.eligible ? 'info' : 'warning', code: detection.reason, message: detection.eligible ? '页面已识别为可填写表单' : '页面未达到可填写条件', parser: 'native-v1', counts: { controls: detection.controls, fields: detection.recognized } })
+    const route = this.runRoute = this.route()
+    const { detection } = route
+    this.update({ detection, eligible: detection.eligible, sessionId: null })
+    this.addDiagnostic({ phase: 'detect', level: detection.eligible ? 'info' : 'warning', code: detection.reason, message: detection.eligible ? '页面已识别为可填写表单' : '页面未达到可填写条件', parser: this.runtimeInfo().parser, counts: { controls: detection.controls, fields: detection.recognized } })
     const resume = this.workspace?.resumes.find(item => item.id === this.state.activeResumeId)
-    if (!detection.eligible || !resume) {
-      const reason = !resume ? 'no_confirmed_resume' : 'not_recruitment_form'
+    if (route.kind === 'none' || !resume) {
+      const reason = !resume ? 'no_confirmed_resume' : detection.reason
       this.addDiagnostic({ phase: 'detect', level: 'warning', code: reason, message: !resume ? '没有可用的确认简历' : '当前页面不是可填写招聘表单', parser: 'native-v1' })
-      this.update({ status: 'failed', reason })
+      this.update({ status: 'failed', reason, sessionId: null, analysis: undefined, coverage: undefined, summary: zeroSummary(), fieldSummary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [] })
       await this.recordLog().catch(() => {})
       return this.getState()
     }
     this.busy = true
     this.update({ status: 'analyzing', sessionId: null, reason: undefined, analysis: undefined, currentField: undefined, fieldSummary: zeroSummary(), coverage: undefined, summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [] })
     if (signal.aborted || this.disposed) return this.getState()
-    if (detectBeisenPage(this.root)) return this.fillBeisen(signal, resume)
-    if (detectFeishuPage(this.root)) return this.fillFeishu(signal, resume)
-    if (detectDayeePage(this.root)) return this.fillDayee(signal, resume)
+    if (route.kind === 'site') return this.fillCompany(route, signal, resume)
+    if (route.kind === 'generic') return this.fillGeneric(route, signal, resume)
+    if (route.platform === 'beisen') return this.fillBeisen(signal, resume)
+    if (route.platform === 'feishu') return this.fillFeishu(signal, resume)
+    if (route.platform === 'dayee') return this.fillDayee(signal, resume)
+    if (this.captureAdapter.platform !== 'moka') {
+      this.captureEngine = createMokaCapture(this.root)
+      this.captureAdapter = this.captureEngine.adapter
+      this.controlAdapter = mokaControlAdapter
+    }
     const first = this.captureEngine.capture()
     const runtime = this.runtimeInfo()
     const sessionInput = { installId: this.workspace!.installId, extensionVersion: VERSION, runtimeVersion: runtime.runtimeVersion, platform: runtime.platform, parser: runtime.parser, hostname: first.page.hostname, pageUrl: first.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
@@ -313,6 +320,146 @@ export class RecruitmentRuntime {
       if ((signal.aborted || this.disposed) && this.state.sessionId) await this.closeSession(this.state.sessionId)
     }
     return this.getState()
+  }
+
+  private async registerLocalRun(run: LocalRun, resume: Resume, signal: AbortSignal) {
+    if (!this.workspace || !this.state.connected || signal.aborted) return
+    const { snapshot, actions, manualFieldIds } = run
+    const { platform, parser, runtimeVersion } = this.runtimeInfo()
+    if (!platform || platform !== snapshot.page.platform) return
+    let sessionId: string | undefined
+    try {
+      sessionId = await this.transport.createSession({ installId: this.workspace.installId, extensionVersion: VERSION, runtimeVersion, platform, parser, hostname: snapshot.page.hostname, pageUrl: snapshot.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id })
+      if (signal.aborted) { await this.closeSession(sessionId); return }
+      this.update({ sessionId })
+      await this.transport.analyze(sessionId, snapshot)
+      if (signal.aborted) return
+      await this.transport.clientPlan(sessionId, { platform, parser, runtimeVersion, actions, manualFieldIds })
+      if (signal.aborted) return
+      await this.transport.event(sessionId, { event: 'started' })
+    } catch {
+      if (sessionId) await this.closeSession(sessionId)
+      if (!signal.aborted) {
+        this.update({ sessionId: null, reason: 'offline_cached_plan' })
+        this.addDiagnostic({ phase: 'transport', level: 'warning', code: 'local_session_tracking_failed', message: '任务登记失败，本轮仍使用本地确认资料', parser })
+      }
+    }
+  }
+
+  private async finishLocalRun(snapshot: PageSnapshot, results: FieldResult[], blocked: string | undefined, signal: AbortSignal) {
+    if (signal.aborted) return this.getState()
+    const summary = summarize(results)
+    const coverage = calculateFieldCoverage(snapshot.fields, results)
+    this.update({ results, summary, fieldSummary: summary, coverage, currentField: undefined, progress: { completed: results.length, total: results.length } })
+    const parser = this.runtimeInfo().parser
+    this.addDiagnostic({ phase: 'readback', level: blocked || coverage.failed ? 'warning' : 'info', code: blocked ?? 'field_readback_complete', message: blocked ? '页面状态无法确认，已停止后续写入' : '已完成逐字段回读', parser, counts: summary })
+    let error: string | undefined
+    if (this.state.sessionId) {
+      try { await this.transport.event(this.state.sessionId, { event: 'filled', results, summary, coverage }) }
+      catch { error = 'filled_event_pending'; await this.closeSession(this.state.sessionId) }
+    }
+    if (signal.aborted) return this.getState()
+    this.update({ status: blocked ? 'blocked' : error ? 'failed' : 'closed', reason: blocked ?? error ?? this.state.reason })
+    await this.recordLog().catch(() => {})
+    return this.getState()
+  }
+
+  private async localRunFailed(signal: AbortSignal) {
+    if (!signal.aborted) {
+      this.update({ status: 'failed', reason: 'local_fill_failed' })
+      this.addDiagnostic({ phase: 'fill', level: 'error', code: 'local_fill_failed', message: '当前路由无法完成填写，未切换到其他路由', parser: this.runtimeInfo().parser })
+      if (this.state.sessionId) await this.closeSession(this.state.sessionId)
+      await this.recordLog().catch(() => {})
+    }
+    return this.getState()
+  }
+
+  private async fillGeneric(route: Extract<FormRoute, { kind: 'generic' }>, signal: AbortSignal, resume: Resume) {
+    const session = new GenericFillSession(route.form, resume.profile)
+    try {
+      const rows = session.preview()
+      const run = session.registration()
+      if (!run) return await this.localRunFailed(signal)
+      this.update({ mode: 'rules', analysis: { fields: rows.length, mapped: run.actions.length, groups: 0 }, progress: { completed: 0, total: rows.length } })
+      if (run.actions.length) {
+        const names = rows.filter(row => row.status === 'ready').slice(0, 12).map(row => (row.label || '未识别字段').slice(0, 40)).join('、')
+        const approved = ownerWindow(this.root).confirm(`通用填写：将尝试填写 ${run.actions.length} 个空字段\n${names}${run.actions.length > 12 ? ' 等' : ''}\n\n此网站可能自动保存。确认后将写入当前页，不主动保存或提交。`)
+        if (!approved) {
+          this.update({ status: 'blocked', reason: 'generic_not_confirmed' })
+          await this.recordLog().catch(() => {})
+          return this.getState()
+        }
+      }
+      if (signal.aborted) return this.getState()
+      await this.registerLocalRun(run, resume, signal)
+      if (signal.aborted) return this.getState()
+      const canWrite = () => { const current = this.route(); return current.kind === 'generic' && current.form === route.form }
+      this.update({ status: 'filling' })
+      const results = await session.execute(signal, canWrite)
+      const blocked = results.some(item => item.reason?.endsWith('rollback_unverified')) ? 'generic_rollback_unverified'
+        : results.some(item => item.reason === 'scope_changed') ? 'form_route_changed' : undefined
+      return await this.finishLocalRun(run.snapshot, results, blocked, signal)
+    } catch { return await this.localRunFailed(signal) }
+    finally { session.dispose() }
+  }
+
+  private async fillCompany(route: Extract<FormRoute, { kind: 'site' }>, signal: AbortSignal, resume: Resume) {
+    const { adapter } = route
+    const startUrl = ownerWindow(this.root).location.href
+    const canWrite = () => {
+      if (signal.aborted || ownerWindow(this.root).location.href !== startUrl) return false
+      const current = this.route()
+      return current.kind === 'site' && current.adapter === adapter
+    }
+    try {
+      const snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
+      const fields = new Map(snapshot.fields.map(field => [field.fieldId, field]))
+      if (!fields.size || fields.size !== snapshot.fields.length || snapshot.page.platform !== adapter.platform) return await this.localRunFailed(signal)
+      const plan = fillPlanSchema.parse(adapter.plan(snapshot, resume.profile))
+      const actionFields = new Set(plan.actions.map(action => action.fieldId))
+      if (actionFields.size !== plan.actions.length || new Set(plan.actions.map(action => action.actionId)).size !== plan.actions.length || plan.actions.some(action => {
+        const field = fields.get(action.fieldId)
+        return !field || !actionAllowed(action, field) || action.type === 'read_field' || action.source.type === 'model'
+      })) return await this.localRunFailed(signal)
+      const manualReasons = new Map(plan.manualFields.map(field => [field.fieldId, field.reason]))
+      const manual = snapshot.fields.filter(field => !actionFields.has(field.fieldId))
+      const results: FieldResult[] = manual.map(field => ({ actionId: `manual:${field.fieldId}`, fieldId: field.fieldId, label: field.label, status: 'manual', verified: false, reason: manualReasons.get(field.fieldId) ?? 'unsupported_control' }))
+      const run = { snapshot, actions: plan.actions.map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type })), manualFieldIds: manual.map(field => field.fieldId) }
+      this.update({ mode: plan.modelMode, analysis: { fields: fields.size, mapped: plan.actions.length, groups: snapshot.repeatableGroups.length }, progress: { completed: results.length, total: fields.size } })
+      if (plan.actions.length && !ownerWindow(this.root).confirm(`专用填写：将尝试填写 ${plan.actions.length} 个字段。此网站可能自动保存，是否继续？`)) {
+        this.update({ status: 'blocked', reason: 'site_not_confirmed' })
+        await this.recordLog().catch(() => {})
+        return this.getState()
+      }
+      await this.registerLocalRun(run, resume, signal)
+      let blocked: string | undefined
+      const verified = new Map<string, FillAction>()
+      for (const action of plan.actions) {
+        if (signal.aborted) return this.getState()
+        const field = fields.get(action.fieldId)
+        const base = { actionId: action.actionId, fieldId: action.fieldId, label: field?.label, verified: false }
+        if (blocked || !canWrite()) {
+          blocked ??= 'form_route_changed'
+          results.push({ ...base, status: 'skipped', reason: blocked })
+          continue
+        }
+        this.update({ status: 'filling', currentField: field?.label, progress: { completed: results.length, total: fields.size } })
+        const outcome = await adapter.execute(this.root, action, signal)
+        if (signal.aborted) return this.getState()
+        if (outcome.status === 'blocked') blocked = 'site_write_blocked'
+        if (outcome.status === 'filled' && outcome.verified && canWrite() && adapter.verify(this.root, action)) {
+          verified.set(action.actionId, action)
+          results.push({ ...base, status: 'filled', verified: true, reason: 'verified' })
+        } else {
+          results.push({ ...base, status: outcome.reason === 'existing_value_preserved' ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
+        }
+      }
+      const final = results.map(result => {
+        const action = verified.get(result.actionId)
+        return action && (!canWrite() || !adapter.verify(this.root, action)) ? { ...result, status: 'failed' as const, verified: false, reason: 'readback_changed_after_write' } : result
+      })
+      return await this.finishLocalRun(snapshot, final, blocked, signal)
+    } catch { return await this.localRunFailed(signal) }
   }
 
   /** Beisen uses the isolated Phoenix adapter until the shared PlatformAdapter migration lands. */
@@ -1108,13 +1255,12 @@ export class RecruitmentRuntime {
     this.closingSessions.set(sessionId, closing)
     return closing
   }
-  private runtimeInfo(): { platform: NonNullable<PageSnapshot['page']['platform']>; parser: string; runtimeVersion: string } {
-    const reason = detectRuntime(this.root).reason
-    if (reason === 'platform_beisen') return { platform: 'beisen', parser: 'beisen-phoenix-v1', runtimeVersion: VERSION }
-    if (reason === 'platform_feishu') return { platform: 'feishu', parser: 'feishu-atsx-v1', runtimeVersion: VERSION }
-    if (reason === 'platform_dayee') return { platform: 'dayee', parser: 'dayee-antd-v1', runtimeVersion: VERSION }
-    if (reason === 'platform_moka') return { platform: 'moka', parser: 'moka-sugar-v1', runtimeVersion: VERSION }
-    return { platform: 'generic', parser: 'native-v2', runtimeVersion: VERSION }
+  private runtimeInfo(): Pick<SessionInput, 'platform' | 'parser'> & { parser: string; runtimeVersion: string } {
+    const route = this.runRoute ?? this.route()
+    if (route.kind === 'ats') return { platform: route.platform, parser: route.parser, runtimeVersion: VERSION }
+    if (route.kind === 'site') return { platform: platformIds.find(id => id === route.adapter.platform), parser: route.parser, runtimeVersion: VERSION }
+    if (route.kind === 'generic') return { platform: 'generic', parser: route.parser, runtimeVersion: VERSION }
+    return { parser: 'unrouted', runtimeVersion: VERSION }
   }
   private async recordLog() {
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!

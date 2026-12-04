@@ -1,4 +1,0 @@
-{
-  "extends": "../../tsconfig.json",
-  "include": ["../src/generic-fill", "../test/generic-fill-lab.test.ts"]
-}

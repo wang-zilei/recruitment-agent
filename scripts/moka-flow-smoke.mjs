@@ -67,7 +67,7 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'gate-uncloseable', 'onl
   if (close === 'online') {
     assert.equal(result.saved.status, 'closed')
     assert.equal(result.saved.platform, 'moka')
-    assert.equal(result.saved.runtimeVersion, '0.1.33')
+    assert.equal(result.saved.runtimeVersion, '0.1.34')
     assert.equal(result.saved.parser, 'moka-sugar-v1')
     assert.equal(result.saved.coverage.failed, 0)
     assert.equal(result.saved.coverage.unaccounted, 0)
