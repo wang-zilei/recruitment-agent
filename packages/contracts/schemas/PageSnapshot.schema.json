@@ -31,6 +31,8 @@
             "feishu",
             "moka",
             "dayee",
+            "alibaba",
+            "bytedance",
             "generic"
           ]
         }
@@ -204,6 +206,81 @@
           "semanticRole": {
             "type": "string",
             "const": "record_gate"
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "labelSource": {
+                "default": "none",
+                "type": "string",
+                "enum": [
+                  "explicit",
+                  "aria_labelledby",
+                  "aria_label",
+                  "native_label",
+                  "row_label",
+                  "adapter",
+                  "placeholder",
+                  "name",
+                  "none"
+                ]
+              },
+              "labelCandidates": {
+                "default": [],
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "explicit",
+                        "aria_labelledby",
+                        "aria_label",
+                        "native_label",
+                        "row_label",
+                        "adapter",
+                        "placeholder",
+                        "name",
+                        "none"
+                      ]
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 300
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "controlSignals": {
+                "default": [],
+                "maxItems": 16,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "confidence": {
+                "default": 0,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "labelSource",
+              "labelCandidates",
+              "controlSignals",
+              "confidence"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

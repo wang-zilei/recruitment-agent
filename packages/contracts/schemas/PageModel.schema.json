@@ -67,6 +67,37 @@
           },
           "reason": {
             "type": "string"
+          },
+          "mappingTier": {
+            "default": "manual",
+            "type": "string",
+            "enum": [
+              "tenant_exact",
+              "platform_exact",
+              "global_exact",
+              "model",
+              "manual"
+            ]
+          },
+          "mappingEvidence": {
+            "default": [],
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "unknownReason": {
+            "type": "string",
+            "enum": [
+              "no_label",
+              "no_catalog_match",
+              "mapping_conflict",
+              "unsafe_control",
+              "unsupported_control",
+              "low_confidence"
+            ]
           }
         },
         "required": [
@@ -76,7 +107,9 @@
           "confidence",
           "controlType",
           "required",
-          "optionSource"
+          "optionSource",
+          "mappingTier",
+          "mappingEvidence"
         ],
         "additionalProperties": false
       }

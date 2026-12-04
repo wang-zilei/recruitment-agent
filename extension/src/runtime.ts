@@ -71,6 +71,7 @@ export class RecruitmentRuntime {
   private listeners = new Set<(state: RuntimeState) => void>()
   private state: RuntimeState
   private runRoute?: FormRoute
+  private companySnapshot?: PageSnapshot
   constructor(readonly root: ScanRoot, readonly transport: RuntimeTransport, private readonly sites: readonly CompanyRouteEntry[] = companySiteAdapters) {
     const route = this.route()
     const moka = route.kind === 'ats' && route.platform === 'moka'
@@ -115,8 +116,12 @@ export class RecruitmentRuntime {
 
   /** Page inspection and execution use the same route priority. */
   capture(): PageSnapshot {
+    if (this.busy && this.companySnapshot) return structuredClone(this.companySnapshot)
     const route = this.route()
-    if (route.kind === 'site') return route.adapter.capture(this.root)
+    if (route.kind === 'site') {
+      try { return route.adapter.capture(this.root) }
+      finally { route.adapter.dispose?.(this.root) }
+    }
     if (route.kind === 'generic') return genericStructure(new GenericCapture(route.form).scan().snapshot)
     if (route.kind === 'ats') {
       if (route.platform === 'beisen') return beisenPageSnapshot(this.root)
@@ -413,6 +418,7 @@ export class RecruitmentRuntime {
     }
     try {
       const snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
+      this.companySnapshot = snapshot
       const fields = new Map(snapshot.fields.map(field => [field.fieldId, field]))
       if (!fields.size || fields.size !== snapshot.fields.length || snapshot.page.platform !== adapter.platform) return await this.localRunFailed(signal)
       const plan = fillPlanSchema.parse(adapter.plan(snapshot, resume.profile))
@@ -451,7 +457,8 @@ export class RecruitmentRuntime {
           verified.set(action.actionId, action)
           results.push({ ...base, status: 'filled', verified: true, reason: 'verified' })
         } else {
-          results.push({ ...base, status: outcome.reason === 'existing_value_preserved' ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
+          const userOwned = ['existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write'].includes(outcome.reason)
+          results.push({ ...base, status: outcome.status !== 'blocked' && userOwned ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
         }
       }
       const final = results.map(result => {
@@ -460,6 +467,10 @@ export class RecruitmentRuntime {
       })
       return await this.finishLocalRun(snapshot, final, blocked, signal)
     } catch { return await this.localRunFailed(signal) }
+    finally {
+      this.companySnapshot = undefined
+      adapter.dispose?.(this.root)
+    }
   }
 
   /** Beisen uses the isolated Phoenix adapter until the shared PlatformAdapter migration lands. */

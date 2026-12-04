@@ -69,4 +69,75 @@
   </form>
 </div>
 <div class="next-overlay-wrapper" hidden><ul class="next-menu" role="listbox"></ul></div>
+<!-- Mixed mode fixture: private-looking strings below are synthetic leakage canaries. -->
+<template id="mixed-mode">
+  <div class="resume-form">
+    <div id="personalInfo"><form class="next-form next-form-preview">
+      <div class="next-form-item next-form-preview">
+        <div class="next-form-item-label"><label for="name" required>姓名</label></div>
+        <div class="next-form-item-control"><div id="name" class="next-form-preview">TEST_PRIVATE_NAME</div></div>
+      </div>
+      <div class="next-form-item next-form-preview">
+        <div class="next-form-item-label"><label for="mobile">手机</label></div>
+        <div class="next-form-item-control"><div id="mobile" class="next-form-preview"><span>TEST_PRIVATE_PREFIX</span><span>TEST_PRIVATE_PHONE</span></div></div>
+      </div>
+      <div class="next-form-item next-form-preview">
+        <div class="next-form-item-control"><div class="next-form-preview">TEST_PRIVATE_UNLABELED</div></div>
+      </div>
+      <div class="next-form-item next-form-preview">
+        <div class="next-form-item-label"><label>TEST_PRIVATE_UNKNOWN_LABEL</label></div>
+        <div class="next-form-item-control"><div class="next-form-preview">TEST_PRIVATE_UNKNOWN_VALUE</div></div>
+      </div>
+    </form></div>
+    <div id="educationInfo"><form class="next-form">
+      <div class="next-form-item">
+        <div class="next-form-item-label"><label for="tfitem_1.academy">所在院系</label></div>
+        <div class="next-form-item-control"><span class="next-input"><input id="tfitem_1.academy"></span></div>
+      </div>
+      <div class="next-form-item">
+        <div class="next-form-item-label"><label>时间</label></div>
+        <div class="next-form-item-control">
+          <div class="next-range-picker"><input role="combobox" readonly><input role="combobox" readonly></div>
+          <div class="deep-range-picker next-form-preview">TEST_PRIVATE_STALE_RANGE</div>
+        </div>
+      </div>
+      <div class="next-form-item next-form-preview">
+        <div class="next-form-item-label"><label for="tfitem_1.tutor">导师</label></div>
+        <div class="next-form-item-control"><div id="tfitem_1.tutor" class="next-form-preview">TEST_PRIVATE_TUTOR</div></div>
+      </div>
+    </form></div>
+    <div id="experienceInfo"><form class="next-form next-form-preview">
+      <div class="next-form-item next-form-preview">
+        <div class="next-form-item-label"><label>时间</label></div>
+        <div class="next-form-item-control"><div class="deep-range-picker next-form-preview">TEST_PRIVATE_RANGE</div></div>
+      </div>
+      <div class="next-form-item next-form-preview">
+        <div class="next-form-item-label"><label for="tfitem_3.timeRangeToPresent"></label></div>
+        <div class="next-form-item-control"><span class="deep-checkbox"><div id="tfitem_3.timeRangeToPresent" class="next-form-preview">TEST_PRIVATE_ONGOING</div></span></div>
+      </div>
+      <div class="next-form-item next-form-preview">
+        <div class="next-form-item-label"><label for="tfitem_3.description">工作描述</label></div>
+        <div class="next-form-item-control"><div id="tfitem_3.description" class="next-input-textarea next-form-preview"><p>TEST_PRIVATE_DESCRIPTION</p></div></div>
+      </div>
+    </form></div>
+    <div id="resumeUpload"><input type="file" hidden><input id="fileMark"></div>
+    <div id="attachmentUpload"><div class="next-form-preview">TEST_PRIVATE_FILE</div></div>
+    <div id="otherInfo"><form class="next-form next-form-preview">
+      <div class="next-form-item next-form-preview">
+        <div class="next-form-item-label"><label for="otherInformation">其它<span>TEST_PRIVATE_HINT</span></label></div>
+        <div class="next-form-item-control"><div id="otherInformation" class="next-input-textarea next-form-preview">TEST_PRIVATE_SELF</div></div>
+      </div>
+    </form></div>
+    <div class="resume-footer"><form class="next-form">
+      <div class="next-form-item">
+        <div class="next-form-item-label"><label for="realResume" required></label></div>
+        <div class="next-form-item-control"><span class="next-checkbox-group" id="realResume"><label><input type="checkbox"><span class="next-checkbox-label">TEST_PRIVATE_CONSENT_NATIVE</span></label></span></div>
+      </div>
+      <div class="next-form-item">
+        <div class="next-form-item-label"><label for="readCarefully" required></label></div>
+        <div class="next-form-item-control"><span class="next-checkbox-group" id="readCarefully"><span class="next-checkbox-label">TEST_PRIVATE_CONSENT_PREVIEW</span></span></div>
+      </div>
+    </form></div>
+  </div>
+</template>
 </html>

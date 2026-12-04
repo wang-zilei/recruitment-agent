@@ -1,7 +1,7 @@
 /** 文件作用：跨端数据契约，定义网页、服务端和插件共享的结构与校验规则。 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { calculateFieldCoverage, fillPlanSchema, jsonSchemas, pageSnapshotSchema, profileSchema, type FieldResult, type FieldSnapshot } from '../src/index'
+import { calculateFieldCoverage, fieldSnapshotSchema, fillPlanSchema, jsonSchemas, pageSnapshotSchema, profileSchema, type FieldResult, type FieldSnapshot } from '../src/index'
 import { emptyProfile } from '@recruitment/profile'
 import { testProfile } from '../../../tests/support/profile'
 test('empty and synthetic profiles round trip every repeated collection', () => {
@@ -49,6 +49,15 @@ test('field coverage counts unique fields and separates auto failures from user-
 })
 test('plan accepts only business action names', () => {
   assert.equal(fillPlanSchema.safeParse({ status: 'values_ready', actions: [{ actionId: '1', fieldId: '2', type: 'eval', value: 'alert(1)', source: { type: 'model' }, confidence: 1 }], manualFields: [] }).success, false)
+})
+test('preserved company values remain user work rather than unsupported automatic fields', () => {
+  const reasons = ['existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write']
+  const fields = reasons.map((_, index) => fieldSnapshotSchema.parse({ fieldId: String(index), label: '姓名', controlType: 'text' }))
+  const results: FieldResult[] = fields.map((field, index) => ({ actionId: field.fieldId, fieldId: field.fieldId, status: 'manual', verified: false, reason: reasons[index] }))
+  const coverage = calculateFieldCoverage(fields, results)
+  assert.equal(coverage.needsUser, 3)
+  assert.equal(coverage.unsupported, 0)
+  assert.equal(coverage.verified, 0)
 })
 test('plans cannot smuggle executable code or selectors through extra keys', () => {
   assert.equal(fillPlanSchema.safeParse({ status: 'values_ready', actions: [{ actionId: '1', fieldId: '2', type: 'set_text', value: 'demo', source: { type: 'profile' }, confidence: 1, selector: '#submit', javascript: 'alert(1)' }], manualFields: [] }).success, false)

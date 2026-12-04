@@ -19,6 +19,11 @@ const safeText = {
 } as const
 const userOnly = new Set(['readonly', 'file', 'consent', 'captcha'])
 const compound = '.next-select,.next-number-picker,.next-range-picker,[role="combobox"],[aria-expanded],[aria-haspopup]'
+const uploadSection = '#resumeUpload,#attachmentUpload'
+const consentLabel = '声明或同意（需本人处理）'
+const fileLabel = '简历附件'
+const unknownLabel = '未标注控件'
+const fieldLimit = 1000
 const occupied = 'alibaba:existing_value'
 const siteLabels = new Set([
   '姓名', '国家/地区', '身份证号', '手机', '邮箱', '家庭所在城市', '学校所在城市',
@@ -30,7 +35,7 @@ const siteLabels = new Set([
 
 type Rule = typeof safeText[keyof typeof safeText]
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-type Binding = { field: FieldSnapshot; element: Control | null; rule?: Rule }
+type Binding = { field: FieldSnapshot; element: Control; rule?: Rule }
 
 function ruleFor(sectionId: string, id: string): Rule | undefined {
   const key = `${sectionId}:${id}` as keyof typeof safeText
@@ -67,20 +72,18 @@ function classify(element: Control, sectionId: string): FieldSnapshot['controlTy
   return 'readonly'
 }
 
-function bindings(root: ScanRoot): Binding[] {
-  const form = resumeForm(root)
-  if (!form) return []
+function bindings(form: Element): Binding[] {
   const output: Binding[] = []
   const compounds = new Set<Element>()
   const idCounts = new Map<string, number>()
   for (const node of form.querySelectorAll('[id]')) idCounts.set(node.id, (idCounts.get(node.id) || 0) + 1)
   for (const element of form.querySelectorAll<Control>('input,textarea,select')) {
-    if (element.type === 'hidden' || !visible(element)) continue
+    if (element.type === 'hidden' || element.closest('.next-form-preview,[behavior="HIDDEN"]') || !visible(element)) continue
     const sectionId = element.closest('#personalInfo,#educationInfo,#experienceInfo')?.id || 'other'
     const row = element.closest('.next-form-item')
     const phone = sectionId === 'personalInfo' && !!row?.querySelector('[id="mobile"]')
     const type = phone ? 'popup' : classify(element, sectionId)
-    const owner = element.closest('.next-range-picker') || (phone ? row : null)
+    const owner = (type === 'file' && element.closest(uploadSection)) || element.closest('.next-range-picker') || (phone ? row : null)
     if (owner && compounds.has(owner)) continue
     if (owner) compounds.add(owner)
 
@@ -100,9 +103,9 @@ function bindings(root: ScanRoot): Binding[] {
       && !forbiddenControl(element, candidate.label)
       && idCounts.get(element.id) === 1
     const rule = nativeInput ? candidate : undefined
-    const fieldLabel = rule?.label || (type === 'file' ? '简历附件' : type === 'consent' ? '声明或同意（需本人处理）'
+    const fieldLabel = rule?.label || (type === 'file' ? fileLabel : type === 'consent' ? consentLabel
       : element.id === 'otherInformation' ? safeText['other:otherInformation'].label
-        : element.id.endsWith('.languageRank') ? '语言等级' : siteLabels.has(label) ? label : '未标注控件')
+        : element.id.endsWith('.languageRank') ? '语言等级' : siteLabels.has(label) ? label : unknownLabel)
     const fieldId = rule ? `alibaba:${sectionId}:${element.id}` : `alibaba:${sectionId}:manual:${output.length}`
     output.push({ element, rule, field: {
       fieldId, sectionId, label: fieldLabel, recordIndex: 0, controlType: type,
@@ -114,61 +117,63 @@ function bindings(root: ScanRoot): Binding[] {
       evidence: rule ? { labelSource: 'native_label', labelCandidates: [{ source: 'native_label', text: fieldLabel }],
         controlSignals: element.value !== '' ? [occupied] : [], confidence: 1 } : undefined,
     } })
-    if (output.length >= 1000) break
+    if (output.length >= fieldLimit) break
   }
   return output
 }
 
-/** Capture the read-only card state without reading preview text or treating it as editable. */
-function previewBindings(root: ScanRoot): Binding[] {
-  const form = resumeForm(root)
-  if (!form) return []
-  const output: Binding[] = []
-  const seen = new Set<string>()
-  for (const row of form.querySelectorAll('.next-form-item')) {
-    const control = row.querySelector(':scope > .next-form-item-control > .next-form-preview, :scope > .next-form-item-control > .next-input-textarea, :scope > .next-form-item-control > .next-range-picker, :scope > .next-form-item-control > .next-select, :scope > .next-form-item-control > .next-checkbox, :scope > .next-form-item-control > .next-checkbox-group')
-    const labelNode = row.querySelector(':scope > .next-form-item-label > label')
-    const checkboxLabel = row.querySelector(':scope > .next-form-item-control .next-checkbox-label')
-    if (!control && !checkboxLabel) continue
-    const section = row.closest('#personalInfo,#educationInfo,#experienceInfo,#otherInfo,#attachmentUpload,#resumeUpload')
-    const rawSection = section?.id || 'other'
-    const sectionId = rawSection === 'otherInfo' || rawSection === 'attachmentUpload' || rawSection === 'resumeUpload' ? 'other' : rawSection
-    const label = labelNode ? labelText(labelNode).replace(/^\*\s*|[：:]$/g, '').trim() : labelText(checkboxLabel || row).slice(0, 300)
-    const element = control || checkboxLabel
-    if (!element || !label) continue
-    const identity = `${sectionId}:${(element as HTMLElement).id || label}:${output.length}`
-    if (seen.has(identity)) continue
-    seen.add(identity)
-    const isConsent = !!checkboxLabel || !!row.querySelector('.next-checkbox-group')
-    const type: FieldSnapshot['controlType'] = isConsent ? 'consent'
-      : element.matches('.next-range-picker,.deep-range-picker') ? 'date_range'
-        : element.matches('.next-select,[class*="select"]') ? 'select'
-          : element.matches('textarea,.next-input-textarea') ? 'textarea' : 'readonly'
-    output.push({ element: null, field: {
-      fieldId: `alibaba:${sectionId}:preview:${output.length}`, sectionId, recordIndex: 0, label,
-      controlType: type, placeholder: '', name: '', ariaLabel: '', required: row.querySelector('[required]') !== null,
-      currentValue: '', options: [], editable: false, framePath: [], sensitive: sectionId === 'personalInfo',
-      evidence: { labelSource: labelNode ? 'row_label' : 'none', labelCandidates: labelNode ? [{ source: 'row_label', text: label }] : [],
-        controlSignals: ['preview_readonly'], confidence: 1 },
-    } })
-    if (output.length >= 1000) break
+/** Add rendered preview rows not already represented by a native binding. Never read preview content. */
+function previewFields(form: Element, live: Binding[]): FieldSnapshot[] {
+  const output: FieldSnapshot[] = []
+  const liveRows = new Set(live.map(({ element }) => element.closest('.next-form-item')))
+  const liveUploads = new Set(live.filter(({ field }) => field.controlType === 'file').map(({ element }) => element.closest(uploadSection)))
+  const add = (sectionId: string, label: string, controlType: FieldSnapshot['controlType'], required: boolean, labelSource: 'row_label' | 'adapter' | 'none') => {
+    output.push({
+      fieldId: `alibaba:${sectionId}:preview:${output.length}`, sectionId, recordIndex: 0, label, controlType,
+      placeholder: '', name: '', ariaLabel: '', required, currentValue: '', options: [], editable: false, framePath: [],
+      sensitive: sectionId === 'personalInfo',
+      evidence: { labelSource, labelCandidates: labelSource === 'none' ? [] : [{ source: labelSource, text: label }],
+        controlSignals: ['preview_readonly'], confidence: labelSource === 'none' ? 0 : 1 },
+    })
   }
-  if (form.querySelector('#attachmentUpload,#resumeUpload')) {
-    output.push({ element: null, field: {
-      fieldId: 'alibaba:other:preview:attachment', sectionId: 'other', recordIndex: 0, label: '简历附件',
-      controlType: 'file', placeholder: '', name: '', ariaLabel: '', required: false, currentValue: '', options: [],
-      editable: false, framePath: [], sensitive: false,
-      evidence: { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: '简历附件' }], controlSignals: ['preview_readonly'], confidence: 1 },
-    } })
+  for (const row of form.querySelectorAll('.next-form-item')) {
+    if (live.length + output.length >= fieldLimit) return output
+    if (liveRows.has(row) || row.closest(`${uploadSection},[behavior="HIDDEN"]`)) continue
+    const control = row.querySelector(':scope > .next-form-item-control')
+    if (!control) continue
+    const preview = control.querySelector(':scope > .next-form-preview, :scope > .deep-checkbox > .next-form-preview')
+    const consent = !!row.closest('.resume-footer')
+      && !!control.querySelector(':is([id="realResume"],[id="readCarefully"])')
+    if (!visible(control) || (!consent && (!preview || !visible(preview)))) continue
+
+    const sectionId = row.closest('#personalInfo,#educationInfo,#experienceInfo')?.id || 'other'
+    const labelNode = row.querySelector(':scope > .next-form-item-label > label')
+    const required = !!labelNode?.hasAttribute('required')
+    const key = labelNode?.getAttribute('for') || preview?.id || ''
+    if (consent) { add(sectionId, consentLabel, 'consent', required, 'adapter'); continue }
+
+    // Only the dedicated label is eligible, and only exact known strings leave the page.
+    const rawLabel = labelNode && !labelNode.querySelector('.next-form-preview')
+      ? labelText(labelNode).replace(/^\*\s*|[：:]$/g, '').trim() : ''
+    const label = key === 'otherInformation' ? safeText['other:otherInformation'].label
+      : key.endsWith('.languageRank') ? '语言等级'
+        : key.endsWith('.timeRangeToPresent') ? '至今'
+          : siteLabels.has(rawLabel) ? rawLabel : unknownLabel
+    const type = preview?.matches('.next-range-picker,.deep-range-picker') ? 'date_range'
+      : key.endsWith('.timeRangeToPresent') ? 'checkbox' : 'readonly'
+    add(sectionId, label, type, required, label === unknownLabel ? 'none' : label === rawLabel ? 'row_label' : 'adapter')
+  }
+  for (const wrapper of form.querySelectorAll(uploadSection)) {
+    if (live.length + output.length >= fieldLimit) break
+    if (visible(wrapper) && !liveUploads.has(wrapper)) add('other', fileLabel, 'file', false, 'adapter')
   }
   return output
 }
 
 function capture(root: ScanRoot): PageSnapshot {
-  const live = bindings(root)
-  const editable = live.some(({ field }) => field.editable && !userOnly.has(field.controlType))
-  const entries = editable ? live : previewBindings(root)
-  const fields = entries.map(({ field }) => field)
+  const form = resumeForm(root)
+  const live = form ? bindings(form) : []
+  const fields = form ? [...live.map(({ field }) => field), ...previewFields(form, live)] : []
   return {
     snapshotVersion: 1, capturedAt: new Date().toISOString(),
     page: { url: fields.length ? resumeUrl : 'about:blank', title: fields.length ? '阿里巴巴校园招聘' : '',
@@ -201,7 +206,8 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
 
 function actionBinding(root: ScanRoot, action: FillAction): Binding | undefined {
   if (action.type !== 'set_text' || action.source.type !== 'profile' || typeof action.value !== 'string' || !action.value.trim()) return
-  const binding = bindings(root).find(({ field }) => field.fieldId === action.fieldId)
+  const form = resumeForm(root)
+  const binding = form && bindings(form).find(({ field }) => field.fieldId === action.fieldId)
   return binding?.rule && binding.field.editable && action.source.path === binding.rule.path ? binding : undefined
 }
 

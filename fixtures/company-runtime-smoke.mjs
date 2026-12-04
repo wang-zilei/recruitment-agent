@@ -1,9 +1,10 @@
 /** Exercise the real runtime on inert company-shaped fixtures, without any site requests. */
 const { readFileSync } = await import('node:fs')
 const { execFileSync } = await import('node:child_process')
+const repo = '/Users/admin/Documents/ChatGPT/recruitment-agent'
 const bundle = execFileSync(`${repo}/node_modules/.bin/esbuild`, [
   'scripts/company-runtime-api.ts', '--bundle', '--format=iife', '--global-name=CompanyRuntimeFixture',
-], { cwd: repo, encoding: 'utf8' })
+], { cwd: repo, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 })
 const name = 'Company runtime isolated integration'
 const existing = (await listTaskSpaces()).find(space => space.name === name)
 if (existing && existing.ownership !== 'agent') throw new Error('fixture_space_user_controlled')
@@ -12,10 +13,11 @@ const page = task.page('p1')
 console.log({ taskSpaceId: task.spaceId, page: page.label })
 for (const company of ['alibaba', 'bytedance']) {
   const html = readFileSync(`${repo}/fixtures/${company}/application.html`, 'utf8')
-  for (const scenario of ['normal', 'cancel', 'changed', 'structure-mismatch']) {
+  for (const scenario of ['normal', 'cancel', 'changed', 'mid-capture', 'structure-mismatch']) {
     await page.goto(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
     const result = await page.evaluate(async ({ bundle, company, scenario }) => {
       if (location.protocol !== 'data:') throw new Error('local_fixture_required')
+      if (!globalThis.crypto?.randomUUID) Object.defineProperty(globalThis.crypto, 'randomUUID', { value: () => 'TEST_UUID', configurable: true })
       const api = new Function(`${bundle}\nreturn CompanyRuntimeFixture;`)()
       const url = company === 'alibaba' ? 'https://campus-talent.alibaba.com/personal/resume' : 'https://jobs.bytedance.com/campus/resume/edit'
       // Only Document.URL is synthetic. Location stays data: and no production origin is visited.
@@ -50,7 +52,14 @@ for (const company of ['alibaba', 'bytedance']) {
         },
         plan: async () => { throw new Error('company_route_must_not_ask_server_for_answers') },
         clientPlan: async (_id, input) => { calls.push('plan'); clientPlan = input },
-        event: async (_id, input) => { calls.push(input.event); if (input.event === 'filled') outcome = input },
+        event: async (_id, input) => {
+          calls.push(input.event)
+          if (input.event === 'filled') outcome = input
+          if (scenario === 'mid-capture' && input.event === 'started') {
+            const concurrent = runtime.capture()
+            if (JSON.stringify(concurrent.fields) !== JSON.stringify(snapshot.fields)) throw new Error('mid_run_capture_changed_bindings')
+          }
+        },
         saveLog: async () => { calls.push('log') },
         popup: async () => { throw new Error('native_only_fixture') },
       }
@@ -73,7 +82,7 @@ for (const company of ['alibaba', 'bytedance']) {
         assert(!JSON.stringify({ snapshot, clientPlan, outcome }).includes('TEST_NAME'), 'transport_no_answers')
         assert(calls.join(',') === 'create,capture,plan,started,filled,log', 'session_sequence')
         assert(clientPlan.actions.every(a => Object.keys(a).sort().join(',') === 'actionId,fieldId,type'), 'metadata_only_plan')
-        if (scenario === 'normal') assert(result.summary.failed === 0 && result.summary.filled >= 3, 'verified_writes')
+        if (scenario === 'normal' || scenario === 'mid-capture') assert(result.summary.failed === 0 && result.summary.filled >= 3, 'verified_writes')
         else assert(result.results.some(f => f.status === 'failed' && f.reason === 'readback_changed_after_write'), 'stable_final_readback')
       }
       await runtime.destroy()

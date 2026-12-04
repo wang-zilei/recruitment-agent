@@ -49,7 +49,7 @@ recruitment-agent/
 
 ## ATS 平台路由
 
-1. 平台识别使用多信号；冲突时回 `generic`，不猜测。
+1. 平台识别使用多信号；ATS 冲突停止，已登记公司结构失效不得落入通用层。
 2. Moka、北森、Feishu、大易各自适配器目录，不互相 import；Moka 已迁入 `platforms/moka/`。
 3. 通用采集/计划/执行/回读只依赖 `CaptureAdapter` / `ControlAdapter`，不写 `platform === 'moka'` 分支。
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
@@ -60,7 +60,7 @@ recruitment-agent/
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- 四个标准 ATS 已接入独立适配器目录；Moka、北森、Feishu、Dayee 分别保留长尾覆盖清单。
+- 四个 ATS 保持独立；`sites/` 登记阿里/字节原生文本首版和本轮结束清理接口，复杂控件待验收。
 - Hotjob Dayee 已通过专用运行时 Fixture；真实页面写入前必须确认 60 秒自动保存。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 

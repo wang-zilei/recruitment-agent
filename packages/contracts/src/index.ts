@@ -144,6 +144,7 @@ const missingProfileReasons = new Set([
 const userActionReasons = new Set([
   'user_only_control', 'file_metadata_local_only', 'extra_records_manual', 'record_add_unavailable',
   'unsafe_or_unavailable_control', 'not_editable', 'user_application_answer_required',
+  'existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write',
 ])
 
 /** Count unique captured fields so task readers know whether the whole form was handled. */

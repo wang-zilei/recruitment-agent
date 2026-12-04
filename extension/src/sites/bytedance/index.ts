@@ -72,12 +72,11 @@ const items: Record<string, Item[]> = {
 type TextControl = HTMLInputElement | HTMLTextAreaElement
 type Binding = { field: FieldSnapshot; node?: TextControl; path?: string; card?: Element; row?: Element }
 type Inventory = { sections: PageSnapshot['sections']; repeatableGroups: PageSnapshot['repeatableGroups']; bindings: Binding[] }
+type FormTracking = { form: Element; edited: Set<string>; written: WeakMap<Element, string>; onEdit: EventListener }
 
 // 卡片节点没有业务 ID。用页面内令牌拒绝重排或替换后的旧动作，令牌不来自资料值。
 const identities = new WeakMap<Element, number>()
-const written = new WeakMap<Element, string>()
-const trustedEdits = new WeakMap<Element, Set<string>>()
-const trackedForms = new WeakSet<Element>()
+const trackingByRoot = new WeakMap<ScanRoot, FormTracking>()
 let nextIdentity = 0
 function identity(element: Element): number {
   const existing = identities.get(element)
@@ -133,11 +132,11 @@ function textNode(row: Element, item: Item, id: string): TextControl | undefined
   if (item.type === 'textarea' && node.matches('.ud-formily-item-control-content-component > .ud__textarea textarea')) return node
 }
 
-function cardHasContent(card: Element, ignoreOurWrites = false): boolean {
+function cardHasContent(card: Element, written?: WeakMap<Element, string>): boolean {
   return !!card.querySelector('.ud__select__selector-not-empty')
     || [...card.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input:not([type="hidden"]),textarea,select')]
       .some(node => node.matches('input[type="checkbox"],input[type="radio"]') ? (node as HTMLInputElement).checked
-        : node.value !== '' && (!ignoreOurWrites || written.get(node) !== node.value))
+        : node.value !== '' && written?.get(node) !== node.value)
 }
 
 function scan(form: Element): Inventory {
@@ -208,25 +207,37 @@ function scan(form: Element): Inventory {
   return result
 }
 
-function trackTrustedEdits(form: Element) {
-  if (trackedForms.has(form)) return
-  trackedForms.add(form)
-  trustedEdits.set(form, new Set())
+/** 解绑本轮实际监听的表单，不依赖它是否仍在当前路由或 DOM 中。 */
+function dispose(root: ScanRoot): void {
+  const tracking = trackingByRoot.get(root)
+  if (!tracking) return
+  trackingByRoot.delete(root)
+  tracking.form.removeEventListener('input', tracking.onEdit, true)
+  tracking.form.removeEventListener('change', tracking.onEdit, true)
+}
+
+function trackTrustedEdits(root: ScanRoot, form: Element): FormTracking {
+  const previous = trackingByRoot.get(root)
+  if (previous?.form === form) return previous
+  dispose(root)
+  const edited = new Set<string>()
   const onEdit = (event: Event) => {
     if (!event.isTrusted || !(event.target instanceof Node)) return
     const target = event.target as Node
-    const binding = scan(form).bindings.find(binding => binding.field.fieldId && binding.row?.contains(target))
-    if (binding) trustedEdits.get(form)!.add(binding.field.fieldId)
+    const binding = scan(form).bindings.find(binding => binding.row?.contains(target))
+    if (binding) edited.add(binding.field.fieldId)
   }
+  const tracking = { form, edited, written: new WeakMap<Element, string>(), onEdit }
+  trackingByRoot.set(root, tracking)
   form.addEventListener('input', onEdit, true)
   form.addEventListener('change', onEdit, true)
+  return tracking
 }
 
 function capture(root: ScanRoot): PageSnapshot {
   const form = resumeForm(root)
   const inventory = form ? scan(form) : { sections: [], repeatableGroups: [], bindings: [] }
-  if (form) trackTrustedEdits(form)
-  for (const { node } of inventory.bindings) if (node) written.delete(node)
+  if (form) trackTrustedEdits(root, form).written = new WeakMap()
   return { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: form ? url : 'about:blank',
     hostname: form ? 'jobs.bytedance.com' : '', title: form ? '字节跳动校园招聘' : '', platform },
   sections: inventory.sections, repeatableGroups: inventory.repeatableGroups, fields: inventory.bindings.map(binding => binding.field), iframes: [] }
@@ -270,24 +281,9 @@ function target(root: ScanRoot, action: FillAction): (Binding & { node: TextCont
 }
 
 function verify(root: ScanRoot, action: FillAction): boolean {
+  if (trackingByRoot.get(root)?.edited.has(action.fieldId)) return false
   const node = target(root, action)?.node
   return !!node && node.validity.valid && node.value === action.value
-}
-
-/** 在表单根上监听可信 input/change，覆盖 textarea 与控件替换后的新节点。 */
-function trustedEditGuard(form: Element, action: FillAction) {
-  let edited = trustedEdits.get(form)?.has(action.fieldId) || false
-  const onEdit = (event: Event) => {
-    if (!event.isTrusted || !(event.target instanceof Element)) return
-    const current = scan(form).bindings.find(binding => binding.field.fieldId === action.fieldId && binding.row?.contains(event.target as Node))
-    if (current) edited = true
-  }
-  form.addEventListener('input', onEdit, true)
-  form.addEventListener('change', onEdit, true)
-  return { get edited() { return edited }, dispose() {
-    form.removeEventListener('input', onEdit, true)
-    form.removeEventListener('change', onEdit, true)
-  } }
 }
 
 function write(node: TextControl, value: string) {
@@ -301,53 +297,54 @@ function write(node: TextControl, value: string) {
 }
 
 const failed = (reason: string) => ({ status: 'failed' as const, verified: false, reason })
+const blocked = (reason: string) => ({ status: 'blocked' as const, verified: false, reason })
 
 async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) {
   if (signal.aborted) return failed('operation_cancelled')
   const form = resumeForm(root)
   if (!form) return failed('unsafe_or_unavailable_control')
-  trackTrustedEdits(form)
-  const guard = trustedEditGuard(form, action)
+  const tracking = trackTrustedEdits(root, form)
+  const changed = () => trackingByRoot.get(root) !== tracking ? blocked('site_tracking_disposed')
+    : tracking.edited.has(action.fieldId) ? blocked('trusted_user_edit_after_write') : undefined
+  const binding = target(root, action)
+  if (!binding) return failed('unsafe_or_unavailable_control')
+  const { node, card } = binding
+  if (tracking.edited.has(action.fieldId)) return failed('trusted_user_edit_before_write')
+  if (node.value !== '') return failed('existing_value_preserved')
+  if (card && cardHasContent(card, tracking.written)) return failed('existing_record_preserved')
+  const value = action.value as string
+  if (node.maxLength >= 0 && value.length > node.maxLength) return failed('unsupported_control')
+  const settle = () => new Promise<void>(resolve => ownerWindow(node).setTimeout(resolve, 100))
   try {
-    const binding = target(root, action)
-    if (!binding) return failed('unsafe_or_unavailable_control')
-    const { node, card } = binding
-    if (guard.edited) return failed('trusted_user_edit_before_write')
-    if (node.value !== '') return failed('existing_value_preserved')
-    if (card && cardHasContent(card, true)) return failed('existing_record_preserved')
-    const value = action.value as string
-    if (node.maxLength >= 0 && value.length > node.maxLength) return failed('unsupported_control')
-    const settle = () => new Promise<void>(resolve => ownerWindow(node).setTimeout(resolve, 100))
-    try {
-      write(node, value)
-      await settle()
-      const current = target(root, action)?.node
-      // 用户在重绘期间输入了同值，也不能把它当作本次自动写入的回读证据。
-      if (guard.edited) return { status: 'blocked' as const, verified: false, reason: 'trusted_user_edit_after_write' }
-      if (!signal.aborted && current?.value === value && current.validity.valid) {
-        written.set(current, value)
-        return { status: 'filled' as const, verified: true, reason: 'verified' }
-      }
-    } catch { /* 仅在仍持有本次写入时回退。 */ }
-    const reason = signal.aborted ? 'operation_cancelled' : 'readback_mismatch'
+    write(node, value)
+    await settle()
     const current = target(root, action)?.node
-    if (guard.edited) return { status: 'blocked' as const, verified: false, reason: 'trusted_user_edit_after_write' }
-    if (current?.value === '') return failed(`${reason}:restored`)
-    if (current === node && current.value === value) {
-      try {
-        write(node, '')
-        await settle()
-        if (guard.edited) return { status: 'blocked' as const, verified: false, reason: 'trusted_user_edit_after_write' }
-        if (target(root, action)?.node.value === '') return failed(`${reason}:restored`)
-      } catch { /* 无法确认恢复时阻断后续写入。 */ }
+    // 用户在重绘期间输入了同值，也不能把它当作本次自动写入的回读证据。
+    const conflict = changed()
+    if (conflict) return conflict
+    if (!signal.aborted && current?.value === value && current.validity.valid) {
+      tracking.written.set(current, value)
+      return { status: 'filled' as const, verified: true, reason: 'verified' }
     }
-    return { status: 'blocked' as const, verified: false, reason: `${reason}:rollback_unverified` }
-  } finally {
-    guard.dispose()
+  } catch { /* 仅在仍持有本次写入时回退。 */ }
+  const reason = signal.aborted ? 'operation_cancelled' : 'readback_mismatch'
+  const current = target(root, action)?.node
+  const conflict = changed()
+  if (conflict) return conflict
+  if (current?.value === '') return failed(`${reason}:restored`)
+  if (current === node && current.value === value) {
+    try {
+      write(node, '')
+      await settle()
+      const conflict = changed()
+      if (conflict) return conflict
+      if (target(root, action)?.node.value === '') return failed(`${reason}:restored`)
+    } catch { /* 无法确认恢复时阻断后续写入。 */ }
   }
+  return blocked(`${reason}:rollback_unverified`)
 }
 
 /** 供公司站路由注册的字节校招适配器。 */
 export const bytedanceSiteAdapter: SiteAdapter = {
-  platform, parser: 'bytedance-formily-ud-v1', detect: root => !!resumeForm(root), capture, plan, execute, verify,
+  platform, parser: 'bytedance-formily-ud-v1', detect: root => !!resumeForm(root), capture, plan, execute, verify, dispose,
 }

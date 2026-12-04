@@ -63,7 +63,10 @@ function Panel() {
     return reason || ''
   }
   const fieldReasonText = (reason?: string) => {
-    if (reason === 'existing_value_preserved') return '已保留页面上的值或本轮手填操作'
+    if (reason === 'existing_value_preserved' || reason === 'trusted_user_edit_before_write') return '已保留页面上的值或本轮手填操作'
+    if (reason === 'existing_record_preserved') return '该经历卡已有内容，请人工核对记录归属'
+    if (reason === 'trusted_user_edit_after_write') return '检测到手动编辑，已保留内容并停止后续填写'
+    if (reason === 'site_tracking_disposed') return '本轮填写已结束，未继续写入'
     if (reason === 'no_strong_label' || reason === 'label_conflict' || reason === 'duplicate_mapping') return '字段指向不明确，未写入'
     if (reason === 'unsupported_control' || reason === 'section_unresolved') return '当前未支持此控件或区块'
     if (reason === 'date_precision_insufficient') return '页面要求具体到日，请在 Web 简历补充日期后重试'

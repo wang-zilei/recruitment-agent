@@ -145,6 +145,40 @@ test('字节脱敏 DOM：采集去重、重复卡隔离、只写空值并回读'
     const trustedAfterResult = await replacementExecution
     assert.deepEqual([trustedAfterResult.status, trustedAfterResult.reason], ['blocked', 'trusted_user_edit_after_write'])
     assert.equal(await page.inputValue('textarea[data-form-field-id="0000000000000000002"]'), trustedAfterReplacement.value)
+
+    const lifecycle = await page.evaluate(async facts => {
+      const site = (window as unknown as { byteDanceFixture: { bytedanceSiteAdapter: typeof bytedanceSiteAdapter } }).byteDanceFixture.bytedanceSiteAdapter
+      const form = document.forms[0]
+      const parent = form.parentElement!
+      const added: string[] = []
+      const removed: string[] = []
+      const { addEventListener, removeEventListener } = form
+      Object.defineProperties(form, {
+        addEventListener: { value(type: string, listener: EventListener, capture: boolean) {
+          if (capture) added.push(type)
+          addEventListener.call(form, type, listener, capture)
+        } },
+        removeEventListener: { value(type: string, listener: EventListener, capture: boolean) {
+          if (capture) removed.push(type)
+          removeEventListener.call(form, type, listener, capture)
+        } },
+      })
+      form.remove()
+      site.dispose!(document)
+      site.dispose!(document)
+      const removedWhileDetached = [...removed]
+      parent.append(form)
+      form.querySelector<HTMLTextAreaElement>('textarea[data-form-field-id="0000000000000000002"]')!.value = ''
+      site.capture(document)
+      const next = site.plan(site.capture(document), facts).actions.find(action => action.source.path === 'selfEvaluation')!
+      const result = await site.execute(document, next, new AbortController().signal)
+      site.dispose!(document)
+      return { removedWhileDetached, added, removed, result }
+    }, profile())
+    assert.deepEqual(lifecycle.removedWhileDetached, ['input', 'change'])
+    assert.deepEqual(lifecycle.added, ['input', 'change'])
+    assert.deepEqual(lifecycle.removed, ['input', 'change', 'input', 'change'])
+    assert.deepEqual([lifecycle.result.status, lifecycle.result.verified], ['filled', true])
     await page.goto('https://jobs.bytedance.com/campus/login')
     await page.addScriptTag({ content: adapter.outputFiles[0].text })
     assert.equal(await page.evaluate(() => (window as unknown as { byteDanceFixture: { bytedanceSiteAdapter: typeof bytedanceSiteAdapter } }).byteDanceFixture.bytedanceSiteAdapter.detect(document)), false)
