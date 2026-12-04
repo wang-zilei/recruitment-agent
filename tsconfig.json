@@ -13,5 +13,5 @@
     "types": ["node", "chrome"],
     "allowImportingTsExtensions": true
   },
-  "include": ["web/src", "server/src", "server/test", "extension/src", "extension/test", "packages", "tests", "scripts/capture-site-source.ts", "scripts/company-logo-matcher.ts", "scripts/download-company-logos.ts", "scripts/live-adapter-api.ts", "scripts/site-source-capture-lib.ts", "scripts/sync-company-logo-universe.ts", "playwright.config.ts"]
+  "include": ["web/src", "server/src", "server/test", "extension/src", "extension/test", "packages", "tests", "scripts/capture-site-source.ts", "scripts/company-logo-matcher.ts", "scripts/download-company-logos.ts", "scripts/fetch-logotypus-china.ts", "scripts/build-company-logo-library.ts", "scripts/live-adapter-api.ts", "scripts/site-source-capture-lib.ts", "scripts/sync-company-logo-universe.ts", "playwright.config.ts"]
 }

@@ -1,5 +1,17 @@
 # Demo 验收记录
 
+## 2026-12-04 公司级 Logo 主目录
+
+已将现有公司 Logo 与 Logotyp.us 中国区存档合并到 `assets/company-logos/by-company/`，统一使用 `{company-name-slug}.svg` 命名，并生成公司名别名索引。
+
+1. 公司级 SVG 435 个，其中 369 个复用现有 Catalog，66 个来自 Logotyp.us 存档。
+2. `by-company/manifest.json`、`company-index.csv` 与 435 个 SVG 一一对应；无零字节、坏 XML、孤立文件或重复哈希。
+3. `company-name-index.json` 收录 617 个归一化公司名/别名，全部指向已存在文件且无跨文件冲突。
+4. 2026-12-04 的 23,016 条第三方中国校招记录匹配到 85 家招聘信号企业；45 家有实体级 Logo，40 家未命中 Logotyp.us 公司 Logo。
+5. 产品、赛事、球队、大学和媒体频道共 27 条从中国分类排除；Google Keep、TikTok、ZARA、FILA 和歧义 ITC 不冒充公司实体。
+6. 招聘信号仅作为需求发现，不代表官网当前仍在招聘；未执行官网岗位有效性和品牌授权逐家核验。
+7. `npm test` 通过 235/235，`npm run typecheck` 通过，JSON 校验通过；6 项 Logo 专项离线测试通过。
+
 ## 2026-12-04 Web 全字段 Mock 多记录扩容
 
 全字段 Mock 的 11 个重复记录组统一扩为每组 3 条，共 33 条，用于验证多记录增栏、索引、逐条写入和回读。

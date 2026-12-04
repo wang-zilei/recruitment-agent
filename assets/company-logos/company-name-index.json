@@ -1,0 +1,3091 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-04T06:12:54.733Z",
+  "entries": {
+    "3m": {
+      "companyName": "3M",
+      "file": "by-company/3m.svg",
+      "entityId": "logotypus:3m"
+    },
+    "abb": {
+      "companyName": "ABB",
+      "file": "by-company/abb.svg",
+      "entityId": "abb"
+    },
+    "abbott laboratories": {
+      "companyName": "Abbott Laboratories",
+      "file": "by-company/abbott-laboratories.svg",
+      "entityId": "abbott-laboratories"
+    },
+    "abbott": {
+      "companyName": "Abbott Laboratories",
+      "file": "by-company/abbott-laboratories.svg",
+      "entityId": "abbott-laboratories"
+    },
+    "abbvie": {
+      "companyName": "AbbVie",
+      "file": "by-company/abbvie.svg",
+      "entityId": "abbvie"
+    },
+    "accenture": {
+      "companyName": "Accenture",
+      "file": "by-company/accenture.svg",
+      "entityId": "accenture"
+    },
+    "acs": {
+      "companyName": "ACS",
+      "file": "by-company/acs.svg",
+      "entityId": "acs"
+    },
+    "acs group": {
+      "companyName": "ACS",
+      "file": "by-company/acs.svg",
+      "entityId": "acs"
+    },
+    "advanced micro devices": {
+      "companyName": "Advanced Micro Devices",
+      "file": "by-company/advanced-micro-devices.svg",
+      "entityId": "advanced-micro-devices"
+    },
+    "amd": {
+      "companyName": "Advanced Micro Devices",
+      "file": "by-company/advanced-micro-devices.svg",
+      "entityId": "advanced-micro-devices"
+    },
+    "amd advanced micro devices": {
+      "companyName": "Advanced Micro Devices",
+      "file": "by-company/advanced-micro-devices.svg",
+      "entityId": "advanced-micro-devices"
+    },
+    "aeon": {
+      "companyName": "AEON",
+      "file": "by-company/aeon.svg",
+      "entityId": "aeon"
+    },
+    "agricultural bank of china": {
+      "companyName": "Agricultural Bank of China",
+      "file": "by-company/agricultural-bank-of-china.svg",
+      "entityId": "agricultural-bank-of-china"
+    },
+    "agbank": {
+      "companyName": "Agricultural Bank of China",
+      "file": "by-company/agricultural-bank-of-china.svg",
+      "entityId": "agricultural-bank-of-china"
+    },
+    "aia": {
+      "companyName": "AIA",
+      "file": "by-company/aia.svg",
+      "entityId": "aia-group"
+    },
+    "ainol": {
+      "companyName": "Ainol",
+      "file": "by-company/ainol.svg",
+      "entityId": "logotypus:ainol"
+    },
+    "air china": {
+      "companyName": "Air China",
+      "file": "by-company/air-china.svg",
+      "entityId": "logotypus:air-china"
+    },
+    "air france klm group": {
+      "companyName": "Air France-KLM Group",
+      "file": "by-company/air-france-klm-group.svg",
+      "entityId": "air-france-klm-group"
+    },
+    "air macau": {
+      "companyName": "Air Macau",
+      "file": "by-company/air-macau.svg",
+      "entityId": "logotypus:air-macau"
+    },
+    "airbus": {
+      "companyName": "Airbus",
+      "file": "by-company/airbus.svg",
+      "entityId": "airbus-group"
+    },
+    "aisin": {
+      "companyName": "Aisin",
+      "file": "by-company/aisin.svg",
+      "entityId": "aisin-seiki"
+    },
+    "albertsons": {
+      "companyName": "Albertsons",
+      "file": "by-company/albertsons.svg",
+      "entityId": "albertsons-cos"
+    },
+    "alibaba group": {
+      "companyName": "Alibaba Group",
+      "file": "by-company/alibaba-group.svg",
+      "entityId": "alibaba-group-holding"
+    },
+    "阿里巴巴集团": {
+      "companyName": "Alibaba Group",
+      "file": "by-company/alibaba-group.svg",
+      "entityId": "alibaba-group-holding"
+    },
+    "alibaba": {
+      "companyName": "Alibaba Group",
+      "file": "by-company/alibaba-group.svg",
+      "entityId": "alibaba-group-holding"
+    },
+    "alimentation couche tard": {
+      "companyName": "Alimentation Couche-Tard",
+      "file": "by-company/alimentation-couche-tard.svg",
+      "entityId": "alimentation-couche-tard"
+    },
+    "couche tard": {
+      "companyName": "Alimentation Couche-Tard",
+      "file": "by-company/alimentation-couche-tard.svg",
+      "entityId": "alimentation-couche-tard"
+    },
+    "act": {
+      "companyName": "Alimentation Couche-Tard",
+      "file": "by-company/alimentation-couche-tard.svg",
+      "entityId": "alimentation-couche-tard"
+    },
+    "allianz": {
+      "companyName": "Allianz",
+      "file": "by-company/allianz.svg",
+      "entityId": "allianz"
+    },
+    "allstate": {
+      "companyName": "Allstate",
+      "file": "by-company/allstate.svg",
+      "entityId": "allstate"
+    },
+    "alphabet": {
+      "companyName": "Alphabet",
+      "file": "by-company/alphabet.svg",
+      "entityId": "alphabet"
+    },
+    "amazon": {
+      "companyName": "Amazon",
+      "file": "by-company/amazon.svg",
+      "entityId": "amazon-com"
+    },
+    "america movil": {
+      "companyName": "América Móvil",
+      "file": "by-company/america-movil.svg",
+      "entityId": "america-movil"
+    },
+    "american airlines group": {
+      "companyName": "American Airlines Group",
+      "file": "by-company/american-airlines-group.svg",
+      "entityId": "american-airlines-group"
+    },
+    "american express": {
+      "companyName": "American Express",
+      "file": "by-company/american-express.svg",
+      "entityId": "american-express"
+    },
+    "amex": {
+      "companyName": "American Express",
+      "file": "by-company/american-express.svg",
+      "entityId": "american-express"
+    },
+    "amgen": {
+      "companyName": "Amgen",
+      "file": "by-company/amgen.svg",
+      "entityId": "amgen"
+    },
+    "anheuser busch inbev": {
+      "companyName": "Anheuser-Busch InBev",
+      "file": "by-company/anheuser-busch-inbev.svg",
+      "entityId": "anheuser-busch-inbev"
+    },
+    "ab inbev": {
+      "companyName": "Anheuser-Busch InBev",
+      "file": "by-company/anheuser-busch-inbev.svg",
+      "entityId": "anheuser-busch-inbev"
+    },
+    "anker": {
+      "companyName": "Anker",
+      "file": "by-company/anker.svg",
+      "entityId": "logotypus:anker"
+    },
+    "anta": {
+      "companyName": "Anta",
+      "file": "by-company/anta.svg",
+      "entityId": "logotypus:anta"
+    },
+    "anz group holdings": {
+      "companyName": "ANZ Group Holdings",
+      "file": "by-company/anz-group-holdings.svg",
+      "entityId": "australia-new-zealand-banking-group"
+    },
+    "anz": {
+      "companyName": "ANZ Group Holdings",
+      "file": "by-company/anz-group-holdings.svg",
+      "entityId": "australia-new-zealand-banking-group"
+    },
+    "anz group": {
+      "companyName": "ANZ Group Holdings",
+      "file": "by-company/anz-group-holdings.svg",
+      "entityId": "australia-new-zealand-banking-group"
+    },
+    "apple": {
+      "companyName": "Apple",
+      "file": "by-company/apple.svg",
+      "entityId": "apple"
+    },
+    "applovin": {
+      "companyName": "AppLovin",
+      "file": "by-company/applovin.svg",
+      "entityId": "logotypus:applovin"
+    },
+    "archer daniels midland": {
+      "companyName": "Archer Daniels Midland",
+      "file": "by-company/archer-daniels-midland.svg",
+      "entityId": "archer-daniels-midland"
+    },
+    "asml holding": {
+      "companyName": "ASML Holding",
+      "file": "by-company/asml-holding.svg",
+      "entityId": "asml-holding"
+    },
+    "asml": {
+      "companyName": "ASML Holding",
+      "file": "by-company/asml-holding.svg",
+      "entityId": "asml-holding"
+    },
+    "astrazeneca": {
+      "companyName": "AstraZeneca",
+      "file": "by-company/astrazeneca.svg",
+      "entityId": "astrazeneca"
+    },
+    "at and t": {
+      "companyName": "AT&T",
+      "file": "by-company/at-t.svg",
+      "entityId": "att"
+    },
+    "axa": {
+      "companyName": "AXA",
+      "file": "by-company/axa.svg",
+      "entityId": "axa"
+    },
+    "bae systems": {
+      "companyName": "BAE Systems",
+      "file": "by-company/bae-systems.svg",
+      "entityId": "bae-systems"
+    },
+    "banco bilbao vizcaya argentaria": {
+      "companyName": "Banco Bilbao Vizcaya Argentaria",
+      "file": "by-company/banco-bilbao-vizcaya-argentaria.svg",
+      "entityId": "banco-bilbao-vizcaya-argentaria"
+    },
+    "bbva": {
+      "companyName": "Banco Bilbao Vizcaya Argentaria",
+      "file": "by-company/banco-bilbao-vizcaya-argentaria.svg",
+      "entityId": "banco-bilbao-vizcaya-argentaria"
+    },
+    "banco bradesco": {
+      "companyName": "Banco Bradesco",
+      "file": "by-company/banco-bradesco.svg",
+      "entityId": "banco-bradesco"
+    },
+    "bradesco": {
+      "companyName": "Banco Bradesco",
+      "file": "by-company/banco-bradesco.svg",
+      "entityId": "banco-bradesco"
+    },
+    "banco do brasil": {
+      "companyName": "Banco do Brasil",
+      "file": "by-company/banco-do-brasil.svg",
+      "entityId": "banco-do-brasil"
+    },
+    "banco santander": {
+      "companyName": "Banco Santander",
+      "file": "by-company/banco-santander.svg",
+      "entityId": "banco-santander"
+    },
+    "bank of america": {
+      "companyName": "Bank of America",
+      "file": "by-company/bank-of-america.svg",
+      "entityId": "bank-of-america-corp"
+    },
+    "bank of china": {
+      "companyName": "Bank of China",
+      "file": "by-company/bank-of-china.svg",
+      "entityId": "bank-of-china"
+    },
+    "bank of communications": {
+      "companyName": "Bank of Communications",
+      "file": "by-company/bank-of-communications.svg",
+      "entityId": "bank-of-communications"
+    },
+    "bank of montreal": {
+      "companyName": "Bank of Montreal",
+      "file": "by-company/bank-of-montreal.svg",
+      "entityId": "bank-of-montreal"
+    },
+    "bank of new york bny": {
+      "companyName": "Bank of New York (BNY)",
+      "file": "by-company/bank-of-new-york-bny.svg",
+      "entityId": "bank-of-new-york-mellon-corp"
+    },
+    "bny": {
+      "companyName": "Bank of New York (BNY)",
+      "file": "by-company/bank-of-new-york-bny.svg",
+      "entityId": "bank-of-new-york-mellon-corp"
+    },
+    "bny mellon": {
+      "companyName": "Bank of New York (BNY)",
+      "file": "by-company/bank-of-new-york-bny.svg",
+      "entityId": "bank-of-new-york-mellon-corp"
+    },
+    "bank of nova scotia": {
+      "companyName": "Bank of Nova Scotia",
+      "file": "by-company/bank-of-nova-scotia.svg",
+      "entityId": "bank-of-nova-scotia"
+    },
+    "scotiabank": {
+      "companyName": "Bank of Nova Scotia",
+      "file": "by-company/bank-of-nova-scotia.svg",
+      "entityId": "bank-of-nova-scotia"
+    },
+    "barclays": {
+      "companyName": "Barclays",
+      "file": "by-company/barclays.svg",
+      "entityId": "barclays"
+    },
+    "basf": {
+      "companyName": "BASF",
+      "file": "by-company/basf.svg",
+      "entityId": "basf"
+    },
+    "bayer": {
+      "companyName": "Bayer",
+      "file": "by-company/bayer.svg",
+      "entityId": "bayer"
+    },
+    "beigene": {
+      "companyName": "BeiGene",
+      "file": "by-company/beigene.svg",
+      "entityId": "logotypus:beigene"
+    },
+    "beijing automotive group": {
+      "companyName": "Beijing Automotive Group",
+      "file": "by-company/beijing-automotive-group.svg",
+      "entityId": "beijing-automotive-group"
+    },
+    "baic": {
+      "companyName": "Beijing Automotive Group",
+      "file": "by-company/beijing-automotive-group.svg",
+      "entityId": "beijing-automotive-group"
+    },
+    "北汽集团": {
+      "companyName": "Beijing Automotive Group",
+      "file": "by-company/beijing-automotive-group.svg",
+      "entityId": "beijing-automotive-group"
+    },
+    "berkshire hathaway": {
+      "companyName": "Berkshire Hathaway",
+      "file": "by-company/berkshire-hathaway.svg",
+      "entityId": "berkshire-hathaway"
+    },
+    "best buy": {
+      "companyName": "Best Buy",
+      "file": "by-company/best-buy.svg",
+      "entityId": "best-buy"
+    },
+    "bharat petroleum": {
+      "companyName": "Bharat Petroleum",
+      "file": "by-company/bharat-petroleum.svg",
+      "entityId": "bharat-petroleum"
+    },
+    "bhp group": {
+      "companyName": "BHP Group",
+      "file": "by-company/bhp-group.svg",
+      "entityId": "bhp-billiton"
+    },
+    "bhp": {
+      "companyName": "BHP Group",
+      "file": "by-company/bhp-group.svg",
+      "entityId": "bhp-billiton"
+    },
+    "bmw group": {
+      "companyName": "BMW Group",
+      "file": "by-company/bmw-group.svg",
+      "entityId": "bmw-group"
+    },
+    "bnp paribas": {
+      "companyName": "BNP Paribas",
+      "file": "by-company/bnp-paribas.svg",
+      "entityId": "bnp-paribas"
+    },
+    "boe": {
+      "companyName": "BOE",
+      "file": "by-company/boe.svg",
+      "entityId": "logotypus:boe"
+    },
+    "boeing": {
+      "companyName": "Boeing",
+      "file": "by-company/boeing.svg",
+      "entityId": "boeing"
+    },
+    "bosch group": {
+      "companyName": "Bosch Group",
+      "file": "by-company/bosch-group.svg",
+      "entityId": "robert-bosch"
+    },
+    "bouygues": {
+      "companyName": "Bouygues",
+      "file": "by-company/bouygues.svg",
+      "entityId": "bouygues"
+    },
+    "bp": {
+      "companyName": "BP",
+      "file": "by-company/bp.svg",
+      "entityId": "bp"
+    },
+    "brilliance auto": {
+      "companyName": "Brilliance Auto",
+      "file": "by-company/brilliance-auto.svg",
+      "entityId": "logotypus:brilliance-auto"
+    },
+    "british american tobacco": {
+      "companyName": "British American Tobacco",
+      "file": "by-company/british-american-tobacco.svg",
+      "entityId": "british-american-tobacco"
+    },
+    "broadcom": {
+      "companyName": "Broadcom",
+      "file": "by-company/broadcom.svg",
+      "entityId": "broadcom"
+    },
+    "brookfield": {
+      "companyName": "Brookfield",
+      "file": "by-company/brookfield.svg",
+      "entityId": "brookfield-asset-management"
+    },
+    "bunge global": {
+      "companyName": "Bunge Global",
+      "file": "by-company/bunge-global.svg",
+      "entityId": "bunge"
+    },
+    "bunge": {
+      "companyName": "Bunge Global",
+      "file": "by-company/bunge-global.svg",
+      "entityId": "bunge"
+    },
+    "byd": {
+      "companyName": "BYD",
+      "file": "by-company/byd.svg",
+      "entityId": "byd"
+    },
+    "byton": {
+      "companyName": "BYTON",
+      "file": "by-company/byton.svg",
+      "entityId": "logotypus:byton"
+    },
+    "caixa economica federal": {
+      "companyName": "Caixa Econômica Federal",
+      "file": "by-company/caixa-economica-federal.svg",
+      "entityId": "caixa-economica-federal"
+    },
+    "canadian imperial bank of commerce": {
+      "companyName": "Canadian Imperial Bank of Commerce",
+      "file": "by-company/canadian-imperial-bank-of-commerce.svg",
+      "entityId": "canadian-imperial-bank-of-commerce"
+    },
+    "cardinal health": {
+      "companyName": "Cardinal Health",
+      "file": "by-company/cardinal-health.svg",
+      "entityId": "cardinal-health"
+    },
+    "carrefour": {
+      "companyName": "Carrefour",
+      "file": "by-company/carrefour.svg",
+      "entityId": "carrefour"
+    },
+    "caterpillar": {
+      "companyName": "Caterpillar",
+      "file": "by-company/caterpillar.svg",
+      "entityId": "caterpillar"
+    },
+    "cathay pacific": {
+      "companyName": "Cathay Pacific",
+      "file": "by-company/cathay-pacific.svg",
+      "entityId": "logotypus:cathay-pacific"
+    },
+    "cfe": {
+      "companyName": "CFE",
+      "file": "by-company/cfe.svg",
+      "entityId": "cfe"
+    },
+    "changan": {
+      "companyName": "Changan",
+      "file": "by-company/changan.svg",
+      "entityId": "logotypus:changan"
+    },
+    "changhong": {
+      "companyName": "Changhong",
+      "file": "by-company/changhong.svg",
+      "entityId": "logotypus:changhong"
+    },
+    "charter communications": {
+      "companyName": "Charter Communications",
+      "file": "by-company/charter-communications.svg",
+      "entityId": "charter-communications"
+    },
+    "chery automobile": {
+      "companyName": "Chery Automobile",
+      "file": "by-company/chery-automobile.svg",
+      "entityId": "chery-automobile"
+    },
+    "chery": {
+      "companyName": "Chery Automobile",
+      "file": "by-company/chery-automobile.svg",
+      "entityId": "chery-automobile"
+    },
+    "chevron": {
+      "companyName": "Chevron",
+      "file": "by-company/chevron.svg",
+      "entityId": "chevron"
+    },
+    "china communications construction": {
+      "companyName": "China Communications Construction",
+      "file": "by-company/china-communications-construction.svg",
+      "entityId": "china-communications-construction"
+    },
+    "cccc": {
+      "companyName": "China Communications Construction",
+      "file": "by-company/china-communications-construction.svg",
+      "entityId": "china-communications-construction"
+    },
+    "china construction bank": {
+      "companyName": "China Construction Bank",
+      "file": "by-company/china-construction-bank.svg",
+      "entityId": "china-construction-bank"
+    },
+    "ccb": {
+      "companyName": "China Construction Bank",
+      "file": "by-company/china-construction-bank.svg",
+      "entityId": "china-construction-bank"
+    },
+    "china eastern": {
+      "companyName": "China Eastern",
+      "file": "by-company/china-eastern.svg",
+      "entityId": "logotypus:china-eastern"
+    },
+    "china huaneng group": {
+      "companyName": "China Huaneng Group",
+      "file": "by-company/china-huaneng-group.svg",
+      "entityId": "china-huaneng-group"
+    },
+    "china life insurance": {
+      "companyName": "China Life Insurance",
+      "file": "by-company/china-life-insurance.svg",
+      "entityId": "china-life-insurance"
+    },
+    "china merchants bank": {
+      "companyName": "China Merchants Bank",
+      "file": "by-company/china-merchants-bank.svg",
+      "entityId": "china-merchants-bank"
+    },
+    "china mobile communications": {
+      "companyName": "China Mobile Communications",
+      "file": "by-company/china-mobile-communications.svg",
+      "entityId": "china-mobile-communications"
+    },
+    "china mobile": {
+      "companyName": "China Mobile Communications",
+      "file": "by-company/china-mobile-communications.svg",
+      "entityId": "china-mobile-communications"
+    },
+    "china national offshore oil": {
+      "companyName": "China National Offshore Oil",
+      "file": "by-company/china-national-offshore-oil.svg",
+      "entityId": "china-national-offshore-oil"
+    },
+    "cnooc": {
+      "companyName": "China National Offshore Oil",
+      "file": "by-company/china-national-offshore-oil.svg",
+      "entityId": "china-national-offshore-oil"
+    },
+    "cnooc group": {
+      "companyName": "China National Offshore Oil",
+      "file": "by-company/china-national-offshore-oil.svg",
+      "entityId": "china-national-offshore-oil"
+    },
+    "china national petroleum": {
+      "companyName": "China National Petroleum",
+      "file": "by-company/china-national-petroleum.svg",
+      "entityId": "china-national-petroleum"
+    },
+    "cnpc": {
+      "companyName": "China National Petroleum",
+      "file": "by-company/china-national-petroleum.svg",
+      "entityId": "china-national-petroleum"
+    },
+    "china post group": {
+      "companyName": "China Post Group",
+      "file": "by-company/china-post-group.svg",
+      "entityId": "china-post-group"
+    },
+    "china post": {
+      "companyName": "China Post Group",
+      "file": "by-company/china-post-group.svg",
+      "entityId": "china-post-group"
+    },
+    "china resources": {
+      "companyName": "China Resources",
+      "file": "by-company/china-resources.svg",
+      "entityId": "china-resources-national"
+    },
+    "china southern airlines": {
+      "companyName": "China Southern Airlines",
+      "file": "by-company/china-southern-airlines.svg",
+      "entityId": "logotypus:china-southern-airlines"
+    },
+    "china state construction engineering": {
+      "companyName": "China State Construction Engineering",
+      "file": "by-company/china-state-construction-engineering.svg",
+      "entityId": "china-state-construction-engineering"
+    },
+    "cscec": {
+      "companyName": "China State Construction Engineering",
+      "file": "by-company/china-state-construction-engineering.svg",
+      "entityId": "china-state-construction-engineering"
+    },
+    "china state construction": {
+      "companyName": "China State Construction Engineering",
+      "file": "by-company/china-state-construction-engineering.svg",
+      "entityId": "china-state-construction-engineering"
+    },
+    "china telecommunications": {
+      "companyName": "China Telecommunications",
+      "file": "by-company/china-telecommunications.svg",
+      "entityId": "china-telecommunications"
+    },
+    "china telecom": {
+      "companyName": "China Telecommunications",
+      "file": "by-company/china-telecommunications.svg",
+      "entityId": "china-telecommunications"
+    },
+    "china tower": {
+      "companyName": "China Tower",
+      "file": "by-company/china-tower.svg",
+      "entityId": "logotypus:china-tower"
+    },
+    "china united network communications": {
+      "companyName": "China United Network Communications",
+      "file": "by-company/china-united-network-communications.svg",
+      "entityId": "china-united-network-communications"
+    },
+    "china unicom": {
+      "companyName": "China United Network Communications",
+      "file": "by-company/china-united-network-communications.svg",
+      "entityId": "china-united-network-communications"
+    },
+    "chow tai fook": {
+      "companyName": "Chow Tai Fook",
+      "file": "by-company/chow-tai-fook.svg",
+      "entityId": "logotypus:chow-tai-fook"
+    },
+    "christian dior": {
+      "companyName": "Christian Dior",
+      "file": "by-company/christian-dior.svg",
+      "entityId": "christian-dior"
+    },
+    "chs": {
+      "companyName": "CHS",
+      "file": "by-company/chs.svg",
+      "entityId": "chs"
+    },
+    "chubb": {
+      "companyName": "Chubb",
+      "file": "by-company/chubb.svg",
+      "entityId": "chubb"
+    },
+    "cigna group": {
+      "companyName": "Cigna Group",
+      "file": "by-company/cigna-group.svg",
+      "entityId": "cigna"
+    },
+    "cisco systems": {
+      "companyName": "Cisco Systems",
+      "file": "by-company/cisco-systems.svg",
+      "entityId": "cisco-systems-inc"
+    },
+    "citic group": {
+      "companyName": "CITIC Group",
+      "file": "by-company/citic-group.svg",
+      "entityId": "citic-group"
+    },
+    "citic": {
+      "companyName": "CITIC Group",
+      "file": "by-company/citic-group.svg",
+      "entityId": "citic-group"
+    },
+    "citigroup": {
+      "companyName": "Citigroup",
+      "file": "by-company/citigroup.svg",
+      "entityId": "citigroup"
+    },
+    "coca cola": {
+      "companyName": "Coca-Cola",
+      "file": "by-company/coca-cola.svg",
+      "entityId": "coca-cola"
+    },
+    "cofco": {
+      "companyName": "COFCO",
+      "file": "by-company/cofco.svg",
+      "entityId": "cofco"
+    },
+    "中粮": {
+      "companyName": "COFCO",
+      "file": "by-company/cofco.svg",
+      "entityId": "cofco"
+    },
+    "中粮集团": {
+      "companyName": "COFCO",
+      "file": "by-company/cofco.svg",
+      "entityId": "cofco"
+    },
+    "comac": {
+      "companyName": "Comac",
+      "file": "by-company/comac.svg",
+      "entityId": "logotypus:comac"
+    },
+    "comcast": {
+      "companyName": "Comcast",
+      "file": "by-company/comcast.svg",
+      "entityId": "comcast"
+    },
+    "commonwealth bank of australia": {
+      "companyName": "Commonwealth Bank of Australia",
+      "file": "by-company/commonwealth-bank-of-australia.svg",
+      "entityId": "commonwealth-bank-of-australia"
+    },
+    "commbank": {
+      "companyName": "Commonwealth Bank of Australia",
+      "file": "by-company/commonwealth-bank-of-australia.svg",
+      "entityId": "commonwealth-bank-of-australia"
+    },
+    "commonwealth bank": {
+      "companyName": "Commonwealth Bank of Australia",
+      "file": "by-company/commonwealth-bank-of-australia.svg",
+      "entityId": "commonwealth-bank-of-australia"
+    },
+    "compass group": {
+      "companyName": "Compass Group",
+      "file": "by-company/compass-group.svg",
+      "entityId": "compass-group"
+    },
+    "conocophillips": {
+      "companyName": "ConocoPhillips",
+      "file": "by-company/conocophillips.svg",
+      "entityId": "conocophillips"
+    },
+    "contemporary amperex technology catl": {
+      "companyName": "Contemporary Amperex Technology (CATL)",
+      "file": "by-company/contemporary-amperex-technology-catl.svg",
+      "entityId": "contemporary-amperex-technology"
+    },
+    "catl": {
+      "companyName": "Contemporary Amperex Technology (CATL)",
+      "file": "by-company/contemporary-amperex-technology-catl.svg",
+      "entityId": "contemporary-amperex-technology"
+    },
+    "宁德时代": {
+      "companyName": "Contemporary Amperex Technology (CATL)",
+      "file": "by-company/contemporary-amperex-technology-catl.svg",
+      "entityId": "contemporary-amperex-technology"
+    },
+    "宁德时代新能源": {
+      "companyName": "Contemporary Amperex Technology (CATL)",
+      "file": "by-company/contemporary-amperex-technology-catl.svg",
+      "entityId": "contemporary-amperex-technology"
+    },
+    "coop group": {
+      "companyName": "Coop Group",
+      "file": "by-company/coop-group.svg",
+      "entityId": "coop-group"
+    },
+    "cosco shipping": {
+      "companyName": "COSCO Shipping",
+      "file": "by-company/cosco-shipping.svg",
+      "entityId": "china-cosco-shipping"
+    },
+    "cosco": {
+      "companyName": "COSCO Shipping",
+      "file": "by-company/cosco-shipping.svg",
+      "entityId": "china-cosco-shipping"
+    },
+    "中远海运": {
+      "companyName": "COSCO Shipping",
+      "file": "by-company/cosco-shipping.svg",
+      "entityId": "china-cosco-shipping"
+    },
+    "costco wholesale": {
+      "companyName": "Costco Wholesale",
+      "file": "by-company/costco-wholesale.svg",
+      "entityId": "costco"
+    },
+    "credit agricole": {
+      "companyName": "Crédit Agricole",
+      "file": "by-company/credit-agricole.svg",
+      "entityId": "credit-agricole"
+    },
+    "credit mutuel group": {
+      "companyName": "Crédit Mutuel Group",
+      "file": "by-company/credit-mutuel-group.svg",
+      "entityId": "credit-mutuel-group"
+    },
+    "crh": {
+      "companyName": "CRH",
+      "file": "by-company/crh.svg",
+      "entityId": "crh"
+    },
+    "crrc group": {
+      "companyName": "CRRC Group",
+      "file": "by-company/crrc-group.svg",
+      "entityId": "crrc-group"
+    },
+    "crrc": {
+      "companyName": "CRRC Group",
+      "file": "by-company/crrc-group.svg",
+      "entityId": "crrc-group"
+    },
+    "中国中车": {
+      "companyName": "CRRC Group",
+      "file": "by-company/crrc-group.svg",
+      "entityId": "crrc-group"
+    },
+    "cummins": {
+      "companyName": "Cummins",
+      "file": "by-company/cummins.svg",
+      "entityId": "cummins"
+    },
+    "cvs health": {
+      "companyName": "CVS Health",
+      "file": "by-company/cvs-health.svg",
+      "entityId": "cvs-health"
+    },
+    "cvs": {
+      "companyName": "CVS Health",
+      "file": "by-company/cvs-health.svg",
+      "entityId": "cvs-health"
+    },
+    "daikin industries": {
+      "companyName": "Daikin Industries",
+      "file": "by-company/daikin-industries.svg",
+      "entityId": "daikin-industries"
+    },
+    "daikin": {
+      "companyName": "Daikin Industries",
+      "file": "by-company/daikin-industries.svg",
+      "entityId": "daikin-industries"
+    },
+    "daiwa house industry": {
+      "companyName": "Daiwa House Industry",
+      "file": "by-company/daiwa-house-industry.svg",
+      "entityId": "daiwa-house-industry"
+    },
+    "daiwa house": {
+      "companyName": "Daiwa House Industry",
+      "file": "by-company/daiwa-house-industry.svg",
+      "entityId": "daiwa-house-industry"
+    },
+    "deepseek": {
+      "companyName": "DeepSeek",
+      "file": "by-company/deepseek.svg",
+      "entityId": "logotypus:deepseek"
+    },
+    "deere": {
+      "companyName": "Deere",
+      "file": "by-company/deere.svg",
+      "entityId": "deere"
+    },
+    "john deere": {
+      "companyName": "Deere",
+      "file": "by-company/deere.svg",
+      "entityId": "deere"
+    },
+    "dell technologies": {
+      "companyName": "Dell Technologies",
+      "file": "by-company/dell-technologies.svg",
+      "entityId": "dell-technologies"
+    },
+    "delta air lines": {
+      "companyName": "Delta Air Lines",
+      "file": "by-company/delta-air-lines.svg",
+      "entityId": "delta-air-lines"
+    },
+    "denso": {
+      "companyName": "Denso",
+      "file": "by-company/denso.svg",
+      "entityId": "denso"
+    },
+    "deutsche bahn": {
+      "companyName": "Deutsche Bahn",
+      "file": "by-company/deutsche-bahn.svg",
+      "entityId": "deutsche-bahn"
+    },
+    "deutsche bank": {
+      "companyName": "Deutsche Bank",
+      "file": "by-company/deutsche-bank.svg",
+      "entityId": "deutsche-bank"
+    },
+    "deutsche telekom": {
+      "companyName": "Deutsche Telekom",
+      "file": "by-company/deutsche-telekom.svg",
+      "entityId": "deutsche-telekom"
+    },
+    "dhl group": {
+      "companyName": "DHL Group",
+      "file": "by-company/dhl-group.svg",
+      "entityId": "deutsche-post-dhl-group"
+    },
+    "dhl": {
+      "companyName": "DHL Group",
+      "file": "by-company/dhl-group.svg",
+      "entityId": "deutsche-post-dhl-group"
+    },
+    "dji": {
+      "companyName": "DJI",
+      "file": "by-company/dji.svg",
+      "entityId": "logotypus:dji"
+    },
+    "dollar general": {
+      "companyName": "Dollar General",
+      "file": "by-company/dollar-general.svg",
+      "entityId": "dollar-general"
+    },
+    "dow": {
+      "companyName": "Dow",
+      "file": "by-company/dow.svg",
+      "entityId": "dow"
+    },
+    "dsv": {
+      "companyName": "DSV",
+      "file": "by-company/dsv.svg",
+      "entityId": "dsv"
+    },
+    "e on": {
+      "companyName": "E.ON",
+      "file": "by-company/eon.svg",
+      "entityId": "e-on-2"
+    },
+    "electricite de france": {
+      "companyName": "Electricité de France",
+      "file": "by-company/electricite-de-france.svg",
+      "entityId": "electricite-de-france"
+    },
+    "edf": {
+      "companyName": "Electricité de France",
+      "file": "by-company/electricite-de-france.svg",
+      "entityId": "electricite-de-france"
+    },
+    "法国电力": {
+      "companyName": "Electricité de France",
+      "file": "by-company/electricite-de-france.svg",
+      "entityId": "electricite-de-france"
+    },
+    "eli lilly": {
+      "companyName": "Eli Lilly",
+      "file": "by-company/eli-lilly.svg",
+      "entityId": "eli-lilly"
+    },
+    "emirates group": {
+      "companyName": "Emirates Group",
+      "file": "by-company/emirates-group.svg",
+      "entityId": "emirates-group"
+    },
+    "enbridge": {
+      "companyName": "Enbridge",
+      "file": "by-company/enbridge.svg",
+      "entityId": "enbridge"
+    },
+    "enel": {
+      "companyName": "Enel",
+      "file": "by-company/enel.svg",
+      "entityId": "enel"
+    },
+    "eneos holdings": {
+      "companyName": "ENEOS Holdings",
+      "file": "by-company/eneos-holdings.svg",
+      "entityId": "jxtg-holdings"
+    },
+    "energie baden wurttemberg": {
+      "companyName": "Energie Baden-Württemberg",
+      "file": "by-company/energie-baden-wurttemberg.svg",
+      "entityId": "energie-baden-wurttemberg"
+    },
+    "enbw": {
+      "companyName": "Energie Baden-Württemberg",
+      "file": "by-company/energie-baden-wurttemberg.svg",
+      "entityId": "energie-baden-wurttemberg"
+    },
+    "engie": {
+      "companyName": "Engie",
+      "file": "by-company/engie.svg",
+      "entityId": "engie"
+    },
+    "eni": {
+      "companyName": "ENI",
+      "file": "by-company/eni.svg",
+      "entityId": "eni-2"
+    },
+    "enterprise products partners": {
+      "companyName": "Enterprise Products Partners",
+      "file": "by-company/enterprise-products-partners.svg",
+      "entityId": "enterprise-products-partners"
+    },
+    "eprolo": {
+      "companyName": "Eprolo",
+      "file": "by-company/eprolo.svg",
+      "entityId": "logotypus:eprolo"
+    },
+    "equinor": {
+      "companyName": "Equinor",
+      "file": "by-company/equinor.svg",
+      "entityId": "equinor"
+    },
+    "evergrande": {
+      "companyName": "Evergrande",
+      "file": "by-company/evergrande.svg",
+      "entityId": "logotypus:evergrande"
+    },
+    "exxon mobil holdings": {
+      "companyName": "Exxon Mobil Holdings",
+      "file": "by-company/exxon-mobil-holdings.svg",
+      "entityId": "exxon-mobil"
+    },
+    "exxonmobil": {
+      "companyName": "Exxon Mobil Holdings",
+      "file": "by-company/exxon-mobil-holdings.svg",
+      "entityId": "exxon-mobil"
+    },
+    "exxon mobil": {
+      "companyName": "Exxon Mobil Holdings",
+      "file": "by-company/exxon-mobil-holdings.svg",
+      "entityId": "exxon-mobil"
+    },
+    "fannie mae": {
+      "companyName": "Fannie Mae",
+      "file": "by-company/fannie-mae.svg",
+      "entityId": "fannie-mae"
+    },
+    "fedex": {
+      "companyName": "FedEx",
+      "file": "by-company/fedex.svg",
+      "entityId": "fedex"
+    },
+    "fomento economico mexicano": {
+      "companyName": "Fomento Económico Mexicano",
+      "file": "by-company/fomento-economico-mexicano.svg",
+      "entityId": "fomento-economico-mexicano"
+    },
+    "femsa": {
+      "companyName": "Fomento Económico Mexicano",
+      "file": "by-company/fomento-economico-mexicano.svg",
+      "entityId": "fomento-economico-mexicano"
+    },
+    "ford motor": {
+      "companyName": "Ford Motor",
+      "file": "by-company/ford-motor.svg",
+      "entityId": "ford-motor"
+    },
+    "formlabs": {
+      "companyName": "FormLabs",
+      "file": "by-company/formlabs.svg",
+      "entityId": "logotypus:formlabs"
+    },
+    "freddie mac": {
+      "companyName": "Freddie Mac",
+      "file": "by-company/freddie-mac.svg",
+      "entityId": "freddie-mac"
+    },
+    "g2a": {
+      "companyName": "G2A",
+      "file": "by-company/g2a.svg",
+      "entityId": "logotypus:g2a"
+    },
+    "ganfeng lithium": {
+      "companyName": "Ganfeng Lithium",
+      "file": "by-company/ganfeng-lithium.svg",
+      "entityId": "logotypus:ganfeng-lithium"
+    },
+    "gazprom": {
+      "companyName": "Gazprom",
+      "file": "by-company/gazprom.svg",
+      "entityId": "gazprom"
+    },
+    "gazprombank": {
+      "companyName": "Gazprombank",
+      "file": "by-company/gazprombank.svg",
+      "entityId": "gazprombank"
+    },
+    "general dynamics": {
+      "companyName": "General Dynamics",
+      "file": "by-company/general-dynamics.svg",
+      "entityId": "general-dynamics"
+    },
+    "general motors": {
+      "companyName": "General Motors",
+      "file": "by-company/general-motors.svg",
+      "entityId": "general-motors"
+    },
+    "gnoce": {
+      "companyName": "Gnoce",
+      "file": "by-company/gnoce.svg",
+      "entityId": "logotypus:gnoce"
+    },
+    "goldman sachs group": {
+      "companyName": "Goldman Sachs Group",
+      "file": "by-company/goldman-sachs-group.svg",
+      "entityId": "goldman-sachs-group"
+    },
+    "goldway": {
+      "companyName": "Goldway",
+      "file": "by-company/goldway.svg",
+      "entityId": "logotypus:goldway"
+    },
+    "gsk": {
+      "companyName": "GSK",
+      "file": "by-company/gsk.svg",
+      "entityId": "glaxosmithkline"
+    },
+    "guangzhou automobile industry group": {
+      "companyName": "Guangzhou Automobile Industry Group",
+      "file": "by-company/guangzhou-automobile-industry-group.svg",
+      "entityId": "guangzhou-automobile-industry-group"
+    },
+    "gac": {
+      "companyName": "Guangzhou Automobile Industry Group",
+      "file": "by-company/guangzhou-automobile-industry-group.svg",
+      "entityId": "guangzhou-automobile-industry-group"
+    },
+    "广汽集团": {
+      "companyName": "Guangzhou Automobile Industry Group",
+      "file": "by-company/guangzhou-automobile-industry-group.svg",
+      "entityId": "guangzhou-automobile-industry-group"
+    },
+    "广汽": {
+      "companyName": "Guangzhou Automobile Industry Group",
+      "file": "by-company/guangzhou-automobile-industry-group.svg",
+      "entityId": "guangzhou-automobile-industry-group"
+    },
+    "haier smart home": {
+      "companyName": "Haier Smart Home",
+      "file": "by-company/haier-smart-home.svg",
+      "entityId": "qingdao-haier"
+    },
+    "haier": {
+      "companyName": "Haier Smart Home",
+      "file": "by-company/haier-smart-home.svg",
+      "entityId": "qingdao-haier"
+    },
+    "海尔": {
+      "companyName": "Haier Smart Home",
+      "file": "by-company/haier-smart-home.svg",
+      "entityId": "qingdao-haier"
+    },
+    "hainan airlines": {
+      "companyName": "Hainan Airlines",
+      "file": "by-company/hainan-airlines.svg",
+      "entityId": "logotypus:hainan-airlines"
+    },
+    "hanwha": {
+      "companyName": "Hanwha",
+      "file": "by-company/hanwha.svg",
+      "entityId": "hanwha"
+    },
+    "hdfc bank": {
+      "companyName": "HDFC Bank",
+      "file": "by-company/hdfc-bank.svg",
+      "entityId": "hdfc-bank"
+    },
+    "heraeus holding": {
+      "companyName": "Heraeus Holding",
+      "file": "by-company/heraeus-holding.svg",
+      "entityId": "heraeus-holding"
+    },
+    "hewlett packard enterprise": {
+      "companyName": "Hewlett Packard Enterprise",
+      "file": "by-company/hewlett-packard-enterprise.svg",
+      "entityId": "hewlett-packard-enterprise"
+    },
+    "hikvision": {
+      "companyName": "Hikvision",
+      "file": "by-company/hikvision.svg",
+      "entityId": "logotypus:hikvision"
+    },
+    "hitachi": {
+      "companyName": "Hitachi",
+      "file": "by-company/hitachi.svg",
+      "entityId": "hitachi"
+    },
+    "home depot": {
+      "companyName": "Home Depot",
+      "file": "by-company/home-depot.svg",
+      "entityId": "home-depot"
+    },
+    "hon hai precision industry": {
+      "companyName": "Hon Hai Precision Industry",
+      "file": "by-company/hon-hai-precision-industry.svg",
+      "entityId": "hon-hai-precision-industry"
+    },
+    "foxconn": {
+      "companyName": "Hon Hai Precision Industry",
+      "file": "by-company/hon-hai-precision-industry.svg",
+      "entityId": "hon-hai-precision-industry"
+    },
+    "honda motor": {
+      "companyName": "Honda Motor",
+      "file": "by-company/honda-motor.svg",
+      "entityId": "honda-motor"
+    },
+    "honeywell technologies": {
+      "companyName": "Honeywell Technologies",
+      "file": "by-company/honeywell-technologies.svg",
+      "entityId": "honeywell-international"
+    },
+    "honeywell": {
+      "companyName": "Honeywell Technologies",
+      "file": "by-company/honeywell-technologies.svg",
+      "entityId": "honeywell-international"
+    },
+    "honor": {
+      "companyName": "Honor",
+      "file": "by-company/honor.svg",
+      "entityId": "logotypus:honor"
+    },
+    "hp": {
+      "companyName": "HP",
+      "file": "by-company/hp.svg",
+      "entityId": "hp"
+    },
+    "hsbc holdings": {
+      "companyName": "HSBC Holdings",
+      "file": "by-company/hsbc-holdings.svg",
+      "entityId": "hsbc-holdings"
+    },
+    "huawei investment and holding": {
+      "companyName": "Huawei Investment & Holding",
+      "file": "by-company/huawei-investment-holding.svg",
+      "entityId": "huawei-investment-holding"
+    },
+    "华为": {
+      "companyName": "Huawei Investment & Holding",
+      "file": "by-company/huawei-investment-holding.svg",
+      "entityId": "huawei-investment-holding"
+    },
+    "huawei": {
+      "companyName": "Huawei Investment & Holding",
+      "file": "by-company/huawei-investment-holding.svg",
+      "entityId": "huawei-investment-holding"
+    },
+    "humana": {
+      "companyName": "Humana",
+      "file": "by-company/humana.svg",
+      "entityId": "humana"
+    },
+    "hyundai mobis": {
+      "companyName": "Hyundai Mobis",
+      "file": "by-company/hyundai-mobis.svg",
+      "entityId": "hyundai-mobis"
+    },
+    "hyundai motor": {
+      "companyName": "Hyundai Motor",
+      "file": "by-company/hyundai-motor.svg",
+      "entityId": "hyundai-motor"
+    },
+    "iberdrola": {
+      "companyName": "Iberdrola",
+      "file": "by-company/iberdrola.svg",
+      "entityId": "iberdrola"
+    },
+    "icici bank": {
+      "companyName": "ICICI Bank",
+      "file": "by-company/icici-bank.svg",
+      "entityId": "icici-bank"
+    },
+    "icici": {
+      "companyName": "ICICI Bank",
+      "file": "by-company/icici-bank.svg",
+      "entityId": "icici-bank"
+    },
+    "idemitsu kosan": {
+      "companyName": "Idemitsu Kosan",
+      "file": "by-company/idemitsu-kosan.svg",
+      "entityId": "idemitsu-kosan"
+    },
+    "idemitsu": {
+      "companyName": "Idemitsu Kosan",
+      "file": "by-company/idemitsu-kosan.svg",
+      "entityId": "idemitsu-kosan"
+    },
+    "出光兴产": {
+      "companyName": "Idemitsu Kosan",
+      "file": "by-company/idemitsu-kosan.svg",
+      "entityId": "idemitsu-kosan"
+    },
+    "inditex": {
+      "companyName": "Inditex",
+      "file": "by-company/inditex.svg",
+      "entityId": "inditex"
+    },
+    "industrial and commercial bank of china": {
+      "companyName": "Industrial & Commercial Bank of China",
+      "file": "by-company/industrial-commercial-bank-of-china.svg",
+      "entityId": "industrial-commercial-bank-of-china"
+    },
+    "icbc": {
+      "companyName": "Industrial & Commercial Bank of China",
+      "file": "by-company/industrial-commercial-bank-of-china.svg",
+      "entityId": "industrial-commercial-bank-of-china"
+    },
+    "中国工商银行": {
+      "companyName": "Industrial & Commercial Bank of China",
+      "file": "by-company/industrial-commercial-bank-of-china.svg",
+      "entityId": "industrial-commercial-bank-of-china"
+    },
+    "工商银行": {
+      "companyName": "Industrial & Commercial Bank of China",
+      "file": "by-company/industrial-commercial-bank-of-china.svg",
+      "entityId": "industrial-commercial-bank-of-china"
+    },
+    "industrial bank": {
+      "companyName": "Industrial Bank",
+      "file": "by-company/industrial-bank.svg",
+      "entityId": "industrial-bank"
+    },
+    "industrial bank of china": {
+      "companyName": "Industrial Bank",
+      "file": "by-company/industrial-bank.svg",
+      "entityId": "industrial-bank"
+    },
+    "兴业银行": {
+      "companyName": "Industrial Bank",
+      "file": "by-company/industrial-bank.svg",
+      "entityId": "industrial-bank"
+    },
+    "ing group": {
+      "companyName": "ING Group",
+      "file": "by-company/ing-group.svg",
+      "entityId": "ing-group"
+    },
+    "ingka holding ikea": {
+      "companyName": "Ingka Holding (IKEA)",
+      "file": "by-company/ingka-holding-ikea.svg",
+      "entityId": "ingka-group"
+    },
+    "ikea": {
+      "companyName": "Ingka Holding (IKEA)",
+      "file": "by-company/ingka-holding-ikea.svg",
+      "entityId": "ingka-group"
+    },
+    "ingka group": {
+      "companyName": "Ingka Holding (IKEA)",
+      "file": "by-company/ingka-holding-ikea.svg",
+      "entityId": "ingka-group"
+    },
+    "ingram micro holding": {
+      "companyName": "Ingram Micro Holding",
+      "file": "by-company/ingram-micro-holding.svg",
+      "entityId": "ingram-micro"
+    },
+    "inspur": {
+      "companyName": "Inspur",
+      "file": "by-company/inspur.svg",
+      "entityId": "logotypus:inspur"
+    },
+    "intel": {
+      "companyName": "Intel",
+      "file": "by-company/intel.svg",
+      "entityId": "intel"
+    },
+    "international airlines group": {
+      "companyName": "International Airlines Group",
+      "file": "by-company/international-airlines-group.svg",
+      "entityId": "international-airlines-group"
+    },
+    "iag": {
+      "companyName": "International Airlines Group",
+      "file": "by-company/international-airlines-group.svg",
+      "entityId": "international-airlines-group"
+    },
+    "international business machines": {
+      "companyName": "International Business Machines",
+      "file": "by-company/international-business-machines.svg",
+      "entityId": "ibm"
+    },
+    "ibm": {
+      "companyName": "International Business Machines",
+      "file": "by-company/international-business-machines.svg",
+      "entityId": "ibm"
+    },
+    "intesa sanpaolo": {
+      "companyName": "Intesa Sanpaolo",
+      "file": "by-company/intesa-sanpaolo.svg",
+      "entityId": "intesa-sanpaolo"
+    },
+    "iqiyi": {
+      "companyName": "iQIYI",
+      "file": "by-company/iqiyi.svg",
+      "entityId": "logotypus:iqiyi"
+    },
+    "iqvia": {
+      "companyName": "IQVIA",
+      "file": "by-company/iqvia.svg",
+      "entityId": "logotypus:iqvia"
+    },
+    "italki": {
+      "companyName": "italki",
+      "file": "by-company/italki.svg",
+      "entityId": "logotypus:italki"
+    },
+    "itau unibanco holding": {
+      "companyName": "Itau Unibanco Holding",
+      "file": "by-company/itau-unibanco-holding.svg",
+      "entityId": "itau-unibanco-holding"
+    },
+    "itochu": {
+      "companyName": "ITOCHU",
+      "file": "by-company/itochu.svg",
+      "entityId": "itochu"
+    },
+    "j sainsbury": {
+      "companyName": "J Sainsbury",
+      "file": "by-company/j-sainsbury.svg",
+      "entityId": "j-sainsbury"
+    },
+    "japan post holdings": {
+      "companyName": "Japan Post Holdings",
+      "file": "by-company/japan-post-holdings.svg",
+      "entityId": "japan-post-holdings"
+    },
+    "japan postal group": {
+      "companyName": "Japan Post Holdings",
+      "file": "by-company/japan-post-holdings.svg",
+      "entityId": "japan-post-holdings"
+    },
+    "japan post": {
+      "companyName": "Japan Post Holdings",
+      "file": "by-company/japan-post-holdings.svg",
+      "entityId": "japan-post-holdings"
+    },
+    "jbs": {
+      "companyName": "JBS",
+      "file": "by-company/jbs.svg",
+      "entityId": "jbs"
+    },
+    "jd com": {
+      "companyName": "JD.com",
+      "file": "by-company/jdcom.svg",
+      "entityId": "jd-com"
+    },
+    "京东集团": {
+      "companyName": "JD.com",
+      "file": "by-company/jdcom.svg",
+      "entityId": "jd-com"
+    },
+    "jd": {
+      "companyName": "JD.com",
+      "file": "by-company/jdcom.svg",
+      "entityId": "jd-com"
+    },
+    "johnson and johnson": {
+      "companyName": "Johnson & Johnson",
+      "file": "by-company/johnson-johnson.svg",
+      "entityId": "johnson-johnson"
+    },
+    "jpmorgan chase": {
+      "companyName": "JPMorgan Chase",
+      "file": "by-company/jpmorgan-chase.svg",
+      "entityId": "jpmorgan-chase"
+    },
+    "kddi": {
+      "companyName": "KDDI",
+      "file": "by-company/kddi.svg",
+      "entityId": "kddi"
+    },
+    "kia": {
+      "companyName": "Kia",
+      "file": "by-company/kia.svg",
+      "entityId": "kia-motors"
+    },
+    "kla": {
+      "companyName": "KLA",
+      "file": "by-company/kla.svg",
+      "entityId": "logotypus:kla"
+    },
+    "koc holding": {
+      "companyName": "Koç Holding",
+      "file": "by-company/koc-holding.svg",
+      "entityId": "koc-holding"
+    },
+    "korea electric power": {
+      "companyName": "Korea Electric Power",
+      "file": "by-company/korea-electric-power.svg",
+      "entityId": "korea-electric-power"
+    },
+    "kroger": {
+      "companyName": "Kroger",
+      "file": "by-company/kroger.svg",
+      "entityId": "kroger"
+    },
+    "loreal": {
+      "companyName": "L'Oréal",
+      "file": "by-company/loreal.svg",
+      "entityId": "loreal"
+    },
+    "la poste": {
+      "companyName": "La Poste",
+      "file": "by-company/la-poste.svg",
+      "entityId": "la-poste"
+    },
+    "lenovo group": {
+      "companyName": "Lenovo Group",
+      "file": "by-company/lenovo-group.svg",
+      "entityId": "lenovo-group"
+    },
+    "lenovo": {
+      "companyName": "Lenovo Group",
+      "file": "by-company/lenovo-group.svg",
+      "entityId": "lenovo-group"
+    },
+    "lg chem": {
+      "companyName": "LG Chem",
+      "file": "by-company/lg-chem.svg",
+      "entityId": "lg-chem"
+    },
+    "lg electronics": {
+      "companyName": "LG Electronics",
+      "file": "by-company/lg-electronics.svg",
+      "entityId": "lg-electronics"
+    },
+    "li auto": {
+      "companyName": "Li Auto",
+      "file": "by-company/li-auto.svg",
+      "entityId": "logotypus:li-auto"
+    },
+    "liberty mutual insurance group": {
+      "companyName": "Liberty Mutual Insurance Group",
+      "file": "by-company/liberty-mutual-insurance-group.svg",
+      "entityId": "liberty-mutual-insurance-group"
+    },
+    "liberty mutual": {
+      "companyName": "Liberty Mutual Insurance Group",
+      "file": "by-company/liberty-mutual-insurance-group.svg",
+      "entityId": "liberty-mutual-insurance-group"
+    },
+    "linde": {
+      "companyName": "Linde",
+      "file": "by-company/linde.svg",
+      "entityId": "linde"
+    },
+    "lloyds banking group": {
+      "companyName": "Lloyds Banking Group",
+      "file": "by-company/lloyds-banking-group.svg",
+      "entityId": "lloyds-banking-group"
+    },
+    "lloyds": {
+      "companyName": "Lloyds Banking Group",
+      "file": "by-company/lloyds-banking-group.svg",
+      "entityId": "lloyds-banking-group"
+    },
+    "lloyds bank": {
+      "companyName": "Lloyds Banking Group",
+      "file": "by-company/lloyds-banking-group.svg",
+      "entityId": "lloyds-banking-group"
+    },
+    "lockheed martin": {
+      "companyName": "Lockheed Martin",
+      "file": "by-company/lockheed-martin.svg",
+      "entityId": "lockheed-martin"
+    },
+    "longi": {
+      "companyName": "LONGi",
+      "file": "by-company/longi.svg",
+      "entityId": "logotypus:longi"
+    },
+    "lowe": {
+      "companyName": "Lowe's",
+      "file": "by-company/lowes.svg",
+      "entityId": "lowes"
+    },
+    "lufthansa group": {
+      "companyName": "Lufthansa Group",
+      "file": "by-company/lufthansa-group.svg",
+      "entityId": "lufthansa-group"
+    },
+    "lufthansa": {
+      "companyName": "Lufthansa Group",
+      "file": "by-company/lufthansa-group.svg",
+      "entityId": "lufthansa-group"
+    },
+    "lukoil": {
+      "companyName": "Lukoil",
+      "file": "by-company/lukoil.svg",
+      "entityId": "lukoil"
+    },
+    "maersk group": {
+      "companyName": "Maersk Group",
+      "file": "by-company/maersk-group.svg",
+      "entityId": "maersk-group"
+    },
+    "magna international": {
+      "companyName": "Magna International",
+      "file": "by-company/magna-international.svg",
+      "entityId": "magna-international"
+    },
+    "magna": {
+      "companyName": "Magna International",
+      "file": "by-company/magna-international.svg",
+      "entityId": "magna-international"
+    },
+    "mapfre group": {
+      "companyName": "Mapfre Group",
+      "file": "by-company/mapfre-group.svg",
+      "entityId": "mapfre-group"
+    },
+    "marathon petroleum": {
+      "companyName": "Marathon Petroleum",
+      "file": "by-company/marathon-petroleum.svg",
+      "entityId": "marathon-petroleum"
+    },
+    "marathon": {
+      "companyName": "Marathon Petroleum",
+      "file": "by-company/marathon-petroleum.svg",
+      "entityId": "marathon-petroleum"
+    },
+    "marubeni": {
+      "companyName": "Marubeni",
+      "file": "by-company/marubeni.svg",
+      "entityId": "marubeni"
+    },
+    "massachusetts mutual life insurance": {
+      "companyName": "Massachusetts Mutual Life Insurance",
+      "file": "by-company/massachusetts-mutual-life-insurance.svg",
+      "entityId": "massachusetts-mutual-life-insurance"
+    },
+    "massmutual": {
+      "companyName": "Massachusetts Mutual Life Insurance",
+      "file": "by-company/massachusetts-mutual-life-insurance.svg",
+      "entityId": "massachusetts-mutual-life-insurance"
+    },
+    "massachusetts mutual": {
+      "companyName": "Massachusetts Mutual Life Insurance",
+      "file": "by-company/massachusetts-mutual-life-insurance.svg",
+      "entityId": "massachusetts-mutual-life-insurance"
+    },
+    "maxthon": {
+      "companyName": "Maxthon",
+      "file": "by-company/maxthon.svg",
+      "entityId": "logotypus:maxthon"
+    },
+    "mckesson": {
+      "companyName": "McKesson",
+      "file": "by-company/mckesson.svg",
+      "entityId": "mckesson"
+    },
+    "medtronic": {
+      "companyName": "Medtronic",
+      "file": "by-company/medtronic.svg",
+      "entityId": "medtronic"
+    },
+    "meituan": {
+      "companyName": "Meituan",
+      "file": "by-company/meituan.svg",
+      "entityId": "meituan"
+    },
+    "美团": {
+      "companyName": "Meituan",
+      "file": "by-company/meituan.svg",
+      "entityId": "meituan"
+    },
+    "mercadona": {
+      "companyName": "Mercadona",
+      "file": "by-company/mercadona.svg",
+      "entityId": "mercadona"
+    },
+    "mercedes benz group": {
+      "companyName": "Mercedes-Benz Group",
+      "file": "by-company/mercedes-benz-group.svg",
+      "entityId": "daimler"
+    },
+    "mercedes benz": {
+      "companyName": "Mercedes-Benz Group",
+      "file": "by-company/mercedes-benz-group.svg",
+      "entityId": "daimler"
+    },
+    "meta platforms": {
+      "companyName": "Meta Platforms",
+      "file": "by-company/meta-platforms.svg",
+      "entityId": "facebook"
+    },
+    "meta": {
+      "companyName": "Meta Platforms",
+      "file": "by-company/meta-platforms.svg",
+      "entityId": "facebook"
+    },
+    "metlife": {
+      "companyName": "MetLife",
+      "file": "by-company/metlife.svg",
+      "entityId": "metlife"
+    },
+    "micron technology": {
+      "companyName": "Micron Technology",
+      "file": "by-company/micron-technology.svg",
+      "entityId": "micron-technology"
+    },
+    "microsoft": {
+      "companyName": "Microsoft",
+      "file": "by-company/microsoft.svg",
+      "entityId": "microsoft"
+    },
+    "midea group": {
+      "companyName": "Midea Group",
+      "file": "by-company/midea-group.svg",
+      "entityId": "midea-group"
+    },
+    "midea": {
+      "companyName": "Midea Group",
+      "file": "by-company/midea-group.svg",
+      "entityId": "midea-group"
+    },
+    "美的": {
+      "companyName": "Midea Group",
+      "file": "by-company/midea-group.svg",
+      "entityId": "midea-group"
+    },
+    "migros group": {
+      "companyName": "Migros Group",
+      "file": "by-company/migros-group.svg",
+      "entityId": "migros-group"
+    },
+    "mitsubishi corporation": {
+      "companyName": "Mitsubishi Corporation",
+      "file": "by-company/mitsubishi-corporation.svg",
+      "entityId": "mitsubishi"
+    },
+    "mitsubishi heavy industries": {
+      "companyName": "Mitsubishi Heavy Industries",
+      "file": "by-company/mitsubishi-heavy-industries.svg",
+      "entityId": "mitsubishi-heavy-industries"
+    },
+    "mitsubishi ufj financial group": {
+      "companyName": "Mitsubishi UFJ Financial Group",
+      "file": "by-company/mitsubishi-ufj-financial-group.svg",
+      "entityId": "mitsubishi-ufj-financial-group"
+    },
+    "mufg": {
+      "companyName": "Mitsubishi UFJ Financial Group",
+      "file": "by-company/mitsubishi-ufj-financial-group.svg",
+      "entityId": "mitsubishi-ufj-financial-group"
+    },
+    "mitsubishi ufj": {
+      "companyName": "Mitsubishi UFJ Financial Group",
+      "file": "by-company/mitsubishi-ufj-financial-group.svg",
+      "entityId": "mitsubishi-ufj-financial-group"
+    },
+    "mitsui": {
+      "companyName": "Mitsui",
+      "file": "by-company/mitsui.svg",
+      "entityId": "mitsui"
+    },
+    "mizuho financial group": {
+      "companyName": "Mizuho Financial Group",
+      "file": "by-company/mizuho-financial-group.svg",
+      "entityId": "mizuho-financial-group"
+    },
+    "modec": {
+      "companyName": "MODEC",
+      "file": "by-company/modec.svg",
+      "entityId": "logotypus:modec"
+    },
+    "mondelez international": {
+      "companyName": "Mondelēz International",
+      "file": "by-company/mondelez-international.svg",
+      "entityId": "mondelez-international"
+    },
+    "morgan stanley": {
+      "companyName": "Morgan Stanley",
+      "file": "by-company/morgan-stanley.svg",
+      "entityId": "morgan-stanley"
+    },
+    "msd": {
+      "companyName": "MSD",
+      "file": "by-company/msd.svg",
+      "entityId": "merck"
+    },
+    "merck": {
+      "companyName": "MSD",
+      "file": "by-company/msd.svg",
+      "entityId": "merck"
+    },
+    "munich re group": {
+      "companyName": "Munich Re Group",
+      "file": "by-company/munich-re-group.svg",
+      "entityId": "munich-re-group"
+    },
+    "national australia bank": {
+      "companyName": "National Australia Bank",
+      "file": "by-company/national-australia-bank.svg",
+      "entityId": "national-australia-bank"
+    },
+    "nationwide": {
+      "companyName": "Nationwide",
+      "file": "by-company/nationwide.svg",
+      "entityId": "nationwide"
+    },
+    "natwest group": {
+      "companyName": "NatWest Group",
+      "file": "by-company/natwest-group.svg",
+      "entityId": "natwest-group"
+    },
+    "natwest": {
+      "companyName": "NatWest Group",
+      "file": "by-company/natwest-group.svg",
+      "entityId": "natwest-group"
+    },
+    "ncl": {
+      "companyName": "NCL",
+      "file": "by-company/ncl.svg",
+      "entityId": "logotypus:ncl"
+    },
+    "nestle": {
+      "companyName": "Nestlé",
+      "file": "by-company/nestle.svg",
+      "entityId": "nestle"
+    },
+    "netflix": {
+      "companyName": "Netflix",
+      "file": "by-company/netflix.svg",
+      "entityId": "netflix"
+    },
+    "neusoft": {
+      "companyName": "Neusoft",
+      "file": "by-company/neusoft.svg",
+      "entityId": "logotypus:neusoft"
+    },
+    "new hope holding group": {
+      "companyName": "New Hope Holding Group",
+      "file": "by-company/new-hope-holding-group.svg",
+      "entityId": "new-hope-holding-group"
+    },
+    "new hope": {
+      "companyName": "New Hope Holding Group",
+      "file": "by-company/new-hope-holding-group.svg",
+      "entityId": "new-hope-holding-group"
+    },
+    "new hope group": {
+      "companyName": "New Hope Holding Group",
+      "file": "by-company/new-hope-holding-group.svg",
+      "entityId": "new-hope-holding-group"
+    },
+    "新希望": {
+      "companyName": "New Hope Holding Group",
+      "file": "by-company/new-hope-holding-group.svg",
+      "entityId": "new-hope-holding-group"
+    },
+    "new york life insurance": {
+      "companyName": "New York Life Insurance",
+      "file": "by-company/new-york-life-insurance.svg",
+      "entityId": "new-york-life-insurance"
+    },
+    "new york life": {
+      "companyName": "New York Life Insurance",
+      "file": "by-company/new-york-life-insurance.svg",
+      "entityId": "new-york-life-insurance"
+    },
+    "nike": {
+      "companyName": "Nike",
+      "file": "by-company/nike.svg",
+      "entityId": "nike"
+    },
+    "nio": {
+      "companyName": "NIO",
+      "file": "by-company/nio.svg",
+      "entityId": "logotypus:nio"
+    },
+    "nippon life insurance": {
+      "companyName": "Nippon Life Insurance",
+      "file": "by-company/nippon-life-insurance.svg",
+      "entityId": "nippon-life-insurance"
+    },
+    "nippon steel": {
+      "companyName": "Nippon Steel",
+      "file": "by-company/nippon-steel.svg",
+      "entityId": "nippon-steel-sumitomo-metal"
+    },
+    "nissan motor": {
+      "companyName": "Nissan Motor",
+      "file": "by-company/nissan-motor.svg",
+      "entityId": "nissan-motor"
+    },
+    "nissan": {
+      "companyName": "Nissan Motor",
+      "file": "by-company/nissan-motor.svg",
+      "entityId": "nissan-motor"
+    },
+    "northrop grumman": {
+      "companyName": "Northrop Grumman",
+      "file": "by-company/northrop-grumman.svg",
+      "entityId": "northrop-grumman"
+    },
+    "northwestern mutual": {
+      "companyName": "Northwestern Mutual",
+      "file": "by-company/northwestern-mutual.svg",
+      "entityId": "northwestern-mutual"
+    },
+    "northwestern mutual life": {
+      "companyName": "Northwestern Mutual",
+      "file": "by-company/northwestern-mutual.svg",
+      "entityId": "northwestern-mutual"
+    },
+    "novartis": {
+      "companyName": "Novartis",
+      "file": "by-company/novartis.svg",
+      "entityId": "novartis"
+    },
+    "novo nordisk": {
+      "companyName": "Novo Nordisk",
+      "file": "by-company/novo-nordisk.svg",
+      "entityId": "novo-nordisk"
+    },
+    "ntt": {
+      "companyName": "NTT",
+      "file": "by-company/ntt.svg",
+      "entityId": "nippon-telegraph-telephone"
+    },
+    "nippon telegraph and telephone": {
+      "companyName": "NTT",
+      "file": "by-company/ntt.svg",
+      "entityId": "nippon-telegraph-telephone"
+    },
+    "nvidia": {
+      "companyName": "Nvidia",
+      "file": "by-company/nvidia.svg",
+      "entityId": "nvidia"
+    },
+    "oil and natural gas": {
+      "companyName": "Oil & Natural Gas",
+      "file": "by-company/oil-natural-gas.svg",
+      "entityId": "oil-natural-gas"
+    },
+    "ongc": {
+      "companyName": "Oil & Natural Gas",
+      "file": "by-company/oil-natural-gas.svg",
+      "entityId": "oil-natural-gas"
+    },
+    "omv group": {
+      "companyName": "OMV Group",
+      "file": "by-company/omv-group.svg",
+      "entityId": "omv-group"
+    },
+    "oneok": {
+      "companyName": "Oneok",
+      "file": "by-company/oneok.svg",
+      "entityId": "oneok"
+    },
+    "oneplus": {
+      "companyName": "OnePlus",
+      "file": "by-company/oneplus.svg",
+      "entityId": "logotypus:oneplus"
+    },
+    "oocl": {
+      "companyName": "OOCL",
+      "file": "by-company/oocl.svg",
+      "entityId": "logotypus:oocl"
+    },
+    "oracle": {
+      "companyName": "Oracle",
+      "file": "by-company/oracle.svg",
+      "entityId": "oracle"
+    },
+    "orange": {
+      "companyName": "Orange",
+      "file": "by-company/orange.svg",
+      "entityId": "orange"
+    },
+    "orlen": {
+      "companyName": "Orlen",
+      "file": "by-company/orlen.svg",
+      "entityId": "orlen"
+    },
+    "panasonic holdings": {
+      "companyName": "Panasonic Holdings",
+      "file": "by-company/panasonic-holdings.svg",
+      "entityId": "panasonic"
+    },
+    "paypal holdings": {
+      "companyName": "PayPal Holdings",
+      "file": "by-company/paypal-holdings.svg",
+      "entityId": "paypal-holdings"
+    },
+    "paypal": {
+      "companyName": "PayPal Holdings",
+      "file": "by-company/paypal-holdings.svg",
+      "entityId": "paypal-holdings"
+    },
+    "pdd holdings": {
+      "companyName": "PDD Holdings",
+      "file": "by-company/pdd-holdings.svg",
+      "entityId": "pinduoduo"
+    },
+    "拼多多": {
+      "companyName": "PDD Holdings",
+      "file": "by-company/pdd-holdings.svg",
+      "entityId": "pinduoduo"
+    },
+    "pdd": {
+      "companyName": "PDD Holdings",
+      "file": "by-company/pdd-holdings.svg",
+      "entityId": "pinduoduo"
+    },
+    "pinduoduo": {
+      "companyName": "PDD Holdings",
+      "file": "by-company/pdd-holdings.svg",
+      "entityId": "pinduoduo"
+    },
+    "pegatron": {
+      "companyName": "Pegatron",
+      "file": "by-company/pegatron.svg",
+      "entityId": "pegatron"
+    },
+    "pemex": {
+      "companyName": "Pemex",
+      "file": "by-company/pemex.svg",
+      "entityId": "pemex"
+    },
+    "pepsico": {
+      "companyName": "PepsiCo",
+      "file": "by-company/pepsico.svg",
+      "entityId": "pepsico"
+    },
+    "performance food group": {
+      "companyName": "Performance Food Group",
+      "file": "by-company/performance-food-group.svg",
+      "entityId": "performance-food-group"
+    },
+    "pfg": {
+      "companyName": "Performance Food Group",
+      "file": "by-company/performance-food-group.svg",
+      "entityId": "performance-food-group"
+    },
+    "performance food": {
+      "companyName": "Performance Food Group",
+      "file": "by-company/performance-food-group.svg",
+      "entityId": "performance-food-group"
+    },
+    "pertamina": {
+      "companyName": "Pertamina",
+      "file": "by-company/pertamina.svg",
+      "entityId": "pertamina"
+    },
+    "petrobras": {
+      "companyName": "Petrobras",
+      "file": "by-company/petrobras.svg",
+      "entityId": "petrobras"
+    },
+    "petrochina": {
+      "companyName": "PetroChina",
+      "file": "by-company/petrochina.svg",
+      "entityId": "logotypus:petrochina"
+    },
+    "petronas": {
+      "companyName": "Petronas",
+      "file": "by-company/petronas.svg",
+      "entityId": "petronas"
+    },
+    "pfizer": {
+      "companyName": "Pfizer",
+      "file": "by-company/pfizer.svg",
+      "entityId": "pfizer"
+    },
+    "philip morris international": {
+      "companyName": "Philip Morris International",
+      "file": "by-company/philip-morris-international.svg",
+      "entityId": "philip-morris-international"
+    },
+    "phillips 66": {
+      "companyName": "Phillips 66",
+      "file": "by-company/phillips-66.svg",
+      "entityId": "phillips"
+    },
+    "ping an insurance": {
+      "companyName": "Ping An Insurance",
+      "file": "by-company/ping-an-insurance.svg",
+      "entityId": "ping-an-insurance"
+    },
+    "ping an": {
+      "companyName": "Ping An Insurance",
+      "file": "by-company/ping-an-insurance.svg",
+      "entityId": "ping-an-insurance"
+    },
+    "中国平安": {
+      "companyName": "Ping An Insurance",
+      "file": "by-company/ping-an-insurance.svg",
+      "entityId": "ping-an-insurance"
+    },
+    "pnc financial services group": {
+      "companyName": "PNC Financial Services Group",
+      "file": "by-company/pnc-financial-services-group.svg",
+      "entityId": "pnc-financial-services"
+    },
+    "pnc": {
+      "companyName": "PNC Financial Services Group",
+      "file": "by-company/pnc-financial-services-group.svg",
+      "entityId": "pnc-financial-services"
+    },
+    "posco holdings": {
+      "companyName": "POSCO Holdings",
+      "file": "by-company/posco-holdings.svg",
+      "entityId": "posco"
+    },
+    "procter and gamble": {
+      "companyName": "Procter & Gamble",
+      "file": "by-company/procter-gamble.svg",
+      "entityId": "procter-gamble"
+    },
+    "progressive": {
+      "companyName": "Progressive",
+      "file": "by-company/progressive.svg",
+      "entityId": "progressive"
+    },
+    "prudential financial": {
+      "companyName": "Prudential Financial",
+      "file": "by-company/prudential-financial.svg",
+      "entityId": "prudential-financial"
+    },
+    "psbc": {
+      "companyName": "PSBC",
+      "file": "by-company/psbc.svg",
+      "entityId": "logotypus:psbc"
+    },
+    "ptt": {
+      "companyName": "PTT",
+      "file": "by-company/ptt.svg",
+      "entityId": "ptt"
+    },
+    "publix super markets": {
+      "companyName": "Publix Super Markets",
+      "file": "by-company/publix-super-markets.svg",
+      "entityId": "publix-super-markets"
+    },
+    "publix": {
+      "companyName": "Publix Super Markets",
+      "file": "by-company/publix-super-markets.svg",
+      "entityId": "publix-super-markets"
+    },
+    "qualcomm": {
+      "companyName": "Qualcomm",
+      "file": "by-company/qualcomm.svg",
+      "entityId": "qualcomm"
+    },
+    "quanta computer": {
+      "companyName": "Quanta Computer",
+      "file": "by-company/quanta-computer.svg",
+      "entityId": "quanta-computer"
+    },
+    "rabobank group": {
+      "companyName": "Rabobank Group",
+      "file": "by-company/rabobank-group.svg",
+      "entityId": "rabobank"
+    },
+    "reliance industries": {
+      "companyName": "Reliance Industries",
+      "file": "by-company/reliance-industries.svg",
+      "entityId": "reliance-industries"
+    },
+    "renault": {
+      "companyName": "Renault",
+      "file": "by-company/renault.svg",
+      "entityId": "renault"
+    },
+    "repsol": {
+      "companyName": "Repsol",
+      "file": "by-company/repsol.svg",
+      "entityId": "repsol"
+    },
+    "rewe group": {
+      "companyName": "REWE Group",
+      "file": "by-company/rewe-group.svg",
+      "entityId": "rewe-group"
+    },
+    "rio tinto group": {
+      "companyName": "Rio Tinto Group",
+      "file": "by-company/rio-tinto-group.svg",
+      "entityId": "rio-tinto-group"
+    },
+    "roche group": {
+      "companyName": "Roche Group",
+      "file": "by-company/roche-group.svg",
+      "entityId": "roche-group"
+    },
+    "rosneft oil": {
+      "companyName": "Rosneft Oil",
+      "file": "by-company/rosneft-oil.svg",
+      "entityId": "rosneft-oil"
+    },
+    "rosneft": {
+      "companyName": "Rosneft Oil",
+      "file": "by-company/rosneft-oil.svg",
+      "entityId": "rosneft-oil"
+    },
+    "royal ahold delhaize": {
+      "companyName": "Royal Ahold Delhaize",
+      "file": "by-company/royal-ahold-delhaize.svg",
+      "entityId": "royal-ahold-delhaize"
+    },
+    "ahold delhaize": {
+      "companyName": "Royal Ahold Delhaize",
+      "file": "by-company/royal-ahold-delhaize.svg",
+      "entityId": "royal-ahold-delhaize"
+    },
+    "royal bank of canada": {
+      "companyName": "Royal Bank of Canada",
+      "file": "by-company/royal-bank-of-canada.svg",
+      "entityId": "royal-bank-of-canada"
+    },
+    "s f holding": {
+      "companyName": "S.F. Holding",
+      "file": "by-company/sf-holding.svg",
+      "entityId": "sf-holding"
+    },
+    "sf express": {
+      "companyName": "S.F. Holding",
+      "file": "by-company/sf-holding.svg",
+      "entityId": "sf-holding"
+    },
+    "顺丰": {
+      "companyName": "S.F. Holding",
+      "file": "by-company/sf-holding.svg",
+      "entityId": "sf-holding"
+    },
+    "safran": {
+      "companyName": "Safran",
+      "file": "by-company/safran.svg",
+      "entityId": "safran"
+    },
+    "saic motor": {
+      "companyName": "SAIC Motor",
+      "file": "by-company/saic-motor.svg",
+      "entityId": "saic-motor"
+    },
+    "saic": {
+      "companyName": "SAIC Motor",
+      "file": "by-company/saic-motor.svg",
+      "entityId": "saic-motor"
+    },
+    "上汽集团": {
+      "companyName": "SAIC Motor",
+      "file": "by-company/saic-motor.svg",
+      "entityId": "saic-motor"
+    },
+    "saint gobain": {
+      "companyName": "Saint-Gobain",
+      "file": "by-company/saint-gobain.svg",
+      "entityId": "saint-gobain"
+    },
+    "salesforce": {
+      "companyName": "Salesforce",
+      "file": "by-company/salesforce.svg",
+      "entityId": "salesforce-com"
+    },
+    "samsung electronics": {
+      "companyName": "Samsung Electronics",
+      "file": "by-company/samsung-electronics.svg",
+      "entityId": "samsung-electronics"
+    },
+    "sanofi": {
+      "companyName": "Sanofi",
+      "file": "by-company/sanofi.svg",
+      "entityId": "sanofi"
+    },
+    "sany": {
+      "companyName": "Sany",
+      "file": "by-company/sany.svg",
+      "entityId": "logotypus:sany"
+    },
+    "sap": {
+      "companyName": "SAP",
+      "file": "by-company/sap.svg",
+      "entityId": "sap"
+    },
+    "saudi aramco": {
+      "companyName": "Saudi Aramco",
+      "file": "by-company/saudi-aramco.svg",
+      "entityId": "saudi-aramco"
+    },
+    "aramco": {
+      "companyName": "Saudi Aramco",
+      "file": "by-company/saudi-aramco.svg",
+      "entityId": "saudi-aramco"
+    },
+    "sberbank": {
+      "companyName": "Sberbank",
+      "file": "by-company/sberbank.svg",
+      "entityId": "sberbank"
+    },
+    "schneider electric": {
+      "companyName": "Schneider Electric",
+      "file": "by-company/schneider-electric.svg",
+      "entityId": "schneider-electric"
+    },
+    "sea": {
+      "companyName": "Sea",
+      "file": "by-company/sea.svg",
+      "entityId": "logotypus:sea"
+    },
+    "shanghai airlines": {
+      "companyName": "Shanghai Airlines",
+      "file": "by-company/shanghai-airlines.svg",
+      "entityId": "logotypus:shanghai-airlines"
+    },
+    "shanghai pudong development bank": {
+      "companyName": "Shanghai Pudong Development Bank",
+      "file": "by-company/shanghai-pudong-development-bank.svg",
+      "entityId": "shanghai-pudong-development-bank"
+    },
+    "spdb": {
+      "companyName": "Shanghai Pudong Development Bank",
+      "file": "by-company/shanghai-pudong-development-bank.svg",
+      "entityId": "shanghai-pudong-development-bank"
+    },
+    "浦发银行": {
+      "companyName": "Shanghai Pudong Development Bank",
+      "file": "by-company/shanghai-pudong-development-bank.svg",
+      "entityId": "shanghai-pudong-development-bank"
+    },
+    "shell": {
+      "companyName": "Shell",
+      "file": "by-company/shell.svg",
+      "entityId": "royal-dutch-shell"
+    },
+    "siemens": {
+      "companyName": "Siemens",
+      "file": "by-company/siemens.svg",
+      "entityId": "siemens"
+    },
+    "sinopec group": {
+      "companyName": "Sinopec Group",
+      "file": "by-company/sinopec-group.svg",
+      "entityId": "sinopec-group"
+    },
+    "sinopec": {
+      "companyName": "Sinopec Group",
+      "file": "by-company/sinopec-group.svg",
+      "entityId": "sinopec-group"
+    },
+    "sk hynix": {
+      "companyName": "SK Hynix",
+      "file": "by-company/sk-hynix.svg",
+      "entityId": "sk-hynix"
+    },
+    "smic": {
+      "companyName": "SMIC",
+      "file": "by-company/smic.svg",
+      "entityId": "logotypus:smic"
+    },
+    "sncf group": {
+      "companyName": "SNCF Group",
+      "file": "by-company/sncf-group.svg",
+      "entityId": "sncf-group"
+    },
+    "societe generale": {
+      "companyName": "Société Générale",
+      "file": "by-company/societe-generale.svg",
+      "entityId": "societe-generale"
+    },
+    "softbank group": {
+      "companyName": "SoftBank Group",
+      "file": "by-company/softbank-group.svg",
+      "entityId": "softbank-group"
+    },
+    "sony": {
+      "companyName": "Sony",
+      "file": "by-company/sony.svg",
+      "entityId": "sony"
+    },
+    "spring airlines": {
+      "companyName": "Spring Airlines",
+      "file": "by-company/spring-airlines.svg",
+      "entityId": "logotypus:spring-airlines"
+    },
+    "standard chartered": {
+      "companyName": "Standard Chartered",
+      "file": "by-company/standard-chartered.svg",
+      "entityId": "standard-chartered"
+    },
+    "standard life": {
+      "companyName": "Standard Life",
+      "file": "by-company/standard-life.svg",
+      "entityId": "phoenix-group-holdings"
+    },
+    "starbucks": {
+      "companyName": "Starbucks",
+      "file": "by-company/starbucks.svg",
+      "entityId": "starbucks"
+    },
+    "starbucks coffee": {
+      "companyName": "Starbucks",
+      "file": "by-company/starbucks.svg",
+      "entityId": "starbucks"
+    },
+    "state bank of india": {
+      "companyName": "State Bank of India",
+      "file": "by-company/state-bank-of-india.svg",
+      "entityId": "state-bank-of-india"
+    },
+    "state grid": {
+      "companyName": "State Grid",
+      "file": "by-company/state-grid.svg",
+      "entityId": "state-grid"
+    },
+    "国家电网 state grid": {
+      "companyName": "State Grid",
+      "file": "by-company/state-grid.svg",
+      "entityId": "state-grid"
+    },
+    "国家电网": {
+      "companyName": "State Grid",
+      "file": "by-company/state-grid.svg",
+      "entityId": "state-grid"
+    },
+    "stellantis": {
+      "companyName": "Stellantis",
+      "file": "by-company/stellantis.svg",
+      "entityId": "stellantis"
+    },
+    "sumitomo": {
+      "companyName": "Sumitomo",
+      "file": "by-company/sumitomo.svg",
+      "entityId": "sumitomo"
+    },
+    "sumitomo electric industries": {
+      "companyName": "Sumitomo Electric Industries",
+      "file": "by-company/sumitomo-electric-industries.svg",
+      "entityId": "sumitomo-electric-industries"
+    },
+    "sumitomo life insurance": {
+      "companyName": "Sumitomo Life Insurance",
+      "file": "by-company/sumitomo-life-insurance.svg",
+      "entityId": "sumitomo-life-insurance"
+    },
+    "sumitomo mitsui financial group": {
+      "companyName": "Sumitomo Mitsui Financial Group",
+      "file": "by-company/sumitomo-mitsui-financial-group.svg",
+      "entityId": "sumitomo-mitsui-financial-group"
+    },
+    "suncor energy": {
+      "companyName": "Suncor Energy",
+      "file": "by-company/suncor-energy.svg",
+      "entityId": "suncor-energy"
+    },
+    "suzuki motor": {
+      "companyName": "Suzuki Motor",
+      "file": "by-company/suzuki-motor.svg",
+      "entityId": "suzuki-motor"
+    },
+    "swiss re": {
+      "companyName": "Swiss Re",
+      "file": "by-company/swiss-re.svg",
+      "entityId": "swiss-re"
+    },
+    "sysco": {
+      "companyName": "Sysco",
+      "file": "by-company/sysco.svg",
+      "entityId": "sysco"
+    },
+    "taiwan semiconductor manufacturing": {
+      "companyName": "Taiwan Semiconductor Manufacturing",
+      "file": "by-company/taiwan-semiconductor-manufacturing.svg",
+      "entityId": "taiwan-semiconductor-manufacturing"
+    },
+    "tsmc": {
+      "companyName": "Taiwan Semiconductor Manufacturing",
+      "file": "by-company/taiwan-semiconductor-manufacturing.svg",
+      "entityId": "taiwan-semiconductor-manufacturing"
+    },
+    "target": {
+      "companyName": "Target",
+      "file": "by-company/target.svg",
+      "entityId": "target"
+    },
+    "tcl": {
+      "companyName": "TCL",
+      "file": "by-company/tcl.svg",
+      "entityId": "logotypus:tcl"
+    },
+    "telefonica": {
+      "companyName": "Telefónica",
+      "file": "by-company/telefonica.svg",
+      "entityId": "telefonica"
+    },
+    "tencent holdings": {
+      "companyName": "Tencent Holdings",
+      "file": "by-company/tencent-holdings.svg",
+      "entityId": "tencent-holdings"
+    },
+    "腾讯控股": {
+      "companyName": "Tencent Holdings",
+      "file": "by-company/tencent-holdings.svg",
+      "entityId": "tencent-holdings"
+    },
+    "tencent": {
+      "companyName": "Tencent Holdings",
+      "file": "by-company/tencent-holdings.svg",
+      "entityId": "tencent-holdings"
+    },
+    "tesco": {
+      "companyName": "Tesco",
+      "file": "by-company/tesco.svg",
+      "entityId": "tesco"
+    },
+    "tesla": {
+      "companyName": "Tesla",
+      "file": "by-company/tesla.svg",
+      "entityId": "tesla"
+    },
+    "thermo fisher scientific": {
+      "companyName": "Thermo Fisher Scientific",
+      "file": "by-company/thermo-fisher-scientific.svg",
+      "entityId": "thermo-fisher-scientific"
+    },
+    "thyssenkrupp": {
+      "companyName": "ThyssenKrupp",
+      "file": "by-company/thyssenkrupp.svg",
+      "entityId": "thyssenkrupp"
+    },
+    "tiaa": {
+      "companyName": "TIAA",
+      "file": "by-company/tiaa.svg",
+      "entityId": "tiaa"
+    },
+    "tianjin airlines": {
+      "companyName": "Tianjin Airlines",
+      "file": "by-company/tianjin-airlines.svg",
+      "entityId": "logotypus:tianjin-airlines"
+    },
+    "tokio marine holdings": {
+      "companyName": "Tokio Marine Holdings",
+      "file": "by-company/tokio-marine-holdings.svg",
+      "entityId": "tokio-marine-holdings"
+    },
+    "tokyo electric power": {
+      "companyName": "Tokyo Electric Power",
+      "file": "by-company/tokyo-electric-power.svg",
+      "entityId": "tokyo-electric-power"
+    },
+    "toronto dominion bank": {
+      "companyName": "Toronto-Dominion Bank",
+      "file": "by-company/toronto-dominion-bank.svg",
+      "entityId": "toronto-dominion-bank"
+    },
+    "td bank": {
+      "companyName": "Toronto-Dominion Bank",
+      "file": "by-company/toronto-dominion-bank.svg",
+      "entityId": "toronto-dominion-bank"
+    },
+    "td": {
+      "companyName": "Toronto-Dominion Bank",
+      "file": "by-company/toronto-dominion-bank.svg",
+      "entityId": "toronto-dominion-bank"
+    },
+    "totalenergies": {
+      "companyName": "TotalEnergies",
+      "file": "by-company/totalenergies.svg",
+      "entityId": "total"
+    },
+    "total": {
+      "companyName": "TotalEnergies",
+      "file": "by-company/totalenergies.svg",
+      "entityId": "total"
+    },
+    "toyota motor": {
+      "companyName": "Toyota Motor",
+      "file": "by-company/toyota-motor.svg",
+      "entityId": "toyota-motor"
+    },
+    "toyota": {
+      "companyName": "Toyota Motor",
+      "file": "by-company/toyota-motor.svg",
+      "entityId": "toyota-motor"
+    },
+    "toyota tsusho": {
+      "companyName": "Toyota Tsusho",
+      "file": "by-company/toyota-tsusho.svg",
+      "entityId": "toyota-tsusho"
+    },
+    "travelers": {
+      "companyName": "Travelers",
+      "file": "by-company/travelers.svg",
+      "entityId": "travelers-cos"
+    },
+    "tyson foods": {
+      "companyName": "Tyson Foods",
+      "file": "by-company/tyson-foods.svg",
+      "entityId": "tyson-foods"
+    },
+    "u s bancorp": {
+      "companyName": "U.S. Bancorp",
+      "file": "by-company/us-bancorp.svg",
+      "entityId": "u-s-bancorp"
+    },
+    "us bank": {
+      "companyName": "U.S. Bancorp",
+      "file": "by-company/us-bancorp.svg",
+      "entityId": "u-s-bancorp"
+    },
+    "u s bank": {
+      "companyName": "U.S. Bancorp",
+      "file": "by-company/us-bancorp.svg",
+      "entityId": "u-s-bancorp"
+    },
+    "uber technologies": {
+      "companyName": "Uber Technologies",
+      "file": "by-company/uber-technologies.svg",
+      "entityId": "uber-technologies"
+    },
+    "uber": {
+      "companyName": "Uber Technologies",
+      "file": "by-company/uber-technologies.svg",
+      "entityId": "uber-technologies"
+    },
+    "unicredit group": {
+      "companyName": "UniCredit Group",
+      "file": "by-company/unicredit-group.svg",
+      "entityId": "unicredit-group"
+    },
+    "unicredit": {
+      "companyName": "UniCredit Group",
+      "file": "by-company/unicredit-group.svg",
+      "entityId": "unicredit-group"
+    },
+    "unilever": {
+      "companyName": "Unilever",
+      "file": "by-company/unilever.svg",
+      "entityId": "unilever"
+    },
+    "united airlines holdings": {
+      "companyName": "United Airlines Holdings",
+      "file": "by-company/united-airlines-holdings.svg",
+      "entityId": "united-continental-holdings"
+    },
+    "unitedhealth group": {
+      "companyName": "UnitedHealth Group",
+      "file": "by-company/unitedhealth-group.svg",
+      "entityId": "unitedhealth-group"
+    },
+    "ups": {
+      "companyName": "UPS",
+      "file": "by-company/ups.svg",
+      "entityId": "ups"
+    },
+    "us foods holding": {
+      "companyName": "US Foods Holding",
+      "file": "by-company/us-foods-holding.svg",
+      "entityId": "us-foods-holding"
+    },
+    "us foods": {
+      "companyName": "US Foods Holding",
+      "file": "by-company/us-foods-holding.svg",
+      "entityId": "us-foods-holding"
+    },
+    "vale": {
+      "companyName": "Vale",
+      "file": "by-company/vale.svg",
+      "entityId": "vale"
+    },
+    "valero energy": {
+      "companyName": "Valero Energy",
+      "file": "by-company/valero-energy.svg",
+      "entityId": "valero-energy"
+    },
+    "vanke": {
+      "companyName": "Vanke",
+      "file": "by-company/vanke.svg",
+      "entityId": "logotypus:vanke"
+    },
+    "veolia environnement": {
+      "companyName": "Veolia Environnement",
+      "file": "by-company/veolia-environnement.svg",
+      "entityId": "veolia-environnement"
+    },
+    "veolia": {
+      "companyName": "Veolia Environnement",
+      "file": "by-company/veolia-environnement.svg",
+      "entityId": "veolia-environnement"
+    },
+    "威立雅": {
+      "companyName": "Veolia Environnement",
+      "file": "by-company/veolia-environnement.svg",
+      "entityId": "veolia-environnement"
+    },
+    "verizon communications": {
+      "companyName": "Verizon Communications",
+      "file": "by-company/verizon-communications.svg",
+      "entityId": "verizon"
+    },
+    "verizon": {
+      "companyName": "Verizon Communications",
+      "file": "by-company/verizon-communications.svg",
+      "entityId": "verizon"
+    },
+    "vibra energia": {
+      "companyName": "Vibra Energia",
+      "file": "by-company/vibra-energia.svg",
+      "entityId": "vibra-energia"
+    },
+    "vibra": {
+      "companyName": "Vibra Energia",
+      "file": "by-company/vibra-energia.svg",
+      "entityId": "vibra-energia"
+    },
+    "vinci": {
+      "companyName": "Vinci",
+      "file": "by-company/vinci.svg",
+      "entityId": "vinci"
+    },
+    "visa": {
+      "companyName": "Visa",
+      "file": "by-company/visa.svg",
+      "entityId": "visa"
+    },
+    "vivo": {
+      "companyName": "Vivo",
+      "file": "by-company/vivo.svg",
+      "entityId": "logotypus:vivo"
+    },
+    "vodafone group": {
+      "companyName": "Vodafone Group",
+      "file": "by-company/vodafone-group.svg",
+      "entityId": "vodafone-group"
+    },
+    "volkswagen": {
+      "companyName": "Volkswagen",
+      "file": "by-company/volkswagen.svg",
+      "entityId": "volkswagen"
+    },
+    "volvo group": {
+      "companyName": "Volvo Group",
+      "file": "by-company/volvo-group.svg",
+      "entityId": "volvo"
+    },
+    "vtb bank": {
+      "companyName": "VTB Bank",
+      "file": "by-company/vtb-bank.svg",
+      "entityId": "vtb-bank"
+    },
+    "walmart": {
+      "companyName": "Walmart",
+      "file": "by-company/walmart.svg",
+      "entityId": "walmart"
+    },
+    "walt disney": {
+      "companyName": "Walt Disney",
+      "file": "by-company/walt-disney.svg",
+      "entityId": "disney"
+    },
+    "disney": {
+      "companyName": "Walt Disney",
+      "file": "by-company/walt-disney.svg",
+      "entityId": "disney"
+    },
+    "wanda": {
+      "companyName": "Wanda",
+      "file": "by-company/wanda.svg",
+      "entityId": "logotypus:wanda"
+    },
+    "warner bros discovery": {
+      "companyName": "Warner Bros. Discovery",
+      "file": "by-company/warner-bros-discovery.svg",
+      "entityId": "discovery"
+    },
+    "wells fargo": {
+      "companyName": "Wells Fargo",
+      "file": "by-company/wells-fargo.svg",
+      "entityId": "wells-fargo"
+    },
+    "westpac banking": {
+      "companyName": "Westpac Banking",
+      "file": "by-company/westpac-banking.svg",
+      "entityId": "westpac-banking"
+    },
+    "westpac": {
+      "companyName": "Westpac Banking",
+      "file": "by-company/westpac-banking.svg",
+      "entityId": "westpac-banking"
+    },
+    "wilmar international": {
+      "companyName": "Wilmar International",
+      "file": "by-company/wilmar-international.svg",
+      "entityId": "wilmar-international"
+    },
+    "wilmar": {
+      "companyName": "Wilmar International",
+      "file": "by-company/wilmar-international.svg",
+      "entityId": "wilmar-international"
+    },
+    "丰益国际": {
+      "companyName": "Wilmar International",
+      "file": "by-company/wilmar-international.svg",
+      "entityId": "wilmar-international"
+    },
+    "wistron": {
+      "companyName": "Wistron",
+      "file": "by-company/wistron.svg",
+      "entityId": "wistron"
+    },
+    "woolworths group": {
+      "companyName": "Woolworths Group",
+      "file": "by-company/woolworths-group.svg",
+      "entityId": "woolworths"
+    },
+    "wuxi": {
+      "companyName": "WuXi",
+      "file": "by-company/wuxi.svg",
+      "entityId": "logotypus:wuxi"
+    },
+    "xiamenair": {
+      "companyName": "XiamenAir",
+      "file": "by-company/xiamenair.svg",
+      "entityId": "logotypus:xiamenair"
+    },
+    "xiaomi": {
+      "companyName": "Xiaomi",
+      "file": "by-company/xiaomi.svg",
+      "entityId": "xiaomi"
+    },
+    "小米集团": {
+      "companyName": "Xiaomi",
+      "file": "by-company/xiaomi.svg",
+      "entityId": "xiaomi"
+    },
+    "xt com": {
+      "companyName": "xt com",
+      "file": "by-company/xt-com.svg",
+      "entityId": "logotypus:xt-com"
+    },
+    "yutong": {
+      "companyName": "Yutong",
+      "file": "by-company/yutong.svg",
+      "entityId": "logotypus:yutong"
+    },
+    "zhejiang geely holding group": {
+      "companyName": "Zhejiang Geely Holding Group",
+      "file": "by-company/zhejiang-geely-holding-group.svg",
+      "entityId": "zhejiang-geely-holding-group"
+    },
+    "geely": {
+      "companyName": "Zhejiang Geely Holding Group",
+      "file": "by-company/zhejiang-geely-holding-group.svg",
+      "entityId": "zhejiang-geely-holding-group"
+    },
+    "吉利": {
+      "companyName": "Zhejiang Geely Holding Group",
+      "file": "by-company/zhejiang-geely-holding-group.svg",
+      "entityId": "zhejiang-geely-holding-group"
+    },
+    "zhejiang rongsheng holding group": {
+      "companyName": "Zhejiang Rongsheng Holding Group",
+      "file": "by-company/zhejiang-rongsheng-holding-group.svg",
+      "entityId": "zhejiang-rongsheng-holding-group"
+    },
+    "rongsheng": {
+      "companyName": "Zhejiang Rongsheng Holding Group",
+      "file": "by-company/zhejiang-rongsheng-holding-group.svg",
+      "entityId": "zhejiang-rongsheng-holding-group"
+    },
+    "荣盛控股": {
+      "companyName": "Zhejiang Rongsheng Holding Group",
+      "file": "by-company/zhejiang-rongsheng-holding-group.svg",
+      "entityId": "zhejiang-rongsheng-holding-group"
+    },
+    "zurich insurance group": {
+      "companyName": "Zurich Insurance Group",
+      "file": "by-company/zurich-insurance-group.svg",
+      "entityId": "zurich-insurance-group"
+    },
+    "哔哩哔哩": {
+      "companyName": "哔哩哔哩",
+      "file": "by-company/bilibili.svg",
+      "entityId": "bilibili"
+    },
+    "bilibili": {
+      "companyName": "哔哩哔哩",
+      "file": "by-company/bilibili.svg",
+      "entityId": "bilibili"
+    },
+    "b站": {
+      "companyName": "哔哩哔哩",
+      "file": "by-company/bilibili.svg",
+      "entityId": "bilibili"
+    },
+    "字节跳动": {
+      "companyName": "字节跳动",
+      "file": "by-company/bytedance.svg",
+      "entityId": "bytedance"
+    },
+    "bytedance": {
+      "companyName": "字节跳动",
+      "file": "by-company/bytedance.svg",
+      "entityId": "bytedance"
+    },
+    "bytedance technology": {
+      "companyName": "字节跳动",
+      "file": "by-company/bytedance.svg",
+      "entityId": "bytedance"
+    },
+    "希音": {
+      "companyName": "希音",
+      "file": "by-company/shein.svg",
+      "entityId": "shein"
+    },
+    "shein": {
+      "companyName": "希音",
+      "file": "by-company/shein.svg",
+      "entityId": "shein"
+    },
+    "微博": {
+      "companyName": "微博",
+      "file": "by-company/weibo.svg",
+      "entityId": "weibo"
+    },
+    "weibo": {
+      "companyName": "微博",
+      "file": "by-company/weibo.svg",
+      "entityId": "weibo"
+    },
+    "weibo corporation": {
+      "companyName": "微博",
+      "file": "by-company/weibo.svg",
+      "entityId": "weibo"
+    },
+    "sina weibo": {
+      "companyName": "微博",
+      "file": "by-company/weibo.svg",
+      "entityId": "weibo"
+    },
+    "搜狐": {
+      "companyName": "搜狐",
+      "file": "by-company/sohu.svg",
+      "entityId": "sohu"
+    },
+    "sohu": {
+      "companyName": "搜狐",
+      "file": "by-company/sohu.svg",
+      "entityId": "sohu"
+    },
+    "携程集团": {
+      "companyName": "携程集团",
+      "file": "by-company/tripcom-group.svg",
+      "entityId": "trip-com-group"
+    },
+    "trip com group": {
+      "companyName": "携程集团",
+      "file": "by-company/tripcom-group.svg",
+      "entityId": "trip-com-group"
+    },
+    "trip com": {
+      "companyName": "携程集团",
+      "file": "by-company/tripcom-group.svg",
+      "entityId": "trip-com-group"
+    },
+    "ctrip com international": {
+      "companyName": "携程集团",
+      "file": "by-company/tripcom-group.svg",
+      "entityId": "trip-com-group"
+    },
+    "ctrip": {
+      "companyName": "携程集团",
+      "file": "by-company/tripcom-group.svg",
+      "entityId": "trip-com-group"
+    },
+    "trip": {
+      "companyName": "携程集团",
+      "file": "by-company/tripcom-group.svg",
+      "entityId": "trip-com-group"
+    },
+    "新浪": {
+      "companyName": "新浪",
+      "file": "by-company/sina.svg",
+      "entityId": "sina"
+    },
+    "sina": {
+      "companyName": "新浪",
+      "file": "by-company/sina.svg",
+      "entityId": "sina"
+    },
+    "滴滴出行": {
+      "companyName": "滴滴出行",
+      "file": "by-company/didi-global.svg",
+      "entityId": "didi-global"
+    },
+    "didi global": {
+      "companyName": "滴滴出行",
+      "file": "by-company/didi-global.svg",
+      "entityId": "didi-global"
+    },
+    "didi chuxing": {
+      "companyName": "滴滴出行",
+      "file": "by-company/didi-global.svg",
+      "entityId": "didi-global"
+    },
+    "didi": {
+      "companyName": "滴滴出行",
+      "file": "by-company/didi-global.svg",
+      "entityId": "didi-global"
+    },
+    "百度": {
+      "companyName": "百度",
+      "file": "by-company/baidu.svg",
+      "entityId": "baidu"
+    },
+    "baidu": {
+      "companyName": "百度",
+      "file": "by-company/baidu.svg",
+      "entityId": "baidu"
+    },
+    "知乎": {
+      "companyName": "知乎",
+      "file": "by-company/zhihu.svg",
+      "entityId": "zhihu"
+    },
+    "zhihu": {
+      "companyName": "知乎",
+      "file": "by-company/zhihu.svg",
+      "entityId": "zhihu"
+    },
+    "网易": {
+      "companyName": "网易",
+      "file": "by-company/netease.svg",
+      "entityId": "netease"
+    },
+    "netease": {
+      "companyName": "网易",
+      "file": "by-company/netease.svg",
+      "entityId": "netease"
+    },
+    "蚂蚁集团": {
+      "companyName": "蚂蚁集团",
+      "file": "by-company/ant-group.svg",
+      "entityId": "ant-group"
+    },
+    "ant group": {
+      "companyName": "蚂蚁集团",
+      "file": "by-company/ant-group.svg",
+      "entityId": "ant-group"
+    },
+    "ant technology": {
+      "companyName": "蚂蚁集团",
+      "file": "by-company/ant-group.svg",
+      "entityId": "ant-group"
+    },
+    "ant financial": {
+      "companyName": "蚂蚁集团",
+      "file": "by-company/ant-group.svg",
+      "entityId": "ant-group"
+    },
+    "ant": {
+      "companyName": "蚂蚁集团",
+      "file": "by-company/ant-group.svg",
+      "entityId": "ant-group"
+    }
+  }
+}

@@ -35,10 +35,30 @@
 | `rules.json` | 产品词、装饰词、法律后缀、别名和已确认错误实体规则 |
 | `fortune-global-500-2026/` | 按 Fortune 排名保存的公司级 SVG |
 | `domestic-internet/` | 仅存在于国内补充清单的 SVG |
+| `by-company/` | 公司级主目录，每个公司一个 `{company-name-slug}.svg`；包含 `manifest.json`、`company-index.csv` 和本地 Logo 墙 |
+| `company-name-index.json` | 公司名、批准别名到主目录文件的匹配索引 |
 | `catalog.json` | 完整企业、候选、下载、文件哈希和 API 用量记录 |
 | `catalog.csv` | 便于表格筛选和人工复核的平面清单 |
 | `selection-report.md` | 未匹配、待复核和失败企业列表 |
 | `index.html` | 本地可浏览的 Logo 墙，包含 517 个企业条目 |
+
+## 公司级主目录
+
+2026-12-04 新增 `by-company/`，用于统一公司匹配。现有来源目录继续保留原始采集证据，不重复维护筛选逻辑。
+
+1. 每个文件只对应一个公司实体，文件名为公司名称的 ASCII slug，例如 `apple.svg`、`alibaba-group.svg`。
+2. 已有 Worldvectorlogo Logo 优先进入主目录；缺失公司使用 Logotyp.us 公开存档补入。
+3. 产品、赛事、球队、大学和媒体频道不进入公司主目录，排除原因记录在 `company-library-report.md`。
+4. `company-name-index.json` 和 `by-company/company-index.csv` 用于运行时匹配，不按文件名模糊猜测公司。
+5. 当前主目录包含 435 个公司级 SVG。2026-12-04 中国校招快照匹配到 85 家招聘信号企业，其中 45 家有可用 Logo，40 家仍无通过实体校验的 Logotyp.us Logo。
+
+重建命令：
+
+```bash
+npm run logos:build-company-library
+```
+
+重建依赖 `catalog.json`、`rules.json`、国内企业清单、`.local/logotypus/china/` 和岗位发现本地快照；招聘证据摘要会写入 `sources/china-hiring-evidence-2026-12-04.json`。
 
 ## 维护周期
 

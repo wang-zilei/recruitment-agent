@@ -1,0 +1,4456 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-04T06:12:54.728Z",
+  "source": {
+    "site": "Gank Interview",
+    "url": "https://www.gankinterview.cn/campus",
+    "collectedAt": "2026-12-04T03:59:25.537Z",
+    "tab": "latest",
+    "extractedRows": 23016,
+    "rowCountMatchesSiteTotal": true,
+    "evidenceBoundary": "第三方校招岗位发现信号；不等于公司官网仍在招聘或所有岗位均有效"
+  },
+  "matchedCompanyCount": 85,
+  "companiesWithLogo": 45,
+  "companiesWithoutLogotypusMatch": 40,
+  "companies": [
+    {
+      "entityId": "logotypus:3m",
+      "companyName": "3M",
+      "canonicalFile": "by-company/3m.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "3m"
+      ],
+      "latestUpdatedAt": "2026-04-10",
+      "recruitmentTypes": [
+        "实习"
+      ],
+      "locations": [
+        "上海"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "e5f96440708b3e82971c",
+          "jobTitles": "Process Engineer,Equipment Engineer,Quality Engineer,Automation Engineer（3M）（化学、材料学、自动化、机电一体化、机械）",
+          "locations": "上海",
+          "recruitmentType": "实习",
+          "targetAudience": "2026届,2027届",
+          "updatedAt": "2026-04-10"
+        }
+      ]
+    },
+    {
+      "entityId": "58-com",
+      "companyName": "58同城",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "58同城"
+      ],
+      "latestUpdatedAt": "2026-09-04",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "74ae098321c625cb9be9",
+          "jobTitles": "大语言模型/语音大模型方向 多模态大模型及应用方向 搜索推荐方向 全栈开发工程师、Al Infra方向、Agent开发工程师方向、",
+          "locations": "北京",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-04"
+        },
+        {
+          "sourceRecordId": "315239b3c58b81827857",
+          "jobTitles": "分布式存储开发工程师、容器云开发工程师、AI全栈开发工程师、Agent开发工程师、大语言模型算法工程师、语音大模型算法工程师",
+          "locations": "北京",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-07-02"
+        },
+        {
+          "sourceRecordId": "4090953b56622d11e9fa",
+          "jobTitles": "技术类产品类",
+          "locations": "北京 上海",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-08-21"
+        }
+      ]
+    },
+    {
+      "entityId": "advanced-micro-devices",
+      "companyName": "Advanced Micro Devices",
+      "canonicalFile": "by-company/advanced-micro-devices.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "AMD"
+      ],
+      "latestUpdatedAt": "2026-09-23",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "上海北京",
+        "北京",
+        "深圳"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "5fd8ed03e0d26f987a55",
+          "jobTitles": "SoC设计实习生、中端/综合设计实习生、数字后端实习生、芯片验证实习生、DFT实习生、芯片测试开发实习生、数字电路设计流程CAD实习生、SoC AI硬件仿真实习生、BIOS Tool实习生、系统验证/......",
+          "locations": "上海,深圳,北京",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届, 28届",
+          "updatedAt": "2026-09-23"
+        },
+        {
+          "sourceRecordId": "12b653916b81a88c974e",
+          "jobTitles": "推理引擎/LM性能优化实习生 算子开发实习生图像视频生成算法实习生多大模法实习生大法习生(模型量化/低比特训练推理",
+          "locations": "上海北京",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-03-23"
+        },
+        {
+          "sourceRecordId": "daebe9ff6ac280c548e8",
+          "jobTitles": "算子开发实习生 AI/ML Design Engineer Intern BIOS Tool实习生 图像视频生成算法实习生 多模态大模型算法实习生 大模型LLM算法实习生 AI编译/高性能计算C++实习生 芯片设计实习生 芯片验证实习生 芯片可测试性设计实习生 数字后端实习生 芯片硬件设计/系统验证实习生 驱动与固件开发实习生",
+          "locations": "北京,上海",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-30"
+        }
+      ]
+    },
+    {
+      "entityId": "apple",
+      "companyName": "Apple",
+      "canonicalFile": "by-company/apple.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "Apple"
+      ],
+      "latestUpdatedAt": "2026-02-27",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海北京",
+        "上海北京成都",
+        "深圳苏州成都长沙郑州等"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "5f1c1658176edad639a6",
+          "jobTitles": "机械工程、电气工程、计算机科学、软件工程、数据科学、机器学习、财务、市场营销、法律，以及媒体传播和其他文科专业。",
+          "locations": "上海北京成都",
+          "recruitmentType": "春招",
+          "targetAudience": "2025届,2026届",
+          "updatedAt": "2026-02-27"
+        },
+        {
+          "sourceRecordId": "3db1c5a449a9b02a7736",
+          "jobTitles": "机械工程、电子信息工程、电气工程、材料科学、计算机科学、软件工程、数据科学、机器学习等理工科相关专业,以及金融、法律、传媒、商业等其他人文社科专业。",
+          "locations": "上海北京 深圳苏州成都长沙郑州等",
+          "recruitmentType": "秋招",
+          "targetAudience": "2025和2026年毕业生",
+          "updatedAt": "2025-08-08"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:applovin",
+      "companyName": "AppLovin",
+      "canonicalFile": "by-company/applovin.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "AppLovin"
+      ],
+      "latestUpdatedAt": "2026-08-25",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "北京"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "a74468fbb8540b49d3e0",
+          "jobTitles": "全栈工程师,后端工程师,移动端工程师,算法工程师",
+          "locations": "北京",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-25"
+        }
+      ]
+    },
+    {
+      "entityId": "beijing-automotive-group",
+      "companyName": "Beijing Automotive Group",
+      "canonicalFile": "by-company/beijing-automotive-group.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 5,
+      "rawCompanyNames": [
+        "北汽集团"
+      ],
+      "latestUpdatedAt": "2026-09-08",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "北京",
+        "北京顺义",
+        "常州",
+        "广州",
+        "昆明",
+        "株洲",
+        "海外",
+        "福州"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "3195a483bb80e812dd6b",
+          "jobTitles": "智能网联类 研发技术类 智能制造类 数字化技术类 质量/采购类 品牌与市场营销类 海外业务类 专业职能类",
+          "locations": "北京 全国 海外",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-08"
+        },
+        {
+          "sourceRecordId": "d29102a3e3be3830bcf4",
+          "jobTitles": "智能网联/软件开发方向，整车研发/智能制造方向，市场营销/职能管理方向（相关专业：计算机技术与软件类，电子与通信类，控制与自动化类，人工智能与数据分析类，机械类，车辆工程类，材料类，电气类，化学工程与......",
+          "locations": "北京,全国,海外",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-11"
+        },
+        {
+          "sourceRecordId": "93eced7a7073b2948aac",
+          "jobTitles": "产品技术工程师,工艺工程师,采购工程师,质量工程师,生产管理工程师,设备工程师,汽车销售管理,区域服务经理（机械工程、电气工程、车辆工程、机械设计制造及自动化、市场营销、智能制造工程、工业工程、会计、焊接技术与工程、测控技术与仪器、传播学、工商管理、人力资源等）",
+          "locations": "北京,株洲,广州,昆明",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-01-29"
+        }
+      ]
+    },
+    {
+      "entityId": "beijing-jianlong-heavy-industry-group",
+      "companyName": "Beijing Jianlong Heavy Industry Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "建龙集团"
+      ],
+      "latestUpdatedAt": "2026-09-18",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招"
+      ],
+      "locations": [
+        "乌兰察布",
+        "乌海",
+        "伊春",
+        "北京",
+        "双鸭山",
+        "吉林",
+        "吕梁",
+        "哈尔滨",
+        "张家口",
+        "成都",
+        "承德",
+        "抚顺",
+        "本溪",
+        "石嘴山",
+        "磐石",
+        "秦皇岛",
+        "西宁",
+        "赤峰",
+        "运城",
+        "锡林郭勒盟",
+        "齐齐哈尔"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "b39268f0c7a437af758c",
+          "jobTitles": "冶金材料大类冶金工程、金属材料工程、材料成型及控制工程、材料科学与工程、化学工程与工艺、材料化学、无机非金属材料工程、应用化学等机械类电气大类机械工程、机械设计制造及其自动化、机电一体化、电气工程及其......环境安全能源大类环境工程、安全工程、安全科学与工程、能源与动力工程、热能工程、深冷工程、碳中和科学与工程、应急技术与管理等地矿大类工程、水文与水资源工程、矿业工程等采矿工程、矿物加工工程、地质工程、资源勘查、测绘管理大类工业工程、人力资源管理、行政管理、会计学、财务管理、工商管理、工程造价、工程管理、采购管理等营销物流大类市场营销、国际经济与贸易、物流管理、物流工程、交通运输工程、供应链管理、经济学、金融学、俄语、英语等工程大类土木工程、建筑学、给排水科学与工程、水利工程等",
+          "locations": "北京,秦皇岛,张家口,承德,运城,吕梁,乌海,赤峰,乌兰察布,锡林郭勒盟,抚顺,本溪,吉林,磐石",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-18"
+        },
+        {
+          "sourceRecordId": "7d8ff9b962ad4b15c72f",
+          "jobTitles": "未告知岗位，需求专业：冶金材料大类: 冶金工程、金属材料工程、材料成型及控制工 程、材料科学与工程、化学工程与工艺等 机械类电气大类: 机械工程、仪器仪表、机械制造及自动化、电 气工程、测控技术、工程力学、计算机科学与 技术等 环境安全能源大类: 环境工程、安全工程、环保科学、能源与动力 工程、工程热物理等 地矿大类: 矿物加工、采矿工程、选矿工程、测绘测量工 程、水文地质等 管理大类: 工业工程、人力资源管理、行政管理、财务管 理、会计学等",
+          "locations": "北京,秦皇岛,张家口,承德,运城,吕梁,乌海,赤峰,乌兰察布,锡林郭勒盟,抚顺,吉林,磐石,哈尔滨,齐齐哈尔,双鸭山,伊春,成都,西宁,石嘴山",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-05"
+        }
+      ]
+    },
+    {
+      "entityId": "china-baowu-steel-group",
+      "companyName": "China Baowu Steel Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "中国宝武"
+      ],
+      "latestUpdatedAt": "2026-10-19",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "临沂",
+        "乌鲁木齐",
+        "佛山",
+        "全国",
+        "六安",
+        "北京",
+        "南京",
+        "合肥",
+        "哈尔滨",
+        "太原",
+        "广州",
+        "成都",
+        "新余",
+        "武汉",
+        "沈阳",
+        "湛江",
+        "舟山",
+        "蚌埠",
+        "鞍山",
+        "马鞍山"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "d5e1a96dee022032fc6a",
+          "jobTitles": "人工智能类 资源采矿类 生产工艺类 机械设备类 其他类",
+          "locations": "北京 上海 武汉 南京 太原 马鞍山 新余 全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-19"
+        },
+        {
+          "sourceRecordId": "f369b50cbde4e7f44f0a",
+          "jobTitles": "电气自动化工程师，机械设备工程师，信息化工程师，冶金工艺工程师，轧钢工艺工程师，职业技术教师，工业机器人工程师，云计算工程师，软件开发工程师，人工智能工程师，大数据开发工程师，热酸退一般操作（太钢鑫海），软件研发工程师，设备制造技术协理，电气自动化技术，地质岩土，电气工程师（黑龙江 - 哈尔滨），机械技术，设备操作维修，设备管理，采矿技术，给排水设计师，选矿技术，财务会计（安徽省），暖通设计师，研发工程师，AI 算力工程师，电气工程师（广东 - 佛山），测量技术，安全管理，建筑结构设计师，通风技术，设备工程师，电气自动化设计师，设计岗 - 机械、液压方向，智慧制造技术研究，海外财务岗，化工设备设计师，计算机软件工程师，马钢院设计师，机械工程师（安徽 - 蚌埠），项目工程管理工程师，电气自动化技术（马鞍山），热轧一般操作（太钢鑫海），低碳冶金设备设计师，航运管理（国内航运事业部），化产工艺工程师，规划控制技术研究，工艺设计岗 - 材料成型方向，低碳冶金工艺设计师，机器人开发设计师，国际市场岗，采矿操作工（井下），电气自动化技术（合肥），货代管理（嵊泗宝捷），新钢院设计师，工程管理，电气自动化技术（六安），项目经理储备岗，大数据平台开发工程师，工艺设计岗 - 冶金及球团方向，化工工艺设计师，自动化工程师，总图规划设计师，燃气热力设计师，太钢工程设计师，航运管理（宝钢航运本部），港口管理（宝钢航运本部），码头中控操作（马迹山港），机务管理（中联海运），财务管理，技术营销岗，营销贸易岗，工艺工程师，卓越工程师储备岗 - 工艺 / 设备 / 电气方向（武汉岗），安全工程师 / 冶金安全咨询师，设备管理工程师，轧钢工艺工程师，炼铁工艺工程师，数据 AI 工程师，材料技术工程师，电气设备工程师，钢铁工艺工程师，供配电工程师，机电设备工程师，能源动力工程师，数智工程师，项目工程管理师，数据产品设计，数据产品研发，数据产品运营，算法研发，智能体设计，培训生（财务管理），培训生（市场营销），培训生（设备管理），培训生（技术质量），培训生（营销管理），培训生（数智 AI），产品及工艺研发（钢产品，上海总部），产品及工艺研发（铝产品，上海总部），数智技术研发（上海总部），低碳冶金技术研发（上海总部），用户使用技术研发（机械类，上海总部），炼铁工艺研发工程师（武钢有限技术中心），炼钢工艺研究工程师（武钢有限技术中心），钢铁产品研发工程师（武汉有限技术中心），能源动力研发工程师（武汉有限技术中心），钢铁产品及工艺研究（梅钢技术中心，南京），炼铁工艺研发工程师（梅钢技术中心，南京），炼钢工艺研发工程师（梅钢技术中心，南京），生产工艺技术工程师，电气技术工程师",
+          "locations": "北京,太原,沈阳,鞍山,哈尔滨,上海,南京,舟山,合肥,蚌埠,马鞍山,六安,新余,临沂,武汉,广州,佛山,湛江,成都,乌鲁木齐",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-10-24"
+        }
+      ]
+    },
+    {
+      "entityId": "china-datang",
+      "companyName": "China Datang",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "中国大唐"
+      ],
+      "latestUpdatedAt": "2026-09-23",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招"
+      ],
+      "locations": [
+        "全国"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "40b5b39d38930e07fc9a",
+          "jobTitles": "集团下属各单位岗位，具体见官方公告及投递方式链接；",
+          "locations": "全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "26届, 27届",
+          "updatedAt": "2026-09-23"
+        },
+        {
+          "sourceRecordId": "6ea0cb34e5a61d681e22",
+          "jobTitles": "生产技术类、职能管理类",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-09-26"
+        }
+      ]
+    },
+    {
+      "entityId": "china-electronics",
+      "companyName": "China Electronics",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "中国电子"
+      ],
+      "latestUpdatedAt": "2026-09-06",
+      "recruitmentTypes": [
+        "27届秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京",
+        "南京",
+        "合肥",
+        "广州",
+        "成都",
+        "武汉",
+        "深圳",
+        "贵阳",
+        "长沙"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "dbff695935bbe0467f65",
+          "jobTitles": "集成电路类 计算机类 电子信息类 自动化类 软件工程类 电子科学与技术类 电气类 工商管理学类 经济学类 法学类",
+          "locations": "北京 上海 广州 深圳 南京 武汉 成都 长沙 合肥 贵阳",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-06"
+        }
+      ]
+    },
+    {
+      "entityId": "china-energy-engineering-group",
+      "companyName": "China Energy Engineering Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "中国能建"
+      ],
+      "latestUpdatedAt": "2026-09-01",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "全国",
+        "兰州",
+        "北京",
+        "南京",
+        "南宁",
+        "合肥",
+        "呼和浩特",
+        "哈尔滨",
+        "大连",
+        "天津",
+        "太原",
+        "娄底",
+        "孝感",
+        "宁德",
+        "宜昌",
+        "宝鸡",
+        "常州",
+        "广州",
+        "成都",
+        "昆明",
+        "杭州",
+        "林芝",
+        "柳州",
+        "株洲",
+        "武昌",
+        "武汉",
+        "沈阳",
+        "河池",
+        "海外",
+        "深圳",
+        "湘潭",
+        "甘孜",
+        "西安",
+        "长沙"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "b7bfa051aa01a41e9ebb",
+          "jobTitles": "规划咨询类 勘测设计类 工程建设类 装备制造类 资本金融类 国际业务类 人工智能类 数字信息类 市场运营类 通用职能类",
+          "locations": "上海 北京 武汉 宜昌 合肥 株洲 河池 柳州 甘孜 南宁 南京 宁德 林芝 娄底 孝感 武昌 西安 长沙 广州 杭州  天津 常州 宝鸡 湘潭 太原 兰州 沈阳 呼和浩特 全国 海外",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-01"
+        },
+        {
+          "sourceRecordId": "537381fc94c9aa04b569",
+          "jobTitles": "规划咨询类 勘测设计类 工程建设类 装备制造类 资本金融类 国际业务类 人工智能类 数字信息类 市场运营类 通用职能类",
+          "locations": "北京,大连,哈尔滨,上海,杭州,武汉,长沙,广州,深圳,成都,昆明,西安,全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-10-18"
+        }
+      ]
+    },
+    {
+      "entityId": "shenhua-group",
+      "companyName": "China Energy Investment",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "国家能源集团"
+      ],
+      "latestUpdatedAt": "2026-09-05",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "全国"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "7edf197d03b10077fc68",
+          "jobTitles": "电气工程 机械工程 能源与动力工程 采矿工程 化学工程 材料科学与工程 安全工程 计算机科学与技术 人工智能 交通运输工程 法学 经济学等专业",
+          "locations": "全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "25届, 26届, 27届",
+          "updatedAt": "2026-09-05"
+        },
+        {
+          "sourceRecordId": "eb438df22d5c74e35367",
+          "jobTitles": "电气工程机械工程能源与动力工程采矿工程化学工程安全工程计算机科学与技术 交通运输工程法学经济学",
+          "locations": "全国",
+          "recruitmentType": "春招",
+          "targetAudience": "2024,2025,2026届",
+          "updatedAt": "2026-05-09"
+        },
+        {
+          "sourceRecordId": "d79a6a4195c362e77ad5",
+          "jobTitles": "电气工程 机械工程 能源与动力工程 采矿工程 化学工程 材料科学与工程 安全工程 计算机科学与技术 交通运输工程 法学 自动化 经济学",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届,2025届,2024届",
+          "updatedAt": "2025-09-20"
+        }
+      ]
+    },
+    {
+      "entityId": "china-faw-group",
+      "companyName": "China FAW Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 11,
+      "rawCompanyNames": [
+        "中国一汽"
+      ],
+      "latestUpdatedAt": "2026-11-23",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "佛山",
+        "全国其他",
+        "北京",
+        "天津",
+        "成都",
+        "无锡",
+        "柳州",
+        "深圳",
+        "重庆",
+        "长春",
+        "长春佛山柳州成都全国其他",
+        "长春北京天津上海无锡",
+        "青岛",
+        "青岛;海外",
+        "青岛成都",
+        "青岛成都等"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "8f8b34a4e28ebf6d9c34",
+          "jobTitles": "智能网联研发类、新能源研发类、整车研发类、智能制造类、数智化类、设计类、营销类、职能类",
+          "locations": "长春、北京、上海、深圳、青岛、成都、佛山",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届, 26届",
+          "updatedAt": "2026-11-23"
+        },
+        {
+          "sourceRecordId": "9354cf08f182c0d2498a",
+          "jobTitles": "智能网联研发类 新能源研发类 整车研发类 智能制造类 数智化类 设计类 营销类 职能类",
+          "locations": "长春 北京 上海 深圳 青岛 成都 佛山 全国其他",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "26届, 27届",
+          "updatedAt": "2026-09-03"
+        },
+        {
+          "sourceRecordId": "164ee012d5c25e30fc36",
+          "jobTitles": "智能网联研发岗、整车研发岗、新能源研发岗、数智化岗、智能制造岗",
+          "locations": "北京,天津,长春,上海,无锡,青岛,成都",
+          "recruitmentType": "春招",
+          "targetAudience": "2025届,2026届",
+          "updatedAt": "2026-07-25"
+        }
+      ]
+    },
+    {
+      "entityId": "china-general-technology",
+      "companyName": "China General Technology",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "通用技术集团"
+      ],
+      "latestUpdatedAt": "2026-11-05",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "全国各地",
+        "北京"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "6b2d55b8380688ba5c63",
+          "jobTitles": "管培生经济类、管理类、金融类、会计类、中文类、人力资源类、历史类、马哲类、机械类、电气类、自动化类、仪器类、计算机技术类、材料类、化工类、生物制药类、纺织工程类、土木工程类、基础医学、临床医学、口腔医......",
+          "locations": "北京、全国各地",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-11-05"
+        },
+        {
+          "sourceRecordId": "438529c40bae2f7ddf73",
+          "jobTitles": "理工类 医学类 经管文法类；",
+          "locations": "全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-12"
+        },
+        {
+          "sourceRecordId": "901db05bf66418657bb1",
+          "jobTitles": "机械类、电气类、电子类、材料类、仪器类、轻工技术类、动力工程类、控制科学类、计算机技术类、土木工程类、纺织工程类、化工类、通信类、生物制药类、交通运输类、数学类、化学类、生物类、基础医学、临床医学、口......",
+          "locations": "全国",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-26"
+        }
+      ]
+    },
+    {
+      "entityId": "china-huadian",
+      "companyName": "China Huadian",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "中国华电"
+      ],
+      "latestUpdatedAt": "2026-09-16",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招"
+      ],
+      "locations": [
+        "全国"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "8348156c6776df3db10e",
+          "jobTitles": "电气类、能源动力类、机械类、自动化类、水利类、矿业类、计算机类、法学类、财务会计类等(详见各二级单位招聘公告)。",
+          "locations": "全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-16"
+        },
+        {
+          "sourceRecordId": "9bd28167064f06963278",
+          "jobTitles": "电气类，能源动力类，氢能类，储能类，水利水电类，电子信息类，计算机类，机械类，自动化类，土木类，海洋工程类，材料类，化工类，航空航天类，金融学类，财会类，工商管理类，工程管理类，法学类，水利类，矿业类，工程管理，工程造价，财会经营类",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-24"
+        }
+      ]
+    },
+    {
+      "entityId": "china-minmetals",
+      "companyName": "China Minmetals",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "中国五矿"
+      ],
+      "latestUpdatedAt": "2026-06-27",
+      "recruitmentTypes": [
+        "实习",
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "北京上海重庆",
+        "深圳梧州",
+        "长沙西宁成都济南杭州等"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "cfd60702fd16a23b4680",
+          "jobTitles": "矿业运营岗 生产技术岗 数字信息岗 战略投资岗人力资源岗财务会计岗党建工作岗安全环保岗纪检审计岗法律合规岗贸易业务岗行政综合岗",
+          "locations": "北京上海重庆 深圳梧州 长沙西宁成都济南杭州等",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-06-27"
+        },
+        {
+          "sourceRecordId": "a9a3948c7f0120eb42a0",
+          "jobTitles": "矿业类 冶金类 建筑类 材料类 地质类 环境类 信息类 机械类 能源类 财经类 商贸类 管理类",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届,4",
+          "updatedAt": "2025-09-09"
+        },
+        {
+          "sourceRecordId": "5c58fb54fadab9d8b04e",
+          "jobTitles": "研究岗：宏观研究方向 研究岗：金属矿业与商品研究方向 研究岗：产业及产融研究方向 人才规划与发展岗 投资管理岗 合规岗 会计岗 党建工作岗 文化宣传岗",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-01"
+        }
+      ]
+    },
+    {
+      "entityId": "china-minsheng-banking",
+      "companyName": "China Minsheng Banking",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "中国民生银行"
+      ],
+      "latestUpdatedAt": "2026-09-06",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "......",
+        "上海",
+        "上海自贸区",
+        "乌鲁木齐",
+        "全国",
+        "兰州",
+        "北京",
+        "北京广州上海深圳武汉太原大连杭州南京重庆西安福州济南",
+        "南京",
+        "南宁",
+        "南昌",
+        "厦门",
+        "合肥",
+        "呼和浩特",
+        "哈尔滨",
+        "大连",
+        "天津",
+        "太原",
+        "宁波",
+        "宁波成都",
+        "广州",
+        "成都",
+        "拉萨",
+        "昆明",
+        "杭州",
+        "武汉",
+        "汕头",
+        "沈阳",
+        "泉州",
+        "济南",
+        "海口",
+        "深圳",
+        "温州",
+        "石家庄",
+        "石家庄天津昆明泉州",
+        "福州",
+        "苏州",
+        "苏州青岛",
+        "西宁",
+        "西安",
+        "贵阳",
+        "郑州",
+        "重庆",
+        "银川",
+        "长春",
+        "长沙",
+        "青岛",
+        "香港"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "f1c8a5dc601d9b8e3c57",
+          "jobTitles": "总行 分行 附属机构岗位，具体查看官方公告及投递方式！",
+          "locations": "北京 广州 上海 深圳 武汉 太原 大连 杭州 南京 重庆 西安 福州 济南 宁波 成都 石家庄 天津 昆明 泉州 苏州 青岛 温州 厦门 郑州 长沙 长春 合肥 南昌 汕头 南宁 呼和浩特 沈阳 贵阳 拉萨 上海自贸区 哈尔滨 兰州 乌鲁木齐 西宁 银川 海口 全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-06"
+        },
+        {
+          "sourceRecordId": "e03d24274a6d0b2a5da2",
+          "jobTitles": "全国各分行岗位，具体见投递方式链接",
+          "locations": "全国",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-04-16"
+        },
+        {
+          "sourceRecordId": "4d0cdf8db02f0073c958",
+          "jobTitles": "总行岗位(数据分析方向通用金融方向技术研发方向智能算法方向科创金融方向信息安全方向开发方向跨境金融方向网络管理方向金融市场方向);各分行实习生岗位;",
+          "locations": "北京广州上海深圳武汉太原大连杭州南京重庆西安福州济南 宁波成都 石家庄天津昆明泉州 苏州青岛 温州 ......",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-03-23"
+        }
+      ]
+    },
+    {
+      "entityId": "china-poly-group",
+      "companyName": "China Poly Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "保利集团"
+      ],
+      "latestUpdatedAt": "2026-03-25",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "全国"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "c5d214312c8d08d312f2",
+          "jobTitles": "会计岗,市场销售岗,草坪养护岗",
+          "locations": "全国",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-25"
+        },
+        {
+          "sourceRecordId": "b00f4028faf8f90640b9",
+          "jobTitles": "保利国际、保利发展、保利置业、保利中轻、保利工艺、保利文化、保利久联等公司岗位",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-09-24"
+        }
+      ]
+    },
+    {
+      "entityId": "china-railway-construction",
+      "companyName": "China Railway Construction",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "中国铁建"
+      ],
+      "latestUpdatedAt": "2026-09-15",
+      "recruitmentTypes": [
+        "27届秋招"
+      ],
+      "locations": [
+        "全国"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "2cb44561990e2005f29e",
+          "jobTitles": "土木类 机械类 电气类 材料类 计算机软件类 电子信息类 管理学类 经济类 财会类 金融类 语言类 文学类",
+          "locations": "全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-15"
+        }
+      ]
+    },
+    {
+      "entityId": "china-railway-engineering",
+      "companyName": "China Railway Engineering Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "中国中铁"
+      ],
+      "latestUpdatedAt": "2025-09-04",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "北京",
+        "海外"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "9c6c2b93ff16edd79e14",
+          "jobTitles": "工程技术岗 暖通技术岗 财务管理岗 机械管理岗 商务预算岗 物资采购岗 职能管理岗 驻外翻译岗 法律合规岗",
+          "locations": "全国,海外,北京",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-04"
+        }
+      ]
+    },
+    {
+      "entityId": "china-southern-power-grid",
+      "companyName": "China Southern Power Grid",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "南方电网"
+      ],
+      "latestUpdatedAt": "2026-10-21",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "云南",
+        "全国",
+        "广东",
+        "广西",
+        "海南五省区和港澳地区",
+        "贵州",
+        "贵州海南五省区和港澳地区全国其他"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "871a4f54feee074faa96",
+          "jobTitles": "电气类业务 能源动力业务 信息通信业务 规划基建业务 供应链业务 机械测控业务 环化材料业务 安全类业务 专职科研岗 行政业务 企管业务 人力资源业务 经济财会业务 市场营销业务 国际业务 法律业务 政工业务 核保核赔业务 其他",
+          "locations": "广东、广西、云南、贵州、海南五省区和港澳地区",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-21"
+        },
+        {
+          "sourceRecordId": "f410f37ceab36428cbe4",
+          "jobTitles": "电气类业务发电业务输电业务配电业务信息通信业务规划基建业务供应链业务机械测控业务环化材料业务安全类业务国际化人才行政业务企管业务人力资源业务经济财会业务市场营销业务国际业务法律业务政工业务核保核赔业务",
+          "locations": "广东、广西、云南、贵州海南五省区和港澳地区全国其他",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-14"
+        },
+        {
+          "sourceRecordId": "45268ef4a738f564454f",
+          "jobTitles": "电气类业务（电气工程、电力系统及其自动化、高电压与绝缘技术等相关专业） 信息通信业务（计算机科学与技术类、软件工程类、网络安全类、电子信息类、信息与通信工程类、控制科学与工程类、电子科学与技术类、数学类等相关专业）",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-30"
+        }
+      ]
+    },
+    {
+      "entityId": "cofco",
+      "companyName": "COFCO",
+      "canonicalFile": "by-company/cofco.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 5,
+      "rawCompanyNames": [
+        "中粮集团"
+      ],
+      "latestUpdatedAt": "2026-09-16",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "全国其它",
+        "北京上海齐齐哈尔郑州无锡郑州武汉西安杭州"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "b7c8bd8df1ecce030569",
+          "jobTitles": "信息技术与数智化类 科创研发类 物流供应链类 品牌营销类 投资研究类 大宗贸易类 农业技术类 食品工艺类 生产制造类 战略规划类 运营管理类 财会审计类 人事行政类 质量安全类 法律风控类 党群纪检类",
+          "locations": "全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-16"
+        },
+        {
+          "sourceRecordId": "ad05c4e2dc193348a6fd",
+          "jobTitles": "战略投资 数智化系统 智慧应用 信息技术生物技术农业技术食品研发品牌营销 商情研究国际贸易采购供应链检测化验 仓储物流工程建筑电气自动化能源动力党建财务人力资源法律风控安全环保综合行政",
+          "locations": "北京上海齐齐哈尔郑州无锡郑州武汉西安杭州 全国其它",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-06-23"
+        },
+        {
+          "sourceRecordId": "9921acc57901550bcdaa",
+          "jobTitles": "战略投资信息技术食品研发品牌营销智能制造 农业技术 仓储物流 粮油加工检测化验机械维修运营分析 质量安全",
+          "locations": "全国",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-06-23"
+        }
+      ]
+    },
+    {
+      "entityId": "contemporary-amperex-technology",
+      "companyName": "Contemporary Amperex Technology (CATL)",
+      "canonicalFile": "by-company/contemporary-amperex-technology-catl.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 7,
+      "rawCompanyNames": [
+        "宁德时代",
+        "宁德时代-研发类&计算机与AI类专场"
+      ],
+      "latestUpdatedAt": "2026-11-30",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "东营",
+        "全国",
+        "北京",
+        "厦门",
+        "合肥",
+        "大同",
+        "宁德",
+        "宜宾",
+        "宜春",
+        "常州",
+        "欧洲",
+        "泉州",
+        "洛阳",
+        "济宁",
+        "济宁洛阳肇庆成都宜宾贵阳",
+        "盐城",
+        "福州",
+        "福州厦门",
+        "福建",
+        "肇庆......",
+        "芜湖",
+        "苏州",
+        "香港"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "230558fde3f5d96fd08d",
+          "jobTitles": "高级通用人工智能算法研发工程师(大模型方向)、高级模型数据研发工程师、AI基础设施工程师、AI新能源场景应用研发工程师、材料工程开发工程师、光伏量产组件工艺工程师、电芯功能材料研发工程师、固态电池研发工程师、隔离膜工程师、固态电池配方研发工程师",
+          "locations": "上海 北京 香港 福建 宁德",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-11-30"
+        },
+        {
+          "sourceRecordId": "f0471fe13d49ae78aed9",
+          "jobTitles": "电芯开发和材料应用工程师、先进电芯工艺研发工程师、海外工艺工程师（欧洲区）、电气开发工程师、电池系统结构设计工程师、产品工艺工程师、项目管理&工艺工程师、机器人电池技术研发工程师、电池管理系统产品工程......",
+          "locations": "常州、盐城、宜宾、欧洲",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-27"
+        },
+        {
+          "sourceRecordId": "58cd51a8861e2f8fb706",
+          "jobTitles": "研发类,计算机与AI类,市场类,供应链与运营类,质量管理类,职能类化学、材料、机械、电气、电力电子、计算机、人工智能、数据科学、力学、能源动力、可靠性、软件工程、信息通信、统计学、车辆工程、市场营销、......",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-26"
+        }
+      ]
+    },
+    {
+      "entityId": "crrc-group",
+      "companyName": "CRRC Group",
+      "canonicalFile": "by-company/crrc-group.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "中国中车"
+      ],
+      "latestUpdatedAt": "2026-09-13",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "兰州",
+        "北京",
+        "北京|广州|常",
+        "南京",
+        "哈尔滨",
+        "唐山",
+        "大同",
+        "大连",
+        "天津",
+        "太原",
+        "常州",
+        "常州|大连上",
+        "广州",
+        "成都",
+        "株洲",
+        "武汉",
+        "武汉资阳",
+        "江苏|青岛|洛阳",
+        "沈阳",
+        "洛阳",
+        "洲唐山",
+        "济南",
+        "深圳",
+        "眉山",
+        "石家庄",
+        "西安",
+        "贵阳",
+        "资阳",
+        "重庆",
+        "铜陵",
+        "长春",
+        "青岛",
+        "香港",
+        "齐齐哈尔"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "81385fe340e07bf00f7a",
+          "jobTitles": "电气自动化类 机械车辆工程类 材料类 电子信息计算机类 管理类",
+          "locations": "北京 上海 广州 深圳 香港 天津 重庆 哈尔滨 长春 沈阳 石家庄 太原 济南 兰州 西安 南京 武汉 成都 贵阳 齐齐哈尔 大连 唐山 大同 青岛 洛阳 常州 铜陵 株洲 眉山 资阳",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-13"
+        },
+        {
+          "sourceRecordId": "64e68ecc61b909a0d1a4",
+          "jobTitles": "自动化、化学工程、电气工程，会计学、财务管理、经济学、金融学、工商管理，计算机、软件工程、信息管理与信息系统，机械工程、电子信息工程、能源与动力工程、人工智能，统计学、法学、数学、管理科学与工程，通信工程，交通运输工程，工业工程，物流管理与工程类，工程管理、机电工程、安全工程，国际贸易，英语、西班牙语、葡萄牙语，多媒体设计、艺术设计、产品设计、数字媒体艺术，电力系统，控制工程，机械设计理论、机械电子、流体与空气动力学、工程力学，海洋工程、船舶工程、船舶与海洋结构物设计制造，车辆工程，给排水 / 暖通工程、土木工程，审计学，中文、历史，电气类、自动化类，机械类，电子信息类，材料类",
+          "locations": "北京",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届,2025届,2024届",
+          "updatedAt": "2025-11-06"
+        },
+        {
+          "sourceRecordId": "7ffff27e30b1b9546f55",
+          "jobTitles": "电气/自动化类、机械车辆工程类、材料类、电子信息计算机类、管理类",
+          "locations": "北京、上海、广州、天津、重庆、太原、济南、唐山、大同、青岛、哈尔滨、深圳、石家庄、兰州、西安、南京、武汉、成都、贵阳",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-09-14"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:deepseek",
+      "companyName": "DeepSeek",
+      "canonicalFile": "by-company/deepseek.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "DeepSeek"
+      ],
+      "latestUpdatedAt": "2026-06-27",
+      "recruitmentTypes": [
+        "实习"
+      ],
+      "locations": [
+        "北京杭州"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "8647ddeb25b45861cc52",
+          "jobTitles": "全栈开发/算法A核心系统研发运维产品部门模型数据策略产品经理/工程师深度学习研究员职能部门",
+          "locations": "北京杭州",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-06-27"
+        }
+      ]
+    },
+    {
+      "entityId": "dongfeng-motor",
+      "companyName": "Dongfeng Motor",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "东风汽车",
+        "东风汽车-热招岗位"
+      ],
+      "latestUpdatedAt": "2026-11-24",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京",
+        "十堰",
+        "大连",
+        "广州",
+        "成都",
+        "柳州",
+        "武汉",
+        "海外等",
+        "襄阳",
+        "郑州"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "8512590b8a00e4a6e50c",
+          "jobTitles": "计算机类、电子信息类、电气类、车辆类、机械类、自动化类、数学类、营销类、能动类、材料类、语言类、管理类",
+          "locations": "武汉 十堰 襄阳 北京 上海 成都 郑州 海外等",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-11-24"
+        },
+        {
+          "sourceRecordId": "73c71f7e38b546478c54",
+          "jobTitles": "需求专业：人工智能、计算机科学与技术、软件工程、网络工程、智能科学与技术、数据科学与大数据技术、数学与应用数学、信息与计算科学、数据计算及应用、统计学、电气工程及其自动化、电气工程与智能控制、电机电器......",
+          "locations": "上海,武汉",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-02-12"
+        },
+        {
+          "sourceRecordId": "770f6b604e16e7b401e8",
+          "jobTitles": "计算机类 电子信息类 自动化类 电气类 车辆类 机械类 数学类 营销类 能动类 材料类 语言类 管理类",
+          "locations": "大连,郑州,武汉,十堰,襄阳,广州,柳州,成都",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-05"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:formlabs",
+      "companyName": "FormLabs",
+      "canonicalFile": "by-company/formlabs.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "Formlabs"
+      ],
+      "latestUpdatedAt": "2026-08-25",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "深圳"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "15158a8bb4ca8544801c",
+          "jobTitles": "‌机械工程师、嵌入式软件工程师、制造工程师、技术支持工程师、嵌入式硬件工程师、系统集成工程师、工艺工程师、亚太渠道销售",
+          "locations": "深圳",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-25"
+        }
+      ]
+    },
+    {
+      "entityId": "guangxi-investment-group",
+      "companyName": "Guangxi Investment Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "广西投资集团"
+      ],
+      "latestUpdatedAt": "2026-03-20",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "北京",
+        "北海",
+        "南宁",
+        "来宾",
+        "柳州",
+        "梧州",
+        "河池",
+        "玉林",
+        "百色",
+        "胡杨河",
+        "贺州",
+        "防城港"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "8e09333220a497f97fd6",
+          "jobTitles": "总部管培生,所属企业校招岗位,港澳台青年特需岗位",
+          "locations": "南宁,玉林,梧州,河池",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届,2025届,2024届",
+          "updatedAt": "2026-03-20"
+        },
+        {
+          "sourceRecordId": "307f12f4eb255969656b",
+          "jobTitles": "经营管理岗,智能制造与机器人设备工程师,审计岗,变电运维岗,送配电线路检修岗,电检计量岗,变电检修岗,发电运维岗,工艺工程师,生产操作岗,化验员岗,电气制图岗,热控制图岗,数控运维岗,运维岗,运行岗,见习岗,变电站值守/设备点检岗,运行人员,财会岗位,运营管理岗,综合管理岗,机械检修岗,综合运行岗,健康安全环保（HSE）标准化管理岗,气藏工程岗/商务分析岗,地质评价技术岗,所属企业财务管培生,所属企业人力管培生,所属企业风控管培生,生产主操岗,材料研发岗,维护技术岗,生产管理/经营管理岗,生产技术操作岗（化学工艺、材料类专业、电气工程及自动化、机械制造、设备专业方向；信息化与软件工程方向）,电解车间专业技术储备人员,熔铸车间专业技术储备人员,投资管理岗实习生,工艺技术岗,设备技术工程师,安全工程师,技术岗,生产技术储备岗,生产车间技术储备人员,综合管理部文秘,技改研发岗,设备工程师,操作维护岗,生产技术类储备人员,碳丰管理岗（金融融合方向）,碳丰管理岗（碳管理方向）,碳丰管理岗（财务方向）,互联网产品运营方向,设计方向,保障岗,理赔岗,理赔方向,核保方向,人力资源方向,查勘定损方向,核保岗（管理方向）,核赔岗（管理方向）,查勘岗（管理方向）,综合岗（管理方向）,业务岗,投资岗,业务岗（投资研究方向）,营销岗,供应链管理岗,办公室综合岗,财务会计岗,税务会计岗,财务岗,财务管理方向（管理岗）,投资管理方向（管理岗）,战略与产业研究方向（管理岗）,生产与质量控制方向（管理岗）",
+          "locations": "北京,南宁,柳州,北海,防城港,百色,贺州,来宾,胡杨河",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届,2025届,2024届",
+          "updatedAt": "2025-10-13"
+        }
+      ]
+    },
+    {
+      "entityId": "guangzhou-automobile-industry-group",
+      "companyName": "Guangzhou Automobile Industry Group",
+      "canonicalFile": "by-company/guangzhou-automobile-industry-group.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "广汽集团"
+      ],
+      "latestUpdatedAt": "2026-03-10",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "广州"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "f4063f41b1ed4580775e",
+          "jobTitles": "产品研发类,商品企划类,设计类,智能网联类,智能制造类,营销类,新媒体运营类,海外运营类,财务金融类",
+          "locations": "广州",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-10"
+        },
+        {
+          "sourceRecordId": "93ea0d5ecf3dd9d31197",
+          "jobTitles": "电池研发类(博士)、车联网大数据算法类(博士)、车辆信息安全产品类(博士)、端到端智驾技术类(博士)、热管理软件算法岗、混动系统试验开发工程师、汽车智能制造类(埃安长沙分公司)、汽车智能制造类(传祺)、汽车智能制造类(埃安)、整车开发类",
+          "locations": "广州",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-12-26"
+        },
+        {
+          "sourceRecordId": "f8ad89a2dbfd32f7b7b1",
+          "jobTitles": "产品研发类 商品企划类 设计类 智能网联类 智能制造类 营销类 新媒体运营类 海外运营类 财务金融类",
+          "locations": "广州",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-17"
+        }
+      ]
+    },
+    {
+      "entityId": "guangzhou-pharmaceutical-holdings",
+      "companyName": "Guangzhou Pharmaceutical Holdings",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "广药集团"
+      ],
+      "latestUpdatedAt": "2026-09-13",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "佛山",
+        "全国其他",
+        "南宁",
+        "广州",
+        "武汉"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "33cd1a5559b388eb2fe0",
+          "jobTitles": "研发岗 技术岗 营销岗 职能岗 操作岗 集团管培生 属下企业管培生",
+          "locations": "广州 佛山 南宁 全国其他",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-13"
+        },
+        {
+          "sourceRecordId": "7dc6012f0577f188127c",
+          "jobTitles": "集团管培生,研发项目负责人,药理临床研究岗,药物制剂研究岗,药物合成研究岗,药物研发岗,质量管理岗（QA）,药品检验岗（QC）,工艺管理岗,安全管理岗,工程师（自动化、电气、基建、设备）,智能制造岗,......",
+          "locations": "武汉,广州",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-10"
+        },
+        {
+          "sourceRecordId": "34afbfc9e28e1b9d0e36",
+          "jobTitles": "研发类、技术类、营销类、职能类",
+          "locations": "广州",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-12-12"
+        }
+      ]
+    },
+    {
+      "entityId": "qingdao-haier",
+      "companyName": "Haier Smart Home",
+      "canonicalFile": "by-company/haier-smart-home.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "海尔"
+      ],
+      "latestUpdatedAt": "2026-08-27",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "佛山",
+        "北京",
+        "合肥",
+        "大连",
+        "天津",
+        "广州",
+        "杭州",
+        "武汉",
+        "沈阳",
+        "深圳",
+        "烟台",
+        "苏州",
+        "遵义......",
+        "郑州",
+        "重庆",
+        "青岛"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "1811566cb9681cd5fb00",
+          "jobTitles": "制冷暖通开发工程师，智能传感工程师，光学工程师，AI‑数据产品经理，流体仿真工程师，AI 产品经理，电机开发工程师，AI 算法工程师，AI‑数据架构工程师，多模态算法工程师，工业仿真算法工程师（数字孪......",
+          "locations": "北京,天津,沈阳,大连,上海,苏州,杭州,合肥,青岛,烟台,郑州,武汉,广州,深圳,佛山,重庆,遵义......",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届,海外往届",
+          "updatedAt": "2026-08-27"
+        },
+        {
+          "sourceRecordId": "bfc50f9b08e0c15e55c0",
+          "jobTitles": "产品设计师 UI设计师（产品设计、体验设计、动画设计、视觉设计、设计研究等相关专业优先考虑）",
+          "locations": "青岛",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-10-09"
+        }
+      ]
+    },
+    {
+      "entityId": "hangzhou-iron-and-steel-group",
+      "companyName": "Hangzhou Iron and Steel Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "杭钢集团"
+      ],
+      "latestUpdatedAt": "2026-10-20",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "丽水",
+        "台州",
+        "嘉兴",
+        "宁波",
+        "杭州",
+        "浙江",
+        "温州",
+        "湖州",
+        "绍兴",
+        "衢州",
+        "金华",
+        "香港"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "acc3ed5da45a9d0c580f",
+          "jobTitles": "管培生岗位(财会、经济、金融、法律、计算机、人工智能、电气、管理类等)；子公司岗位(财会、经济、金融、法律、计算机、人工智能、电气、材料、冶金、机械、环境、管理类等)",
+          "locations": "杭州",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-20"
+        },
+        {
+          "sourceRecordId": "56e1d6ec31e9e54cfb71",
+          "jobTitles": "管培生:财会经济金融法律人工智能计算机管理类等专业;子公司岗位:财会经济金融法律人工智能计算机电气材料冶金机械管理等专业",
+          "locations": "浙江 杭州、宁波、温州、嘉兴、湖州、绍兴、金华、衢州、台州、丽水、香港",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-02-15"
+        },
+        {
+          "sourceRecordId": "0a0451bf36fae4dad23a",
+          "jobTitles": "博士后岗位、管培生岗位、子公司岗位",
+          "locations": "杭州",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-09-22"
+        }
+      ]
+    },
+    {
+      "entityId": "huawei-investment-holding",
+      "companyName": "Huawei Investment & Holding",
+      "canonicalFile": "by-company/huawei-investment-holding.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "华为"
+      ],
+      "latestUpdatedAt": "2026-08-15",
+      "recruitmentTypes": [
+        "实习",
+        "秋招",
+        "秋招提前批"
+      ],
+      "locations": [
+        "上海",
+        "其他",
+        "武汉成都苏州全国其他",
+        "武汉西安成都东莞苏州",
+        "深圳东莞北京上海深圳南京西安",
+        "深圳北京上海杭州南京",
+        "深圳北京上海杭州南京武汉西安成都东莞苏州等"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "76d1521177cdf98d8a10",
+          "jobTitles": "研发类销售类财经类供应链类法务类",
+          "locations": "深圳北京上海杭州南京 武汉西安成都东莞苏州 其他",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-15"
+        },
+        {
+          "sourceRecordId": "4f367399cece472859d7",
+          "jobTitles": "AI大模型、Agent人员",
+          "locations": "上海",
+          "recruitmentType": "秋招提前批",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-07-21"
+        },
+        {
+          "sourceRecordId": "21024d07c2b3d54cb657",
+          "jobTitles": "研发类财经类法务类供应链类等",
+          "locations": "深圳东莞北京上海深圳南京西安 武汉成都苏州全国其他",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-03-23"
+        }
+      ]
+    },
+    {
+      "entityId": "inditex",
+      "companyName": "Inditex",
+      "canonicalFile": "by-company/inditex.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "inditex"
+      ],
+      "latestUpdatedAt": "2026-03-23",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京",
+        "南京",
+        "天津",
+        "广州",
+        "成都",
+        "杭州",
+        "沈阳",
+        "深圳",
+        "苏州",
+        "西安",
+        "重庆",
+        "青岛"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "0c31ecacf2ff414115db",
+          "jobTitles": "门店陈列管培生 门店运营管培生 门店顾客体验管培生（相关专业：专业不限、服装设计、艺术设计、时尚管理、酒店管理、市场营销、工商管理）",
+          "locations": "北京,沈阳,上海,南京,苏州,广州,深圳,重庆,成都",
+          "recruitmentType": "春招",
+          "targetAudience": "2025届,2026届",
+          "updatedAt": "2026-03-23"
+        },
+        {
+          "sourceRecordId": "011fbd1d19562417ce03",
+          "jobTitles": "门店陈列管培生 门店运营管培生 门店顾客体验管培生",
+          "locations": "北京,天津,上海,南京,杭州,青岛,广州,深圳,成都,西安",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届,2025届",
+          "updatedAt": "2025-09-05"
+        }
+      ]
+    },
+    {
+      "entityId": "industrial-commercial-bank-of-china",
+      "companyName": "Industrial & Commercial Bank of China",
+      "canonicalFile": "by-company/industrial-commercial-bank-of-china.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "中国工商银行"
+      ],
+      "latestUpdatedAt": "2026-09-06",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "云南",
+        "京",
+        "全国",
+        "内蒙古",
+        "北京天津河北雄安山西内蒙辽宁大连吉林黑龙江上海江苏苏州浙江宁波安徽福建门江西",
+        "厦门",
+        "吉林",
+        "四川",
+        "大连",
+        "天津",
+        "宁夏",
+        "宁波",
+        "安徽",
+        "山东",
+        "山西",
+        "广东",
+        "广州",
+        "广西",
+        "新疆",
+        "江苏",
+        "江西",
+        "河北",
+        "河南",
+        "浙江",
+        "海南",
+        "深圳",
+        "湖北",
+        "湖南",
+        "甘肃",
+        "福建",
+        "苏州",
+        "西藏",
+        "贵州",
+        "辽宁",
+        "重庆",
+        "陕西",
+        "雄安",
+        "青岛",
+        "青海",
+        "黑龙江"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "e9b5ef8fde7891f57556",
+          "jobTitles": "境内39家一级(直属)分行、13家直属机构、5家综合化子公司：星辰管培生 科技菁英 客户经理 客服经理 服务代表；",
+          "locations": "京 天津 河北 雄安 山西 内蒙古 辽宁 大连 吉林 黑龙江 上海 江苏 苏州 浙江 宁波 安徽 福建 厦门 江西 山东 青岛 河南 湖北 湖南 海南 广西 广东 广州 深圳 重庆 四川 云南 贵州 陕西 甘肃 青海 宁夏 新疆 西藏",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "26届, 27届",
+          "updatedAt": "2026-09-06"
+        },
+        {
+          "sourceRecordId": "4d204fb50c3120fdff1b",
+          "jobTitles": "专业类、科技类、运营类、业务类、客服类等等，详情见各地分支行岗位列表，专业不限",
+          "locations": "全国",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-06-05"
+        },
+        {
+          "sourceRecordId": "fa3806f51f3cec53628c",
+          "jobTitles": "星辰管培生，科技菁英，专业英才，客户经理，客服经理，服务代表，县域专项岗位（相关专业：专业不限，计算机，电子信息，数学，统计学，信息科技，数理统计类）",
+          "locations": "全国",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届,2025届",
+          "updatedAt": "2026-03-13"
+        }
+      ]
+    },
+    {
+      "entityId": "industrial-bank",
+      "companyName": "Industrial Bank",
+      "canonicalFile": "by-company/industrial-bank.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "兴业银行"
+      ],
+      "latestUpdatedAt": "2026-09-22",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "秋招",
+        "秋招补录"
+      ],
+      "locations": [
+        "上海",
+        "全国",
+        "北京",
+        "北京长城长沙大连福州杭州合肥呼和浩特兰州南昌南京南宁宁波三明上海深圳石家庄市天津乌鲁木齐厦门漳州江苏......",
+        "南京",
+        "南宁",
+        "南昌",
+        "合肥",
+        "呼和浩特",
+        "哈尔滨",
+        "大连",
+        "天津市",
+        "宁德",
+        "宁波",
+        "安庆市",
+        "安滁州市",
+        "广州",
+        "成都",
+        "昆明",
+        "杭州",
+        "济南",
+        "海口",
+        "潮州市",
+        "福州",
+        "芜湖市",
+        "蚌埠市",
+        "贵阳",
+        "长春",
+        "长沙",
+        "阜阳市",
+        "马鞍山市"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "bcc37f32f948f12dec7f",
+          "jobTitles": "管理培训生 科技专项人才 资金营运中心管理培训生 科技研发中心研发岗 管理培训生 市场营销类 运营支持类",
+          "locations": "全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-22"
+        },
+        {
+          "sourceRecordId": "9cec4c1291ca9b900502",
+          "jobTitles": "总行岗位各分支行岗位 子公司岗位，具体见投递方式链接;",
+          "locations": "北京长城长沙大连福州杭州合肥呼和浩特兰州南昌南京南宁宁波三明上海深圳石家庄市天津乌鲁木齐厦门漳州江苏......",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-06-03"
+        },
+        {
+          "sourceRecordId": "c6970e617610b883c1d3",
+          "jobTitles": "理财经理岗;管理培训生(绿色金融方向);管理培训生(FinTech方向);管理培训生(综合方向);运营支持类;市场营销类",
+          "locations": "潮州市/芜湖市/安庆市/安滁州市/马鞍山市/阜阳市/蚌埠市/天津市",
+          "recruitmentType": "秋招补录",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2026-01-10"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:iqvia",
+      "companyName": "IQVIA",
+      "canonicalFile": "by-company/iqvia.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "IQVIA"
+      ],
+      "latestUpdatedAt": "2026-10-27",
+      "recruitmentTypes": [
+        "27届秋招"
+      ],
+      "locations": [
+        "大连"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "977553d748b75c4e04bc",
+          "jobTitles": "日语PV校招实习生",
+          "locations": "大连",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-27"
+        }
+      ]
+    },
+    {
+      "entityId": "jd-com",
+      "companyName": "JD.com",
+      "canonicalFile": "by-company/jdcom.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "京东集团"
+      ],
+      "latestUpdatedAt": "2026-08-03",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "全国",
+        "北京",
+        "广州",
+        "成都",
+        "杭州",
+        "武汉",
+        "深圳"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "db4fd061b2d88ad44fba",
+          "jobTitles": "采销方向物流方向技术方向产品方向运营方向设计方向健康方向工程方向职能方向保险与金融方向市场与商务方向",
+          "locations": "北京,上海,杭州,武汉,广州,深圳,成都",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-03"
+        },
+        {
+          "sourceRecordId": "325108702ce5c7ef664f",
+          "jobTitles": "物流储备类 健康储备类 审核储备类 门店储备类 客服储备类 金融风控储备类 金融保险储备类 销售类 人力资源类 财务会计类 法务风控类 物流防损类 行政类 健康类 品控类 运维支持类",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-08-19"
+        }
+      ]
+    },
+    {
+      "entityId": "jiangsu-shagang-group",
+      "companyName": "Jiangsu Shagang Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "沙钢集团"
+      ],
+      "latestUpdatedAt": "2026-01-15",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "张家港",
+        "苏州",
+        "苏州张家港"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "00aa3c585f64e60c04ea",
+          "jobTitles": "冶金类、材料类、机械类、电气类、智能AI类、能源动力类、矿物化工类、安全环保类、管理类",
+          "locations": "苏州张家港",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-01-15"
+        },
+        {
+          "sourceRecordId": "e2498cda7d51aa4beb88",
+          "jobTitles": "冶金工程 钢铁冶金 冶金技术 材料成型及控制工程 金属材料 材料学 材料工程 材料成型技术 机械设计制造及其自动化 机械工程 流体传动 焊接工程与技术 数控技术 电气工程及其自动化 自动化 测控技术与仪器 电气自动化 机电一体化 计算机科学与技术 大数据技术与工程 应用数学 软件工程 网络工程 物联网工程 人工智能 机器人工程 智能制造 能源与动力工程 发电厂及电力系统 供用电技术 矿物加工工程 化学工程与工艺 材料化工 煤化工 化学分析 安全工程 安全管理科学 环境工程 国际贸易 英语 法学 审计 物流管理 航运管理 交通运输工程",
+          "locations": "苏州,张家港",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-29"
+        }
+      ]
+    },
+    {
+      "entityId": "jiangxi-copper",
+      "companyName": "Jiangxi Copper",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "江西铜业"
+      ],
+      "latestUpdatedAt": "2025-10-03",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "深圳",
+        "香港"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "5fe0afa5da7e8e66283f",
+          "jobTitles": "工程技术岗（测量、采矿、选矿、冶金材料、化工、机械、电气、安全、环保等）；科研开发岗（地质、采矿、选矿、机械、电气自动化、计算机、冶金材料等）；经营管理岗（财务、法律、企管、贸易等）；生产操作岗（化工、机械、电气自动化、冶金、材料、采矿、选矿等专业）",
+          "locations": "深圳,香港",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-10-03"
+        }
+      ]
+    },
+    {
+      "entityId": "jinchuan-group",
+      "companyName": "Jinchuan Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "金川集团"
+      ],
+      "latestUpdatedAt": "2026-05-07",
+      "recruitmentTypes": [
+        "春招"
+      ],
+      "locations": [
+        "甘肃金昌"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "947b85d5913c75f9666d",
+          "jobTitles": "矿山相关类冶金材化类机械电气类生产保障服务类经济管理类医学类",
+          "locations": "甘肃金昌",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-05-07"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:keep",
+      "companyName": "Keep",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "Keep"
+      ],
+      "latestUpdatedAt": "2026-01-05",
+      "recruitmentTypes": [
+        "实习",
+        "秋招"
+      ],
+      "locations": [
+        "北京"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "dafde9941e528503285d",
+          "jobTitles": "AI模型训练动作采集师（体育类院校/运动训练专业）",
+          "locations": "北京",
+          "recruitmentType": "实习",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-01-05"
+        },
+        {
+          "sourceRecordId": "c5f6c7d7d09556ede465",
+          "jobTitles": "算法：大模型/搜索/推荐 研发：大模型AGENT工程师/JAVA开发 产品：AI产品经理",
+          "locations": "北京",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-02"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:kla",
+      "companyName": "KLA",
+      "canonicalFile": "by-company/kla.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "KLA"
+      ],
+      "latestUpdatedAt": "2026-09-05",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "全国",
+        "北京",
+        "南京",
+        "厦门",
+        "合肥",
+        "大连",
+        "天津",
+        "广州",
+        "无锡",
+        "杭州",
+        "武汉",
+        "深圳",
+        "绍兴",
+        "西安",
+        "青岛"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "9cd6c412b824a8001339",
+          "jobTitles": "检测 测量 数据分析 软件开发 先进半导体设备 人工智能与机器学习",
+          "locations": "上海、合肥、杭州、无锡、北京、南京、青岛、天津、武汉、厦门、深圳、大连、绍兴、西安、广州 全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-05"
+        },
+        {
+          "sourceRecordId": "1348b23eed6dc780a78b",
+          "jobTitles": "软件工程师 软件测试工程师 应用工程师 电子工程师 机械工程师 系统工程师",
+          "locations": "上海",
+          "recruitmentType": "秋招",
+          "targetAudience": "2024届,2025届,2026届",
+          "updatedAt": "2025-09-30"
+        }
+      ]
+    },
+    {
+      "entityId": "luxshare-precision-industry",
+      "companyName": "Luxshare Precision Industry",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "立讯精密"
+      ],
+      "latestUpdatedAt": "2026-09-13",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "东莞",
+        "云南",
+        "北京",
+        "南京",
+        "嘉兴",
+        "常州",
+        "常熟",
+        "广东",
+        "惠州",
+        "无锡",
+        "昆山",
+        "昆明",
+        "梅州",
+        "江苏",
+        "浙江",
+        "海外",
+        "深圳",
+        "湖北",
+        "湖州",
+        "溧阳",
+        "滁州",
+        "盐城",
+        "美国",
+        "苏州",
+        "越南",
+        "陕西"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "aeccfa0763723190252e",
+          "jobTitles": "研发岗 工程技术岗 项目管理岗 品质岗 职能岗 IT岗 制造技术岗 生产周边岗",
+          "locations": "江苏 浙江 广东 云南 陕西 上海 北京 湖北 美国 越南",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-13"
+        },
+        {
+          "sourceRecordId": "e5f464436b5828df2c00",
+          "jobTitles": "研发岗,工程技术岗,项目管理岗,品质岗,职能岗,IT岗,制造技术岗,生产周边岗",
+          "locations": "北京,上海",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-11"
+        },
+        {
+          "sourceRecordId": "caa9c660a8ddc6a25cfc",
+          "jobTitles": "品质岗 研发岗 工程技术岗 职能岗 制造技术岗 项目管理岗 IT 岗 销售岗 研发岗 工程技术岗 项目管理岗 职能岗 制造技术岗 品质岗 IT 岗 生产周边岗 职能岗 品质岗 销售岗 IT 岗 研发岗 2026 届校园大使",
+          "locations": "上海,南京,无锡,常州,溧阳,苏州,常熟,昆山,盐城,嘉兴,湖州,滁州,深圳,惠州,梅州,东莞,昆明,海外",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-10"
+        }
+      ]
+    },
+    {
+      "entityId": "meituan",
+      "companyName": "Meituan",
+      "canonicalFile": "by-company/meituan.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 6,
+      "rawCompanyNames": [
+        "美团",
+        "美团-热招岗位"
+      ],
+      "latestUpdatedAt": "2026-10-27",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "上海深圳成都广州香港利雅得拜圣保罗等",
+        "全国",
+        "北京",
+        "北京上海深圳成都广州",
+        "南京",
+        "厦门",
+        "广州",
+        "成都",
+        "杭州",
+        "武汉",
+        "海外",
+        "深圳",
+        "西安",
+        "重庆",
+        "香港",
+        "香港其它"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "b1d2803a3baf4b0df838",
+          "jobTitles": "算法策略类 软件开发类 测试类 产品经理类 产品运营类 商业分析类 战略投资类 职能类；具体见官方公告链接；",
+          "locations": "北京 上海 深圳 成都 香港 广州 武汉 杭州 西安 重庆 南京 厦门",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-27"
+        },
+        {
+          "sourceRecordId": "9136b55a5e808ac1f69f",
+          "jobTitles": "技术类产品类商业分析类零售类运营类设计类市场营销类职能类金融类销售、客服与支持类综合类",
+          "locations": "北京,上海,南京,杭州,厦门,武汉,广州,深圳,重庆,成都,西安,香港,海外",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027,2028届",
+          "updatedAt": "2026-08-18"
+        },
+        {
+          "sourceRecordId": "20113119dfd92ad70ce4",
+          "jobTitles": "技术 产品 商业分析运营金融零售职能市场营销设计/销售客服和支持等",
+          "locations": "北京上海深圳成都广州 香港其它",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-02"
+        }
+      ]
+    },
+    {
+      "entityId": "midea-group",
+      "companyName": "Midea Group",
+      "canonicalFile": "by-company/midea-group.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "美的"
+      ],
+      "latestUpdatedAt": "2026-03-17",
+      "recruitmentTypes": [
+        "实习",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "佛山",
+        "北京",
+        "南京",
+        "合肥",
+        "广州",
+        "成都",
+        "无锡",
+        "杭州",
+        "武汉",
+        "深圳",
+        "苏州",
+        "贵阳",
+        "重庆",
+        "长沙"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "dcbd19be1f5b53e2bcad",
+          "jobTitles": "研发技术类,制造技术类,信息技术类,供应链物流类,国内营销类,海外营销类,财务金融类,管理类",
+          "locations": "北京,上海,无锡,苏州,合肥,深圳,佛山",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-03-17"
+        },
+        {
+          "sourceRecordId": "f7fb29299f278d74c7dd",
+          "jobTitles": "产品研发 新媒体 营销管理 物业管理 增值多经 客户关系 供应链 工程技术 财务管理 置业顾问",
+          "locations": "上海,南京,杭州,武汉,长沙,广州,佛山,重庆,成都,贵阳",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-12"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:modec",
+      "companyName": "MODEC",
+      "canonicalFile": "by-company/modec.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "MODEC"
+      ],
+      "latestUpdatedAt": "2026-03-23",
+      "recruitmentTypes": [
+        "春招"
+      ],
+      "locations": [
+        "南通",
+        "大连"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "d3724184c86d85b5faa4",
+          "jobTitles": "现场控制工程师,船体结构设计师,品牌与传播专员（自动化、测控技术与仪器、电气工程、化学工程、船舶与海洋结构物设计制造、传播学、公共关系、市场营销、新闻学、媒体研究）",
+          "locations": "大连,南通",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-23"
+        }
+      ]
+    },
+    {
+      "entityId": "new-china-life-insurance",
+      "companyName": "New China Life Insurance",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "新华保险"
+      ],
+      "latestUpdatedAt": "2026-10-13",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "丹东",
+        "丽水",
+        "乌海",
+        "全国",
+        "兴安盟",
+        "包头",
+        "北京",
+        "北京上海南京杭州西安全国",
+        "南宁",
+        "南平",
+        "南昌",
+        "厦门",
+        "合肥",
+        "哈尔滨",
+        "嘉兴",
+        "大连",
+        "天津",
+        "孝感",
+        "宁波",
+        "宜春",
+        "宝鸡",
+        "恩施",
+        "恩施土家族苗族自治州",
+        "惠州",
+        "成都",
+        "抚州",
+        "日照",
+        "昆明",
+        "晋中",
+        "杭州",
+        "楚雄",
+        "楚雄彝族自治州",
+        "榆林",
+        "毕节",
+        "江门",
+        "沈阳",
+        "济南",
+        "济南......",
+        "济宁",
+        "海口",
+        "深圳",
+        "温州",
+        "湖州",
+        "湘西土家族苗族自治州",
+        "潍坊",
+        "益阳",
+        "石家庄",
+        "福州",
+        "绍兴",
+        "自贡",
+        "荆州",
+        "荆门",
+        "菏泽",
+        "衡阳",
+        "襄阳",
+        "西宁",
+        "西安",
+        "贵阳",
+        "通辽",
+        "邢台",
+        "邯郸",
+        "邵阳",
+        "郑州",
+        "鄂尔多斯",
+        "重庆",
+        "银川",
+        "锦州",
+        "长春",
+        "阿拉善盟",
+        "随州",
+        "青岛"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "b6e4d27f011f831f5655",
+          "jobTitles": "管理培训生 渠道管理 生态服务 康养医疗 金融科技 人工智能 产品精算 投资研究 法律风控",
+          "locations": "全国",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-13"
+        },
+        {
+          "sourceRecordId": "3e994828ad1f93fc7d1c",
+          "jobTitles": "经济类、管理类、信息技术类、人工智能类、法律类、理学类相关专业可申请",
+          "locations": "北京上海南京杭州西安全国",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-06-25"
+        },
+        {
+          "sourceRecordId": "59ea7e4a7de5253afec0",
+          "jobTitles": "客户管理,渠道管理,合规风控,产品管理,运营管理,人力资源,财务管理,党建纪检,品牌宣传,投资研究,精算管理,金融科技",
+          "locations": "北京,邯郸,晋中,长春,上海,杭州,温州,嘉兴,湖州,绍兴,丽水,合肥,厦门,南昌,宜春,抚州,济南......",
+          "recruitmentType": "春招",
+          "targetAudience": "2025届,2026届",
+          "updatedAt": "2026-03-24"
+        }
+      ]
+    },
+    {
+      "entityId": "nvidia",
+      "companyName": "Nvidia",
+      "canonicalFile": "by-company/nvidia.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "Nvidia"
+      ],
+      "latestUpdatedAt": "2025-11-07",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "80ab22e80d36695de456",
+          "jobTitles": "计算架构组（电子工程、计算机工程等相关专业）",
+          "locations": "北京,上海",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-11-07"
+        }
+      ]
+    },
+    {
+      "entityId": "pinduoduo",
+      "companyName": "PDD Holdings",
+      "canonicalFile": "by-company/pdd-holdings.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "拼多多",
+        "拼多多-新增岗位",
+        "拼多多-研后专场"
+      ],
+      "latestUpdatedAt": "2026-10-26",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招提前批",
+        "秋招补录"
+      ],
+      "locations": [
+        "上海",
+        "全国其他",
+        "广东",
+        "深圳",
+        "香港"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "7476d61a4348294e17c4",
+          "jobTitles": "商务管培生岗位 物流运营管培生",
+          "locations": "上海 香港",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-26"
+        },
+        {
+          "sourceRecordId": "a33a1700794db075148a",
+          "jobTitles": "商家运营(多语种优势)、市场管培生、运营管培生、产品管培生、法务助理、用户体验运营管培(多语种优势)、HR管培生(小语种)",
+          "locations": "上海,广东",
+          "recruitmentType": "秋招提前批",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-20"
+        },
+        {
+          "sourceRecordId": "9d6b067c1e57ba4f9c19",
+          "jobTitles": "服务端研发工程师、客户端研发工程师、Web前端研发工程师、算法工程师、数据分析师、安全工程师、产品经理、用户运营、人力资源专员、公共关系、商务管理、供应链管理等",
+          "locations": "上海、深圳、全国其他",
+          "recruitmentType": "秋招补录",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2026-01-08"
+        }
+      ]
+    },
+    {
+      "entityId": "ping-an-insurance",
+      "companyName": "Ping An Insurance",
+      "canonicalFile": "by-company/ping-an-insurance.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "中国平安"
+      ],
+      "latestUpdatedAt": "2026-08-11",
+      "recruitmentTypes": [
+        "实习",
+        "春招，实习",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "全国",
+        "全国其他",
+        "全国其它",
+        "北京",
+        "北京上海",
+        "哈尔滨",
+        "哈尔滨市海口",
+        "广州",
+        "成都",
+        "昆明",
+        "杭州",
+        "武汉",
+        "海口",
+        "深圳",
+        "深圳杭州成都重庆西武汉",
+        "西安",
+        "重庆"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "73890ffea4997fdb1add",
+          "jobTitles": "业务类、职能类、投融类、科技类、产品类、医疗类、投资支持类、运营类",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届,2028届,2026届",
+          "updatedAt": "2026-08-11"
+        },
+        {
+          "sourceRecordId": "73e2b94bd215b05f5d9a",
+          "jobTitles": "面向全球诚邀AI算法类与产品管理类领域顶尖人才",
+          "locations": "深圳 全国其它",
+          "recruitmentType": "实习",
+          "targetAudience": "2026届,2027届",
+          "updatedAt": "2026-06-13"
+        },
+        {
+          "sourceRecordId": "8253abd042a33ab72dfb",
+          "jobTitles": "业务类 投融类 产品类 投资支持类 共同资源类 科技类 医疗类 运营类",
+          "locations": "北京,哈尔滨,上海,杭州,武汉,广州,深圳,海口,重庆,成都,昆明,西安,全国",
+          "recruitmentType": "春招，实习",
+          "targetAudience": "2026届,2025届，,2027届",
+          "updatedAt": "2026-03-05"
+        }
+      ]
+    },
+    {
+      "entityId": "powerchina",
+      "companyName": "PowerChina",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "中国电建"
+      ],
+      "latestUpdatedAt": "2025-09-11",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "全国"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "24dc9c0f3bafdae07618",
+          "jobTitles": "下属各单位岗位，具体见官方公告及投递方式链接",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-09-11"
+        }
+      ]
+    },
+    {
+      "entityId": "sf-holding",
+      "companyName": "S.F. Holding",
+      "canonicalFile": "by-company/sf-holding.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "顺丰"
+      ],
+      "latestUpdatedAt": "2026-08-18",
+      "recruitmentTypes": [
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "......",
+        "上海",
+        "东莞",
+        "全国（顺丰各网点）",
+        "北京",
+        "南昌",
+        "合肥",
+        "广州",
+        "张家口",
+        "承德",
+        "杭州",
+        "武汉",
+        "泉州",
+        "济南",
+        "深圳",
+        "石家庄",
+        "金华",
+        "长沙"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "63677b68343e89e87132",
+          "jobTitles": "新鹰计划实习生（经营管理岗-网点负责人方向）",
+          "locations": "全国（顺丰各网点）",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-18"
+        },
+        {
+          "sourceRecordId": "a3a9ae897bf108a0df24",
+          "jobTitles": "集团管培生，大模型算法工程师 - VLA 方向，大模型算法工程师 - VLM 方向，运筹优化算法工程师，机器学习工程师，大数据挖掘与分析工程师，JAVA 开发工程师，前端开发工程师，移动端开发工程师，......",
+          "locations": "北京,石家庄,张家口,承德,上海,杭州,金华,合肥,泉州,南昌,济南,武汉,长沙,广州,深圳,东莞,......",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-19"
+        },
+        {
+          "sourceRecordId": "531210ba3c4cc8fd5272",
+          "jobTitles": "顺丰集团财务精英领导力：FMP 项目 (Financial Management Program)。多样化发展方向：财务管理/投资管理/经营管理等多方向选择、物流/地产/航空/科技等多行业选择",
+          "locations": "深圳",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-11-05"
+        }
+      ]
+    },
+    {
+      "entityId": "saic-motor",
+      "companyName": "SAIC Motor",
+      "canonicalFile": "by-company/saic-motor.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "上汽集团"
+      ],
+      "latestUpdatedAt": "2026-09-06",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "上海苏州",
+        "南京",
+        "南通合肥芜湖重庆",
+        "宁波",
+        "安徽",
+        "广西",
+        "柳州",
+        "武汉",
+        "江苏",
+        "河南",
+        "浙江",
+        "海外",
+        "湖北",
+        "芜湖",
+        "苏州",
+        "西安",
+        "郑州",
+        "重庆",
+        "长沙"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "99e9c0c393ff84626231",
+          "jobTitles": "研发 海外 新能源 AI及软件 营销及品牌 规划及项目管理 采购 供应链管理 制造 财务审计及金融 综合管理岗 其他专业技术岗 信息系统",
+          "locations": "上海 江苏 广西 湖北 河南 浙江 重庆 安徽 海外",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-06"
+        },
+        {
+          "sourceRecordId": "efe62aee7c10ff1b2d59",
+          "jobTitles": "工艺制造产品设计工程师 通用职能类物流实习生软硬件实习生",
+          "locations": "上海苏州 南通合肥芜湖重庆",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-05-10"
+        },
+        {
+          "sourceRecordId": "baf1b8d2dc152d5c3735",
+          "jobTitles": "研发岗 软件岗 新能源岗 信息系统岗 制造岗 规划及项目管理岗 供应链管理岗 营销及品牌岗 采购岗 财务/审计及金融岗 综合管理岗 其他专业技术岗等",
+          "locations": "上海,南京,苏州,宁波,芜湖,郑州,武汉,长沙,柳州,重庆,西安",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-30"
+        }
+      ]
+    },
+    {
+      "entityId": "sap",
+      "companyName": "SAP",
+      "canonicalFile": "by-company/sap.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "SAP"
+      ],
+      "latestUpdatedAt": "2026-03-13",
+      "recruitmentTypes": [
+        "实习",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京",
+        "大连",
+        "成都"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "2e67095bb0ac68df5255",
+          "jobTitles": "开发Developer，Digital Hub",
+          "locations": "上海,成都",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-03-13"
+        },
+        {
+          "sourceRecordId": "185a9a9cd56bdf04c2c3",
+          "jobTitles": "数字化客户互动经理(日英/韩英/英语) 技术服务经理(日英) 业务顾问(英语)（计算机/软件/信管/日韩语复合背景优先）",
+          "locations": "北京,大连",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2025-10-31"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:sea",
+      "companyName": "Sea",
+      "canonicalFile": "by-company/sea.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "Sea"
+      ],
+      "latestUpdatedAt": "2026-08-19",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京",
+        "广州",
+        "海外",
+        "深圳"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "ea08245e623d6afbb352",
+          "jobTitles": "电商产品经理,供应链产品经理,策略产品经理,数据产品经理,商业拓展,商业分析,市场营销,品类策略,供应链管理,支付产品经理,信贷消费金融产品经理,风控合规产品经理,风险管理,增长与商业化,服务运营,A......",
+          "locations": "北京,上海,广州,深圳,海外",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-19"
+        }
+      ]
+    },
+    {
+      "entityId": "yankuang-group",
+      "companyName": "Shandong Energy Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "山东能源集团",
+        "山东能源集团-"
+      ],
+      "latestUpdatedAt": "2026-09-11",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "东营",
+        "乌兰察布",
+        "全国其他",
+        "吕梁",
+        "呼伦贝尔",
+        "天津",
+        "山东省全国其他",
+        "山东省内",
+        "忻州",
+        "晋中",
+        "朔州",
+        "枣庄",
+        "济南",
+        "淄博",
+        "鄂尔多斯",
+        "锡林郭勒盟"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "aa3d412da204086518a2",
+          "jobTitles": "土木工程，水文与水资源工程，测绘工程，地质工程，采矿工程，复合材料与工程，高分子材料与工程，机械电子工程，市场营销，新能源科学与工程，矿物加工工程，通信工程，轨道交通信号与控制，交通运输，物流管理，能",
+          "locations": "天津,朔州,晋中,忻州,吕梁,鄂尔多斯,呼伦贝尔,乌兰察布,锡林郭勒盟,上海,济南,淄博,枣庄,东营",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-11"
+        },
+        {
+          "sourceRecordId": "bc881a94a7c6d4271c55",
+          "jobTitles": "技能操作岗位:井下岗位化工生产电力生产铁道运输装备制造",
+          "locations": "山东省全国其他",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-23"
+        },
+        {
+          "sourceRecordId": "b8cc695cef0de7d163f4",
+          "jobTitles": "煤炭主体类、机械电气类、化工工程类、土木工程类、材料工程类、物流贸易类、计算机信息类、经营管理类、其他工程类",
+          "locations": "山东省内、全国其他",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-10-02"
+        }
+      ]
+    },
+    {
+      "entityId": "shanghai-pudong-development-bank",
+      "companyName": "Shanghai Pudong Development Bank",
+      "canonicalFile": "by-company/shanghai-pudong-development-bank.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "浦发银行"
+      ],
+      "latestUpdatedAt": "2026-09-04",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "上海成都合肥全国其它",
+        "全国",
+        "北京",
+        "南......",
+        "南京",
+        "厦门",
+        "合肥",
+        "呼和浩特",
+        "哈尔滨",
+        "大连",
+        "天津",
+        "太原",
+        "宁波",
+        "杭州",
+        "沈阳",
+        "石家庄",
+        "苏州",
+        "长春"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "c32170f07dae8c8696cd",
+          "jobTitles": "总行管理培训生、总行科技储备生、总行业务储备生、总行运营储备生、管理培训生、业务储备生、科技储备生",
+          "locations": "北京,天津,石家庄,太原,呼和浩特,沈阳,大连,长春,哈尔滨,上海,南京,苏州,杭州,宁波,合肥",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "25届, 26届, 27届",
+          "updatedAt": "2026-09-04"
+        },
+        {
+          "sourceRecordId": "02842a45eddf12f6cdfb",
+          "jobTitles": "总行/分行/子公司:科技类营销类运营类岗位",
+          "locations": "上海成都合肥全国其它",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-06-24"
+        },
+        {
+          "sourceRecordId": "f72dbfaa48ab8aaae593",
+          "jobTitles": "总行管理培训生 总行业务储备生 总行运营储备生 管理培训生 业务储备类 科技类",
+          "locations": "北京,天津,石家庄,呼和浩特,沈阳,大连,长春,哈尔滨,上海,南京,苏州,杭州,宁波,合肥,厦门,南......",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届,2025届,2024届",
+          "updatedAt": "2026-03-06"
+        }
+      ]
+    },
+    {
+      "entityId": "shudao-investment-group",
+      "companyName": "Shudao Investment Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "蜀道集团"
+      ],
+      "latestUpdatedAt": "2026-10-03",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "乐山",
+        "四川",
+        "四川省内多个城市（成都",
+        "德阳",
+        "成都",
+        "甘孜等）",
+        "阿坝"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "43d85b27b14282a5790d",
+          "jobTitles": "综合交通方向、能源矿产方向、智能制造方向、数字科技与人工智能方向、产融结合与经济金融方向、国际业务方向、综合管理方向、矿山建设与管理、工程建设管理、信息技术、氢能技术研发、化工技术、市场开发与营销、安",
+          "locations": "成都、四川",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "25届, 26届, 27届",
+          "updatedAt": "2026-10-03"
+        },
+        {
+          "sourceRecordId": "1754f484a24c272d1d5f",
+          "jobTitles": "铁路运输管理类（工务管理）,铁路运输管理类,铁道工程管理类",
+          "locations": "成都",
+          "recruitmentType": "春招",
+          "targetAudience": "2025届,2026届",
+          "updatedAt": "2026-08-06"
+        },
+        {
+          "sourceRecordId": "da567ac20d421af2e599",
+          "jobTitles": "交通运营管理岗,平台大数据分析岗\\\\物流管理、供应链管理、国际商务、市场营销、计算机类信息技术等相关专业",
+          "locations": "成都",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-07-20"
+        }
+      ]
+    },
+    {
+      "entityId": "sinomach",
+      "companyName": "Sinomach",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 6,
+      "rawCompanyNames": [
+        "国机集团"
+      ],
+      "latestUpdatedAt": "2026-04-15",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "......",
+        "上海",
+        "中山",
+        "兰州",
+        "兰州......",
+        "北京",
+        "南京",
+        "厦门",
+        "合肥",
+        "天津",
+        "广州",
+        "德阳",
+        "成都",
+        "杭州",
+        "桂林",
+        "武汉",
+        "沈阳",
+        "泰州",
+        "洛阳",
+        "海口",
+        "海外",
+        "深圳",
+        "苏州",
+        "西安",
+        "郑州",
+        "重庆",
+        "镇江",
+        "长沙",
+        "青岛"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "d4cc1247fc0d5b2cb28d",
+          "jobTitles": "科技研发类工程技术类经营管理类贸易服务类技能类",
+          "locations": "北京、上海、广州、重庆、天津、南京、\n杭州、成都、德阳、郑州、洛阳、合肥、西安、长沙、沈阳、武汉、......",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-04-15"
+        },
+        {
+          "sourceRecordId": "db72733c4043fbb016d4",
+          "jobTitles": "科技研发类工程技术类经营管理类贸易服务类技能类",
+          "locations": "北京、上海、广州、重庆、天津、南京、杭州、成都、德阳、郑州、洛阳、合肥、西安、长沙、沈阳、武汉、兰州......",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-04-15"
+        },
+        {
+          "sourceRecordId": "381bd0b471ffa7e6a832",
+          "jobTitles": "集团总部管培生，督查整改岗，项目管理岗，科技经纪人，科技管理岗，行业解决方案工程师，战略管理岗，产业规划岗，法律事务岗，信息化管理岗，拖拉机研发岗，海外市场营销项目岗，人力资源岗，财务岗，审计岗，党务......",
+          "locations": "北京,天津,上海,南京,泰州,杭州,厦门,郑州,洛阳,广州,深圳,桂林,重庆,成都,德阳,兰州",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-09"
+        }
+      ]
+    },
+    {
+      "entityId": "sinopharm",
+      "companyName": "Sinopharm",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "国药集团"
+      ],
+      "latestUpdatedAt": "2026-09-19",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "全国各地"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "d82faa2011fe88709b5e",
+          "jobTitles": "科技研发类,市场营销类,商贸物流类,质量管理类,生产制造类,运营管理类,医疗健康类,综合管理类",
+          "locations": "全国各地",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "25届, 26届, 27届",
+          "updatedAt": "2026-09-19"
+        },
+        {
+          "sourceRecordId": "065931c7adb3d41e48f5",
+          "jobTitles": "重管理共生产制造共医疗健康关运营管理类综合管理类;",
+          "locations": "全国",
+          "recruitmentType": "春招",
+          "targetAudience": "2025届,2026届",
+          "updatedAt": "2026-03-25"
+        },
+        {
+          "sourceRecordId": "f0bab4f60486be8b2c0a",
+          "jobTitles": "科技研发类、生产极光制造类、商贸物流类、医疗健康类、市场营销类、运营管理类、质量管理类、综合管理类",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2025和2026年毕业生",
+          "updatedAt": "2025-09-14"
+        }
+      ]
+    },
+    {
+      "entityId": "state-grid",
+      "companyName": "State Grid",
+      "canonicalFile": "by-company/state-grid.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "国家电网"
+      ],
+      "latestUpdatedAt": "2026-11-18",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "全国各地",
+        "北京",
+        "南京",
+        "天津",
+        "济南",
+        "深圳"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "80cfe1f7114a824bef2e",
+          "jobTitles": "详见各地各子公司分公告",
+          "locations": "全国各地",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-11-18"
+        },
+        {
+          "sourceRecordId": "e836ddae3f09eb075bc8",
+          "jobTitles": "下属各单位岗位，具体见官方公告及投递方式链接",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-10-19"
+        },
+        {
+          "sourceRecordId": "493aec9dd61009731f63",
+          "jobTitles": "电工类（电气工程、电气工程及其自动化等专业）； 计算机类（计算机应用技术、软件工程等专业）； 通信类（通信工程、电子信息工程等专业）； 其他工学类（材料工程、机械工程等专业）； 财务会计类（财务管理、会计学等专业）； 金融类（金融学、保险学等专业）； 管理类（经济管理、人力资源等专业）； 其他专业（法学、数学等专业）；",
+          "locations": "北京,天津,南京,济南,深圳,全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-20"
+        }
+      ]
+    },
+    {
+      "entityId": "taikang-insurance-group",
+      "companyName": "Taikang Insurance Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "泰康保险"
+      ],
+      "latestUpdatedAt": "2025-09-09",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "全国"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "ad517960a57e4a5d3221",
+          "jobTitles": "产品与精算 市场与营销 核保与风控 理赔与客户服务 HWP健康财富规划师 投研核心 市场与客户 风险控制 运营与支持 长寿社区 综合医疗 口腔医疗 泰康AI之星 人工智能 大数据 系统研发 综合管理 项目管理与测试 需求分析与支持 战略规划 市场企划 市场研究 市场营销 行业分析 经营分析 预算管理 人效管理 财务会计 财务管理 税务管理 财务审核 审计 法律合规 供应链管理 人力资源 教育培训 综合行政 运营管理 品牌宣传 医院管理 医务医政 医保管理 学科发展 质量管理",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-09"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:tcl",
+      "companyName": "TCL",
+      "canonicalFile": "by-company/tcl.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "TCL"
+      ],
+      "latestUpdatedAt": "2026-08-25",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "......",
+        "上海",
+        "中山",
+        "九江",
+        "合肥",
+        "合肥成都西安宜昌中山九江",
+        "呼和浩特",
+        "天津",
+        "宁波",
+        "宁波西安成者宜昌中山九江海外",
+        "广州",
+        "惠州",
+        "成都",
+        "无锡",
+        "武汉",
+        "武汉宁波惠州苏州",
+        "汕头",
+        "海外",
+        "深圳",
+        "深圳上海",
+        "深圳上海广州武汉惠州苏州合肥",
+        "线上",
+        "苏州",
+        "西安",
+        "远程"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "bd3f5884c8b7169c1f5a",
+          "jobTitles": "研发技术类、职能平台类、供应链类、智能制造类、综合管理类、信息技术类、营销类、财务金融类、产品设计类",
+          "locations": "天津,呼和浩特,上海,无锡,苏州,宁波,合肥,九江,武汉,广州,深圳,汕头,惠州,中山,成都,西安,......",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-25"
+        },
+        {
+          "sourceRecordId": "b9e8a1b7fce19bbdcd07",
+          "jobTitles": "校园大使",
+          "locations": "远程,线上",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026,2027,2028届",
+          "updatedAt": "2026-07-27"
+        },
+        {
+          "sourceRecordId": "822388e920dbf4487769",
+          "jobTitles": "研发技术类 智能制造类 营销类 职能平台类综合管理类财务金融类供应链类信息技术类产品设计类其他",
+          "locations": "深圳上海广州武汉惠州苏州合肥 宁波西安成者宜昌中山九江海外",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-02"
+        }
+      ]
+    },
+    {
+      "entityId": "visa",
+      "companyName": "Visa",
+      "canonicalFile": "by-company/visa.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "Visa"
+      ],
+      "latestUpdatedAt": "2026-11-09",
+      "recruitmentTypes": [
+        "27届秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "613975596d5b5af258b4",
+          "jobTitles": "Visa Leadership AssociateProgram",
+          "locations": "上海、北京",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-11-09"
+        }
+      ]
+    },
+    {
+      "entityId": "logotypus:vivo",
+      "companyName": "Vivo",
+      "canonicalFile": "by-company/vivo.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 9,
+      "rawCompanyNames": [
+        "vivo",
+        "vivo-物流与制造领域专场",
+        "vivo-设计专场"
+      ],
+      "latestUpdatedAt": "2026-11-01",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "东莞",
+        "东莞深圳南京上海",
+        "东莞深圳南京上海杭州北京西海外",
+        "北京",
+        "北海",
+        "南京",
+        "南宁",
+        "崇左",
+        "来宾",
+        "杭州",
+        "杭州北京西安",
+        "柳州",
+        "桂林",
+        "梧州",
+        "河池",
+        "海外",
+        "深圳",
+        "玉林",
+        "百色",
+        "西安",
+        "贵港",
+        "贺州",
+        "重庆",
+        "钦州"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "178da0aac0925fa958ad",
+          "jobTitles": "CMF设计师 ID设计师 UI设计师 交互设计师 空间设计师 艺术创意设计师",
+          "locations": "东莞",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-11-01"
+        },
+        {
+          "sourceRecordId": "ed513567be559ec25a91",
+          "jobTitles": "研发类（算法、软件、硬件）、市场类、营销类设计类、产品运营类、供应链类、公共类",
+          "locations": "北京,上海,南京,杭州,深圳,东莞,重庆,西安,海外",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-11"
+        },
+        {
+          "sourceRecordId": "a16dd010414be70c1861",
+          "jobTitles": "物科计划经理软件工程师(智能制造方向)结构工程师(智能制造方向)工艺工程师(PCBA方向)电子工程师(智能制造方向)测试开发工程师(智能制造方向)IE工程师;",
+          "locations": "东莞",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-04-02"
+        }
+      ]
+    },
+    {
+      "entityId": "wt-microelectronics",
+      "companyName": "WT Microelectronics",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "文晔科技"
+      ],
+      "latestUpdatedAt": "2026-10-12",
+      "recruitmentTypes": [
+        "27届秋招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京",
+        "南京",
+        "厦门",
+        "合肥",
+        "广州",
+        "成都",
+        "杭州",
+        "武汉",
+        "深圳",
+        "芜湖",
+        "苏州",
+        "青岛"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "596d0400b76366907f15",
+          "jobTitles": "SALES 销售工程师,FAE 现场应用工程师,Operation供应链运营管理",
+          "locations": "北京、上海、苏州、杭州、武汉、广州、深圳",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-12"
+        },
+        {
+          "sourceRecordId": "1c3d9c095f24cedf3c53",
+          "jobTitles": "销售工程师 现场应用工程师 销售跟单 采购跟单",
+          "locations": "北京,上海,南京,杭州,合肥,芜湖,厦门,青岛,武汉,深圳,成都",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-25"
+        }
+      ]
+    },
+    {
+      "entityId": "wuchan-zhongda-group",
+      "companyName": "Wuchan Zhongda Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 1,
+      "rawCompanyNames": [
+        "物产中大"
+      ],
+      "latestUpdatedAt": "2025-09-16",
+      "recruitmentTypes": [
+        "秋招"
+      ],
+      "locations": [
+        "三亚",
+        "上海",
+        "佛山",
+        "兰州",
+        "南通",
+        "唐山",
+        "嘉兴",
+        "天津",
+        "宁波",
+        "广州",
+        "无锡",
+        "杭州",
+        "海口",
+        "舟山",
+        "西安",
+        "金华"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "6e69202387fcec3acb2a",
+          "jobTitles": "办公室公司治理岗 财务偿付能力管理岗 反洗钱督导 审计稽核岗 资产负债管理岗 群团管理岗 不锈钢外贸业务员 案件管理岗 精密制造售后工程师 精密制造海外销售工程师 精密制造机械工程师 不锈钢设备技术员 不锈钢工艺技术员 技术研发管培生 不锈钢研发工程师 不锈钢涂层技术专家 针布海外销售工程师 针布销售工程师 针布设备技术员 针布研发工程师 财务管培生 电线电缆生产技术岗 电线电缆外贸业务员 电线电缆业务营销岗 数据分析岗 技术研发岗 销售助理岗 业务拓展岗 业务开发管培生 质量中心 - 助理工程师 研发中心 - 助理工程师 业务岗 养老服务及管理 护士 前台接待 生活管理师 热电技术管理 煤炭大宗贸易业务员 轮胎热解工程师 热能工程师 新能源业务营销专员 煤炭大宗贸易数据分析员 新能源项目管理专员 大宗商品贸易 期现业务员 业务内勤 大宗商品国际贸易（小语种） 内审内控岗 保理业务开发 出纳 物流集成业务 物流集成内勤 国际物流运营 国际工程物流 基础物流内勤 AI 技术研发 财务 业务员 法务专员 资金岗 供应链专员 医师 仓库管理员 质量管理员 财务专员 业务助理 会计岗 Java 开发工程师 产品研发岗 财务管理岗 博士后研究员 运营管理 财务管理 物流管理 募资岗 营销销售类 材料研究工程师 产品认证工程师 项目管理 模具设计工程师（花纹设计） 后勤支持类 技术研发 精炼车间技术工 外贸业务员 业务经营 信息化专员 管培生 分支机构业务人才 管理培训生（研究方向） 子公司（物产永利）期现业务员 子公司（物产中扬）业务助理 管理培训生（场外方向） 风控助理 财务助理 汽车外贸业务助理",
+          "locations": "天津,唐山,上海,无锡,南通,杭州,宁波,嘉兴,金华,舟山,广州,佛山,海口,三亚,西安,兰州",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-16"
+        }
+      ]
+    },
+    {
+      "entityId": "xiamen-cd",
+      "companyName": "Xiamen C&D",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "建发集团"
+      ],
+      "latestUpdatedAt": "2026-03-14",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "厦门全国其他"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "85ccae5899b3894457cc",
+          "jobTitles": "供应链运营 城市建设与运营 旅游会展医疗健康参股企业",
+          "locations": "厦门全国其他",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-14"
+        },
+        {
+          "sourceRecordId": "1ae335e4b782c187e5a2",
+          "jobTitles": "参股企业 君龙人寿 运营医学岗、产品精算岗、战略投资岗 业务管理岗 医疗健康 建发致新 业务岗、商务支持岗、项目管理岗 产品岗、运营岗、职能支持岗 建发健康 临床医师岗、运营岗(医疗运营、 采购运营、SPD供应链运营)、业务岗、 医院职能支持岗、医疗设备维保工程师 旅游会展 建发旅游 酒店类管培生、文旅类营销策划岗 文旅类运营管理岗 会展集团 展会业务岗 城市建设与运营 建发房产 设计管理岗、城市规划岗、营销管理岗 数智AI岗、城市研究岗、客户研究岗 商业运营岗、社区运营岗、城市更新岗 建发城服 城市服务岗 红星美凯龙 楼层管理岗、企划营销岗、招商岗 职能支持岗 供应链运营 建发股份 国际外派管培生、外籍业务岗 进出口业务岗、国内业务岗",
+          "locations": "全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-11"
+        }
+      ]
+    },
+    {
+      "entityId": "xiaomi",
+      "companyName": "Xiaomi",
+      "canonicalFile": "by-company/xiaomi.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 6,
+      "rawCompanyNames": [
+        "小米集团"
+      ],
+      "latestUpdatedAt": "2026-05-18",
+      "recruitmentTypes": [
+        "实习",
+        "春招",
+        "春招，实习",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "京西安",
+        "全国",
+        "北京",
+        "北京上海",
+        "北京武汉南京",
+        "南京",
+        "武汉",
+        "武汉南",
+        "海外",
+        "深圳",
+        "西安"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "a0b738da4dc0959639de",
+          "jobTitles": "软件研发类硬件发类算法类测试类场类职能类管理类产品类运营类交仁类等;",
+          "locations": "北京武汉南京",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-05-18"
+        },
+        {
+          "sourceRecordId": "e388d0699591a678209d",
+          "jobTitles": "国际电商平台运营，国际电商商品运营实习生，国际广告投放实习生，视频剪辑实习生，国际平台电商平面设计师实习生，国际平台电商数据实习生（看板与数据模型）, 国际电商中台软件开发实习生，系统产品经理实习生，......",
+          "locations": "武汉",
+          "recruitmentType": "春招，实习",
+          "targetAudience": "2026届,2027届",
+          "updatedAt": "2026-04-14"
+        },
+        {
+          "sourceRecordId": "92d276e79a8541011bc4",
+          "jobTitles": "软件研发类 算法类 测试类 运维类 硬件研发类 产品类 运营类 服务类 供应链类 外语外派类 设计类 市场类 销售类 职能类 交付类 生产制造类 芯片类 管理类 商务类 质量类",
+          "locations": "北京,上海,南京,武汉,深圳,西安,全国,海外",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-09"
+        }
+      ]
+    },
+    {
+      "entityId": "xiamen-xiangyu-group",
+      "companyName": "XMXYG",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 3,
+      "rawCompanyNames": [
+        "象屿集团"
+      ],
+      "latestUpdatedAt": "2026-08-29",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "佳木斯",
+        "北京",
+        "北安",
+        "南通",
+        "厦门",
+        "厦门......",
+        "启东",
+        "哈尔滨",
+        "大连",
+        "天津",
+        "富锦",
+        "张家港",
+        "杭州",
+        "海外",
+        "深圳",
+        "绥化",
+        "苏州",
+        "西安",
+        "镇江",
+        "黑河"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "0bb967d79b35baf69fc8",
+          "jobTitles": "物流专员、综合管理部文宣专员、企业管理部精益专员、船舶设计师、安全管理员、研发设计师、设备管理员、财务专员、质量管理员、机修管理员、售后管理员、电修管理员、计划管理员、项目管理员、电气调试员、轮机调试......",
+          "locations": "天津,大连,哈尔滨,佳木斯,富锦,黑河,北安,绥化,上海,苏州,张家港,南通,启东,镇江,杭州,厦门......",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-29"
+        },
+        {
+          "sourceRecordId": "338f7a2d17b48aeb29a1",
+          "jobTitles": "业务类 职能类 生产制造类",
+          "locations": "北京,天津,哈尔滨,上海,厦门,深圳,西安",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-11"
+        },
+        {
+          "sourceRecordId": "0def3e5799489b615fb3",
+          "jobTitles": "业务类 职能类 生产制造类",
+          "locations": "北京,天津,哈尔滨,上海,厦门,深圳,西安,海外",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-10"
+        }
+      ]
+    },
+    {
+      "entityId": "zhejiang-geely-holding-group",
+      "companyName": "Zhejiang Geely Holding Group",
+      "canonicalFile": "by-company/zhejiang-geely-holding-group.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 6,
+      "rawCompanyNames": [
+        "吉利"
+      ],
+      "latestUpdatedAt": "2026-10-27",
+      "recruitmentTypes": [
+        "27届秋招",
+        "春招",
+        "秋招",
+        "秋招补录"
+      ],
+      "locations": [
+        "上海",
+        "上饶",
+        "中卫",
+        "全国",
+        "全国各地",
+        "南京",
+        "台州",
+        "宁波",
+        "成都",
+        "杭州",
+        "武汉",
+        "济南",
+        "浙江",
+        "湖南",
+        "湖州",
+        "湘潭",
+        "百色",
+        "线上",
+        "西安",
+        "贵阳",
+        "赣州",
+        "远程",
+        "马鞍山市"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "00285ac6ea3ab7b9f490",
+          "jobTitles": "大数据开发管培生,技术研发管培生,智能驾驶域控系统开发岗,新能源动力系统总布置岗,新能源混动系统标定岗,人工智能算法研究岗,智能驾驶场景定义岗,新能源系统集成岗,电池系统集成岗,智驾安全研究岗,热力学......",
+          "locations": "全国各地",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-27"
+        },
+        {
+          "sourceRecordId": "2d9b7d7a932552dd61e7",
+          "jobTitles": "校园大使",
+          "locations": "远程,线上",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027,2028届",
+          "updatedAt": "2026-07-27"
+        },
+        {
+          "sourceRecordId": "6447664d0c94a410666d",
+          "jobTitles": "校园大使",
+          "locations": "浙江",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-02-10"
+        }
+      ]
+    },
+    {
+      "entityId": "zijin-mining-group",
+      "companyName": "Zijin Mining Group",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 5,
+      "rawCompanyNames": [
+        "紫金矿业"
+      ],
+      "latestUpdatedAt": "2026-08-11",
+      "recruitmentTypes": [
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "全国海外",
+        "厦门",
+        "海外",
+        "长沙"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "70a8750dc07f817a1aee",
+          "jobTitles": "电气类、信息化类、化工类、测绘类、机械设备类、检测化验类、地质类、采矿类、仪表类、选矿类、法律类、行政文秘类、语言类、安全类、冶金类、物流贸易类、自动化类、财务类、建设类、环保类、人力资源类、新能源类......",
+          "locations": "全国,海外",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-11"
+        },
+        {
+          "sourceRecordId": "0519974dde2faac95323",
+          "jobTitles": "选矿设计工程师、选矿工程师",
+          "locations": "厦门",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-05-22"
+        },
+        {
+          "sourceRecordId": "6656050d666772c46feb",
+          "jobTitles": "采矿/选矿设计岗",
+          "locations": "厦门,长沙",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-12"
+        }
+      ]
+    },
+    {
+      "entityId": "bilibili",
+      "companyName": "哔哩哔哩",
+      "canonicalFile": "by-company/bilibili.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "哔哩哔哩"
+      ],
+      "latestUpdatedAt": "2026-08-04",
+      "recruitmentTypes": [
+        "实习,春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "上海北京",
+        "北京",
+        "海外",
+        "深圳",
+        "重庆"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "5aecaf7f1c885e88ab72",
+          "jobTitles": "算法,开发,安全,运维,产品,产品运营,内容运营,品牌市场,商务BD,项目管理（技术线）,财务,投资,游戏开发,游戏策划,游戏美术,游戏运营,游戏市场",
+          "locations": "北京,上海,深圳,海外",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-04"
+        },
+        {
+          "sourceRecordId": "6c513adb02c09a3007dc",
+          "jobTitles": "游戏类产品运营类内容类游戏类大职能类项目管理类",
+          "locations": "上海",
+          "recruitmentType": "实习,春招",
+          "targetAudience": "2026届,2027届",
+          "updatedAt": "2026-03-06"
+        },
+        {
+          "sourceRecordId": "196bd9369007f6733d5c",
+          "jobTitles": "游戏内容产品运营【2026届】 搜推算法工程师【2026届】 游戏算法工程师【2026届】 视频编解码算法工程师【2026届】 视频处理算法及画质评价工程师【2026届】前端开发工程师【2026届】 前端开发工程师-大数据部【2026届】 前端开发工程师(直播)【2026届】 前端开发工程师-前端技术【2026届】 前端开发工程师(交易)【2026届】 Web前端开发工程师(猫耳业务) 【2026届】移动开发工程师(安卓) 移动开发工程师(iOS) 【2026届】 服务端开发工程师【2026届】 游戏服务端开发工程师【2026届】 服务端开发工程师(直播)【2026届】 服务端工程师(猫耳业务)【2026届】 服务端开发工程师(音视频)【2026届】 服务端开发工程师(版权音乐)【2026届】 服务端开发工程师(流媒体存算平台)【2026届】C++开发工程师(多媒体剪辑)【2026届】 C++开发工程师(音视频服务端)【2026届】 C++开发工程师(音视频客户端)【2026届】 WindowsC++开发工程师(直播)【2026届】游戏广告行业运营【2026届】",
+          "locations": "上海,重庆,北京",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-11-03"
+        }
+      ]
+    },
+    {
+      "entityId": "vipshop",
+      "companyName": "唯品会",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "唯品会"
+      ],
+      "latestUpdatedAt": "2026-08-18",
+      "recruitmentTypes": [
+        "实习,春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "全国",
+        "广州",
+        "广州上海",
+        "成都",
+        "沈阳",
+        "郑州"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "dae0ee0b447c938ee409",
+          "jobTitles": "大模型算法工程师、搜索算法工程师、系统开发工程师、测试开发工程师、运营校招生（用户策略）、数据分析师、运营校招生（广告营销）、全球采买活动运营专员、全球采买品类运营专员、用户增长算法工程师、项目管理专......",
+          "locations": "广州,上海",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-18"
+        },
+        {
+          "sourceRecordId": "847dfa3a1cbedc161f09",
+          "jobTitles": "产品类技术类职能类人工智能类",
+          "locations": "广州上海",
+          "recruitmentType": "实习,春招",
+          "targetAudience": "2026届,2027届",
+          "updatedAt": "2026-03-07"
+        },
+        {
+          "sourceRecordId": "4ab7e5b87078b7388cc5",
+          "jobTitles": "现场管理线:仓储运营； 职能线:质控、采控、维保、客服、精益生产、人力资源等",
+          "locations": "广州,沈阳,郑州,成都,全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-09-16"
+        }
+      ]
+    },
+    {
+      "entityId": "bytedance",
+      "companyName": "字节跳动",
+      "canonicalFile": "by-company/bytedance.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 9,
+      "rawCompanyNames": [
+        "字节跳动"
+      ],
+      "latestUpdatedAt": "2026-08-04",
+      "recruitmentTypes": [
+        "实习",
+        "春招",
+        "春招，实习",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "上海杭州深圳广州成都珠海全国其他",
+        "全国",
+        "北京",
+        "北京成都重庆广州杭州上海深圳武汉西安珠海",
+        "天津",
+        "广州",
+        "成都",
+        "杭州",
+        "武汉",
+        "海外",
+        "深圳",
+        "重庆"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "75efeb7911c5dbc241f2",
+          "jobTitles": "研发、产品、销售、运营、市场、设计、游戏策划、职能/支持",
+          "locations": "北京,上海,杭州,广州,深圳,成都,全国",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-04"
+        },
+        {
+          "sourceRecordId": "a852430db5e2c57598f4",
+          "jobTitles": "集团职能招聘 HR、市场 / 销售类组织招聘、研发技术类组织招聘、综合运营、策略中台、集团内控实习生、采购经营、企业文化研究实习生、招聘实习生、企业文化实习生、招聘实习生 - 豆包大模型、招聘实习生 ......",
+          "locations": "北京,上海,杭州,深圳,成都",
+          "recruitmentType": "春招，实习",
+          "targetAudience": "2026届,2027届",
+          "updatedAt": "2026-04-17"
+        },
+        {
+          "sourceRecordId": "000aabd7535e75d65945",
+          "jobTitles": "研发\t产品\t运营\t设计 职能/支持 销售 市场 游戏策划",
+          "locations": "全国",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-03-06"
+        }
+      ]
+    },
+    {
+      "entityId": "xiaohongshu",
+      "companyName": "小红书",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 7,
+      "rawCompanyNames": [
+        "小红书"
+      ],
+      "latestUpdatedAt": "2026-09-10",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "上海北京",
+        "北京",
+        "北京上海杭州武汉",
+        "北京上海杭州深圳",
+        "广州",
+        "新加坡",
+        "杭州",
+        "武汉",
+        "深圳"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "88dfcbabe2eb9546663a",
+          "jobTitles": "搜索 推荐 广告 基座大模型 AI Infra AI Agent 大模型应用 AI Coding 多模态 语音 引擎架构 多媒体 安全 产品工程师 云原生 存储 数据库 产品 商业 设计 运营 HR 战略 职能 数据",
+          "locations": "北京 上海 杭州 深圳 武汉 广州 新加坡",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-10"
+        },
+        {
+          "sourceRecordId": "9da0f7702798989ff079",
+          "jobTitles": "全栈工程师（AI-Native）-Lab 1327",
+          "locations": "上海,北京",
+          "recruitmentType": "实习",
+          "targetAudience": "2027,2028届",
+          "updatedAt": "2026-08-21"
+        },
+        {
+          "sourceRecordId": "630d87971afe6a775bef",
+          "jobTitles": "ProductEngineer产品工程师",
+          "locations": "上海",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-07-19"
+        }
+      ]
+    },
+    {
+      "entityId": "shein",
+      "companyName": "希音",
+      "canonicalFile": "by-company/shein.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 6,
+      "rawCompanyNames": [
+        "SHEIN"
+      ],
+      "latestUpdatedAt": "2026-09-06",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "上海深圳",
+        "佛山",
+        "南京",
+        "广州",
+        "广州南京上海深圳肇庆佛山江门珠海惠州济南北京",
+        "江门",
+        "海外",
+        "深圳",
+        "肇庆"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "56f62147b62c093cc9e7",
+          "jobTitles": "信息技术类 商品平台类 服装供应链类 国际物流与仓储类 全球运营类 职能管理类",
+          "locations": "广州 上海 南京 深圳 肇庆 佛山 江门",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-09-06"
+        },
+        {
+          "sourceRecordId": "40618e114d0bc2e7c16e",
+          "jobTitles": "化妆品研发实习生，仓储物流算法实习生，算法实习生，算法实习生（客服），商品策略数据实习生，图片处理实习生，红人营销实习生，购物体验测试分析实习生，剪辑实习生，电商实习生，买手实习生，海外招聘实习生",
+          "locations": "上海,南京,深圳,广州",
+          "recruitmentType": "实习",
+          "targetAudience": "2026届,2027届",
+          "updatedAt": "2026-04-21"
+        },
+        {
+          "sourceRecordId": "3693f706a8a44e2581da",
+          "jobTitles": "产品实习生算法实习生",
+          "locations": "上海深圳",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-03-23"
+        }
+      ]
+    },
+    {
+      "entityId": "kuaishou",
+      "companyName": "快手",
+      "canonicalFile": null,
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 7,
+      "rawCompanyNames": [
+        "快手",
+        "快手-急招岗位"
+      ],
+      "latestUpdatedAt": "2026-10-19",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习,春招",
+        "春招，实习",
+        "秋招",
+        "秋招补录"
+      ],
+      "locations": [
+        "上海",
+        "北京",
+        "北京杭州深圳上海广州",
+        "广州",
+        "杭州",
+        "杭州上海深圳广州",
+        "深圳"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "be8cb15c19baed5e702a",
+          "jobTitles": "算法类 工程类 其他类",
+          "locations": "北京 杭州 深圳",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-19"
+        },
+        {
+          "sourceRecordId": "839ed5f080bd40e61615",
+          "jobTitles": "产品设计工程师(PDE),前线部署工程师(FDE),AI全栈开发工程师,Agent开发工程师、算法类、工程类、产品类、运营类、游戏类、设计类、市场类、销售类、职能类、战略分析类、项目管理类",
+          "locations": "北京,上海,杭州,广州,深圳",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届,2028届",
+          "updatedAt": "2026-08-13"
+        },
+        {
+          "sourceRecordId": "386b7e143f41c2748ddd",
+          "jobTitles": "AI工程与应用、AI infra、引擎研发、系统架构、搜索、广告、推荐、音视频、大模型",
+          "locations": "北京,深圳,上海,杭州",
+          "recruitmentType": "秋招",
+          "targetAudience": "2025,2026,2027届",
+          "updatedAt": "2026-07-22"
+        }
+      ]
+    },
+    {
+      "entityId": "sohu",
+      "companyName": "搜狐",
+      "canonicalFile": "by-company/sohu.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "搜狐",
+        "搜狐-热招岗位"
+      ],
+      "latestUpdatedAt": "2026-10-26",
+      "recruitmentTypes": [
+        "27届秋招",
+        "实习",
+        "秋招补录"
+      ],
+      "locations": [
+        "上海",
+        "北京",
+        "天津",
+        "青岛"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "4dc54802d3661126b1a5",
+          "jobTitles": "AI应用开发工程师 算法工程师 AI全栈研发工程师 产品经理",
+          "locations": "北京",
+          "recruitmentType": "27届秋招",
+          "targetAudience": "27届",
+          "updatedAt": "2026-10-26"
+        },
+        {
+          "sourceRecordId": "f4b51b4ad0e974515951",
+          "jobTitles": "推荐算法助理研究员实习生、Golang后端开发实习生、AI应用平台开发实习生、AI算法助理研究员(实习)、开发实习生(GE0/生成式搜索优化方向)",
+          "locations": "北京,上海,天津",
+          "recruitmentType": "实习",
+          "targetAudience": "2027,2028届",
+          "updatedAt": "2026-07-29"
+        },
+        {
+          "sourceRecordId": "64e9e9de3ef7cfa6d5e5",
+          "jobTitles": "企业文化实习生、生态运营实习生、运营实习生、线上短视频运营实习生、短视频运营实习生（汽车新闻方向）、搜狐公益内容编辑实习生、搜狐时尚运营实习生、新媒体运营实习生（GEO方向）、中国舞垂类运营、欧美剧视......",
+          "locations": "北京,天津,上海,青岛",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届,2028届",
+          "updatedAt": "2026-07-18"
+        }
+      ]
+    },
+    {
+      "entityId": "trip-com-group",
+      "companyName": "携程集团",
+      "canonicalFile": "by-company/tripcom-group.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "携程集团"
+      ],
+      "latestUpdatedAt": "2026-08-27",
+      "recruitmentTypes": [
+        "春招",
+        "秋招",
+        "秋招补录"
+      ],
+      "locations": [
+        "上海",
+        "上海全国其它",
+        "上海北京广州",
+        "北京",
+        "南昌",
+        "南通",
+        "厦门",
+        "合肥",
+        "太原",
+        "广州",
+        "成都",
+        "武汉",
+        "深圳",
+        "苏州",
+        "西安",
+        "贵州"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "86df1b921cd85d712cd7",
+          "jobTitles": "研发类、产品类、设计类、综合类、人才项目",
+          "locations": "北京,上海,广州,深圳",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-27"
+        },
+        {
+          "sourceRecordId": "9ab809d0a113de68aba2",
+          "jobTitles": "研发类产品类设计类综合类人才项目",
+          "locations": "北京 上海全国其它",
+          "recruitmentType": "春招",
+          "targetAudience": "2026届",
+          "updatedAt": "2026-03-03"
+        },
+        {
+          "sourceRecordId": "e615a9d82afa76afaf33",
+          "jobTitles": "前端开发工程师、数据仓库工程师、交互设计师、视觉界面设计师、视觉营销设计师、质量管理（用户体验方向）、HRBP",
+          "locations": "上海、北京、广州、贵州、苏州、深圳、南昌、厦门、合肥、太原、南通、西安、成都、武汉",
+          "recruitmentType": "秋招补录",
+          "targetAudience": "2026年毕业生",
+          "updatedAt": "2025-12-08"
+        }
+      ]
+    },
+    {
+      "entityId": "baidu",
+      "companyName": "百度",
+      "canonicalFile": "by-company/baidu.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 8,
+      "rawCompanyNames": [
+        "百度"
+      ],
+      "latestUpdatedAt": "2026-07-30",
+      "recruitmentTypes": [
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "东莞",
+        "保定",
+        "北京",
+        "北京-上海深圳",
+        "北京上海深圳广州",
+        "北京上海深圳广州杭州成都南京苏州郑州",
+        "南京",
+        "厦门",
+        "大连",
+        "大连保定",
+        "广州",
+        "成都",
+        "成都大连杭州",
+        "杭州",
+        "武汉",
+        "深圳",
+        "珠海",
+        "苏州",
+        "郑州",
+        "重庆",
+        "香港"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "0feb542fb185002e70d3",
+          "jobTitles": "大模型算法、智能体算法、AI Infra研发、自动驾驶算法、Agent Harness研发、产品经理、AI产品经理、商业产品经理、用户产品经理、产品运营、解决方案、项目经理、整合营销、大客户销售、商务......",
+          "locations": "北京,上海,深圳,广州,杭州,成都,南京,苏州,郑州,大连,保定",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-07-30"
+        },
+        {
+          "sourceRecordId": "3db9d5ba40bfdb1b00e7",
+          "jobTitles": "算法族：自动驾驶感知/端到端决策规划/视觉语言模型/仿真世界模型、计算机视觉、大模型/智能体/多模态算法等、工程族：后端开发、自动驾驶系统开发、移动端开发、AI Infra、云计算虚拟化、安全工程等、......",
+          "locations": "北京,上海",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-07-20"
+        },
+        {
+          "sourceRecordId": "e3a96348e19b45bf31a5",
+          "jobTitles": "技术类产品类政企类销售类综合类",
+          "locations": "北京上海深圳广州杭州成都南京苏州郑州 大连保定",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-07-10"
+        }
+      ]
+    },
+    {
+      "entityId": "zhihu",
+      "companyName": "知乎",
+      "canonicalFile": "by-company/zhihu.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 2,
+      "rawCompanyNames": [
+        "知乎"
+      ],
+      "latestUpdatedAt": "2026-05-08",
+      "recruitmentTypes": [
+        "实习",
+        "秋招"
+      ],
+      "locations": [
+        "上海",
+        "北京",
+        "北京上海成都武汉广州",
+        "广州",
+        "成都",
+        "武汉"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "38d2f14f4ee452c5a7ab",
+          "jobTitles": "算法类研发类产品类内容运营类策划类销售类;",
+          "locations": "北京上海成都武汉广州",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-05-08"
+        },
+        {
+          "sourceRecordId": "da07eaa3ae320ed84c9e",
+          "jobTitles": "算法 研发 产品 运营 设计 营销策划",
+          "locations": "北京,上海,武汉,广州,成都",
+          "recruitmentType": "秋招",
+          "targetAudience": "2026届",
+          "updatedAt": "2025-12-09"
+        }
+      ]
+    },
+    {
+      "entityId": "netease",
+      "companyName": "网易",
+      "canonicalFile": "by-company/netease.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 4,
+      "rawCompanyNames": [
+        "网易"
+      ],
+      "latestUpdatedAt": "2026-07-03",
+      "recruitmentTypes": [
+        "实习",
+        "春招",
+        "秋招"
+      ],
+      "locations": [
+        "全国",
+        "杭州",
+        "杭州上海广州"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "3989094439c041e93daa",
+          "jobTitles": "HR精英实习生专项",
+          "locations": "杭州上海广州",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-07-03"
+        },
+        {
+          "sourceRecordId": "c294e3c41b77fade1861",
+          "jobTitles": "线上实习生分享官",
+          "locations": "全国",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-05-22"
+        },
+        {
+          "sourceRecordId": "2784fe9be2e6941e6aa8",
+          "jobTitles": "人工智能、经营/数据分析、产的、市场渠道、GPT]、教研、策略、市场营销、主讲、投放、运营、AI(公告内扫码显示的是社 招，实际明确注明21届-25届12份前毕业的均可投递)",
+          "locations": "杭州",
+          "recruitmentType": "春招",
+          "targetAudience": "2024届,2025届,2026届",
+          "updatedAt": "2026-02-25"
+        }
+      ]
+    },
+    {
+      "entityId": "ant-group",
+      "companyName": "蚂蚁集团",
+      "canonicalFile": "by-company/ant-group.svg",
+      "status": "third_party_hiring_signal",
+      "sourceSite": "Gank Interview",
+      "collectedAt": "2026-12-04T03:59:25.537Z",
+      "recordCount": 7,
+      "rawCompanyNames": [
+        "蚂蚁集团"
+      ],
+      "latestUpdatedAt": "2026-08-10",
+      "recruitmentTypes": [
+        "实习",
+        "春招",
+        "春招，实习",
+        "秋招",
+        "秋招提前批"
+      ],
+      "locations": [
+        "上海",
+        "上海杭州",
+        "北京",
+        "南京",
+        "广州",
+        "成都",
+        "杭州",
+        "杭州上海北京深圳广州重庆成都香港海外",
+        "武汉",
+        "浙江",
+        "海外",
+        "深圳",
+        "西安",
+        "重庆",
+        "香港"
+      ],
+      "examples": [
+        {
+          "sourceRecordId": "a754097debbdafa52062",
+          "jobTitles": "具体岗位见投递链接",
+          "locations": "杭州上海北京深圳广州重庆成都香港海外",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-08-10"
+        },
+        {
+          "sourceRecordId": "090398d64e3d79f605e7",
+          "jobTitles": "全球校园大使",
+          "locations": "浙江",
+          "recruitmentType": "秋招",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-07-19"
+        },
+        {
+          "sourceRecordId": "04d847bb63e4db976263",
+          "jobTitles": "大模型数据构建与优化,基础多模态大模型训练,大模型后训练优化,大模型智能体优化算法,大模型算法与系统协同优化,AI基础设施工程,智能体与大模型应用工程,基础语言大模型预训练,基础模型与前沿研究,模型基......",
+          "locations": "北京,上海,杭州,成都",
+          "recruitmentType": "实习",
+          "targetAudience": "2027届",
+          "updatedAt": "2026-04-27"
+        }
+      ]
+    }
+  ]
+}
