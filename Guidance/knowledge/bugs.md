@@ -2,7 +2,13 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: Logotypus同名产品与重复实体 | 论文月份解析与序列化 | Sugar日期成员执行归属 | Web缺日保存为00 | Moka平铺语言字段被分组丢弃 | Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: 路由命中后继续写入 | Logotypus同名产品与重复实体 | 论文月份解析与序列化 | Sugar日期成员执行归属 | Web缺日保存为00 | Moka平铺语言字段被分组丢弃 | Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### 路由命中后继续写入 (2026-12-05)
+- **症状**: 自研站点单字段写入或回读失败后，后续字段仍可能继续执行；通用层节点漂移只记录字段结果但未阻断整轮。
+- **根因**: “字段失败”和“页面/路由失效”共用字段级结果，没有把结构漂移、计划签名变化和专用适配器失败提升为本轮停止条件。
+- **修复**: 通用层用 `generic_binding_changed` / `generic_plan_changed` / `generic_write_failed` / `generic_rollback_unverified` 阻断后续动作；公司适配器普通失败返回 `site_write_failed` 并停止，不降级。
+- **教训**: 专用路由命中后失败必须保持路由所有权；只有用户占用、缺资料或不支持字段可以继续处理其他独立字段。
 
 ### Logotypus 同名产品与重复实体 (2026-12-04)
 - **症状**: `Keep` 误命中 Google Keep；Lenovo/Trip 曾重复建文件；`L'Oréal` 等变音字符生成错误 slug。
