@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>招聘申请 · 通用控件测试表单</title>
+<style>
+  :root { color-scheme: light dark; font: 15px system-ui, sans-serif; }
+  body { max-width: 640px; margin: 32px auto; padding: 0 16px; }
+  h1 { font-size: 22px; }
+  fieldset { border: 1px solid GrayText; margin: 12px 0; padding: 12px; }
+  label:not(.check) { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); align-items: start; gap: 8px; margin: 10px 0; }
+  input, select, textarea, button { font: inherit; min-width: 0; }
+  output { display: block; margin-top: 12px; }
+</style>
+<h1>招聘申请 · 通用控件测试</h1>
+<form autocomplete="off">
+  <label>姓名 <input name="name"></label>
+  <label>邮箱 <input name="email" type="email"></label>
+  <label>性别 <select name="gender"><option value="">请选择</option><option value="f">女</option><option value="m">男</option></select></label>
+  <label>出生日期 <input name="birth" type="date"></label>
+  <label>自我评价 <textarea name="intro" rows="2"></textarea></label>
+  <label>微信号 <input name="wechat" value="手填值保留样本"></label>
+  <label>手机号 <input name="phone" type="tel"></label>
+  <label>期望薪资 <input name="salary"></label>
+  <label>验证码 <input name="captcha" autocomplete="one-time-code"></label>
+  <label>附件 <input name="attachment" type="file"></label>
+  <label class="check"><input name="terms" type="checkbox"> 同意条款</label>
+  <fieldset><legend>教育经历</legend><label>学校 <input name="school"></label></fieldset>
+  <button type="submit">提交申请</button>
+</form>
+<output aria-label="提交事件计数" id="submit-count">提交事件：0</output>
+<script>
+  let submissions = 0;
+  document.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    document.querySelector('#submit-count').textContent = `提交事件：${++submissions}`;
+  });
+</script>
+</html>

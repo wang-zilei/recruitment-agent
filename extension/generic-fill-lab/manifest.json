@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "简历小填填：通用表单实验版",
+  "version": "0.1.0",
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [{
+    "matches": ["http://127.0.0.1/fixtures/generic-fill/application.html"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
+}
