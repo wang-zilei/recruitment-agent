@@ -26,6 +26,7 @@
     "capture:site-source": "tsx scripts/capture-site-source.ts",
     "logos:sync-universe": "tsx scripts/sync-company-logo-universe.ts",
     "logos:download": "tsx scripts/download-company-logos.ts",
+    "logos:logotypus:china": "tsx scripts/fetch-logotypus-china.ts",
     "fixtures:full-profile": "tsx scripts/generate-full-profile-fixture.ts",
     "schemas": "tsx scripts/export-schemas.ts",
     "test:http": "tsx scripts/http-smoke.ts",
