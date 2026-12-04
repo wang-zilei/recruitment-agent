@@ -119,7 +119,7 @@ export class GenericFillSession {
     this.state = 'running'
     const results: FieldResult[] = []
     const verified = new Map<string, { element: GenericBinding['element']; value: string }>()
-    let blocked = false
+    let blockedReason: string | undefined
     let scopeLost = false
     const routeStillOwnsForm = () => {
       scopeLost ||= !this.validScope() || !canWrite()
@@ -131,12 +131,16 @@ export class GenericFillSession {
         const result = (status: FieldResult['status'], reason: string, passed = false) => {
           results.push({ actionId: action.actionId, fieldId: action.fieldId, label: row?.label, status, reason, verified: passed })
         }
-        if (signal?.aborted || blocked || !routeStillOwnsForm()) {
-          result('skipped', signal?.aborted ? 'operation_cancelled' : blocked ? 'rollback_unverified' : 'scope_changed'); continue
+        if (signal?.aborted || blockedReason || !routeStillOwnsForm()) {
+          result('skipped', signal?.aborted ? 'operation_cancelled' : blockedReason || 'scope_changed'); continue
         }
         const scan = this.capture.scan()
         const binding = scan.bindings.get(action.fieldId)
-        if (!binding || scan.truncated) { result('skipped', 'binding_changed'); continue }
+        if (!binding || scan.truncated) {
+          blockedReason = 'generic_binding_changed'
+          result('failed', blockedReason)
+          continue
+        }
         if (this.touched.has(binding.element) || binding.evidence.hasValue) { result('manual', 'existing_value_preserved'); continue }
         const { plan } = buildGenericPlan(scan.snapshot, scan.evidence, this.profile)
         const fresh = plan.actions.find(candidate => candidate.fieldId === action.fieldId)
@@ -144,7 +148,9 @@ export class GenericFillSession {
         const value = action.value
         const signature = this.signatures.get(action.fieldId)
         if (typeof value !== 'string' || !sameAction(action, fresh) || !actionAllowed(action, binding.field) || !verifyOption(binding, value) || signature !== bindingSignature(binding, value)) {
-          result('manual', 'plan_changed'); continue
+          blockedReason = 'generic_plan_changed'
+          result('failed', blockedReason)
+          continue
         }
         const before = element.value
         const liveBinding = () => this.validScope() && !this.touched.has(element) ? this.capture.scan().bindings.get(action.fieldId) : undefined
@@ -171,7 +177,7 @@ export class GenericFillSession {
           }
           restored = stillOwned() && element.value === before
         } catch { /* Fail closed when the original value can no longer be verified. */ }
-        blocked = !restored
+        if (!restored) blockedReason = 'generic_rollback_unverified'
         result('failed', `${signal?.aborted ? 'operation_cancelled' : 'readback_mismatch'}:${restored ? 'restored' : 'rollback_unverified'}`)
       }
       const final = this.validScope() ? this.capture.scan() : undefined

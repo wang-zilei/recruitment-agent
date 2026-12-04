@@ -25,6 +25,13 @@ function rejected(reason: string, controls = 0, recognized = 0): FormRoute {
   return { kind: 'none', detection: { eligible: false, reason, controls, recognized } }
 }
 
+/** Company registrations match the complete origin/path/query identity, without fragments. */
+export function routeUrl(value: string | URL): string {
+  const url = typeof value === 'string' ? new URL(value) : value
+  const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname
+  return `${url.origin}${pathname}${url.search}`
+}
+
 /** Runs the ATS, company and native probes in order; probe errors never permit fallback. */
 export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = companySiteAdapters): FormRoute {
   const document = root.nodeType === 9 ? root as Document : root.ownerDocument
@@ -40,7 +47,7 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
       const controls = root.querySelectorAll(selector).length
       return { kind: 'ats', platform, parser, detection: { eligible: true, reason: `platform_${platform}`, controls, recognized: controls } }
     }
-    const matches = sites.filter(site => site.url === `${url.origin}${url.pathname}`)
+    const matches = sites.filter(site => routeUrl(site.url) === routeUrl(url))
     if (matches.length > 1) return rejected('site_route_ambiguous')
     if (matches.length === 1) {
       const { adapter } = matches[0]

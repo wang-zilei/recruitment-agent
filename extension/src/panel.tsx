@@ -51,6 +51,7 @@ function Panel() {
   const runtimeReasonText = (reason?: string) => {
     if (reason === 'generic_not_confirmed' || reason === 'site_not_confirmed') return '本次未确认，页面未修改。'
     if (reason === 'generic_rollback_unverified' || reason === 'site_write_blocked') return '无法确认字段已恢复，已停止后续填写。'
+    if (reason === 'generic_binding_changed' || reason === 'generic_plan_changed' || reason === 'generic_write_failed' || reason === 'site_write_failed') return '页面结构或字段回读失败，已停止后续填写。'
     if (reason === 'site_structure_unavailable') return '专用表单尚未加载或结构已变化，本次未填写。'
     if (reason === 'site_route_ambiguous' || reason === 'ats_route_ambiguous') return '页面匹配到多个专用表单，未开始填写。'
     if (reason === 'form_route_changed') return '页面或表单已变化，已停止填写。'

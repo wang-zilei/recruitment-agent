@@ -401,8 +401,10 @@ export class RecruitmentRuntime {
       const canWrite = () => { const current = this.route(); return current.kind === 'generic' && current.form === route.form }
       this.update({ status: 'filling' })
       const results = await session.execute(signal, canWrite)
-      const blocked = results.some(item => item.reason?.endsWith('rollback_unverified')) ? 'generic_rollback_unverified'
-        : results.some(item => item.reason === 'scope_changed') ? 'form_route_changed' : undefined
+      const blocked = results.find(item => [
+        'generic_binding_changed', 'generic_plan_changed', 'generic_write_failed',
+        'generic_rollback_unverified', 'scope_changed',
+      ].includes(item.reason || ''))?.reason
       return await this.finishLocalRun(run.snapshot, results, blocked, signal)
     } catch { return await this.localRunFailed(signal) }
     finally { session.dispose() }
@@ -452,12 +454,13 @@ export class RecruitmentRuntime {
         this.update({ status: 'filling', currentField: field?.label, progress: { completed: results.length, total: fields.size } })
         const outcome = await adapter.execute(this.root, action, signal)
         if (signal.aborted) return this.getState()
-        if (outcome.status === 'blocked') blocked = 'site_write_blocked'
-        if (outcome.status === 'filled' && outcome.verified && canWrite() && adapter.verify(this.root, action)) {
+        const userOwned = ['existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write'].includes(outcome.reason)
+        const verifiedWrite = outcome.status === 'filled' && outcome.verified && canWrite() && adapter.verify(this.root, action)
+        if (!verifiedWrite && !userOwned) blocked ??= outcome.status === 'blocked' ? 'site_write_blocked' : 'site_write_failed'
+        if (verifiedWrite) {
           verified.set(action.actionId, action)
           results.push({ ...base, status: 'filled', verified: true, reason: 'verified' })
         } else {
-          const userOwned = ['existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write'].includes(outcome.reason)
           results.push({ ...base, status: outcome.status !== 'blocked' && userOwned ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
         }
       }

@@ -5,7 +5,7 @@ import { fieldSnapshotSchema, pageSnapshotSchema, type FieldSnapshot } from '@re
 import { emptyProfile } from '@recruitment/profile'
 import { buildGenericPlan, type GenericEvidence } from '../src/generic-fill/plan'
 import { GenericFillSession } from '../src/generic-fill/session'
-import { routeForm } from '../src/form-router'
+import { routeForm, routeUrl } from '../src/form-router'
 import { RecruitmentRuntime } from '../src/runtime'
 import type { RuntimeTransport } from '../src/client'
 import type { SiteAdapter } from '../src/sites/site-adapter'
@@ -122,6 +122,23 @@ const fakeSite = (detect = () => true): SiteAdapter => ({
   plan: () => { throw new Error('not called') }, execute: async () => { throw new Error('not called') }, verify: () => false,
 })
 
+test('matched company route stops after an adapter write failure', async () => {
+  const { root, doc, controls, Input } = syntheticForm()
+  controls.push(new Input('gender', '性别'))
+  const calls: string[] = []
+  const adapter: SiteAdapter = {
+    platform: 'alibaba', parser: 'synthetic-site', detect: () => true,
+    capture: () => pageSnapshotSchema.parse({ snapshotVersion: 1, capturedAt: '2026-12-04', page: { url: doc.URL, hostname: 'example.invalid', title: '招聘申请', platform: 'alibaba' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], repeatableGroups: [], fields: [fieldSnapshotSchema.parse({ fieldId: 'name', label: '姓名', controlType: 'text', sectionId: 'basic' }), fieldSnapshotSchema.parse({ fieldId: 'email', label: '邮箱', controlType: 'text', sectionId: 'basic' })], iframes: [] }),
+    plan: (_snapshot, profile) => ({ status: 'values_ready', modelMode: 'rules', actions: ['name', 'email'].map((fieldId, index) => ({ actionId: `a${index}`, fieldId, type: 'set_text' as const, value: index ? profile.basic.email : profile.basic.fullName, source: { type: 'profile' as const, path: index ? 'basic.email' : 'basic.fullName' }, confidence: 1 })), manualFields: [] }),
+    execute: async (_root, action) => { calls.push(action.fieldId); return { status: 'failed', verified: false, reason: 'readback_mismatch' } },
+    verify: () => false,
+  }
+  const { api } = transport()
+  const result = await new RecruitmentRuntime(root, api, [{ url: doc.URL, adapter }]).startFill()
+  assert.equal(result.reason, 'site_write_failed')
+  assert.deepEqual(calls, ['name'])
+})
+
 test('routing checks ATS before owned company URLs and enables generic only on a qualified miss', () => {
   const { root, doc, controls, Input, form } = syntheticForm()
   controls.push(new Input('gender', '性别'))
@@ -134,6 +151,11 @@ test('routing checks ATS before owned company URLs and enables generic only on a
   doc.querySelector = selector => ['[data-nav-id^="block-"]', '[class*="apply-fields-"]', '[class*="ctrl-"]', '[class*="sd-Dropdown-"]'].includes(selector) ? form : null
   assert.equal(routeForm(root, sites).kind, 'ats')
   assert.equal(probes, 1)
+})
+
+test('company URL matching keeps query identity and ignores only fragment differences', () => {
+  assert.equal(routeUrl('https://example.test/apply/?batch=1#top'), 'https://example.test/apply?batch=1')
+  assert.notEqual(routeUrl('https://example.test/apply?batch=1'), routeUrl('https://example.test/apply?batch=2'))
 })
 
 test('routing leaves ambiguous forms and login forms unchanged', () => {
@@ -205,7 +227,8 @@ test('generic lab does not retarget an approved action to a replacement node', a
   name.isConnected = false
   const replacement = new Input(name.name, name.label)
   controls[0] = replacement
-  assert.equal((await session.execute())[0].reason, 'binding_changed')
+  const result = await session.execute()
+  assert.deepEqual(result.map(row => row.reason), ['generic_binding_changed', 'generic_binding_changed'])
   assert.equal(replacement.value, '')
   assert.ok(events.every(event => event.startsWith('email:')))
 })
@@ -228,12 +251,22 @@ test('generic lab continues to later fields only after a failed write is restore
   assert.equal(email.value, 'applicant@example.invalid')
 })
 
+test('generic lab stops after a binding drift instead of writing later fields', async () => {
+  const { session, name, email, controls, Input } = syntheticForm()
+  session.preview()
+  name.isConnected = false
+  controls[0] = new Input(name.name, name.label)
+  const result = await session.execute()
+  assert.deepEqual(result.map(row => row.reason), ['generic_binding_changed', 'generic_binding_changed'])
+  assert.equal(email.value, '')
+})
+
 test('generic lab stops after an unverified rollback and does not target a detached field', async () => {
   const { session, name, email, controls, events } = syntheticForm()
   name.afterEvent = () => { name.isConnected = false; controls.shift() }
   session.preview()
   const result = await session.execute()
-  assert.deepEqual(result.map(row => row.reason), ['readback_mismatch:rollback_unverified', 'rollback_unverified'])
+  assert.deepEqual(result.map(row => row.reason), ['readback_mismatch:rollback_unverified', 'generic_rollback_unverified'])
   assert.equal(email.value, '')
   assert.deepEqual(events, ['name:input'])
 })
