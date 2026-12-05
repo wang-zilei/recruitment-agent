@@ -1,6 +1,6 @@
 # 招聘插件执行端
 
-本模块在 `extension/**` 实现 MV3 执行端。网页 fixture 和 content script 共用 capture、planner、executor 与 runtime；`legacy/` 保留旧版通用引擎、站点适配器和公司审查配置作为迁移资产，但不再直接整页填写。新链路通过统一 FillPlan 执行，避免旧引擎绕过标准资料来源。不会自动登录、处理验证码、上传文件、同意条款、保存申请或提交申请。
+本模块在 `extension/**` 实现 MV3 执行端。网页 fixture 和 content script 共用 capture、planner、executor 与 runtime；`legacy/` 保留旧版通用引擎、站点适配器和公司审查配置作为迁移资产，默认不直接整页填写。京东校招是当前唯一显式迁移例外，只能由精确 host/hash、`JdPocAdapter` 和写入前确认触发。不会自动登录、处理验证码、上传文件、同意条款、保存申请或提交申请。
 
 ## 构建与加载
 
@@ -57,6 +57,7 @@ await demo.destroy()
 9. Moka 产线页面会收窄到 `apply-form-*` 根节点，支持普通文本、Sugar Design 单选弹层、条件式经历门控、`date_info`/`date_group_info` 四段年月范围、复选框“至今”、多记录增栏和逐字段回读；每次增栏前重新解析当前按钮，避免字段重绘后复用旧节点。
 10. v0.1.5 先只读分析，再执行包含门控与增栏前置条件的 FillPlan；当前记录回读后才增下一条。菜单无法关闭时停止后续操作，侧栏显示阻断与真实执行阶段。
 11. 自动填写复用同版本页面脚本；新注入脚本通过版本握手。Manifest 常驻 `http/https` 访问范围，运行期间不再申请或检查站点权限。
+12. 京东校招只有在 `campus.jd.com` 的 `#/resume...` 页面且 `JdPocAdapter.fillable` 为真时启用；取消确认时不写入，结构失效不降级到通用层。
 
 ## 手动测试
 

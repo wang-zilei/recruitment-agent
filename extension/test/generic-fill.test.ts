@@ -158,6 +158,78 @@ test('company URL matching keeps query identity and ignores only fragment differ
   assert.notEqual(routeUrl('https://example.test/apply?batch=1'), routeUrl('https://example.test/apply?batch=2'))
 })
 
+test('JD resume routing uses only the migrated JD adapter and never falls through to generic', () => {
+  const { root, doc } = syntheticForm()
+  doc.URL = 'https://campus.jd.com/#/resume?type=present'
+  doc.location = new URL(doc.URL)
+  Object.assign(doc.defaultView, {
+    JdPocAdapter: {
+      isResumePage: () => true,
+      pageState: () => ({ fillable: true, resumePage: true }),
+      fill: async () => ({ ok: true, report: [] }),
+    },
+  })
+  const route = routeForm(root)
+  assert.equal(route.kind, 'legacy')
+  assert.equal(route.detection.reason, 'site_jd')
+  delete (doc.defaultView as { JdPocAdapter?: unknown }).JdPocAdapter
+  assert.equal(routeForm(root).detection.reason, 'site_structure_unavailable')
+})
+
+test('JD resume runtime reports migrated adapter field results', async () => {
+  const { root, doc } = syntheticForm()
+  doc.URL = 'https://campus.jd.com/#/resume?type=present'
+  doc.location = new URL(doc.URL)
+  doc.defaultView.location = new URL(doc.URL)
+  let fills = 0
+  Object.assign(doc.defaultView, {
+    JdPocAdapter: {
+      isResumePage: () => true,
+      pageState: () => ({ fillable: true, resumePage: true }),
+      fill: async () => {
+        fills++
+        return {
+          ok: false,
+          report: [
+            { field: 'basic.fullName', status: 'filled' },
+            { field: 'basic.email', status: 'failed', reason: 'readback_mismatch' },
+            { field: 'basic.phone', status: 'needs_review', reason: 'manual_review' },
+          ],
+        }
+      },
+    },
+  })
+  const { api } = transport()
+  const result = await new RecruitmentRuntime(root, api).startFill()
+  assert.equal(fills, 1)
+  assert.equal(result.detection.reason, 'site_jd')
+  assert.deepEqual(result.summary, { filled: 1, failed: 1, manual: 1, skipped: 0 })
+  assert.equal(result.status, 'closed')
+})
+
+test('JD resume requires confirmation before the migrated adapter can write', async () => {
+  const { root, doc } = syntheticForm()
+  doc.URL = 'https://campus.jd.com/#/resume?type=present'
+  doc.location = new URL(doc.URL)
+  doc.defaultView.location = new URL(doc.URL)
+  doc.defaultView.confirm = () => false
+  let fills = 0
+  Object.assign(doc.defaultView, {
+    JdPocAdapter: {
+      isResumePage: () => true,
+      pageState: () => ({ fillable: true, resumePage: true }),
+      fill: async () => {
+        fills++
+        return { ok: true, report: [] }
+      },
+    },
+  })
+  const result = await new RecruitmentRuntime(root, transport().api).startFill()
+  assert.equal(fills, 0)
+  assert.equal(result.status, 'blocked')
+  assert.equal(result.reason, 'jd_fill_not_confirmed')
+})
+
 test('routing leaves ambiguous forms and login forms unchanged', () => {
   const { root, form } = syntheticForm()
   form.querySelector = () => ({ type: 'password' })

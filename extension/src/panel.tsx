@@ -49,7 +49,7 @@ function Panel() {
     return code || fallback
   }
   const runtimeReasonText = (reason?: string) => {
-    if (reason === 'generic_not_confirmed' || reason === 'site_not_confirmed') return '本次未确认，页面未修改。'
+    if (reason === 'generic_not_confirmed' || reason === 'site_not_confirmed' || reason === 'jd_fill_not_confirmed') return '本次未确认，页面未修改。'
     if (reason === 'generic_rollback_unverified' || reason === 'site_write_blocked') return '无法确认字段已恢复，已停止后续填写。'
     if (reason === 'generic_binding_changed' || reason === 'generic_plan_changed' || reason === 'generic_write_failed' || reason === 'site_write_failed') return '页面结构或字段回读失败，已停止后续填写。'
     if (reason === 'site_structure_unavailable') return '专用表单尚未加载或结构已变化，本次未填写。'

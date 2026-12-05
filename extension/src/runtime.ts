@@ -15,6 +15,7 @@ import { popupOpen } from './popups'
 import { routeForm, type FormRoute } from './form-router'
 import { GenericCapture, genericStructure } from './generic-fill/capture'
 import { GenericFillSession } from './generic-fill/session'
+import { legacyResults } from './legacy'
 import { companySiteAdapters, type CompanyRouteEntry } from './sites'
 
 type LocalRun = { snapshot: PageSnapshot; actions: ClientPlan['actions']; manualFieldIds: string[] }
@@ -123,6 +124,10 @@ export class RecruitmentRuntime {
       finally { route.adapter.dispose?.(this.root) }
     }
     if (route.kind === 'generic') return genericStructure(new GenericCapture(route.form).scan().snapshot)
+    if (route.kind === 'legacy') {
+      const snapshot = this.captureEngine.capture()
+      return { ...snapshot, page: { ...snapshot.page, platform: 'jd' } }
+    }
     if (route.kind === 'ats') {
       if (route.platform === 'beisen') return beisenPageSnapshot(this.root)
       if (route.platform === 'feishu') return feishuPageSnapshot(this.root)
@@ -172,6 +177,7 @@ export class RecruitmentRuntime {
     this.update({ status: 'analyzing', sessionId: null, reason: undefined, analysis: undefined, currentField: undefined, fieldSummary: zeroSummary(), coverage: undefined, summary: zeroSummary(), progress: { completed: 0, total: 0 }, results: [], repeatResults: [] })
     if (signal.aborted || this.disposed) return this.getState()
     if (route.kind === 'site') return this.fillCompany(route, signal, resume)
+    if (route.kind === 'legacy') return this.fillLegacy(route, signal, resume)
     if (route.kind === 'generic') return this.fillGeneric(route, signal, resume)
     if (route.platform === 'beisen') return this.fillBeisen(signal, resume)
     if (route.platform === 'feishu') return this.fillFeishu(signal, resume)
@@ -408,6 +414,49 @@ export class RecruitmentRuntime {
       return await this.finishLocalRun(run.snapshot, results, blocked, signal)
     } catch { return await this.localRunFailed(signal) }
     finally { session.dispose() }
+  }
+
+  private async fillLegacy(route: Extract<FormRoute, { kind: 'legacy' }>, signal: AbortSignal, resume: Resume) {
+    const startUrl = ownerWindow(this.root).location.href
+    try {
+      const page = route.engine.detect()
+      if (!page.fillable) return await this.localRunFailed(signal)
+      if (!ownerWindow(this.root).confirm('京东校招专用填写：将使用当前确认简历填写页面，不会主动保存或提交。是否继续？')) {
+        this.update({ status: 'blocked', reason: 'jd_fill_not_confirmed' })
+        await this.recordLog().catch(() => {})
+        return this.getState()
+      }
+      this.update({ status: 'filling', mode: 'rules', analysis: { fields: 0, mapped: 0, groups: 0 }, progress: { completed: 0, total: 0 } })
+      const result = await route.engine.fill(resume.profile)
+      if (signal.aborted || this.disposed) return this.getState()
+      const results = legacyResults(result).results
+      const summary = summarize(results)
+      const routeChanged = ownerWindow(this.root).location.href !== startUrl || this.route().kind !== 'legacy'
+      const blocked = routeChanged ? 'form_route_changed' : undefined
+      this.update({
+        results,
+        summary,
+        fieldSummary: summary,
+        currentField: undefined,
+        progress: { completed: results.length, total: results.length },
+        analysis: { fields: results.length, mapped: results.filter(item => item.status === 'filled').length, groups: 0 },
+        status: blocked ? 'blocked' : 'closed',
+        reason: blocked ?? result.reason,
+      })
+      this.addDiagnostic({
+        phase: 'readback',
+        level: blocked || summary.failed ? 'warning' : 'info',
+        code: blocked ?? result.reason ?? 'jd_field_readback_complete',
+        message: blocked ? '页面地址或专用路由已变化，填写结果不可继续信任' : '京东专用适配器已完成字段填写与回读',
+        parser: 'jd-dom-v1',
+        counts: summary,
+        details: results.map(item => ({ field: item.label || item.fieldId, status: item.status, reason: item.reason })),
+      })
+      await this.recordLog().catch(() => {})
+      return this.getState()
+    } catch {
+      return await this.localRunFailed(signal)
+    }
   }
 
   private async fillCompany(route: Extract<FormRoute, { kind: 'site' }>, signal: AbortSignal, resume: Resume) {
@@ -1273,6 +1322,7 @@ export class RecruitmentRuntime {
     const route = this.runRoute ?? this.route()
     if (route.kind === 'ats') return { platform: route.platform, parser: route.parser, runtimeVersion: VERSION }
     if (route.kind === 'site') return { platform: platformIds.find(id => id === route.adapter.platform), parser: route.parser, runtimeVersion: VERSION }
+    if (route.kind === 'legacy') return { platform: 'jd', parser: route.parser, runtimeVersion: VERSION }
     if (route.kind === 'generic') return { platform: 'generic', parser: route.parser, runtimeVersion: VERSION }
     return { parser: 'unrouted', runtimeVersion: VERSION }
   }

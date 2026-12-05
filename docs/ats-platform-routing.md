@@ -12,7 +12,7 @@
 6. 自研站点必须先登记精确 URL 和结构探针；URL 命中但结构不符时停止，不落入通用层。
 7. 通用层只在前两层均未命中且页面满足唯一表单、招聘语义和至少 3 个确定字段映射时启用。
 
-## 当前边界（2026-12-04）
+## 当前边界（2026-12-05）
 
 | 文件 | 当前职责 | 边界 |
 | --- | --- | --- |
@@ -20,7 +20,7 @@
 | `extension/src/platforms/moka/` | Moka 识别、采集、Sugar Design 控件 | 与北森、Feishu、Dayee 平级 |
 | `extension/src/capture.ts` | 通用结构采集和 `CaptureAdapter` 注入点 | 不包含 Moka 函数或 `platform === 'moka'` |
 | `extension/src/executor.ts` | 通用字段事务、弹层和回读 | Sugar Design 事件节点由 `mokaControlAdapter` 提供 |
-| `extension/src/form-router.ts` | 三层路由裁决 | ATS 优先，自研站点次之，通用表单最后 |
+| `extension/src/form-router.ts` | 三层路由裁决 | ATS 优先，自研站点次之，通用表单最后；京东只走精确 hash 路由 |
 | `extension/src/sites/` | 已取证自研站点适配器 | 精确 URL、结构探针、本地计划、执行和回读 |
 | `extension/src/generic-fill/` | 未知招聘表单采集和保守填写 | 只处理原生控件，不接管 ATS 或已登记站点 |
 | `extension/src/runtime.ts` | 共享编排、Session、结果汇总 | 路由只选一次，专用路径失败不得降级 |
@@ -100,6 +100,8 @@ export type ControlAdapter = {
 5. 平台适配器不得 import 另一个平台的代码；共享只走 `PlatformAdapter`、`dom.ts` 和 `popups.ts` 的通用原语。
 6. 平台 Fixture 分目录：`fixtures/moka/`、`fixtures/beisen/`、`fixtures/feishu/`、`fixtures/dayee/`；测试分目录：`extension/test/platforms/`。
 7. 新增平台必须先有真实页面证据和脱敏 Fixture，再写适配器。
+8. 京东校招只接受 `campus.jd.com` 的 `#/resume...` hash；必须取得已迁移 `JdPocAdapter`，否则按已知站点结构失效停止。
+9. 旧版京东适配器是显式迁移例外；其他页面上的 `JobfillFormEngine` 等 legacy 全局不能解锁整页直填。
 
 ## 通用层启用条件
 
@@ -124,6 +126,7 @@ export type ControlAdapter = {
 3. 2026-12-04 v0.1.34 增加统一三层路由；通用层只在 ATS 和自研站点均未命中时启用。
 4. 类型检查、三端构建和 231 项非浏览器测试通过；真实招聘站点写入验收尚未执行。
 5. 北森、Feishu、Dayee 的专用运行时循环仍待收口到共享编排器；这是后续工作，不影响现有验证边界。
+6. 2026-12-05 v0.1.35 恢复京东校招显式路由，新增 `jd` 平台标识、写入前确认和取消不写入回归；真实字段写入尚未验收。
 
 ## 北森交接
 

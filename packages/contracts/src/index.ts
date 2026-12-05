@@ -64,7 +64,7 @@ export const fieldSnapshotSchema = z.object({
 export type FieldSnapshot = z.infer<typeof fieldSnapshotSchema>
 export const sectionSchema = z.object({ sectionId: z.string(), label: z.string(), canonicalGroup: z.string().nullable().default(null) })
 export const repeatableGroupSchema = z.object({ groupId: z.string(), sectionId: z.string(), label: z.string(), canonicalGroup: z.enum(repeatableKeys), recordCount: z.number().int().nonnegative(), addButtonId: z.string().nullable().default(null), records: z.array(z.object({ recordIndex: z.number().int().nonnegative(), gateFieldId: z.string().nullable(), gateState: z.enum(['yes', 'no', 'unset']), detailFieldIds: z.array(z.string()) })).max(30).optional() })
-export const platformIds = ['beisen', 'feishu', 'moka', 'dayee', 'alibaba', 'bytedance', 'generic'] as const
+export const platformIds = ['beisen', 'feishu', 'moka', 'dayee', 'alibaba', 'bytedance', 'jd', 'generic'] as const
 export type PlatformId = typeof platformIds[number]
 export const pageSnapshotSchema = z.object({
   snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300), platform: z.enum(platformIds).optional() }),

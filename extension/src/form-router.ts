@@ -3,6 +3,7 @@ import { excludedPage, type Detection } from './detector'
 import { visible, type ScanRoot } from './dom'
 import { GenericCapture } from './generic-fill/capture'
 import { genericFieldMapping } from './generic-fill/plan'
+import { legacyEngine, type LegacyEngine } from './legacy'
 import { matchAtsPlatforms, type AtsPlatform } from './platforms'
 import { companySiteAdapters, type CompanyRouteEntry } from './sites'
 import type { SiteAdapter } from './sites/site-adapter'
@@ -18,11 +19,16 @@ export const genericParser = 'generic-native-v1'
 export type FormRoute =
   | { kind: 'ats'; platform: AtsPlatform; parser: string; detection: Detection }
   | { kind: 'site'; adapter: SiteAdapter; parser: string; detection: Detection }
+  | { kind: 'legacy'; engine: LegacyEngine; parser: string; detection: Detection }
   | { kind: 'generic'; form: HTMLFormElement; parser: string; detection: Detection }
   | { kind: 'none'; detection: Detection }
 
 function rejected(reason: string, controls = 0, recognized = 0): FormRoute {
   return { kind: 'none', detection: { eligible: false, reason, controls, recognized } }
+}
+
+function isJdResumePage(url: URL): boolean {
+  return url.hostname === 'campus.jd.com' && /^#\/resume(?:[/?]|$)/.test(url.hash)
 }
 
 /** Company registrations match the complete origin/path/query identity, without fragments. */
@@ -53,6 +59,14 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
       const { adapter } = matches[0]
       if (!adapter.detect(root)) return rejected('site_structure_unavailable')
       return { kind: 'site', adapter, parser: adapter.parser, detection: { eligible: true, reason: `site_${adapter.platform}`, controls: 0, recognized: 0 } }
+    }
+    if (isJdResumePage(url)) {
+      const engine = legacyEngine(root)
+      if (!engine || engine.kind !== 'jd') return rejected('site_structure_unavailable')
+      const page = engine.detect()
+      const controls = Array.from(root.querySelectorAll<HTMLElement>('input,textarea,select,[role="combobox"]')).filter(visible).length
+      if (!page.fillable) return rejected('site_structure_unavailable', controls)
+      return { kind: 'legacy', engine, parser: 'jd-dom-v1', detection: { eligible: true, reason: 'site_jd', controls, recognized: controls } }
     }
     const forms = (root.nodeType === 1 && (root as Element).tagName === 'FORM' ? [root as HTMLFormElement] : Array.from(root.querySelectorAll<HTMLFormElement>('form')))
       .filter(form => form.isConnected && visible(form) && !form.closest('[inert]'))
