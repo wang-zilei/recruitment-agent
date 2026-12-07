@@ -39,18 +39,18 @@
         <div class="el-form-item is-required"><label class="el-form-item__label">是否有平安亲属</label><div class="el-select">
           <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">是</div><div class="el-select-dropdown__item">否</div></div>
         </div></div>
-        <div class="el-form-item"><label class="el-form-item__label">国籍/地区</label><div class="el-select">
+        <div class="el-form-item"><label class="el-form-item__label">国籍/地区</label><div class="el-select nationality">
           <input class="el-input__inner" readonly placeholder="请输入国籍/地区名称"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">中国</div><div class="el-select-dropdown__item">中国香港</div></div>
         </div></div>
         <div class="el-form-item"><label class="el-form-item__label">籍贯</label><div class="el-cascader" data-cascade="native-place"><input class="el-input__inner" readonly placeholder="请选择"></div></div>
-        <div class="el-form-item"><label class="el-form-item__label">证件类型</label><div class="el-select">
-          <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">居民身份证</div><div class="el-select-dropdown__item">护照</div></div>
+        <div class="el-form-item"><label class="el-form-item__label">证件类型</label><div class="el-select id-type">
+          <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden></div>
         </div></div>
         <div class="el-form-item"><label class="el-form-item__label">民族</label><div class="el-select">
           <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">汉族</div><div class="el-select-dropdown__item">回族</div></div>
         </div></div>
         <div class="el-form-item"><label class="el-form-item__label">政治面貌</label><div class="el-select">
-          <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">共青团员</div><div class="el-select-dropdown__item">群众</div></div>
+          <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">中国共产党党员</div><div class="el-select-dropdown__item">共青团员</div><div class="el-select-dropdown__item">群众</div><div class="el-select-dropdown__item">其它党派</div></div>
         </div></div>
         <div class="el-form-item"><label class="el-form-item__label">身高</label><input class="el-input__inner" maxlength="3"><span>cm</span></div>
         <button type="button" class="save">保存</button>
@@ -161,6 +161,14 @@
         input.value = option.textContent.trim();
         dropdown.hidden = true;
         input.dispatchEvent(new Event('change', { bubbles: true }));
+        if (select.classList.contains('nationality') && input.value === '中国') {
+          setTimeout(() => {
+            const idDropdown = document.querySelector('.id-type .el-select-dropdown');
+            if (idDropdown && !idDropdown.children.length) {
+              idDropdown.innerHTML = '<div class="el-select-dropdown__item">居民身份证</div><div class="el-select-dropdown__item">护照</div>';
+            }
+          }, 450);
+        }
         return;
       }
       dropdown.hidden = !dropdown.hidden;

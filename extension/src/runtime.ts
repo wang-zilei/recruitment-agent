@@ -67,6 +67,15 @@ export function feishuRecordCanAdvance(targetCount: number, attempted: FieldResu
   return targetCount > 0 && attempted.some(result => result.status === 'filled' && result.verified)
 }
 
+/** A company form that requires a user save before its add button appears must stop rather than auto-save. */
+export function pendingRecordSaveGroup(snapshot: PageSnapshot, plan: FillPlan): string | undefined {
+  for (const task of plan.recordTasks || []) {
+    const group = snapshot.repeatableGroups.find(item => item.groupId === task.groupId)
+    if (group && task.targetCount > group.recordCount && !group.addButtonId) return group.groupId
+  }
+  return undefined
+}
+
 
 export class RecruitmentRuntime {
   captureEngine: PageCapture
@@ -591,10 +600,12 @@ export class RecruitmentRuntime {
           fields = new Map(snapshot.fields.map(item => [item.fieldId, item]))
           const next = fillPlanSchema.parse(adapter.plan(snapshot, resume.profile))
           if (!validate(next, fields)) { blocked ??= 'site_write_failed'; break }
+          plan = next
           queue = next.actions.filter(item => !attempted.has(item.actionId))
           index = -1
         }
       }
+      blocked ??= pendingRecordSaveGroup(snapshot, plan)
       const final = results.map(result => {
         const action = verified.get(result.actionId)
         return action && (!canWrite() || !adapter.verify(this.root, action)) ? { ...result, status: 'failed' as const, verified: false, reason: 'readback_changed_after_write' } : result

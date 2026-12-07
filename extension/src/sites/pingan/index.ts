@@ -485,6 +485,18 @@ function mappedSelectTarget(key: string, value: string): string | undefined {
   if (key === 'highestDegree' || key === 'diploma') return educationLevelTarget(value)
   if (key === 'degree') return educationDegreeTarget(value)
   if (key === 'unifiedRecruit') return studyModeTarget(value)
+  if (key === 'ethnicity') {
+    const text = value.trim()
+    if (text === '其他') return undefined
+    if (text.endsWith('族')) return text
+    return /^(?:汉|回|满|壮|苗|彝|藏|蒙|维|朝|侗|瑶|白|土家|哈尼|哈萨克|傣|黎|傈僳|佤|畲|高山|拉祜|水|东乡|纳西|景颇|柯尔克孜|土|达斡尔|仫佬|羌|布朗|撒拉|毛南|仡佬|锡伯|阿昌|普米|塔吉克|怒|乌孜别克|俄罗斯|鄂温克|德昂|保安|裕固|京|塔塔尔|独龙|鄂伦春|赫哲|门巴|珞巴|基诺)$/.test(text) ? `${text}族` : text
+  }
+  if (key === 'politicalStatus') {
+    return ({ 中共党员: '中国共产党党员', 民主党派: '其它党派', 共青团员: '共青团员', 群众: '群众' } as Record<string, string>)[value.trim()]
+  }
+  if (key === 'idType') {
+    return ({ 身份证: '居民身份证', 港澳通行证: '港澳居民来往内地通行证', 台湾通行证: '台湾居民来往大陆通行证' } as Record<string, string>)[value.trim()] || value
+  }
   return value
 }
 
@@ -599,7 +611,12 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       source: { type: 'rule' }, confidence: 1, groupId: group.groupId, recordIndex: group.recordCount,
     })
   }
-  return { status: 'values_ready', modelMode: 'rules', actions, manualFields }
+  const recordTasks = snapshot.repeatableGroups.map(group => ({
+    groupId: group.groupId,
+    canonicalGroup: group.canonicalGroup,
+    targetCount: profile[group.canonicalGroup].length,
+  }))
+  return { status: 'values_ready', modelMode: 'rules', actions, manualFields, recordTasks }
 }
 
 function resolved(root: ScanRoot, fieldId: string): Unit | undefined {
@@ -653,9 +670,14 @@ async function chooseSelect(unit: Unit, value: string, signal: AbortSignal) {
   pointer(unit.trigger.querySelector('input') || unit.trigger)
   const opened = await until(unit.trigger, () => !!visibleBy<HTMLElement>('.el-select-dropdown', document), 1600, signal)
   if (!opened) throw new Error('popup_not_opened')
+  const available = await until(unit.trigger, () => {
+    const dropdown = visibleBy<HTMLElement>('.el-select-dropdown', document)
+    const nodes = Array.from(dropdown?.querySelectorAll<HTMLElement>('.el-select-dropdown__item') || []).filter(visible)
+    return !!optionMatchFor(value, nodes)
+  }, 1800, signal)
+  if (!available) { closePopups(document); throw new Error('page_option_not_found') }
   const dropdown = visibleBy<HTMLElement>('.el-select-dropdown', document)!
-  const node = optionMatchFor(value, Array.from(dropdown.querySelectorAll<HTMLElement>('.el-select-dropdown__item')))
-  if (!node) { closePopups(document); throw new Error('page_option_not_found') }
+  const node = optionMatchFor(value, Array.from(dropdown.querySelectorAll<HTMLElement>('.el-select-dropdown__item')).filter(visible))!
   node.scrollIntoView({ block: 'nearest' })
   pointer(node)
   await pause(node, 260, signal)

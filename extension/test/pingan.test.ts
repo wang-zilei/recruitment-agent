@@ -7,6 +7,7 @@ import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { pageSnapshotSchema } from '@recruitment/contracts'
 import { emptyProfile } from '@recruitment/profile'
+import { pendingRecordSaveGroup } from '../src/runtime'
 import { pinganSiteAdapter } from '../src/sites/pingan'
 
 const url = 'https://talent.pingan.com/recruit/personalcenter.html#/resume?resumeId='
@@ -17,7 +18,7 @@ function profile() {
     fullName: 'TEST_NAME', gender: '男', phone: '13800000000', email: 'test@example.invalid',
     birthDate: '2000-01-02', height: '175', nativePlace: { province: '河北省', city: '石家庄市', district: '' },
     currentLocation: { province: '北京市', city: '北京市', district: '' }, ethnicity: '汉族',
-    politicalStatus: '共青团员', idType: '居民身份证', nationality: '中国', targetPosition: '产品经理',
+    politicalStatus: '中共党员', idType: '居民身份证', nationality: '中国', targetPosition: '产品经理',
   })
   result.education = [{
     id: 'TEST_EDU', school: 'TEST_SCHOOL', college: '', schoolLocation: { province: '', city: '', district: '' },
@@ -95,6 +96,20 @@ test('平安从多条教育记录选已知最高学历，不依赖是否最高�
   assert.equal(plan.actions[0]?.source.path, 'derived.highestLevel')
 })
 
+test('平安多记录在保存前停住，不把隐藏的新增按钮当成可用入口', () => {
+  const facts = profile()
+  facts.education.push({ ...facts.education[0], id: 'TEST_EDU_2', school: 'TEST_SCHOOL_2' })
+  const snapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-08', page: { platform: 'pingan', url, hostname: 'talent.pingan.com', title: '' },
+    sections: [{ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' }],
+    repeatableGroups: [{ groupId: 'pingan:education', sectionId: 'education', label: '教育经历', canonicalGroup: 'education', recordCount: 1, addButtonId: null }],
+    fields: [],
+  })
+  const plan = pinganSiteAdapter.plan(snapshot, facts)
+  assert.equal(pendingRecordSaveGroup(snapshot, plan), 'pingan:education')
+  assert.equal(pendingRecordSaveGroup({ ...snapshot, repeatableGroups: [{ ...snapshot.repeatableGroups[0], addButtonId: 'pingan:add:education' }] }, plan), undefined)
+})
+
 test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项目记录', {
   skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
 }, async () => {
@@ -139,6 +154,12 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
         workYear: Array.from(document.querySelectorAll<HTMLElement>('.basic-module .el-form-item'))
           .find(item => item.querySelector('.el-form-item__label')?.textContent?.trim() === '工作年限')
           ?.querySelector<HTMLInputElement>('input')?.value,
+        basicRequired: ['证件类型', '民族', '政治面貌'].map(label => ({
+          label,
+          value: Array.from(document.querySelectorAll<HTMLElement>('.basic-module .el-form-item'))
+            .find(item => item.querySelector('.el-form-item__label')?.textContent?.trim() === label)
+            ?.querySelector<HTMLInputElement>('input')?.value,
+        })),
         projectFilled: final.fields.filter(field => field.sectionId === 'projects' && field.evidence?.controlSignals.includes('pingan:existing_value')).map(field => field.label),
         fixture: (window as unknown as { __fixture: { saveClicks: number; addClicks: number } }).__fixture,
       }
@@ -151,6 +172,11 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
     assert.ok(output.outcomes.every(outcome => outcome.status === 'filled' && outcome.verified), JSON.stringify(output.outcomes))
     assert.equal(output.projectCount, 1)
     assert.equal(output.workYear, '2')
+    assert.deepEqual(output.basicRequired, [
+      { label: '证件类型', value: '居民身份证' },
+      { label: '民族', value: '汉族' },
+      { label: '政治面貌', value: '中国共产党党员' },
+    ])
     assert.deepEqual(output.projectFilled.sort(), ['项目名称', '开始时间', '结束时间', '项目描述', '职责描述'].sort())
     assert.equal(output.fixture.saveClicks, 0)
     assert.equal(output.fixture.addClicks, 1)

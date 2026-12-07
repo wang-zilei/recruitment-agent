@@ -89,6 +89,7 @@ function Panel() {
     if (reason === 'dayee_auto_save_not_confirmed') return 'Hotjob 会自动保存简历。本次未确认，页面未修改。'
     if (reason === 'dayee_fill_failed') return 'Hotjob 专用填写路径异常，请查看运行日志。'
     if (reason === 'page_popup_blocked') return '弹层未关闭，后续填写已停止。'
+    if (reason === 'record_save_required') return '当前经历已填写，请先点击页面“保存”，再重新分析填写下一条。'
     return reason || ''
   }
   const fieldReasonText = (reason?: string) => {
