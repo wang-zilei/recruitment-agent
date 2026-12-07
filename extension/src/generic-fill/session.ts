@@ -60,9 +60,9 @@ function choiceMatches(binding: GenericBinding, value: string): boolean {
   return wanted.length === 1 && selected.split(' / ').length === 1 && (selected === wanted[0] || selected === value)
 }
 
-function pause(form: HTMLFormElement, signal?: AbortSignal) {
+function pause(node: HTMLFormElement, signal?: AbortSignal) {
   if (signal?.aborted) return Promise.resolve()
-  const view = ownerWindow(form)
+  const view = ownerWindow(node)
   return new Promise<void>(resolve => {
     const done = () => { view.clearTimeout(timer); signal?.removeEventListener('abort', done); resolve() }
     const timer = view.setTimeout(done, 120)
@@ -124,13 +124,13 @@ export class GenericFillSession {
   /** Every gesture that means the user is operating this form, not just committed edits. */
   private static readonly takeoverEvents = ['pointerdown', 'keydown', 'input', 'change', 'paste', 'focusin'] as const
 
-  constructor(readonly form: HTMLFormElement, confirmedProfile: Profile) {
-    this.capture = new GenericCapture(form)
+  constructor(readonly forms: readonly HTMLFormElement[], confirmedProfile: Profile) {
+    this.capture = new GenericCapture(forms)
     this.profile = structuredClone(confirmedProfile)
-    this.initialUrl = form.ownerDocument.URL
+    this.initialUrl = forms[0]?.ownerDocument.URL || ''
   }
 
-  private validScope() { return this.form.isConnected && this.form.ownerDocument.URL === this.initialUrl }
+  private validScope() { return this.forms.length > 0 && this.forms.every(form => form.isConnected && form.ownerDocument.URL === this.initialUrl) }
 
   /** Returns labels and reasons only; preparing a plan does not mutate the form. */
   preview(): GenericPreviewRow[] {
@@ -149,7 +149,7 @@ export class GenericFillSession {
       fieldId: field.fieldId, label: field.label || '未识别字段', status: ready.has(field.fieldId) ? 'ready' : 'manual',
       reason: scan.truncated ? 'scan_limit' : reasons.get(field.fieldId),
     }))
-    for (const type of GenericFillSession.takeoverEvents) this.form.addEventListener(type, this.trackInput, true)
+    for (const form of this.forms) for (const type of GenericFillSession.takeoverEvents) form.addEventListener(type, this.trackInput, true)
     this.state = 'previewed'
     return structuredClone(this.rows)
   }
@@ -176,7 +176,7 @@ export class GenericFillSession {
     this.actions = []
     this.signatures.clear()
     this.rows = []
-    for (const type of GenericFillSession.takeoverEvents) this.form.removeEventListener(type, this.trackInput, true)
+    for (const form of this.forms) for (const type of GenericFillSession.takeoverEvents) form.removeEventListener(type, this.trackInput, true)
   }
 
   /** Executes the preview exactly once and renders later drift as a failure, not success. */
@@ -230,7 +230,7 @@ export class GenericFillSession {
         try {
           if (isChoice) writeChoice(binding, value, () => !signal?.aborted && stillOwned() && routeStillOwnsForm())
           else writeNative(element, value, () => !signal?.aborted && stillOwned() && routeStillOwnsForm())
-          await pause(this.form, signal)
+          await pause(this.forms[0], signal)
           const latest = this.validScope() ? this.capture.scan().bindings.get(action.fieldId) : undefined
           if (!signal?.aborted && latest?.element === element && actionAllowed(action, latest.field) && !this.touched.has(element) && matches(latest) && element.validity.valid && verifyOption(latest, value) && signature === bindingSignature(latest, value) && routeStillOwnsForm()) {
             verified.set(action.fieldId, { element, value })
@@ -244,7 +244,7 @@ export class GenericFillSession {
           if (!scopeLost && stillOwned() && readValue(binding) !== before) {
             if (isChoice) writeChoice(binding, before, stillOwned)
             else writeNative(element, before, stillOwned)
-            await pause(this.form, signal)
+            await pause(this.forms[0], signal)
           }
           restored = stillOwned() && readValue(binding) === before
         } catch { /* Fail closed when the original value can no longer be verified. */ }

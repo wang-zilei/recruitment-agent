@@ -3,6 +3,7 @@ import { excludedPage, type Detection } from './detector'
 import { visible, type ScanRoot } from './dom'
 import { GenericCapture } from './generic-fill/capture'
 import { genericFieldMapping } from './generic-fill/plan'
+import { genericFormScope, type GenericFormScope } from './generic-fill/scope'
 import { legacyEngine, type LegacyEngine } from './legacy'
 import { matchAtsPlatforms, type AtsPlatform } from './platforms'
 import { companySiteAdapters, type CompanyRouteEntry } from './sites'
@@ -15,12 +16,12 @@ const ats = {
   dayee: { parser: 'dayee-antd-v1', controls: '.form-cell .ant-form-item' },
 } as const
 
-export const genericParser = 'generic-native-v1'
+export const genericParser = 'generic-native-v2'
 export type FormRoute =
   | { kind: 'ats'; platform: AtsPlatform; parser: string; detection: Detection }
   | { kind: 'site'; adapter: SiteAdapter; parser: string; detection: Detection }
   | { kind: 'legacy'; engine: LegacyEngine; parser: string; detection: Detection }
-  | { kind: 'generic'; form: HTMLFormElement; parser: string; detection: Detection }
+  | { kind: 'generic'; forms: GenericFormScope; parser: string; detection: Detection }
   | { kind: 'none'; detection: Detection }
 
 function rejected(reason: string, controls = 0, recognized = 0, detail?: string): FormRoute {
@@ -29,6 +30,11 @@ function rejected(reason: string, controls = 0, recognized = 0, detail?: string)
 
 function isJdResumePage(url: URL): boolean {
   return url.hostname === 'campus.jd.com' && /^#\/resume(?:[/?]|$)/.test(url.hash)
+}
+
+/** True when two route probes still point at the exact same ordered form nodes. */
+export function sameGenericFormScope(left: GenericFormScope, right: GenericFormScope): boolean {
+  return left.length === right.length && left.every((form, index) => form === right[index])
 }
 
 /** Company registrations match origin and path; query parameters never change which form is owned. */
@@ -79,18 +85,19 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
     }
     const forms = (root.nodeType === 1 && (root as Element).tagName === 'FORM' ? [root as HTMLFormElement] : Array.from(root.querySelectorAll<HTMLFormElement>('form')))
       .filter(form => form.isConnected && visible(form) && !form.closest('[inert]'))
-    if (forms.length !== 1) return rejected(forms.length > 1 ? 'generic_form_ambiguous' : 'not_recruitment_form')
-    const [form] = forms
-    if (form.querySelector('input[type="password"],input[autocomplete~="current-password"],input[autocomplete~="new-password"]')) return rejected('generic_login_form')
+    const scope = genericFormScope(forms)
+    if (!scope) return rejected(forms.length > 1 ? 'generic_form_ambiguous' : 'not_recruitment_form')
+    const [form] = scope
+    if (scope.some(candidate => candidate.querySelector('input[type="password"],input[autocomplete~="current-password"],input[autocomplete~="new-password"]'))) return rejected('generic_login_form')
     const recruitment = `${document.title} ${url.pathname} ${form.getAttribute('aria-label') || ''} ${form.querySelector('h1,h2,legend')?.textContent || ''}`
     if (!/招聘|应聘|求职|网申|简历|recruit|career|resume|job[\s/-]+application/i.test(recruitment)) return rejected('not_recruitment_form')
-    const { snapshot, evidence, truncated } = new GenericCapture(form).scan()
+    const { snapshot, evidence, truncated } = new GenericCapture(scope).scan()
     if (truncated) return rejected('generic_scan_limit', snapshot.fields.length)
     const paths = snapshot.fields.flatMap(field => genericFieldMapping(field, evidence.get(field.fieldId)).path ?? [])
     // Only unique mappings prove this is an application form; duplicates stay visible for reporting.
     const recognized = new Set(paths.filter(path => paths.indexOf(path) === paths.lastIndexOf(path))).size
-    // Recruitment wording plus one unique resume fact is enough; a login or search page has neither.
-    if (recognized < 1) return rejected('not_recruitment_form', snapshot.fields.length, recognized, 'no_unique_resume_fact')
-    return { kind: 'generic', form, parser: genericParser, detection: { eligible: true, reason: 'generic_fallback', controls: snapshot.fields.length, recognized } }
+    // Multi-section surfaces require two independent resume facts; one generic "姓名" filter is too weak.
+    if (recognized < (scope.length > 1 ? 2 : 1)) return rejected('not_recruitment_form', snapshot.fields.length, recognized, 'no_unique_resume_fact')
+    return { kind: 'generic', forms: scope, parser: genericParser, detection: { eligible: true, reason: 'generic_fallback', controls: snapshot.fields.length, recognized } }
   } catch { return rejected('form_route_failed') }
 }

@@ -97,7 +97,44 @@ function syntheticForm() {
   const name = new Input('name', '姓名')
   const email = new Input('email', '邮箱')
   controls.push(name, email)
-  return { session: new GenericFillSession(form as unknown as HTMLFormElement, profile()), name, email, events, listeners, doc, controls, Input, root: doc as unknown as Document, form }
+  return { session: new GenericFillSession([form as unknown as HTMLFormElement], profile()), name, email, events, listeners, doc, controls, Input, root: doc as unknown as Document, form }
+}
+
+function sectionedSyntheticForm(differentWrapper = false) {
+  let forms: any[] = []
+  const doc = {
+    nodeType: 9, URL: 'https://example.invalid/resume', title: '招聘申请', location: new URL('https://example.invalid/resume'),
+    querySelector: () => null as unknown, querySelectorAll: (selector: string) => selector === 'form' ? forms : [],
+    defaultView: { getComputedStyle: () => ({ display: 'block', visibility: 'visible' }), Event, setTimeout: (resolve: () => void) => queueMicrotask(resolve), clearTimeout: () => {}, confirm: () => true, location: new URL('https://example.invalid/resume') },
+  }
+  const root: any = {
+    tagName: 'DIV', classList: ['cv-wrapper'], parentElement: null, ownerDocument: doc, contains: (node: unknown) => forms.includes(node as never),
+    matches: () => false, closest: () => null,
+  }
+  const makeForm = (className: string): { form: any; controls: any[] } => {
+    const controls: any[] = []
+    const form = {
+      tagName: 'FORM', classList: className.split(' '), ownerDocument: doc, isConnected: true, parentElement: null as typeof root | null,
+      querySelectorAll: () => controls, querySelector: (selector: string) => selector === 'input,textarea,select,[role="combobox"]' ? controls[0] : null as unknown, getAttribute: () => null,
+      closest: () => null, contains: (node: unknown) => node === form,
+      addEventListener: () => {}, removeEventListener: () => {},
+    }
+    const wrapper = { tagName: 'DIV', classList: ['form-wrapper'], parentElement: root, ownerDocument: doc, contains: (node: unknown) => node === form, matches: () => false, closest: () => null }
+    form.parentElement = wrapper
+    return { form, controls }
+  }
+  const makeInput = (form: any, name: string, label: string): any => ({
+    tagName: 'INPUT', type: 'text', id: '', form, parentElement: form, ownerDocument: doc, validity: { valid: true },
+    value: '', isConnected: true, getAttribute: (key: string) => key === 'name' ? name : key === 'aria-label' ? label : null,
+    hasAttribute: () => false, getClientRects: () => [{}], matches: () => false, closest: (selector: string) => selector === 'form' ? form : null,
+    dispatchEvent: () => true,
+  })
+  const first = makeForm('el-form resume')
+  const second = makeForm(differentWrapper ? 'el-form another' : 'el-form resume')
+  first.controls.push(makeInput(first.form, 'name', '姓名'))
+  second.controls.push(makeInput(second.form, 'email', '邮箱'))
+  forms = [first.form, second.form]
+  return doc as unknown as Document
 }
 
 function transport() {
@@ -283,6 +320,18 @@ test('routing leaves ambiguous forms and login forms unchanged', () => {
   const second = { ...form }
   const doc = Object.assign(root, { querySelectorAll: (selector: string) => selector === 'form' ? [form, second] : [] })
   assert.equal(routeForm(doc).detection.reason, 'generic_form_ambiguous')
+})
+
+test('generic routing groups repeated section forms into one resume surface', () => {
+  const doc = sectionedSyntheticForm()
+  const route = routeForm(doc)
+  assert.equal(route.kind, 'generic')
+  assert.equal(route.kind === 'generic' ? route.forms.length : 0, 2)
+  assert.equal(route.detection.recognized, 2)
+})
+
+test('generic routing keeps unlike forms ambiguous instead of merging the page', () => {
+  assert.equal(routeForm(sectionedSyntheticForm(true)).detection.reason, 'generic_form_ambiguous')
 })
 
 test('existing runtime executes the generic route using confirmed data and registers no answer values', async () => {

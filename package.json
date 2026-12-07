@@ -23,6 +23,7 @@
     "test:feishu": "ego-browser nodejs < scripts/feishu-flow-smoke.mjs",
     "test:moka": "ego-browser nodejs < scripts/moka-flow-smoke.mjs",
     "test:panel": "ego-browser nodejs < scripts/panel-flow-smoke.mjs",
+    "test:generic": "ego-browser nodejs < scripts/generic-sectioned-smoke.mjs",
     "capture:site-source": "tsx scripts/capture-site-source.ts",
     "logos:sync-universe": "tsx scripts/sync-company-logo-universe.ts",
     "logos:download": "tsx scripts/download-company-logos.ts",

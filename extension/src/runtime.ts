@@ -15,6 +15,7 @@ import { popupOpen } from './popups'
 import { routeForm, type FormRoute } from './form-router'
 import { GenericCapture, genericStructure } from './generic-fill/capture'
 import { GenericFillSession } from './generic-fill/session'
+import { sameGenericFormScope } from './generic-fill/scope'
 import { legacyResults } from './legacy'
 import { companySiteAdapters, type CompanyRouteEntry } from './sites'
 
@@ -123,7 +124,7 @@ export class RecruitmentRuntime {
       try { return route.adapter.capture(this.root) }
       finally { route.adapter.dispose?.(this.root) }
     }
-    if (route.kind === 'generic') return genericStructure(new GenericCapture(route.form).scan().snapshot)
+    if (route.kind === 'generic') return genericStructure(new GenericCapture(route.forms).scan().snapshot)
     if (route.kind === 'legacy') {
       const snapshot = this.captureEngine.capture()
       return { ...snapshot, page: { ...snapshot.page, platform: 'jd' } }
@@ -386,7 +387,7 @@ export class RecruitmentRuntime {
   }
 
   private async fillGeneric(route: Extract<FormRoute, { kind: 'generic' }>, signal: AbortSignal, resume: Resume) {
-    const session = new GenericFillSession(route.form, resume.profile)
+    const session = new GenericFillSession(route.forms, resume.profile)
     try {
       const rows = session.preview()
       const run = session.registration()
@@ -404,7 +405,7 @@ export class RecruitmentRuntime {
       if (signal.aborted) return this.getState()
       await this.registerLocalRun(run, resume, signal)
       if (signal.aborted) return this.getState()
-      const canWrite = () => { const current = this.route(); return current.kind === 'generic' && current.form === route.form }
+      const canWrite = () => { const current = this.route(); return current.kind === 'generic' && sameGenericFormScope(current.forms, route.forms) }
       this.update({ status: 'filling' })
       const results = await session.execute(signal, canWrite)
       const blocked = results.find(item => [

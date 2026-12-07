@@ -21,13 +21,32 @@ const inputTypes = new Map<string, FieldSnapshot['controlType']>([
 const basicSections = new Set(['个人信息', '基本信息', '个人基本信息', '联系信息', '联系方式', 'basic information', 'personal information', 'contact information'].map(normalizeFieldLabel))
 const inactive = '[hidden],[inert],[aria-hidden="true"],[data-recruitment-ui]'
 
-/** Reuses the shared label chain so the generic route sees row labels, placeholders and explicit field labels. */
+/** Reuses the shared label chain, letting a real row/ARIA label dominate instructional placeholders. */
 function labelEvidence(element: HTMLElement) {
   const evidence = labelEvidenceOf(element)
-  const labels = evidence.candidates.filter(candidate => candidate.source !== 'name').map(candidate => candidate.text)
+  const choice = element.matches('input[type="radio"],input[type="checkbox"],[role="radio"],[role="checkbox"]')
+  const priority = choice
+    ? ['explicit', 'aria_labelledby', 'aria_label', 'row_label', 'native_label', 'placeholder']
+    : ['explicit', 'aria_labelledby', 'aria_label', 'native_label', 'row_label', 'placeholder']
+  const ordered = [...evidence.candidates].sort((left, right) => priority.indexOf(left.source) - priority.indexOf(right.source))
+  const strong = ordered.filter(candidate => candidate.source !== 'name' && candidate.source !== 'placeholder')
+  // A radio/checkbox's native label is its option, while the row label names the fact group.
+  const labels = (choice && strong.some(candidate => candidate.source === 'row_label')
+    ? strong.filter(candidate => candidate.source !== 'native_label')
+    : strong.length ? strong : ordered.filter(candidate => candidate.source !== 'name')).map(candidate => candidate.text)
   const reference = element.getAttribute('aria-labelledby')?.trim().split(/\s+/).map(id => element.ownerDocument.getElementById(id))
   if (reference?.length && reference.every((node): node is HTMLElement => node !== null)) labels.push(reference.map(labelText).join(' '))
   return [...new Set(labels.map(label => label.trim().slice(0, 300)).filter(Boolean))]
+}
+
+/** Names one radio/checkbox option without reusing the field row label as every option's text. */
+function choiceOptionLabel(element: HTMLElement): string {
+  const evidence = labelEvidenceOf(element)
+  return evidence.candidates.find(candidate => candidate.source === 'native_label')?.text
+    || evidence.candidates.find(candidate => candidate.source === 'aria_label')?.text
+    || element.textContent?.trim().slice(0, 300)
+    || labelEvidence(element)[0]
+    || ''
 }
 
 /** Locates the region whose prompt and container may carry required markers for this control. */
@@ -52,22 +71,24 @@ export class GenericCapture {
   private readonly ids = new WeakMap<HTMLElement, string>()
   private next = 0
 
-  constructor(readonly form: HTMLFormElement) {}
+  constructor(readonly forms: readonly HTMLFormElement[]) {}
 
-  /** Scans visible controls in the selected form, without clicking buttons or opening popups. */
+  /** Scans every form in the selected logical surface without clicking controls or opening popups. */
   scan() {
-    const { form } = this
+    const { forms } = this
     const fields: FieldSnapshot[] = []
     const bindings = new Map<string, GenericBinding>()
     const evidence = new Map<string, GenericEvidence>()
-    const elements = form.isConnected ? Array.from(form.querySelectorAll<HTMLElement>(selector)) : []
+    const elements = forms.flatMap(form => form.isConnected ? Array.from(form.querySelectorAll<HTMLElement>(selector)) : [])
+    const seenChoiceGroups = new Map<HTMLElement, Set<string>>()
     let truncated = false
     for (const element of elements) {
-      if (element.closest('form') !== form || element.closest(inactive) || !element.getClientRects().length || !visible(element)) continue
+      const form = element.closest('form') as HTMLFormElement | null
+      if (!form || !forms.includes(form) || element.closest(inactive) || !element.getClientRects().length || !visible(element)) continue
       if (element.parentElement?.closest('[role="combobox"],[role="radiogroup"],[contenteditable]:not([contenteditable="false"])')) continue
       const tag = element.tagName
       const native = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) ? element as NativeControl : null
-      if (native && native.form !== form) continue
+      if (native && (!native.form || !forms.includes(native.form))) continue
       const type = native && tag === 'INPUT' ? (native as HTMLInputElement).type : ''
       if (['hidden', 'button', 'submit', 'reset', 'image'].includes(type)) continue
       if (fields.length === 200) { truncated = true; break }
@@ -79,6 +100,14 @@ export class GenericCapture {
       const isMultiple = tag === 'SELECT' && (native as HTMLSelectElement).multiple
       const controlType = !native || isMultiple || element.matches('[role="combobox"],[aria-haspopup],[list]') ? 'popup'
         : tag === 'SELECT' ? 'select' : tag === 'TEXTAREA' ? 'textarea' : inputTypes.get(type) ?? 'readonly'
+      const choiceName = (controlType === 'radio' || controlType === 'checkbox') ? element.getAttribute('name') : null
+      if (choiceName) {
+        const group = (element.closest('fieldset,[role="radiogroup"],[role="group"]') as HTMLElement | null) || form
+        const names = seenChoiceGroups.get(group) || new Set<string>()
+        if (names.has(choiceName)) continue
+        names.add(choiceName)
+        seenChoiceGroups.set(group, names)
+      }
       let fieldId = this.ids.get(element)
       if (!fieldId) { fieldId = `generic_${++this.next}`; this.ids.set(element, fieldId) }
       const section = sectionOf(element, form)
@@ -103,7 +132,7 @@ export class GenericCapture {
         const members = Array.from(scope.querySelectorAll<HTMLElement>(controlType === 'radio' ? 'input[type="radio"],[role="radio"]' : 'input[type="checkbox"],[role="checkbox"]'))
           .filter(member => (name ? member.getAttribute('name') === name : member === element) && visible(member) && !member.matches(':disabled,[aria-disabled="true"]'))
         for (const [index, member] of (members.length ? members : [element]).entries()) {
-          const optionLabel = (member === element ? label : labelEvidence(member)[0] ?? label).slice(0, 300)
+          const optionLabel = choiceOptionLabel(member).slice(0, 300)
           if (!optionLabel) continue
           field.options.push({ id: `${fieldId}_${index}`, label: optionLabel, value: (member.getAttribute('value') || optionLabel).slice(0, 300) })
         }
@@ -115,7 +144,7 @@ export class GenericCapture {
       evidence.set(fieldId, meta)
       if (native) bindings.set(fieldId, { element: native, field, evidence: meta })
     }
-    const { ownerDocument: document } = form
+    const document = forms[0]?.ownerDocument || this.forms[0].ownerDocument
     const url = safePageUrl(document.URL)
     const snapshot: PageSnapshot = {
       snapshotVersion: 1, capturedAt: new Date().toISOString(),
