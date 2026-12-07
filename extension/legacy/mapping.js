@@ -19,9 +19,12 @@
 
   const STUDY_MODE_MAP = {
     全日制: "全日制",
+    全日制统招: "全日制",
+    全日制非统招: "全日制",
     非全日制: "非全日制",
     "成人/自学": "成人/自学",
     成人教育: "成人/自学",
+    成人高等教育: "成人/自学",
     自学: "成人/自学",
     其他: "其他"
   };
@@ -107,8 +110,8 @@
     const text = String(value || "").trim();
     if (!text) return "";
     const parts = text.split(/\s*\/\s*/);
-    const last = parts[parts.length - 1] || text;
-    return last.replace(/市$/, "");
+    const city = parts.length >= 3 ? parts[parts.length - 2] : parts[parts.length - 1] || text;
+    return city.replace(/市$/, "");
   }
 
   root.JdPocMapping = {

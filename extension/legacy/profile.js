@@ -55,7 +55,7 @@
       school: confirmedOrText(item.school),
       college: confirmedOrText(item.college),
       schoolLocation: regionText(item.schoolLocation),
-      degree: confirmedOrText(item.degree),
+      degree: confirmedOrText(item.level) || confirmedOrText(item.academicDegree) || confirmedOrText(item.degree),
       major: confirmedOrText(item.major),
       majorCategory: confirmedOrText(item.majorCategory),
       tutorName: confirmedOrText(item.tutorName),
@@ -63,7 +63,7 @@
       end: item.period ? item.period.end || "" : item.end || "",
       studyMode: confirmedOrText(item.studyMode),
       isHighestDegree: confirmedOrText(item.isHighestDegree),
-      ranking: confirmedOrText(item.ranking)
+      ranking: confirmedOrText(item.majorRanking) || confirmedOrText(item.ranking) || confirmedOrText(item.classRanking)
     }));
     const highest = highestEducation(education);
     return {

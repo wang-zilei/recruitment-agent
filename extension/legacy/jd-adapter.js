@@ -39,7 +39,7 @@
     const wanted = new Set(["*" + label + ":", label + ":"]);
     const rows = [];
     const seen = new Set();
-    const explicitRows = [...scope.querySelectorAll("[class*='formGroupItem'], [class*='recordItem'], [class*='record-item'], [class*='listItem']")]
+    const explicitRows = [...scope.querySelectorAll("[class*='formGroupItem'], [class*='fieldItem'], [class*='recordItem'], [class*='record-item'], [class*='listItem']")]
       .filter((row) => antd().visible(row))
       .filter((row) => [...row.querySelectorAll("div, label, span")].some((node) => wanted.has(compact(antd().textOf(node)))))
       .filter((row) => row.querySelector("input, textarea, select, .ant-select, .ant-radio-group, .ant-calendar-picker, .ant-picker"));
@@ -90,6 +90,14 @@
           : kind === "date"
             ? row.querySelector("input") || row
             : row.querySelector("textarea, input:not([type=radio]):not([type=checkbox]):not([type=file])") || row;
+      const existing = kind === "text"
+        ? String(element.value || "").trim()
+        : kind === "date"
+          ? String(element.value || "").trim()
+          : kind === "radio"
+            ? Boolean(row.querySelector("input[type=radio]:checked, [role=radio][aria-checked='true']"))
+            : "";
+      if (existing) return log(report, { field, status: "needs_review", reason: "existing_value_preserved" });
       const executorKind = kind === "select" && element.tagName !== "SELECT" ? "dropdown" : kind;
       const result = await executor.execute({ element, group: row, kind: executorKind }, value, extra || {});
       return log(report, { field, status: result.status, reason: result.reason });
@@ -117,6 +125,9 @@
   async function fillDateRange(report, field, row, start, end) {
     if (!row) return log(report, { field, status: "failed", reason: "row_not_found" });
     const inputs = [...row.querySelectorAll("input")].filter((el) => el.type !== "file" && el.type !== "radio" && el.type !== "checkbox");
+    if (inputs.slice(0, 2).some((input) => String(input.value || "").trim())) {
+      return log(report, { field, status: "needs_review", reason: "existing_value_preserved" });
+    }
     const statuses = [];
     const executor = root.JobfillFormExecutor;
     if (executor) {
@@ -150,6 +161,7 @@
       }
       guard += 1;
     }
+    await antd().sleep(180);
     return countLabels(section, label);
   }
 
@@ -165,7 +177,8 @@
     const nativeRow = findRow(root, "籍贯");
     if (data.nativePlace) {
       const parts = data.nativePlace.split(/\s*\/\s*/).map((part) => part.trim()).filter(Boolean);
-      const status = await antd().setCascader(nativeRow, parts);
+      const existing = String(nativeRow?.querySelector("input")?.value || "").trim();
+      const status = existing ? "needs_review" : await antd().setCascader(nativeRow, parts.slice(0, 2));
       log(report, { field: "basic.nativePlace", status });
     }
     if (!options || options.fillIdNumber !== false) {
@@ -273,6 +286,8 @@
   }
 
   async function fillPapers(report, records) {
+    records = records.filter((item) => ["title", "authorOrder", "publishedAt", "venue", "details"].some((key) => String(item[key] || "").trim()));
+    if (!records.length) return log(report, { field: "papers[]", status: "skipped", reason: "empty" });
     const root = sectionRoot("thesis");
     if (!root) return log(report, { field: "papers[]", status: "failed", reason: "section_not_found" });
     const achieved = await ensureCount(root, "论文名称", records.length);

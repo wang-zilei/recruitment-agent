@@ -129,7 +129,7 @@
   function matchesOption(item, wanted) {
     const actual = normalize(optionText(item));
     const target = normalize(wanted);
-    return actual === target || actual.includes(target);
+    return actual === target;
   }
 
   async function setAntSelect(selectEl, optionTextValue, options) {
@@ -147,7 +147,7 @@
       const search = await waitFor(() => {
         const candidates = [
           ...dropdown.querySelectorAll(".ant-select-search__field, input"),
-          ...document.querySelectorAll(".ant-select-search__field"),
+          ...selectEl.querySelectorAll(".ant-select-search__field, input:not([readonly])"),
         ].filter((input) => visible(input));
         return candidates[0] || null;
       }, 1800);
@@ -161,7 +161,13 @@
         .filter(stableVisible);
       return found.length ? found : null;
     }, 5000);
-    const match = items && items.find((item) => matchesOption(item, optionTextValue));
+    const exact = items ? items.filter((item) => matchesOption(item, optionTextValue)) : [];
+    const partial = items ? items.filter((item) => {
+      const actual = normalize(optionText(item));
+      const target = normalize(optionTextValue);
+      return actual && (actual.includes(target) || target.includes(actual));
+    }) : [];
+    const match = exact.length === 1 ? exact[0] : exact.length > 1 ? null : partial.length === 1 ? partial[0] : null;
     if (!match) {
       selector.click();
       return "needs_review";
@@ -170,7 +176,7 @@
     const verified = await waitFor(() => {
       const selected = selectEl.querySelector(".ant-select-selection-selected-value");
       return selector.getAttribute("aria-expanded") === "false"
-        && (!selected || matchesOption(selected, optionTextValue));
+        && !!selected && matchesOption(selected, optionTextValue);
     }, 2400);
     return verified ? "filled" : "failed";
   }
