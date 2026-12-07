@@ -189,7 +189,7 @@ svg {
   border: 0;
   border-radius: 13px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.15;
   text-align: center;
   transition: color 200ms ease, background-color 200ms ease, transform 180ms ease;
@@ -248,21 +248,9 @@ svg {
   stroke-width: 1.8;
 }
 
-/* 导航图标降低描边重量，保留原站轮廓但避免视觉过黑。 */
+/* 导航图标采用轻描边线稿，避免选中态因黑色填充显得过重。 */
 .side-icon .nav-icon path {
-  stroke-width: 1.15;
-}
-
-.side-icon .nav-icon path[fill="black"] {
-  fill: #3a4048;
-}
-
-.side-icon .nav-icon path[stroke="black"] {
-  stroke: #3a4048;
-}
-
-.side-item[data-nav="jobs"] .nav-icon > path:first-child {
-  stroke-width: 2.15;
+  stroke-width: 1.45;
 }
 
 .nav-icon {

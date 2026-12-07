@@ -18,7 +18,7 @@
 | 内容卡片 | 白色、1px 浅灰边框、约 10px 圆角 |
 | 侧栏选中态 | 浅灰圆角底，图标与 10px 标签纵向排列 |
 | 字体 | 主内容使用 Inter 系列；中文原型改用 PingFang SC 中文栈 |
-| 导航图标 | 原站使用 `sprite.665659d8120b.svg` 中的 `nav-jobs`、`nav-resume`、`nav-autofill`、`nav-setting` |
+| 导航图标 | 原站使用 `sprite.665659d8120b.svg` 中的 `nav-jobs`、`nav-resume`、`nav-autofill`、`nav-setting`；原型按其轮廓重绘为轻描边线稿 |
 
 ## 计算样式线索
 
