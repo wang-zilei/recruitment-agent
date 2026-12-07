@@ -8,7 +8,8 @@ recruitment-agent/
 ├── extension/           # MV3 入口、采集、执行与回读；src/platforms 按 ATS 隔离
 ├── packages/contracts/  # 跨端 Schema 与 TypeScript 类型
 ├── packages/profile/    # Profile 模型、字段目录与映射规则
-├── job-discovery/       # 岗位来源台账、官网/ATS 与聚合平台采集
+├── job-discovery/       # 招聘来源实验、候选 URL 与纯 HTTP 采集器
+├── job-search-engine/   # 来源台账、岗位索引、自动刷新、匹配与查询
 ├── assets/company-logos/  # by-company 主目录、来源 SVG、别名索引和招聘信号
 ├── fixtures/            # 脱敏招聘表单样本
 └── Guidance/            # 项目状态与架构档案
@@ -75,6 +76,5 @@ recruitment-agent/
 - 执行成功必须有回读证据；字段覆盖率只统计唯一页面字段，结构按钮成功不计入字段成功数。
 - 宿主自动保存的站点每次运行都需明确确认；取消时不修改页面。
 - 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码；全量真实 Chrome 验收尚未完成。
-- 岗位发现子项目独立维护 `OfficialSource -> JobPosting` 链路；官网为主源，聚合平台只作补充发现源。
-- `job-discovery` 使用独立 HTTP CLI；`assets/company-logos` 同样以纯 HTTP 维护公司级 Logo，未匹配不得用产品图标补数。
-- `assets/company-logos/by-company/` 是唯一公司级主目录；`company-name-index.json` 供匹配，来源目录只保留采集证据。
+- 岗位发现子项目维护 `OfficialSource` 来源实验；岗位检索引擎产品化来源台账、调度、JD 索引和规则匹配。
+- 岗位检索引擎只用无状态 HTTP 和确定性代码；`job-discovery` 提供上游 HTTP CLI。`assets/company-logos/by-company/` 是唯一公司级主目录，来源目录只保留采集证据。

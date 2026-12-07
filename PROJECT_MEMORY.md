@@ -36,6 +36,7 @@
 5. Web 编辑器：`web/src/components/ProfileEditor.tsx`、`Fields.tsx`。
 6. 简历解析：`web/src/lib/parser.ts` 负责文件提取，`web/src/lib/legacyResumeParser.ts` 负责结构化解析。
 7. ATS 路由与适配器边界：`docs/ats-platform-routing.md`；Moka 复盘：`docs/ats-moka-lessons.md`；北森方法论：`docs/ats-beisen-lessons.md`。
+8. 岗位检索引擎：`job-search-engine/` 负责来源台账、调度、JD 索引、规则匹配和查询；`job-discovery/` 是上游来源实验与 HTTP 采集器底座。
 
 ## 已确认决策
 
