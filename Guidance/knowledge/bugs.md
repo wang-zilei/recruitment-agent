@@ -2,7 +2,13 @@
 
 Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完整方法看 `docs/ats-beisen-lessons.md`。本文件只保留跨模块长期有效的坑。
 
-<!-- idx: 路由命中后继续写入 | Logotypus同名产品与重复实体 | 论文月份解析与序列化 | Sugar日期成员执行归属 | Web缺日保存为00 | Moka平铺语言字段被分组丢弃 | Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+<!-- idx: 京东字段包装与日期重绘 | 路由命中后继续写入 | Logotypus同名产品与重复实体 | 论文月份解析与序列化 | Sugar日期成员执行归属 | Web缺日保存为00 | Moka平铺语言字段被分组丢弃 | Moka租户字段差异被忽略 | Hotjob学历类型误当学历层次 | Hotjob奖励级别失败阻断增栏 | Hotjob经历日期年月精度 | Hotjob籍贯TreeSelect无combobox角色 | Hotjob Fixture通过但真实控件定位失败 | Hotjob标签句点与选项文案 | Hotjob条件字段漏采 | Hotjob籍贯TreeSelect与城市值 | Hotjob日期弹层关闭误判 | Hotjob运行日志版本落后 | Hotjob Dayee误走通用采集 | Hotjob取证触发自动保存 | Feishu获奖日期精度不匹配 | Feishu实习日期失败阻断增栏 | Feishu日期span误判页面阻塞 | Feishu年月失败残留半截 | Feishu搜索词误当已选值 | 北森重绘后丢失 | 保存简历未切换当前 | 旧诊断无法区分采集与映射 | 内嵌项目符号未分点 | 简历字段串位 | PDF中文文字层 | PDF行重建 | 双栏交叉 -->
+
+### 京东字段包装与日期重绘 (2026-12-07)
+- **症状**: 性别、民族、出生日期被判为文件控件；学院、专业、实习和项目控件只读；日期范围只有开始端；校园经历和导师/研究方向漏填。
+- **根因**: 行查找优先返回整张 `formGroupItem`；旧 Profile 未映射 `level/academicDegree`、`majorRanking`、`researchDirection` 和校园经历；React 在开始日期后替换结束端输入。
+- **修复**: v0.1.36/37 优先定位 `fieldItem`，补齐 Profile 和字段槽位，开始端写入后重新查询结束端，并增加专业类别、奖项和论文作者模糊映射。
+- **教训**: 记录容器不是字段容器；复合日期每写一端都要重新定位下一端；页面日期精度高于资料时必须保持人工。
 
 ### 路由命中后继续写入 (2026-12-05)
 - **症状**: 自研站点单字段写入或回读失败后，后续字段仍可能继续执行；通用层节点漂移只记录字段结果但未阻断整轮。
