@@ -94,11 +94,15 @@ export class GenericCapture {
       if (fields.length === 200) { truncated = true; break }
       const labels = labelEvidence(element)
       const label = labels[0] ?? ''
+      const placeholder = (element.getAttribute('placeholder') ?? '').slice(0, 300)
+      const ariaLabel = (element.getAttribute('aria-label') ?? '').slice(0, 300)
       const explicitAutocomplete = element.getAttribute('autocomplete') ?? ''
       const locked = element.matches(':disabled,[readonly]') || !!element.closest('[aria-disabled="true"],[aria-readonly="true"]')
       const unsafe = forbiddenControl(element, labels.join(' ')) || /\b(?:username|current-password|new-password|one-time-code|cc-[\w-]+)\b/i.test(explicitAutocomplete)
       const isMultiple = tag === 'SELECT' && (native as HTMLSelectElement).multiple
-      const controlType = !native || isMultiple || element.matches('[role="combobox"],[aria-haspopup],[list]') ? 'popup'
+      // Many component-library pickers are plain text inputs. Their wording is the only generic signal before a popup opens.
+      const popupHint = element.matches('[role="combobox"],[aria-haspopup],[list]') || (tag === 'INPUT' && /请选择|选择日期|选择时间|select|choose/i.test(`${placeholder} ${ariaLabel}`))
+      const controlType = !native || isMultiple || popupHint ? 'popup'
         : tag === 'SELECT' ? 'select' : tag === 'TEXTAREA' ? 'textarea' : inputTypes.get(type) ?? 'readonly'
       const choiceName = (controlType === 'radio' || controlType === 'checkbox') ? element.getAttribute('name') : null
       if (choiceName) {
@@ -113,8 +117,8 @@ export class GenericCapture {
       const section = sectionOf(element, form)
       const requiredness = resolveRequiredness(element, requirednessRegion(element))
       const field: FieldSnapshot = {
-        fieldId, sectionId: section, recordIndex: 0, label, controlType, placeholder: (element.getAttribute('placeholder') ?? '').slice(0, 300),
-        ariaLabel: (element.getAttribute('aria-label') ?? '').slice(0, 300), name: (element.getAttribute('name') ?? '').slice(0, 300),
+        fieldId, sectionId: section, recordIndex: 0, label, controlType, placeholder,
+        ariaLabel, name: (element.getAttribute('name') ?? '').slice(0, 300),
         required: requiredness.required,
         currentValue: '', options: [], editable: !locked && !unsafe, framePath: [], sensitive: false,
       }

@@ -19,7 +19,7 @@ const webCredentialsSchema = z.object({ workspaceId: z.string().min(1).max(200),
 const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), coverage: fieldCoverageSchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
 const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), status: z.string().max(100), extensionVersion: z.string().max(100), runtimeVersion: z.string().max(100), platform: z.enum(platformIds).optional(), parser: z.string().max(100), summary: summarySchema, coverage: fieldCoverageSchema.optional(), results: z.array(fieldResultSchema).max(2000), diagnostics: z.array(diagnosticLogSchema).max(500).optional() }).strict()
 const idSchema = z.string().min(1).max(200)
-const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS'])
+const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'INSPECT_PAGE', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS'])
 
 
 export function createBackground(api: typeof chrome) {
@@ -121,7 +121,7 @@ export function createBackground(api: typeof chrome) {
 
   async function handleMessage(message: BackgroundMessage, sender: chrome.runtime.MessageSender): Promise<BackgroundResponse> {
     // Content refresh/fill requests call this worker again; never hold the storage queue while waiting for them.
-    if (message?.op === 'ACTIVATE_TAB' || message?.op === 'START_FILL' || message?.op === 'PAGE_STATUS') {
+    if (message?.op === 'ACTIVATE_TAB' || message?.op === 'INSPECT_PAGE' || message?.op === 'START_FILL' || message?.op === 'PAGE_STATUS') {
       try {
         if (!trustedPanel(sender)) throw new ClientError('panel_only', 403)
         const tabId = message.op === 'PAGE_STATUS' ? z.object({ tabId: z.number().int().nonnegative() }).strict().parse(message.payload).tabId : await activeBrowserTab()
@@ -131,6 +131,11 @@ export function createBackground(api: typeof chrome) {
         }
         await activate(tabId)
         if (message.op === 'ACTIVATE_TAB') return { ok: true, data: { activated: true } }
+        if (message.op === 'INSPECT_PAGE') {
+          const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'INSPECT' })
+          if (!response?.inspection) throw new ClientError('page_inspection_unavailable')
+          return { ok: true, data: { ...response.inspection, tabId } }
+        }
         const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'START_FILL' })
         if (!response?.ok) throw new ClientError(response?.error || 'runtime_failed')
         return { ok: true, data: { started: true, tabId } }
@@ -254,10 +259,8 @@ export function createBackground(api: typeof chrome) {
             state.drafts[resumeId] = text; data = { stored: true }; break
           }
           case 'AUTO_RECOGNITION': {
-            const { enabled } = z.object({ enabled: z.boolean() }).strict().parse(message.payload)
             await api.scripting.unregisterContentScripts({ ids: ['recruitment-authorized'] }).catch(() => {})
-            if (enabled) await api.scripting.registerContentScripts([{ id: 'recruitment-authorized', matches: ['https://*/*', 'http://*/*'], excludeMatches: ['http://127.0.0.1:5186/*', 'http://localhost:5186/*'], js: LEGACY_CONTENT_FILES, runAt: 'document_idle', allFrames: false, persistAcrossSessions: true }])
-            data = { enabled }; break
+            data = { enabled: false }; break
           }
           case 'OPEN_WEB': {
             await api.tabs.create({ url: 'http://127.0.0.1:5186/#connection' })
@@ -283,6 +286,8 @@ export function createBackground(api: typeof chrome) {
 
   async function initialize(): Promise<void> {
     await api.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+    // The old persistent loader injected the full legacy engine on every page. Analysis is now on demand.
+    await api.scripting.unregisterContentScripts({ ids: ['recruitment-authorized'] }).catch(() => {})
     await api.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })
     const state = await read()
     await write(state)

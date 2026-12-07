@@ -29,6 +29,15 @@ export type RuntimeState = {
   analysis?: { fields: number; mapped: number; groups: number }; currentField?: string; fieldSummary?: FillSummary; coverage?: FieldCoverage;
   log: RuntimeLog[]; reason?: string; mode: 'rules' | 'mock' | 'configured';
 }
+export type RuntimeInspection = {
+  capturedAt: string
+  page: PageSnapshot['page']
+  detection: Detection
+  platform?: string
+  parser: string
+  sections: { sectionId: string; label: string; canonicalGroup: string | null }[]
+  fields: { fieldId: string; sectionId: string; label: string; controlType: string; required: boolean; editable: boolean }[]
+}
 const zeroSummary = (): FillSummary => ({ filled: 0, failed: 0, manual: 0, skipped: 0 })
 
 
@@ -137,6 +146,21 @@ export class RecruitmentRuntime {
     }
     const location = ownerWindow(this.root).location
     return { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: safePageUrl(location.href), title: '', hostname: location.hostname }, fields: [], sections: [], repeatableGroups: [], iframes: [] }
+  }
+
+  /** Read-only preflight: resolve the route and return field metadata before any write is allowed. */
+  inspect(): RuntimeInspection {
+    const route = this.route()
+    const snapshot = this.capture()
+    const runtime = this.routeRuntime(route)
+    return {
+      capturedAt: snapshot.capturedAt,
+      page: snapshot.page,
+      detection: route.detection,
+      ...runtime,
+      sections: snapshot.sections.map(section => ({ sectionId: section.sectionId, label: section.label, canonicalGroup: section.canonicalGroup })),
+      fields: snapshot.fields.map(field => ({ fieldId: field.fieldId, sectionId: field.sectionId, label: field.label, controlType: field.controlType, required: field.required, editable: field.editable })),
+    }
   }
 
   async configure(input: { resumeId?: string; company?: string; position?: string }): Promise<void> {
@@ -506,7 +530,8 @@ export class RecruitmentRuntime {
         if (signal.aborted) return this.getState()
         const userOwned = ['existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write'].includes(outcome.reason)
         const verifiedWrite = outcome.status === 'filled' && outcome.verified && canWrite() && adapter.verify(this.root, action)
-        if (!verifiedWrite && !userOwned) blocked ??= outcome.status === 'blocked' ? 'site_write_blocked' : 'site_write_failed'
+        // 只有「页面状态无法确认」才停止整轮；单个字段失败已回滚或未写入，记录后继续填其余字段。
+        if (!verifiedWrite && !userOwned && outcome.status === 'blocked') blocked ??= 'site_write_blocked'
         if (verifiedWrite) {
           verified.set(action.actionId, action)
           results.push({ ...base, status: 'filled', verified: true, reason: 'verified' })
@@ -1319,13 +1344,15 @@ export class RecruitmentRuntime {
     this.closingSessions.set(sessionId, closing)
     return closing
   }
-  private runtimeInfo(): Pick<SessionInput, 'platform' | 'parser'> & { parser: string; runtimeVersion: string } {
-    const route = this.runRoute ?? this.route()
+  private routeRuntime(route: FormRoute): Pick<SessionInput, 'platform' | 'parser'> & { parser: string; runtimeVersion: string } {
     if (route.kind === 'ats') return { platform: route.platform, parser: route.parser, runtimeVersion: VERSION }
     if (route.kind === 'site') return { platform: platformIds.find(id => id === route.adapter.platform), parser: route.parser, runtimeVersion: VERSION }
     if (route.kind === 'legacy') return { platform: 'jd', parser: route.parser, runtimeVersion: VERSION }
     if (route.kind === 'generic') return { platform: 'generic', parser: route.parser, runtimeVersion: VERSION }
     return { parser: 'unrouted', runtimeVersion: VERSION }
+  }
+  private runtimeInfo(): Pick<SessionInput, 'platform' | 'parser'> & { parser: string; runtimeVersion: string } {
+    return this.routeRuntime(this.runRoute ?? this.route())
   }
   private async recordLog() {
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!

@@ -96,8 +96,8 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
     const paths = snapshot.fields.flatMap(field => genericFieldMapping(field, evidence.get(field.fieldId)).path ?? [])
     // Only unique mappings prove this is an application form; duplicates stay visible for reporting.
     const recognized = new Set(paths.filter(path => paths.indexOf(path) === paths.lastIndexOf(path))).size
-    // Multi-section surfaces require two independent resume facts; one generic "姓名" filter is too weak.
-    if (recognized < (scope.length > 1 ? 2 : 1)) return rejected('not_recruitment_form', snapshot.fields.length, recognized, 'no_unique_resume_fact')
+    // A generic route needs enough independent evidence; one name-like search filter is too weak.
+    if (recognized < 3) return rejected('not_recruitment_form', snapshot.fields.length, recognized, 'insufficient_unique_resume_facts')
     return { kind: 'generic', forms: scope, parser: genericParser, detection: { eligible: true, reason: 'generic_fallback', controls: snapshot.fields.length, recognized } }
   } catch { return rejected('form_route_failed') }
 }

@@ -24,6 +24,7 @@ try {
       ready: rows.filter(row => row.status === 'ready').length,
       filled: results.filter(row => row.status === 'filled' && row.verified).length,
       failed: results.filter(row => row.status === 'failed'),
+      popupReason: rows.find(row => row.label === '出生日期')?.reason,
       values: {
         name: document.querySelector('[name="name"]')?.value,
         phone: document.querySelector('[name="phone"]')?.value,
@@ -39,6 +40,7 @@ try {
   assert.ok(result.ready >= 3)
   assert.ok(result.filled >= 3)
   assert.deepEqual(result.failed, [])
+  assert.equal(result.popupReason, 'popup_control_requires_platform_route')
   assert.deepEqual(result.values, { name: 'TEST_NAME', phone: '00000000000', email: 'test@example.invalid', gender: '女' })
 } finally {
   await task.finish({ keep: [] })

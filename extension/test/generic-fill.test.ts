@@ -133,6 +133,7 @@ function sectionedSyntheticForm(differentWrapper = false) {
   const second = makeForm(differentWrapper ? 'el-form another' : 'el-form resume')
   first.controls.push(makeInput(first.form, 'name', '姓名'))
   second.controls.push(makeInput(second.form, 'email', '邮箱'))
+  second.controls.push(makeInput(second.form, 'phone', '手机号'))
   forms = [first.form, second.form]
   return doc as unknown as Document
 }
@@ -200,16 +201,16 @@ test('an owned company route never falls back to generic when its structure is m
   assert.equal(route.detection.detail, 'site_alibaba')
 })
 
-test('generic routing accepts one unique resume fact and refuses a page without any', () => {
+test('generic routing requires three independent resume facts', () => {
   const { root, doc, controls, Input } = syntheticForm()
   controls.length = 0
-  controls.push(new Input('name', '姓名'))
+  controls.push(new Input('name', '姓名'), new Input('email', '邮箱'), new Input('phone', '手机号'))
   assert.equal(routeForm(root).kind, 'generic')
   controls.length = 0
   controls.push(new Input('keyword', '关键词'), new Input('page', '页码'))
   const route = routeForm(root)
   assert.equal(route.kind, 'none')
-  assert.equal(route.detection.detail, 'no_unique_resume_fact')
+  assert.equal(route.detection.detail, 'insufficient_unique_resume_facts')
   assert.equal(doc.title, '招聘申请')
 })
 
@@ -327,7 +328,7 @@ test('generic routing groups repeated section forms into one resume surface', ()
   const route = routeForm(doc)
   assert.equal(route.kind, 'generic')
   assert.equal(route.kind === 'generic' ? route.forms.length : 0, 2)
-  assert.equal(route.detection.recognized, 2)
+  assert.equal(route.detection.recognized, 3)
 })
 
 test('generic routing keeps unlike forms ambiguous instead of merging the page', () => {
@@ -341,6 +342,9 @@ test('existing runtime executes the generic route using confirmed data and regis
   const { api, calls } = transport()
   const runtime = new RecruitmentRuntime(root, api)
   assert.equal(runtime.capture().page.platform, 'generic')
+  const inspection = runtime.inspect()
+  assert.equal(inspection.detection.eligible, true)
+  assert.equal(inspection.fields.length, 3)
   const result = await runtime.startFill()
   assert.equal(result.status, 'closed')
   assert.equal(result.detection.reason, 'generic_fallback')

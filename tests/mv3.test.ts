@@ -127,6 +127,23 @@ test('side panel one-click start injects the active tab, refreshes content, and 
   assert.equal(opened.ok, true)
 })
 
+test('side panel analysis injects the active tab and returns a read-only inspection first', async () => {
+  const worker = new ChromeHarness(await readManifest())
+  worker.activeTab = { id: 43, url: 'https://jobs.example.test/application/43', windowId: 7 }
+  const messages: string[] = []
+  worker.tabMessageHandler = async (_tabId, message) => {
+    messages.push(message.op)
+    if (message.op === 'INSPECT') return { inspection: { capturedAt: '2026-12-07', detection: { eligible: true, reason: 'generic_fallback', controls: 12, recognized: 5 }, fields: [], sections: [], parser: 'generic-native-v2' } }
+    return { ok: true, version: worker.manifest.version }
+  }
+  await worker.start()
+  const inspected = await worker.send({ op: 'INSPECT_PAGE' })
+  assert.equal(inspected.ok, true)
+  assert.equal(inspected.data.tabId, 43)
+  assert.equal(inspected.data.detection.eligible, true)
+  assert.deepEqual(messages, ['PING_RUNTIME', 'REFRESH', 'INSPECT'])
+})
+
 test('side panel fill does not depend on tab URL being visible to background', async () => {
   const worker = new ChromeHarness(await readManifest())
   worker.activeTab = { id: 42, windowId: 7, active: true }
@@ -162,15 +179,14 @@ test('panel status stays scoped to the started tab and content cannot invoke it'
   assert.equal((await worker.send({ op: 'PAGE_STATUS', payload: { tabId: 41 } }, { id: extensionId, url: 'https://jobs.example.test/', tab: { id: 41 } })).ok, false)
 })
 
-test('auto recognition toggles without runtime permission requests', async () => {
+test('startup removes the persistent legacy loader and auto recognition stays disabled', async () => {
   const worker = new ChromeHarness(await readManifest())
+  worker.registeredScripts.push({ id: 'recruitment-authorized', matches: ['https://*/*'] })
   await worker.start()
+  assert.equal(worker.registeredScripts.length, 0)
   const enabled = await worker.send({ op: 'AUTO_RECOGNITION', payload: { enabled: true } })
   assert.equal(enabled.ok, true)
-  assert.equal(worker.registeredScripts.length, 1)
-  assert.deepEqual(worker.registeredScripts[0].matches, ['https://*/*', 'http://*/*'])
-  const disabled = await worker.send({ op: 'AUTO_RECOGNITION', payload: { enabled: false } })
-  assert.equal(disabled.ok, true)
+  assert.equal(enabled.data.enabled, false)
   assert.equal(worker.registeredScripts.length, 0)
 })
 
