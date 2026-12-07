@@ -8,3 +8,10 @@ export {
   type FeishuCollectorOptions,
   type FeishuSourceConfig,
 } from './feishu.ts';
+export {
+  collectHotjobSnapshot,
+  hotjobSource,
+  normalizeHotjobJob,
+  type HotjobCollectorOptions,
+  type HotjobSourceConfig,
+} from './hotjob.ts';

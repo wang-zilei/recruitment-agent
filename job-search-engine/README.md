@@ -52,16 +52,18 @@
 | `Matcher` | 硬条件、岗位方向、技能/经历、城市排序和理由 |
 | `SearchApi` | 面向前端的筛选、全文检索、高匹排序和详情 |
 
-已实现首版 `JobIndex` 和 Feishu 列表采集器：
+已实现首版 `JobIndex`、Feishu/Hotjob 列表采集器和来源清单：
 
 ```bash
 cd job-search-engine
 npm test
 npm run typecheck
-npm run refresh -- --source feishu-jt
+npm run refresh -- --all
 ```
 
-结果默认写入 Git 忽略的 `.local/job-index/`。Feishu 极兔当前为手工刷新来源，范围是公开社招/全职及少量实习岗位，不代表校招已覆盖。
+`--all` 串行处理 `sources.json` 中 `enabled=true` 的来源。单个来源失败会记录来源级失败并继续后续来源。结果默认写入 Git 忽略的 `.local/job-index/`。
+
+当前清单有 59 条候选来源，包含 44 个 Feishu 和 15 个 Hotjob 租户。只有极兔已完成公司官方归属核验并启用，其余候选保持禁用。
 
 ## 来源与岗位契约
 

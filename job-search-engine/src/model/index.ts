@@ -104,7 +104,11 @@ function buildSearchDocument(source: JobSource, version: JobVersion, lifecycleSt
 }
 
 function sourceMatches(left: JobSource, right: JobSource): boolean {
-  return stableJson(left) === stableJson(right);
+  const { refresh_policy: leftPolicy, ...leftDefinition } = left;
+  const { refresh_policy: rightPolicy, ...rightDefinition } = right;
+  void leftPolicy;
+  void rightPolicy;
+  return stableJson(leftDefinition) === stableJson(rightDefinition);
 }
 
 export interface IngestSummary {
@@ -131,6 +135,8 @@ export function ingestJobSnapshot(indexValue: unknown, snapshotValue: unknown): 
   if (sourceIndex < 0) index.sources.push(source);
   else if (!sourceMatches(index.sources[sourceIndex]!, source)) {
     throw new Error(`source_definition_changed:${source.source_id}`);
+  } else {
+    index.sources[sourceIndex] = source;
   }
 
   let addedCount = 0;

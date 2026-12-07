@@ -1,0 +1,1410 @@
+{
+  "schema_version": "sources-candidates.v1",
+  "generated_at": "2026-12-07T15:46:09.210Z",
+  "count": 59,
+  "enabled_count": 1,
+  "sources": [
+    {
+      "source_id": "src_03e879812806e8d0a4055c5349b886cb0c566c6cfbea424a8cd5ecb405a09dc6",
+      "company_name": "卡尔动力",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://kargobot.jobs.feishu.cn/267069",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://kargobot.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 28,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_2eab1dbe85eaf8d0b9fb272da83705e33f9b5b260f8861cfadfbb5d542995f2d",
+      "company_name": "水羊国际",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://syounggroup.jobs.feishu.cn/syoungintl",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://syounggroup.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 134,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_5388d820fef2768233ceba56da6f92498940f5725060dd2a069831e46f73e2d1",
+      "company_name": "HelloTalk",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://hellotalk.jobs.feishu.cn/967498",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://hellotalk.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 0,
+        "sample_jobs": 0
+      }
+    },
+    {
+      "source_id": "src_0395bb25d9ee12f884ff869aa982048fef1066df806e2d8f9802df6368f93d37",
+      "company_name": "三宁化工",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://ealklohoih0.jobs.feishu.cn/668247",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://ealklohoih0.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 46,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_a0e4a80b61f189ba06995b672ae2c07de08ab290722fb3111e4e6f844a4b0215",
+      "company_name": "北京发那科",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://iwhih7is28.jobs.feishu.cn/campus",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://iwhih7is28.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 0,
+        "sample_jobs": 0
+      }
+    },
+    {
+      "source_id": "src_6d454ad02cba68c6da9f5ff217f7a1e7190773024a04d97630d2db37d4fe1d06",
+      "company_name": "吉家宠物",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://jijiapets.jobs.feishu.cn/campus/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://jijiapets.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 31,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_b15f86348e2a32e6a369ce4e550f95135c6349bdf608920db5514fca7f538bad",
+      "company_name": "游戏精酿",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://gamealestudio.jobs.feishu.cn/007955",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://gamealestudio.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 11,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_4b6b590268fa2fcc79dd669111b3654a6059680795648e549728612f804c3aeb",
+      "company_name": "英雄游戏",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://herogames.jobs.feishu.cn/campus",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://herogames.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 101,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_b70e67177ab6e255fd10dee64b6fc3c6ddc047f8100ac479ea34232d8900aed8",
+      "company_name": "零一万物",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://01ai.jobs.feishu.cn/index",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://01ai.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 62,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_daf0d7a5b6b50541630a5956bd901f1e122061a600261e3508f31d0615356709",
+      "company_name": "黑格科技",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://heygears.jobs.feishu.cn/campus/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://heygears.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 5,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_2f3dcf36763a96407620009e25baf8714ebba8d87e63c0cbd69efbe45094363f",
+      "company_name": "Cider",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://ciderglobal.jobs.feishu.cn/504718",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://ciderglobal.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 88,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_82a60cf7a3f0b0a77a024503fff455a1f9092ef96d716a19f72154f6b0a5e44c",
+      "company_name": "xTool",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://xtool.jobs.feishu.cn/420214",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://xtool.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 151,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_59bf0f5f944c745d0e589fad6e200d6fb91f1a4ec858ab81de0e4159d8db44ad",
+      "company_name": "光源资本",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://q77z9b9zvw.jobs.feishu.cn/288759",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://q77z9b9zvw.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 2,
+        "sample_jobs": 2
+      }
+    },
+    {
+      "source_id": "src_6b0085ee144aba587d823a340626edfc97cca0d120979846a01c07609f8b5688",
+      "company_name": "易买工品",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://yesmro101.jobs.feishu.cn/991031/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://yesmro101.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 12,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_9de1cae4a68945a7db137668d3efaac6bbe2c12284f0633fc90a870651f07093",
+      "company_name": "海天味业",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU6322dfb70dcad46a862da4c5/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU6322dfb70dcad46a862da4c5",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU6322dfb70dcad46a862da4c5?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_ee866e2ac8706d202c05834c0a1eb627a9fa8ceb4ceacb68b9609b592f0d6b0f",
+      "company_name": "华夏银行",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU645b0d18bef57c0907e9fbc8/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU645b0d18bef57c0907e9fbc8",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU645b0d18bef57c0907e9fbc8?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 5
+      }
+    },
+    {
+      "source_id": "src_7b108b8a33a6e6f8c73c69d70bbd0f4e8254ad6893677759cb8a2157b0d77a16",
+      "company_name": "华润电力",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU6149ff530dcad47003d01511/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU6149ff530dcad47003d01511",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU6149ff530dcad47003d01511?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_121dd215a427482b4caab3f36de2d8bd6eecf7b18b6bd4823dc2c6abfaafaff8",
+      "company_name": "大北农猪饲料集团",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU66ab37a71c240e2e76256280/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU66ab37a71c240e2e76256280",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU66ab37a71c240e2e76256280?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_c5f2cf22ee101a60f490b5285a3b4e8890113983c5431543335bdf931b15e613",
+      "company_name": "播恩集团",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU65b322ab1c240e683095ba18/mc/position/campus",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU65b322ab1c240e683095ba18",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU65b322ab1c240e683095ba18?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_00105ec6b8761f3babd865c50b2a4a4cf3c34b1b20a6b732375a6511c2af18a1",
+      "company_name": "立讯精密",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU601778b25d83dc072073230a/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU601778b25d83dc072073230a",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU601778b25d83dc072073230a?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 12
+      }
+    },
+    {
+      "source_id": "src_c23d16ae15dde0bb7fce3167d1c5162162a81985579263fb5c9c874d051bb598",
+      "company_name": "西南证券",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU61d3efeabef57c13bcba2eea/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU61d3efeabef57c13bcba2eea",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU61d3efeabef57c13bcba2eea?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 0
+      }
+    },
+    {
+      "source_id": "src_67c0e849f0c2320165a900603efa4c2dace8b0c680f1656a14ee1d744223590f",
+      "company_name": "西部证券",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU614049aebef57c3b638d207c/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU614049aebef57c3b638d207c",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU614049aebef57c3b638d207c?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 0
+      }
+    },
+    {
+      "source_id": "src_2caf978e12b2e9fde664e59233f141aead4986ae820958ed57388b732924fb82",
+      "company_name": "隆基绿能",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU649d30920dcad4644b43e39b/mc/position/campus",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU649d30920dcad4644b43e39b",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU649d30920dcad4644b43e39b?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_f5ac5ac85c415a6da76820083ba200a332ae157998695f4cd43d486f8764ad25",
+      "company_name": "TÜV NORD集团",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU676e55546202cc219c4c8cd5/mc/position/campus",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU676e55546202cc219c4c8cd5",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU676e55546202cc219c4c8cd5?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_eda807f61a554fe195e7f4567e5a33c3def130b52289c2f3082c9a5a2fb378c3",
+      "company_name": "ZURU",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU69fd5a0e1f17c372512fba62/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU69fd5a0e1f17c372512fba62",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU69fd5a0e1f17c372512fba62?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 12
+      }
+    },
+    {
+      "source_id": "src_55e8dab3cb7e76233ba38a6f589207a981c5d497ecea2a026645a3e8e6137725",
+      "company_name": "中国电信国际公司",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU66e002f31eb8056010bbc32d/mc/index",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU66e002f31eb8056010bbc32d",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU66e002f31eb8056010bbc32d?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_ce449189249c311489f6c39b4a66584340b6f2112118ea74d9e21b2c4df1d45a",
+      "company_name": "九江银行",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU64fae9bd1c240e4e45d27c01/mc/position/campus",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU64fae9bd1c240e4e45d27c01",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU64fae9bd1c240e4e45d27c01?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 0
+      }
+    },
+    {
+      "source_id": "src_9526b3c701c78f1aa2a1fc76ed994ab400e7a939b209cb059622951c499d336c",
+      "company_name": "云南白药集团",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU6136b970bef57c3b638162c4/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU6136b970bef57c3b638162c4",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU6136b970bef57c3b638162c4?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 12
+      }
+    },
+    {
+      "source_id": "src_f6b3ee19a5c901ad8ef5b56dc059ec9fca8a07980fe9acea17a0a75647da4f40",
+      "company_name": "云尖信息",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU6298e4f10dcad45229985fd0/pb/school.html",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU6298e4f10dcad45229985fd0",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU6298e4f10dcad45229985fd0?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_0359b28a7361c99af1325ca7af6d9aeb780aa37e0d4b343c2b2c7689319fdf76",
+      "company_name": "美宜佳",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://meiyijia.jobs.feishu.cn/campus/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://meiyijia.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 11,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_927065714d736ff48b97b4594002321827cc57a3624287dda0a64b0590fb589a",
+      "company_name": "美恒公司",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://intellicrane.jobs.feishu.cn/mhdl",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://intellicrane.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 21,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_4e9180cf315a92b9ba6a4dcf8f487610201b1d932551f4fd6b7f252d3fb34a8a",
+      "company_name": "辉羲智能",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://r712him1th.jobs.feishu.cn/huixicampus",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://r712him1th.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 26,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_2ecfbbabded032f8faa7aef5e9b4ceee8741fea3e96107ac4b927b41e4bcf989",
+      "company_name": "MetaApp",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://meta.jobs.feishu.cn/140297",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://meta.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 11,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_4add669c144592883e15f94ac2d4d5b53215b56f045052b4ed03a8870ffbfbdd",
+      "company_name": "moodytiger",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://moodytiger.jobs.feishu.cn/442598/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://moodytiger.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 19,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_8cdb17b04426b72c4b15d039f65dac30d56f7acfe59deadfb480b0f092fc3125",
+      "company_name": "乐其创新SmalIRig",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://smallrig.jobs.feishu.cn/index",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://smallrig.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 62,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_2de7232bbee10331a7dde0de7b9a4a9f393082c7378e3386545ff5cdf6053245",
+      "company_name": "乖宝宠物",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://bixdj76ux7l.jobs.feishu.cn/GAMBOL",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://bixdj76ux7l.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 1,
+        "sample_jobs": 1
+      }
+    },
+    {
+      "source_id": "src_4bdd5a36d3297fe7e5c2f746799519a90b1a4274ac00be90630d21c9c0ccb1d6",
+      "company_name": "九方智投",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://vcnuqm4lv2uh.jobs.feishu.cn/906832/position/list?project=7674907024174074163",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://vcnuqm4lv2uh.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 21,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_54ceeda013e05ed43bcc877d4214e3482940afc4ad6669609e2c43f282669c58",
+      "company_name": "加速进化",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://booster.jobs.feishu.cn/index",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://booster.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 112,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_4e773399216f399db23cea7ee9836864fd1abe187d2bee7c11564aeb6a692a13",
+      "company_name": "北京乐信圣文科技有限责任公司",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://learnings.jobs.feishu.cn/948023",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://learnings.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 61,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_280ec841407d4237c5abc12b3d5e1ccac95ebdeea51f64933bc8a0ae55494774",
+      "company_name": "北京人形机器人创新中心",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://zitd5je6f7j.jobs.feishu.cn/528096/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://zitd5je6f7j.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 38,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_80cd40889a0b2af6ad1043cfa9c29f34a22ab4f55faceaea19dbb8f6140d95fc",
+      "company_name": "半鞅私募",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://banyangcap.jobs.feishu.cn/index/position/7704554536102906131/detail",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://banyangcap.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 8,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_999fe79770cac8df906b22c09c57c382cf11126a18a3984d8fa92e0f20bac468",
+      "company_name": "博瑞迪",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://molbreeding.jobs.feishu.cn/096898",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://molbreeding.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 2,
+        "sample_jobs": 2
+      }
+    },
+    {
+      "source_id": "src_0df5ea771e9ca8161e693309723d7aef394d8055eb587268d426e654a9840179",
+      "company_name": "合元集团",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://kiem9mgc6h.jobs.feishu.cn/179662/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://kiem9mgc6h.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 112,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_c5c4524be663459370ab6230035a94cf37e5a210ebf48b7d9f1afd9ca7fde934",
+      "company_name": "后摩智能",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://houmo.jobs.feishu.cn/campus/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://houmo.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 14,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_5fcd18903a07ef2f4cdb3989da025aa9c70388fd45d19c677e72983c172ace9e",
+      "company_name": "国民技术",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://nsingtech.jobs.feishu.cn/campus/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://nsingtech.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 29,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_e8d9bfa092d34e1f512a9c8e005257ce6ee289aecc5ff63691b391aa3b416e16",
+      "company_name": "多点数智",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://duodian.jobs.feishu.cn/2027/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://duodian.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 28,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_ffb79e04868a7318bd43495f9a67d239eeb163fa1852edaba64926e4a6efa360",
+      "company_name": "如涵爱种草",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://ewbmxoqgfx.jobs.feishu.cn/758218",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://ewbmxoqgfx.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 31,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_ba42a626bd4d4e8a159fb760519bc82e31ecf9bc6ae817232ddce07ac698052c",
+      "company_name": "小影科技",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://quvideo.jobs.feishu.cn/028848",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://quvideo.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 8,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_db85de17e453e28d14aec2617a81936cc5ce73744f19a8b6981dfa7310d2a428",
+      "company_name": "广汽高域",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://govy.jobs.feishu.cn/693065/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://govy.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 57,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_e381142851e130ad2ddbcf7e94b892c2b5714db90897b726ceb7dac484f10b63",
+      "company_name": "惠州市德赛西威汽车电子股份有限公司",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://yesv-desaysv.jobs.feishu.cn/campus",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://yesv-desaysv.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 489,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_d6daa7fcb72942d8a82b5309bc7d25268cc9b21a8266041f55bc9b65546c0404",
+      "company_name": "朗驰科技",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://lmqyq1gos4.jobs.feishu.cn/Lancha/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://lmqyq1gos4.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 28,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_112d34b9c979fe7c13fce3d45e2504c23b1db8452c565983db46824c5599bf3c",
+      "company_name": "柳州五菱新能源",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://ai62vrthjus.jobs.feishu.cn/544641",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://ai62vrthjus.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 69,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_18b5f86b8847f6e6a96406bd50d728249f296026b71b2f07b96362cf7bbc3ca6",
+      "company_name": "永辉超市",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://yonghui.jobs.feishu.cn/900113/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://yonghui.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 34,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_74a067231a85b5fd14b0415e6b421adc42f2e174ad9d06376fc43ee372483f04",
+      "company_name": "波克",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://boke.jobs.feishu.cn/581609/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://boke.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 462,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_c91d1e153d2846b92cade113cf1ade7da21e43dbc336fc9a5b0eedb1065b8e58",
+      "company_name": "烨知心",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://tcnsu5riq2pr.jobs.feishu.cn/213087",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://tcnsu5riq2pr.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 14,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_a78d0f77caa09970f7844ac01237e7ffeaf4fc7b6e58fd6f5a6169b2b25fecaa",
+      "company_name": "禾赛科技",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://kwh0jtf778.jobs.feishu.cn/229043/position/list?external_referral_code=MBYDZXS",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://kwh0jtf778.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 119,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_0fbfe9b327843b6679b1d20223cf7a09dc948fc358411b9eea3f236813e2ae12",
+      "company_name": "蓝色光标",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://bluefocus.jobs.feishu.cn/066083/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://bluefocus.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 153,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_6a40436a46d3ca821f9e660b39f13f72198e46bbdff6a85c13337efa2cfb27b8",
+      "company_name": "量派投资",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://jo0ikgajg1.jobs.feishu.cn/544877",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://jo0ikgajg1.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "候选租户；招聘类型和个人页面范围待核验。"
+      },
+      "evidence": {
+        "probe": "list_api_success",
+        "http_status": 200,
+        "source_total": 19,
+        "sample_jobs": 3
+      }
+    },
+    {
+      "source_id": "src_f4244eba5afc8318e0cf680377acad15621a9fbdc5e718d08f2789cef5a60400",
+      "company_name": "极兔速递",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://jtexpress.jobs.feishu.cn/478610/position/list",
+      "enabled": true,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://jtexpress.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social",
+          "internship"
+        ],
+        "batches": [],
+        "description": "飞书租户公开社招/全职及少量实习岗位索引；当前未验证校招批次覆盖。"
+      },
+      "evidence": {
+        "probe": "full_refresh",
+        "http_status": 200,
+        "source_total": 424,
+        "attribution": "verified_authorized_ats"
+      }
+    }
+  ]
+}
