@@ -25,8 +25,8 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;
-  --sidebar: 76px;
-  --topbar: 70px;
+  --sidebar: 88px;
+  --topbar: 74px;
   color-scheme: light;
 }
 
@@ -124,8 +124,8 @@ svg {
   flex-direction: column;
   width: var(--sidebar);
   height: 100vh;
-  padding: 12px 8px 14px;
-  background: #fbfbfc;
+  padding: 13px 9px 16px;
+  background: #ffffff;
   border-right: 1px solid var(--line);
 }
 
@@ -133,14 +133,14 @@ svg {
   position: relative;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 14px;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
   color: #053b2d;
   text-decoration: none;
   background: linear-gradient(145deg, #baffdf, #33efae);
   border: 1px solid rgb(0 154 102 / 12%);
-  border-radius: 15px;
+  border-radius: 16px;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 65%), 0 8px 20px rgb(0 192 128 / 14%);
 }
 
@@ -148,7 +148,7 @@ svg {
   position: relative;
   z-index: 1;
   margin-top: 4px;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.06em;
 }
@@ -157,16 +157,17 @@ svg {
   position: absolute;
   top: 8px;
   right: 8px;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   stroke-width: 2;
 }
 
 .side-nav,
 .side-bottom {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .side-bottom {
@@ -174,81 +175,129 @@ svg {
 }
 
 .side-item {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 62px;
-  padding: 7px 3px 6px;
+  gap: 5px;
+  min-height: 68px;
+  padding: 8px 4px 7px;
   color: #262a31;
   background: transparent;
   border: 0;
-  border-radius: 12px;
-  font-size: 9.5px;
+  border-radius: 13px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.15;
   text-align: center;
-  transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  transition: color 200ms ease, background-color 200ms ease, transform 180ms ease;
 }
 
 .side-item:hover {
   color: #000;
-  background: #f2f4f5;
+  background: #f6f7f8;
 }
 
 .side-item:active {
   transform: scale(0.97);
 }
 
-.side-item.active {
+.side-nav > .side-item.active {
+  color: #000000;
+  background: transparent;
+}
+
+.side-bottom .side-item.active {
   color: #06462f;
   background: var(--mint-soft);
 }
 
 .side-item.compact {
-  min-height: 52px;
+  min-height: 58px;
+}
+
+.side-active-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: 68px;
+  background: #f7f8f9;
+  border-radius: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(0);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), height 220ms ease, opacity 150ms ease;
+  will-change: transform;
 }
 
 .side-icon {
   position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 30px;
+  width: 38px;
+  height: 33px;
 }
 
 .side-icon svg {
-  width: 22px;
-  height: 22px;
-  stroke-width: 1.7;
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.8;
+}
+
+.nav-icon {
+  position: absolute;
+  transition: opacity 210ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1), filter 210ms ease;
+}
+
+.nav-icon-default {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.nav-icon-selected {
+  opacity: 0;
+  transform: scale(0.76) rotate(-6deg);
+}
+
+.side-item.active .nav-icon-default {
+  opacity: 0;
+  transform: scale(0.76) rotate(6deg);
+}
+
+.side-item.active .nav-icon-selected {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
 }
 
 .nav-badge {
   position: absolute;
-  top: -4px;
+  top: -3px;
   right: -4px;
   display: grid;
   place-items: center;
-  min-width: 16px;
-  height: 16px;
+  min-width: 17px;
+  height: 17px;
   padding: 0 4px;
   color: white;
   background: #111;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   line-height: 1;
 }
 
 .nav-dot {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 7px;
-  height: 7px;
+  top: 1px;
+  right: 0;
+  width: 8px;
+  height: 8px;
   background: var(--mint-bright);
-  border: 2px solid #fbfbfc;
+  border: 2px solid #ffffff;
   border-radius: 50%;
 }
 
@@ -502,6 +551,10 @@ svg {
   background: var(--canvas);
 }
 
+#app.page-enter {
+  animation: page-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* 通用控件 */
 .primary-button {
   color: #043529;
@@ -606,7 +659,7 @@ svg {
 /* 推荐岗位 */
 .jobs-layout {
   display: grid;
-  grid-template-columns: minmax(620px, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   width: min(100%, 1390px);
   padding: 18px 22px 40px;
@@ -2731,10 +2784,15 @@ svg {
   50% { background-position: 0 0; }
 }
 
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* 响应式 */
 @media (max-width: 1180px) {
   .jobs-layout {
-    grid-template-columns: minmax(0, 1fr) 278px;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .top-tabs {
@@ -2846,7 +2904,7 @@ svg {
     width: auto;
     height: 58px;
     padding: 5px;
-    background: rgb(255 255 255 / 94%);
+    background: rgb(255 255 255 / 96%);
     border: 1px solid var(--line);
     border-radius: 16px;
     box-shadow: 0 15px 40px rgb(17 24 39 / 16%);
@@ -2862,12 +2920,20 @@ svg {
     display: contents;
   }
 
+  .side-active-pill {
+    display: none;
+  }
+
   .side-item,
   .side-item.compact {
     min-height: 46px;
     padding: 3px;
     border-radius: 11px;
     font-size: 8.5px;
+  }
+
+  .side-nav > .side-item.active {
+    background: var(--mint-soft);
   }
 
   .side-icon {

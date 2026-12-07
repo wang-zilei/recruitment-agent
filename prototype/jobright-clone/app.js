@@ -411,7 +411,6 @@ function renderJobs() {
         </div>
       </div>
     </section>
-    ${renderRightRail()}
   </div>`;
 }
 
@@ -557,6 +556,20 @@ function render() {
   else renderSettings();
 
   $$(".side-item").forEach((button) => button.classList.toggle("active", button.dataset.nav === state.view));
+  updateSidebarIndicator();
+}
+
+function updateSidebarIndicator() {
+  const pill = $("#side-active-pill");
+  const activeItem = $(".side-nav > .side-item.active");
+  if (!pill) return;
+  if (!activeItem) {
+    pill.style.opacity = "0";
+    return;
+  }
+  pill.style.opacity = "1";
+  pill.style.height = `${activeItem.offsetHeight}px`;
+  pill.style.transform = `translateY(${activeItem.offsetTop}px)`;
 }
 
 function renderAppOnly() {
@@ -571,6 +584,10 @@ function navigate(view) {
   history.replaceState(null, "", `#${view}`);
   window.scrollTo({ top: 0, behavior: "instant" });
   render();
+  const app = $("#app");
+  app.classList.remove("page-enter");
+  void app.offsetWidth;
+  app.classList.add("page-enter");
 }
 
 function showToast(message) {
@@ -962,6 +979,8 @@ window.addEventListener("hashchange", () => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 });
+
+window.addEventListener("resize", updateSidebarIndicator);
 
 if (!labels[state.view]) state.view = "jobs";
 render();
