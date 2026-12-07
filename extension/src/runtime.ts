@@ -530,8 +530,7 @@ export class RecruitmentRuntime {
         if (signal.aborted) return this.getState()
         const userOwned = ['existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write'].includes(outcome.reason)
         const verifiedWrite = outcome.status === 'filled' && outcome.verified && canWrite() && adapter.verify(this.root, action)
-        // 只有「页面状态无法确认」才停止整轮；单个字段失败已回滚或未写入，记录后继续填其余字段。
-        if (!verifiedWrite && !userOwned && outcome.status === 'blocked') blocked ??= 'site_write_blocked'
+        if (!verifiedWrite && !userOwned) blocked ??= outcome.status === 'blocked' ? 'site_write_blocked' : 'site_write_failed'
         if (verifiedWrite) {
           verified.set(action.actionId, action)
           results.push({ ...base, status: 'filled', verified: true, reason: 'verified' })
