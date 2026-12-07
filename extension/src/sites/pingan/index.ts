@@ -1,6 +1,6 @@
 /** 平安招聘简历：按可见模块和重复记录采集 Element UI 控件，逐字段写入并回读。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { isOptionMatch, matchOption, normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { isOptionMatch, matchOption, normalizeOptionText, parseCalendarDate, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -20,6 +20,7 @@ type ItemSpec = {
   /** A second fact is needed to navigate a two-level cascader. */
   parentPath?: string
   transform?: 'phone' | 'height' | 'ongoing'
+  manualReason?: string
   sensitive?: boolean
   list?: boolean
 }
@@ -53,7 +54,7 @@ const sections: SectionSpec[] = [
       { key: 'dateOfBirth', label: '出生日期', kind: 'date', path: 'basic.birthDate', sensitive: true },
       { key: 'highestDegree', label: '最高学历', kind: 'select', path: 'derived.highestLevel' },
       { key: 'workYear', label: '工作年限', kind: 'text' },
-      { key: 'hasPinganRelatives', label: '是否有平安亲属', kind: 'select' },
+      { key: 'hasPinganRelatives', label: '是否有平安亲属', kind: 'select', manualReason: 'user_application_answer_required' },
       { key: 'nationality', label: '国籍/地区', kind: 'select', path: 'basic.nationality', sensitive: true },
       { key: 'nativePlace', label: '籍贯', kind: 'cascade', path: 'basic.nativePlace', sensitive: true },
       { key: 'idType', label: '证件类型', kind: 'select', path: 'basic.idType', sensitive: true },
@@ -84,8 +85,8 @@ const sections: SectionSpec[] = [
   {
     key: 'apply', title: '求职意向', items: [
       { key: 'residence', label: '现居地点', kind: 'cascade', path: 'basic.currentLocation' },
-      { key: 'purposeCity', label: '意向地点', kind: 'cascade' },
-      { key: 'toworkDate', label: '到岗时间', kind: 'select' },
+      { key: 'purposeCity', label: '意向地点', kind: 'cascade', manualReason: 'user_application_answer_required' },
+      { key: 'toworkDate', label: '到岗时间', kind: 'select', manualReason: 'user_application_answer_required' },
     ],
   },
   {
@@ -393,6 +394,100 @@ function factText(profile: Profile, path: string | undefined, recordIndex: numbe
   return text ? { text, source: fact.source } : undefined
 }
 
+const educationRanks = [/^小学$/, /^初中$/, /^(高中|中专)$/, /^(大专|专科)$/, /^本科$/, /^硕士(?:研究生)?$/, /^博士(?:研究生)?$/]
+
+/** Select the highest confirmed education level without requiring the optional highest-degree mark. */
+function highestLevelFact(profile: Profile): { text: string; source: FillAction['source'] } | undefined {
+  const ranked = profile.education.flatMap(row => {
+    const raw = String(row.level || (['大专', '专科', '本科', '硕士', '博士', '硕士研究生', '博士研究生'].includes(row.degree) ? row.degree : '')).trim()
+    const rank = educationRanks.findIndex(pattern => pattern.test(raw))
+    return rank >= 0 ? [{ row, raw, rank }] : []
+  })
+  if (!ranked.length) return undefined
+  const max = Math.max(...ranked.map(item => item.rank))
+  const highest = ranked.filter(item => item.rank === max)
+  const targets = [...new Set(highest.map(item => educationLevelTarget(item.raw)).filter((value): value is string => !!value))]
+  if (targets.length !== 1) return undefined
+  return {
+    text: targets[0],
+    source: {
+      type: 'derived',
+      path: 'derived.highestLevel',
+      inputPaths: ['education[].level', 'education[].degree'],
+      recordIds: highest.map(item => item.row.id),
+    },
+  }
+}
+
+function monthNumber(date: { year: string; month: string }): number {
+  return Number(date.year) * 12 + Number(date.month) - 1
+}
+
+/** Derive completed work years from confirmed non-overlapping work intervals only. */
+function workYearsFact(profile: Profile): { text: string; source: FillAction['source'] } | undefined {
+  if (!profile.work.length) {
+    const presence = resolveProfileFact(profile, 'derived.hasWorkExperience')
+    return presence?.value === '否'
+      ? { text: '0', source: { type: 'derived', path: 'derived.workYears', inputPaths: ['confirmedAbsences'] } }
+      : undefined
+  }
+  const intervals: [number, number][] = []
+  for (const row of profile.work) {
+    const start = parseCalendarDate(row.start)
+    if (!start?.month) return undefined
+    const ongoing = /^(?:至今|现在|present|now)$/i.test(row.end.trim())
+    const end = ongoing ? { year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1) } : parseCalendarDate(row.end)
+    if (!end?.month) return undefined
+    const from = monthNumber(start)
+    const to = monthNumber(end)
+    if (to < from) return undefined
+    intervals.push([from, to])
+  }
+  intervals.sort((left, right) => left[0] - right[0] || left[1] - right[1])
+  const merged: [number, number][] = []
+  for (const interval of intervals) {
+    const last = merged.at(-1)
+    if (last && interval[0] <= last[1] + 1) last[1] = Math.max(last[1], interval[1])
+    else merged.push([...interval])
+  }
+  const months = merged.reduce((total, [start, end]) => total + end - start + 1, 0)
+  const years = Math.floor(months / 12)
+  if (years < 0 || years > 99) return undefined
+  return {
+    text: String(years),
+    source: { type: 'derived', path: 'derived.workYears', inputPaths: ['work[].start', 'work[].end'], recordIds: profile.work.map(row => row.id) },
+  }
+}
+
+function educationLevelTarget(value: string): string | undefined {
+  const text = value.trim()
+  if (text === '专科') return '大专'
+  if (text === '小学' || text === '初中') return '初中及以下'
+  if (text === '硕士') return '硕士研究生'
+  if (text === '博士') return '博士研究生'
+  if (text === '其他') return '其它'
+  return ['博士研究生', 'MPA', 'EMBA', 'MBA', '硕士研究生', '本科', '大专', '中专', '技校/职高', '高中', '初中及以下', '其它'].includes(text) ? text : undefined
+}
+
+function educationDegreeTarget(value: string): string | undefined {
+  const text = value.trim().replace(/学位$/, '')
+  if (text === '无') return '无'
+  return ['MBA', '博士', '硕士', '双学士', '学士', '无'].includes(text) ? text : undefined
+}
+
+function studyModeTarget(value: string): string | undefined {
+  const text = value.trim()
+  if (text === '全日制统招') return '全国统招'
+  return ['全国统招', '成人教育', '自学考试'].includes(text) ? text : undefined
+}
+
+function mappedSelectTarget(key: string, value: string): string | undefined {
+  if (key === 'highestDegree' || key === 'diploma') return educationLevelTarget(value)
+  if (key === 'degree') return educationDegreeTarget(value)
+  if (key === 'unifiedRecruit') return studyModeTarget(value)
+  return value
+}
+
 function phoneDigits(value: string): string | undefined {
   const stripped = value.replace(/^\+?86[\s-]*/, '').replace(/\D/g, '')
   return stripped.length >= 7 ? stripped : undefined
@@ -431,19 +526,27 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       else manual(field, 'not_applicable')
       continue
     }
-    if (!spec.path) { manual(field, 'user_only_control'); continue }
+    const ownFact = spec.key === 'workYear' ? workYearsFact(profile) : spec.key === 'highestDegree' ? highestLevelFact(profile) : undefined
+    if (spec.key === 'workYear') {
+      if (!ownFact) { manual(field, 'missing_confirmed_fact'); continue }
+      push(field, 'set_text', ownFact.text, ownFact.source, { recordIndex: field.recordIndex })
+      continue
+    }
+    if (!spec.path && !ownFact) { manual(field, spec.manualReason || 'user_only_control'); continue }
     if (spec.kind === 'cascade') {
+      const cascadePath = spec.path
+      if (!cascadePath) { manual(field, spec.manualReason || 'missing_confirmed_fact'); continue }
       const values = spec.parentPath
-        ? [factText(profile, spec.parentPath, field.recordIndex)?.text || '', factText(profile, spec.path, field.recordIndex)?.text || ''].filter(Boolean)
-        : spec.path.startsWith('basic.') ? regionParts(profile, spec.path) : [factText(profile, spec.path, field.recordIndex)?.text || ''].filter(Boolean)
+        ? [factText(profile, spec.parentPath, field.recordIndex)?.text || '', factText(profile, cascadePath, field.recordIndex)?.text || ''].filter(Boolean)
+        : cascadePath.startsWith('basic.') ? regionParts(profile, cascadePath) : [factText(profile, cascadePath, field.recordIndex)?.text || ''].filter(Boolean)
       if (!values.length) { manual(field, 'missing_confirmed_fact'); continue }
-      const source = factText(profile, spec.path, field.recordIndex)?.source
-        || factText(profile, `${spec.path}.province`, field.recordIndex)?.source
-        || { type: 'profile' as const, path: spec.path }
+      const source = factText(profile, cascadePath, field.recordIndex)?.source
+        || factText(profile, `${cascadePath}.province`, field.recordIndex)?.source
+        || { type: 'profile' as const, path: cascadePath }
       push(field, 'select_option', values, source, { recordIndex: field.recordIndex })
       continue
     }
-    const fact = factText(profile, spec.path, field.recordIndex)
+    const fact = ownFact || (spec.path ? factText(profile, spec.path, field.recordIndex) : undefined)
     if (!fact) { manual(field, 'missing_confirmed_fact'); continue }
     if (spec.kind === 'date') {
       const date = projectCalendarDate(fact.text, 'date')
@@ -452,9 +555,11 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       continue
     }
     if (spec.kind === 'select') {
-      const option = field.options.length ? exactOrNormalized(fact.text, field.options) : undefined
+      const target = mappedSelectTarget(spec.key, fact.text)
+      if (!target) { manual(field, 'page_option_not_found'); continue }
+      const option = field.options.length ? exactOrNormalized(target, field.options) : undefined
       if (field.options.length && !option) { manual(field, 'page_option_not_found'); continue }
-      const value = option?.label || fact.text
+      const value = option?.label || target
       push(field, 'select_option', value, fact.source, { expected: { text: value }, recordIndex: field.recordIndex })
       continue
     }

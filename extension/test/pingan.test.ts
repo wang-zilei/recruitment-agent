@@ -21,8 +21,8 @@ function profile() {
   })
   result.education = [{
     id: 'TEST_EDU', school: 'TEST_SCHOOL', college: '', schoolLocation: { province: '', city: '', district: '' },
-    level: '本科', academicDegree: '学士', degree: '', major: '计算机科学与技术', majorCategory: '电气信息类',
-    tutorName: '', studyMode: '全国统招', isHighestDegree: '是', gpa: '', ranking: '', classRanking: '',
+    level: '本科', academicDegree: '学士学位', degree: '', major: '计算机科学与技术', majorCategory: '电气信息类',
+    tutorName: '', studyMode: '全日制统招', isHighestDegree: '', gpa: '', ranking: '', classRanking: '',
     majorRanking: '', studyLength: '', schoolType: '', courses: '', researchDirection: '', start: '2018-09-01', end: '2022-06-30',
   }]
   result.work = [{
@@ -53,6 +53,46 @@ test('平安只认精确简历路由，缺资料和已有值不生成写入计�
   assert.equal(plan.actions.length, 0)
   assert.equal(plan.manualFields[0]?.reason, 'existing_value_preserved')
   assert.equal(pinganSiteAdapter.plan(snapshot, emptyProfile()).manualFields[0]?.reason, 'existing_value_preserved')
+})
+
+test('平安把 Web 学历词表收敛到页面学位、学历和学习形式', () => {
+  const snapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-08', page: { platform: 'pingan', url, hostname: 'talent.pingan.com', title: '' },
+    sections: [
+      { sectionId: 'basic', label: '基本信息', canonicalGroup: null },
+      { sectionId: 'education', label: '教育经历', canonicalGroup: 'education' },
+    ],
+    repeatableGroups: [{ groupId: 'pingan:education', sectionId: 'education', label: '教育经历', canonicalGroup: 'education', recordCount: 1, addButtonId: null }],
+    fields: [
+      { fieldId: 'pingan:basic:0:highestDegree', sectionId: 'basic', name: 'highestDegree', label: '最高学历', controlType: 'select', options: [{ id: 'a', label: '本科', value: '本科' }] },
+      { fieldId: 'pingan:education:0:degree', sectionId: 'education', recordIndex: 0, name: 'degree', label: '学位', controlType: 'select', options: [{ id: 'b', label: '学士', value: '学士' }] },
+      { fieldId: 'pingan:education:0:diploma', sectionId: 'education', recordIndex: 0, name: 'diploma', label: '学历', controlType: 'select', options: [{ id: 'c', label: '本科', value: '本科' }] },
+      { fieldId: 'pingan:education:0:unifiedRecruit', sectionId: 'education', recordIndex: 0, name: 'unifiedRecruit', label: '学习形式', controlType: 'select', options: [{ id: 'd', label: '全国统招', value: '全国统招' }] },
+    ],
+  })
+  const plan = pinganSiteAdapter.plan(snapshot, profile())
+  assert.deepEqual(plan.actions.map(action => [action.fieldId, action.value]), [
+    ['pingan:basic:0:highestDegree', '本科'],
+    ['pingan:education:0:degree', '学士'],
+    ['pingan:education:0:diploma', '本科'],
+    ['pingan:education:0:unifiedRecruit', '全国统招'],
+  ])
+})
+
+test('平安从多条教育记录选已知最高学历，不依赖是否最高学历标记', () => {
+  const facts = profile()
+  facts.education.unshift({
+    ...facts.education[0], id: 'TEST_HIGH_SCHOOL', level: '高中', academicDegree: '无学位', degree: '',
+    school: 'TEST_HIGH_SCHOOL', start: '2012-09-01', end: '2015-06-30', isHighestDegree: '',
+  })
+  const snapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-08', page: { platform: 'pingan', url, hostname: 'talent.pingan.com', title: '' },
+    sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: null }], repeatableGroups: [],
+    fields: [{ fieldId: 'pingan:basic:0:highestDegree', sectionId: 'basic', name: 'highestDegree', label: '最高学历', controlType: 'select', options: [{ id: 'a', label: '本科', value: '本科' }] }],
+  })
+  const plan = pinganSiteAdapter.plan(snapshot, facts)
+  assert.equal(plan.actions[0]?.value, '本科')
+  assert.equal(plan.actions[0]?.source.path, 'derived.highestLevel')
 })
 
 test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项目记录', {
@@ -96,6 +136,9 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
         planned,
         outcomes,
         projectCount: project?.recordCount || 0,
+        workYear: Array.from(document.querySelectorAll<HTMLElement>('.basic-module .el-form-item'))
+          .find(item => item.querySelector('.el-form-item__label')?.textContent?.trim() === '工作年限')
+          ?.querySelector<HTMLInputElement>('input')?.value,
         projectFilled: final.fields.filter(field => field.sectionId === 'projects' && field.evidence?.controlSignals.includes('pingan:existing_value')).map(field => field.label),
         fixture: (window as unknown as { __fixture: { saveClicks: number; addClicks: number } }).__fixture,
       }
@@ -104,8 +147,10 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
     assert.deepEqual(output.sections, ['basic', 'contact', 'apply', 'salary', 'work', 'education', 'projects'])
     assert.ok(output.planned.some(action => action.type === 'set_date'))
     assert.ok(output.planned.some(action => action.type === 'select_option'))
+    assert.ok(output.planned.some(action => action.path === 'derived.workYears'))
     assert.ok(output.outcomes.every(outcome => outcome.status === 'filled' && outcome.verified), JSON.stringify(output.outcomes))
     assert.equal(output.projectCount, 1)
+    assert.equal(output.workYear, '2')
     assert.deepEqual(output.projectFilled.sort(), ['项目名称', '开始时间', '结束时间', '项目描述', '职责描述'].sort())
     assert.equal(output.fixture.saveClicks, 0)
     assert.equal(output.fixture.addClicks, 1)
