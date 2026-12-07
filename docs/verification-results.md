@@ -10,6 +10,7 @@
 4. 杰瑞 `future.jereh.com` 北森 Session：`6 filled / 23 manual / 2 failed / 6 skipped`。失败原因是生日 `popup_not_opened` 和民族 `control_obstructed:div`；旧逻辑把单字段遮挡升级为整页 `page_popup_blocked`。
 5. 北森 `control_obstructed` 改为字段级 failed；只有可见弹层残留或回滚无法确认才阻断后续。新增纯函数回归覆盖遮挡和弹层未打开。
 6. 通用层仍未支持平安的工作/教育重复记录和自定义弹层，这是能力缺失，不是本轮分析器错误。不能把现有 45 个采集字段等同于 45 个可自动填写字段。
+7. 独立干净 worktree 基于提交 `0188668` 运行 `npm run check`：267/267 测试、类型检查、三端构建和 32 份 JSON 校验通过。
 
 ## 2026-12-07 v0.1.45 通用层分析前置
 
