@@ -67,7 +67,7 @@ function syntheticForm() {
   }
   const controls: Input[] = []
   const form = {
-    ownerDocument: doc, isConnected: true, parentElement: null, closest: () => null, querySelectorAll: () => controls,
+    ownerDocument: doc, isConnected: true, parentElement: null, closest: () => null, querySelectorAll: (selector: string) => selector.startsWith(':scope') ? [] : controls,
     querySelector: (_selector: string) => null as unknown, getAttribute: () => null,
     addEventListener: (type: string, callback: EventListener) => listeners.set(type, callback),
     removeEventListener: (type: string) => listeners.delete(type),
@@ -109,17 +109,17 @@ function sectionedSyntheticForm(differentWrapper = false) {
   }
   const root: any = {
     tagName: 'DIV', classList: ['cv-wrapper'], parentElement: null, ownerDocument: doc, contains: (node: unknown) => forms.includes(node as never),
-    matches: () => false, closest: () => null,
+    matches: () => false, closest: () => null, querySelectorAll: () => forms,
   }
   const makeForm = (className: string): { form: any; controls: any[] } => {
     const controls: any[] = []
     const form = {
       tagName: 'FORM', classList: className.split(' '), ownerDocument: doc, isConnected: true, parentElement: null as typeof root | null,
-      querySelectorAll: () => controls, querySelector: (selector: string) => selector === 'input,textarea,select,[role="combobox"]' ? controls[0] : null as unknown, getAttribute: () => null,
+      querySelectorAll: (selector: string) => selector.startsWith(':scope') ? [] : controls, querySelector: (selector: string) => selector === 'input,textarea,select,[role="combobox"]' ? controls[0] : null as unknown, getAttribute: () => null,
       closest: () => null, contains: (node: unknown) => node === form,
       addEventListener: () => {}, removeEventListener: () => {},
     }
-    const wrapper = { tagName: 'DIV', classList: ['form-wrapper'], parentElement: root, ownerDocument: doc, contains: (node: unknown) => node === form, matches: () => false, closest: () => null }
+    const wrapper = { tagName: 'DIV', classList: ['form-wrapper'], parentElement: root, ownerDocument: doc, contains: (node: unknown) => node === form, matches: () => false, closest: () => null, querySelectorAll: () => [form] }
     form.parentElement = wrapper
     return { form, controls }
   }

@@ -115,7 +115,10 @@ test('side panel start injects the active tab and starts filling without a redun
   worker.tabMessageHandler = async (_tabId, message) => { messages.push(message.op); return { ok: true, version: worker.manifest.version } }
   await worker.start()
   assert.deepEqual(worker.sidePanelBehavior, { openPanelOnActionClick: true })
-  const started = await worker.send({ op: 'START_FILL' })
+  const changed = await worker.send({ op: 'START_FILL', payload: { tabId: 42 } })
+  assert.equal(changed.error, 'form_route_changed')
+  assert.deepEqual(messages, [])
+  const started = await worker.send({ op: 'START_FILL', payload: { tabId: 41 } })
   assert.equal(started.ok, true)
   assert.deepEqual(messages, ['PING_RUNTIME', 'START_FILL'])
   assert.equal(worker.tabMessages[0].tabId, 41)
@@ -133,7 +136,10 @@ test('side panel analysis injects the active tab and returns a read-only inspect
   const messages: string[] = []
   worker.tabMessageHandler = async (_tabId, message) => {
     messages.push(message.op)
-    if (message.op === 'INSPECT') return { inspection: { capturedAt: '2026-12-07', detection: { eligible: true, reason: 'generic_fallback', controls: 12, recognized: 5 }, fields: [], sections: [], parser: 'generic-native-v2' } }
+    if (message.op === 'INSPECT') {
+      assert.equal(message.resume, null)
+      return { inspection: { capturedAt: '2026-12-07', detection: { eligible: true, reason: 'generic_fallback', controls: 12, recognized: 5 }, fields: [], sections: [], parser: 'generic-native-v3' } }
+    }
     return { ok: true, version: worker.manifest.version }
   }
   await worker.start()
@@ -142,6 +148,31 @@ test('side panel analysis injects the active tab and returns a read-only inspect
   assert.equal(inspected.data.tabId, 43)
   assert.equal(inspected.data.detection.eligible, true)
   assert.deepEqual(messages, ['PING_RUNTIME', 'INSPECT'])
+})
+
+test('side panel analysis uses confirmed cache while a workspace refresh is pending', async () => {
+  const { worker, bridge } = await connectedHarness()
+  await bridge.request('CONNECT', connection)
+  worker.activeTab = { id: 41, url: 'https://jobs.example.test/application' }
+  let completeRefresh!: (value: ReturnType<typeof extensionContext>) => void
+  worker.network.handler = () => new Promise(resolve => { completeRefresh = resolve })
+  worker.tabMessageHandler = async (_tabId, message) => {
+    if (message.op !== 'INSPECT') return { ok: true, version: worker.manifest.version }
+    assert.equal(message.resume.revision, 1)
+    assert.equal(message.resume.profile.basic.fullName, 'Synthetic confirmed 1')
+    assert.ok(!JSON.stringify(message).includes(connection.token))
+    return { inspection: { fields: [], parser: 'generic-native-v3' } }
+  }
+  const refresh = (await worker.transport()).loadWorkspace()
+  await settle()
+  try {
+    const result = await worker.send({ op: 'INSPECT_PAGE' })
+    assert.equal(result.ok, true)
+    assert.ok(!JSON.stringify(result).includes('Synthetic confirmed 1'))
+  } finally {
+    completeRefresh(extensionContext(2))
+    await refresh
+  }
 })
 
 test('side panel fill does not depend on tab URL being visible to background', async () => {

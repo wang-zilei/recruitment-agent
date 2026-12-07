@@ -11,14 +11,39 @@ try {
     const { testProfile } = await import(`${modules}tests/support/profile.ts`)
     const route = routeForm(document)
     if (route.kind !== 'generic') return { kind: route.kind, reason: route.detection.reason }
-    const session = new GenericFillSession(route.forms, testProfile())
+    const values = () => Object.fromEntries(['name', 'phone', 'email', 'company', 'role', 'start', 'school', 'major'].map(
+      key => [key, document.querySelector(`[name="${key}"]`)?.value]))
+    const profile = testProfile()
+    const preview = (candidate = profile) => {
+      const session = new GenericFillSession(route.forms, candidate)
+      try { return session.preview() } finally { session.dispose() }
+    }
+    const ambiguousProfile = preview().find(row => row.label === '毕业院校')?.reason
+    profile.education = profile.education.slice(0, 1)
+    const employer = document.querySelector('[name="company"]')
+    employer.value = 'TEST_EXISTING_COMPANY'
+    const occupiedRecord = preview().find(row => row.label === '职位')?.reason
+    employer.value = ''
+    const work = document.querySelector('.work-module')
+    const duplicate = work.cloneNode(true)
+    work.after(duplicate)
+    const multi = routeForm(document)
+    const check = new GenericFillSession(multi.forms, profile)
+    const ambiguousPage = check.preview().filter(row => row.label === '工作单位').map(row => row.reason)
+    check.dispose()
+    duplicate.remove()
+    const session = new GenericFillSession(route.forms, profile)
+    const beforePreview = JSON.stringify(values())
     const rows = session.preview()
-    const results = await session.execute()
+    const previewReadOnly = beforePreview === JSON.stringify(values())
+    const groups = session.registration().snapshot.repeatableGroups.map(group => [group.canonicalGroup, group.recordCount])
+    const results = await session.execute(undefined, () => routeForm(document).kind === 'generic')
     session.dispose()
     return {
       kind: route.kind,
       forms: route.forms.length,
       recognized: route.detection.recognized,
+      ambiguousPage, ambiguousProfile, occupiedRecord, previewReadOnly, groups,
       fields: rows.length,
       rows,
       ready: rows.filter(row => row.status === 'ready').length,
@@ -26,9 +51,7 @@ try {
       failed: results.filter(row => row.status === 'failed'),
       popupReason: rows.find(row => row.label === '出生日期')?.reason,
       values: {
-        name: document.querySelector('[name="name"]')?.value,
-        phone: document.querySelector('[name="phone"]')?.value,
-        email: document.querySelector('[name="email"]')?.value,
+        ...values(),
         gender: document.querySelector('[name="gender"]:checked')?.value,
       },
     }
@@ -37,11 +60,17 @@ try {
   assert.equal(result.kind, 'generic')
   assert.equal(result.forms, 6)
   assert.ok(result.recognized >= 2)
-  assert.ok(result.ready >= 3)
-  assert.ok(result.filled >= 3)
+  assert.equal(result.ready, 9)
+  assert.equal(result.filled, 9)
+  assert.deepEqual(result.groups, [['work', 1], ['education', 1]])
+  assert.equal(result.previewReadOnly, true)
+  assert.equal(result.ambiguousProfile, 'record_ownership_unresolved')
+  assert.deepEqual(result.ambiguousPage, ['record_ownership_unresolved', 'record_ownership_unresolved'])
+  assert.equal(result.occupiedRecord, 'existing_record_preserved')
   assert.deepEqual(result.failed, [])
   assert.equal(result.popupReason, 'popup_control_requires_platform_route')
-  assert.deepEqual(result.values, { name: 'TEST_NAME', phone: '00000000000', email: 'test@example.invalid', gender: '女' })
+  assert.deepEqual(result.values, { name: 'TEST_NAME', phone: '00000000000', email: 'test@example.invalid', gender: '女',
+    company: 'TEST_COMPANY', role: 'TEST_ROLE', start: '2024-07', school: 'TEST_SCHOOL_A', major: 'TEST_MAJOR' })
 } finally {
   await task.finish({ keep: [] })
 }

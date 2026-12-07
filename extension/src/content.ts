@@ -49,7 +49,7 @@ export async function mountContent(view: Window = window) {
       respond({ state: { status, progress, summary, analysis, currentField, reason, fieldSummary, coverage } }); return
     }
     if (message.op === 'INSPECT') {
-      try { respond({ inspection: runtime.inspect() }) }
+      try { respond({ inspection: runtime.inspect(message.resume) }) }
       catch { respond({ ok: false, error: 'page_inspection_failed' }) }
       return
     }

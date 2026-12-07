@@ -19,6 +19,7 @@ const webCredentialsSchema = z.object({ workspaceId: z.string().min(1).max(200),
 const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), coverage: fieldCoverageSchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
 const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), status: z.string().max(100), extensionVersion: z.string().max(100), runtimeVersion: z.string().max(100), platform: z.enum(platformIds).optional(), parser: z.string().max(100), summary: summarySchema, coverage: fieldCoverageSchema.optional(), results: z.array(fieldResultSchema).max(2000), diagnostics: z.array(diagnosticLogSchema).max(500).optional() }).strict()
 const idSchema = z.string().min(1).max(200)
+const tabReference = z.object({ tabId: z.number().int().nonnegative() }).strict()
 const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'INSPECT_PAGE', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS'])
 
 /** Prevents a wedged content runtime from leaving a side-panel action pending forever. */
@@ -117,7 +118,7 @@ export function createBackground(api: typeof chrome) {
     let current: { ok?: boolean; version?: string } | undefined
     try { current = await within(api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' }), 1200, 'page_runtime_unresponsive') } catch { /* No content script in this document yet. */ }
     if (!current?.ok || current.version !== VERSION) {
-      try { await api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES }) }
+      try { await within(api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES }), 4000, 'page_runtime_unresponsive') }
       catch { throw new ClientError('page_activation_failed') }
       for (let attempt = 0; attempt < 50; attempt++) {
         try {
@@ -141,7 +142,10 @@ export function createBackground(api: typeof chrome) {
     if (message?.op === 'ACTIVATE_TAB' || message?.op === 'INSPECT_PAGE' || message?.op === 'START_FILL' || message?.op === 'PAGE_STATUS') {
       try {
         if (!trustedPanel(sender)) throw new ClientError('panel_only', 403)
-        const tabId = message.op === 'PAGE_STATUS' ? z.object({ tabId: z.number().int().nonnegative() }).strict().parse(message.payload).tabId : await activeBrowserTab()
+        const tabId = message.op === 'PAGE_STATUS' ? tabReference.parse(message.payload).tabId : await activeBrowserTab()
+        if (message.op === 'START_FILL' && message.payload !== undefined && tabReference.parse(message.payload).tabId !== tabId) {
+          throw new ClientError('form_route_changed')
+        }
         if (message.op === 'PAGE_STATUS') {
           const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'RUNTIME_STATUS' })
           return { ok: true, data: response?.state || null }
@@ -152,7 +156,10 @@ export function createBackground(api: typeof chrome) {
         }
         await ensureRuntime(tabId)
         if (message.op === 'INSPECT_PAGE') {
-          const response = await within(api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'INSPECT' }), 8000, 'page_inspection_timeout')
+          // The read-only preview can use saved confirmed facts while a network refresh is pending.
+          const { cache } = await within(read(), 1500, 'page_inspection_timeout')
+          const resume = cache.resumes.find(item => item.id === cache.activeResumeId) ?? cache.resumes[0] ?? null
+          const response = await within(api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'INSPECT', resume }), 8000, 'page_inspection_timeout')
           if (!response?.inspection) throw new ClientError('page_inspection_unavailable')
           return { ok: true, data: { ...response.inspection, tabId } }
         }

@@ -1,5 +1,6 @@
 /** Selects the only route allowed to analyze and write each recruitment form. */
 import { excludedPage, type Detection } from './detector'
+import type { PageSnapshot } from '@recruitment/contracts'
 import { visible, type ScanRoot } from './dom'
 import { GenericCapture } from './generic-fill/capture'
 import { genericFieldMapping } from './generic-fill/plan'
@@ -16,16 +17,16 @@ const ats = {
   dayee: { parser: 'dayee-antd-v1', controls: '.form-cell .ant-form-item' },
 } as const
 
-export const genericParser = 'generic-native-v2'
+export const genericParser = 'generic-native-v3'
 export type FormRoute =
   | { kind: 'ats'; platform: AtsPlatform; parser: string; detection: Detection }
   | { kind: 'site'; adapter: SiteAdapter; parser: string; detection: Detection }
   | { kind: 'legacy'; engine: LegacyEngine; parser: string; detection: Detection }
   | { kind: 'generic'; forms: GenericFormScope; parser: string; detection: Detection }
-  | { kind: 'none'; detection: Detection }
+  | { kind: 'none'; detection: Detection; snapshot?: PageSnapshot }
 
-function rejected(reason: string, controls = 0, recognized = 0, detail?: string): FormRoute {
-  return { kind: 'none', detection: { eligible: false, reason, controls, recognized, ...(detail ? { detail } : {}) } }
+function rejected(reason: string, controls = 0, recognized = 0, detail?: string, snapshot?: PageSnapshot): FormRoute {
+  return { kind: 'none', snapshot, detection: { eligible: false, reason, controls, recognized, ...(detail ? { detail } : {}) } }
 }
 
 function isJdResumePage(url: URL): boolean {
@@ -92,12 +93,19 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
     const recruitment = `${document.title} ${url.pathname} ${form.getAttribute('aria-label') || ''} ${form.querySelector('h1,h2,legend')?.textContent || ''}`
     if (!/招聘|应聘|求职|网申|简历|recruit|career|resume|job[\s/-]+application/i.test(recruitment)) return rejected('not_recruitment_form')
     const { snapshot, evidence, truncated } = new GenericCapture(scope).scan()
-    if (truncated) return rejected('generic_scan_limit', snapshot.fields.length)
-    const paths = snapshot.fields.flatMap(field => genericFieldMapping(field, evidence.get(field.fieldId)).path ?? [])
-    // Only unique mappings prove this is an application form; duplicates stay visible for reporting.
-    const recognized = new Set(paths.filter(path => paths.indexOf(path) === paths.lastIndexOf(path))).size
+    if (truncated) return rejected('generic_scan_limit', snapshot.fields.length, 0, undefined, snapshot)
+    const counts = new Map<string, Map<number, number>>()
+    for (const field of snapshot.fields) {
+      const { path } = genericFieldMapping(field, evidence.get(field.fieldId))
+      if (!path) continue
+      const records = counts.get(path) ?? new Map<number, number>()
+      records.set(field.recordIndex, (records.get(field.recordIndex) ?? 0) + 1)
+      counts.set(path, records)
+    }
+    // One fact counts once, even when several independent records expose it.
+    const recognized = [...counts.values()].filter(records => [...records.values()].some(count => count === 1)).length
     // A generic route needs enough independent evidence; one name-like search filter is too weak.
-    if (recognized < 3) return rejected('not_recruitment_form', snapshot.fields.length, recognized, 'insufficient_unique_resume_facts')
+    if (recognized < 3) return rejected('not_recruitment_form', snapshot.fields.length, recognized, 'insufficient_unique_resume_facts', snapshot)
     return { kind: 'generic', forms: scope, parser: genericParser, detection: { eligible: true, reason: 'generic_fallback', controls: snapshot.fields.length, recognized } }
   } catch { return rejected('form_route_failed') }
 }

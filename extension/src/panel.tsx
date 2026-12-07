@@ -4,10 +4,10 @@ import { createRoot } from 'react-dom/client'
 import { Clipboard, Copy, FileSearch, KeyRound, RefreshCw, ShieldCheck, Save, Play, WifiOff, ExternalLink, Download, Trash2 } from 'lucide-react'
 import { clipboardEntries, type Profile } from '@recruitment/profile'
 import type { RuntimeLog, WorkspaceCache } from './client'
-import type { RuntimeState } from './runtime'
+import type { RuntimeInspection, RuntimeState } from './runtime'
 
 type PanelState = WorkspaceCache & { version: string; logs: RuntimeLog[]; drafts: Record<string, string> }
-type Inspection = { capturedAt: string; page: { url: string; title: string; hostname: string }; detection: { eligible: boolean; reason: string; controls: number; recognized: number; detail?: string }; platform?: string; parser: string; tabId: number; autoFillable?: number; manualFields?: number; sections: { sectionId: string; label: string; canonicalGroup: string | null }[]; fields: { fieldId: string; sectionId: string; label: string; controlType: string; required: boolean; editable: boolean; status: 'ready' | 'manual' | 'unknown'; reason?: string }[] }
+type Inspection = RuntimeInspection & { tabId: number }
 const css = `
 :root{color-scheme:light}*{box-sizing:border-box}body{margin:0;width:360px;min-height:480px;background:#f7faf8;color:#26352d;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;letter-spacing:0}button,input,select{font:inherit;letter-spacing:0}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #24725b;outline-offset:2px}.shell{min-height:480px}.top{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 13px;background:#fff;border-bottom:1px solid #dce7e0}.brand{display:flex;align-items:center;gap:9px}.brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:6px;background:#226c56;color:#fff}.brand h1{font-size:15px;line-height:1.1;margin:0;font-weight:700}.brand small{display:block;margin-top:3px;color:#76847d;font-size:11px}.connection{display:flex;align-items:center;gap:5px;color:#28674f;font-size:11px}.connection.offline{color:#91642b}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:10px 12px 0;background:#fff}.tab{height:31px;border:0;border-bottom:2px solid transparent;background:transparent;color:#6c7a72;font-size:12px}.tab.active{color:#216b54;border-bottom-color:#216b54;font-weight:650}.body{padding:14px 14px 20px;display:grid;gap:13px}.section{display:grid;gap:9px}.section h2{font-size:13px;margin:0;color:#42534a}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.select{display:grid;gap:5px;color:#607169;font-size:12px}.select select,.draft{width:100%;min-width:0;height:35px;border:1px solid #cbd9d0;border-radius:4px;background:#fff;padding:7px 8px;color:#253d31}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 10px;border-radius:4px;border:1px solid #bfd1c7;background:#fff;color:#34604f}.btn:hover{background:#edf5f0}.btn.primary{background:#226c56;color:#fff;border-color:#226c56}.btn.danger{color:#9d503e;border-color:#e0c6bd}.btn.icon{width:30px;padding:0}.btn:disabled{opacity:.5;cursor:default}.notice{display:flex;gap:7px;align-items:flex-start;padding:9px 10px;border-radius:4px;background:#eef5f0;color:#52685b;font-size:12px;line-height:1.45}.notice.offline{background:#fff6e9;color:#805e2c}.cards{display:grid;gap:7px}.item{background:#fff;border:1px solid #d9e4dd;border-radius:6px;padding:10px}.item strong{font-weight:650}.meta{font-size:11px;color:#78857e;margin-top:4px;line-height:1.5}.log{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.log code{font-size:11px;color:#3f5d4d}.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.stat div{background:#f4f8f5;border-radius:4px;padding:6px 4px;text-align:center}.stat strong{display:block;font-size:15px}.stat span{font-size:10px;color:#718077}.list{display:grid;gap:6px;max-height:240px;overflow:auto}.clipboard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;background:#fff;border:1px solid #d9e4dd;border-radius:5px;padding:8px}.clipboard small{color:#6c7d73}.clipboard code{display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#263b31}.empty{color:#76847d;line-height:1.6;text-align:center;padding:30px 10px}.page{display:grid;gap:7px}.page dl,.analysis dl{display:grid;grid-template-columns:82px 1fr;gap:5px 8px;margin:8px 0;font-size:12px}.page dt,.analysis dt{color:#748178}.page dd,.analysis dd{margin:0;overflow-wrap:anywhere}.analysis details{margin:8px 0}.analysis summary{cursor:pointer;color:#3f5d4d}.field-tags{display:grid;gap:4px;max-height:180px;overflow:auto;margin:7px 0;padding-left:16px;font-size:11px;color:#607169}.check{display:flex;gap:7px;align-items:center;color:#607169;font-size:12px}.check input{accent-color:#226c56}.footer{display:flex;gap:7px;flex-wrap:wrap}.footer .btn{flex:1}.hidden{display:none}
 `
@@ -21,9 +21,29 @@ async function send<T>(op: string, payload?: unknown): Promise<T> {
 const emptyState: PanelState = { resumes: [], activeResumeId: null, installId: '', connected: false, offline: false, version: '', logs: [], drafts: {} }
 
 
-function InspectionReport({ inspection, reasonText }: { inspection: Inspection; reasonText: (reason?: string) => string }) {
-  const fields = inspection.fields
-  return <div className="item analysis"><strong>{inspection.detection.eligible ? '页面结构已分析' : '当前页不可填写'}</strong><div className="meta">{[inspection.platform, inspection.parser].filter(Boolean).join(' · ')}</div><dl><dt>识别结果</dt><dd>{inspection.detection.eligible ? '招聘表单' : reasonText(inspection.detection.reason) || inspection.detection.reason}</dd><dt>采集字段</dt><dd>{inspection.fields.length} 个</dd>{inspection.autoFillable !== undefined ? <><dt>预计自动填写</dt><dd>{inspection.autoFillable} 个</dd><dt>保持人工</dt><dd>{inspection.manualFields ?? inspection.fields.length - inspection.autoFillable} 个</dd></> : <><dt>唯一字段线索</dt><dd>{inspection.detection.recognized} 个</dd></>}</dl>{fields.length > 0 && <details><summary>字段清单 · {inspection.fields.length}</summary><ul className="field-tags">{fields.map(field => <li key={field.fieldId}>{field.label || '未识别字段'} · {field.controlType} · {field.status === 'ready' ? '可填写' : field.status === 'manual' ? reasonText(field.reason) : '待确认'}{field.required ? ' · 必填' : ''}{!field.editable ? ' · 只读' : ''}</li>)}</ul></details>}<div className="notice"><ShieldCheck size={15} />分析阶段只读取结构，不写入页面。</div></div>
+function InspectionReport({ inspection, reasonText, fieldReasonText }: { inspection: Inspection; reasonText: (reason?: string) => string; fieldReasonText: (reason?: string) => string }) {
+  const sections = new Map(inspection.sections.map(section => [section.sectionId, section.label]))
+  return <div className="item analysis">
+    <strong>{inspection.detection.eligible ? '页面结构已分析' : '当前页不可填写'}</strong>
+    <div className="meta">{[inspection.page.hostname, inspection.platform, inspection.parser].filter(Boolean).join(' · ')}</div>
+    <dl>
+      <dt>识别结果</dt><dd>{inspection.detection.eligible ? '招聘表单' : reasonText(inspection.detection.detail || inspection.detection.reason)}</dd>
+      <dt>采集字段</dt><dd>{inspection.fields.length} 个</dd>
+      {inspection.autoFillable !== undefined ? <>
+        <dt>预计自动填写</dt><dd>{inspection.autoFillable} 个</dd>
+        <dt>保持人工</dt><dd>{inspection.manualFields ?? inspection.fields.length - inspection.autoFillable} 个</dd>
+      </> : <><dt>唯一字段线索</dt><dd>{inspection.detection.recognized} 个</dd></>}
+    </dl>
+    {inspection.fields.length > 0 && <details>
+      <summary>字段清单 · {inspection.fields.length}</summary>
+      <ul className="field-tags">{inspection.fields.map(field => <li key={field.fieldId}>
+        {sections.get(field.sectionId) ? `${sections.get(field.sectionId)} / ` : ''}{field.label || '未识别字段'}
+        {' · '}{field.controlType}
+        {' · '}{field.status === 'ready' ? '可填写' : field.status === 'manual' ? fieldReasonText(field.reason) : '待确认'}
+        {field.required ? ' · 必填' : ''}
+      </li>)}</ul>
+    </details>}
+  </div>
 }
 
 
@@ -50,6 +70,7 @@ function Panel() {
     if (code === 'page_inspection_unavailable') return '当前页面结构读取失败，未开始填写。'
     if (code === 'page_inspection_timeout') return '页面结构读取超时，未开始填写。请刷新招聘页后重试。'
     if (code === 'page_runtime_unresponsive') return '页面运行时无响应，未开始填写。'
+    if (code === 'form_route_changed') return '当前页面已切换，请重新分析后再确认。'
     return code || fallback
   }
   const runtimeReasonText = (reason?: string) => {
@@ -71,6 +92,7 @@ function Panel() {
     return reason || ''
   }
   const fieldReasonText = (reason?: string) => {
+    if (reason === 'record_ownership_unresolved') return '经历归属需要核对'
     if (reason === 'existing_value_preserved' || reason === 'trusted_user_edit_before_write') return '已保留页面上的值或本轮手填操作'
     if (reason === 'existing_record_preserved') return '该经历卡已有内容，请人工核对记录归属'
     if (reason === 'trusted_user_edit_after_write') return '检测到手动编辑，已保留内容并停止后续填写'
@@ -114,7 +136,7 @@ function Panel() {
       setError(errorText(reason, '读取失败'))
     }
   }
-  useEffect(() => { void (async () => { await reload(true); await inspectCurrentPage(true) })() }, [])
+  useEffect(() => { void reload(true); void inspectCurrentPage() }, [])
   useEffect(() => {
     if (!running) return
     let cancelled = false
@@ -166,7 +188,7 @@ function Panel() {
       if (next.detection.eligible) setNotice(next.autoFillable !== undefined
         ? `已分析当前页：采集 ${next.fields.length} 个字段，预计自动填写 ${next.autoFillable} 个。`
         : `已分析当前页：采集 ${next.fields.length} 个字段，唯一字段线索 ${next.detection.recognized} 个。`)
-      else setNotice(runtimeReasonText(next.detection.reason) || '当前页面未识别为可填写招聘表单。')
+      else setNotice(runtimeReasonText(next.detection.detail || next.detection.reason) || '当前页面未识别为可填写招聘表单。')
       return next
     } catch (reason) {
       setInspection(null)
@@ -177,11 +199,15 @@ function Panel() {
     }
   }
   const startCurrentPage = async () => {
-    if (running) return
+    if (running || !inspection) return
     try {
       setError('')
       setNotice('')
       const latest = await inspectCurrentPage(true)
+      if (latest && (latest.tabId !== inspection.tabId || latest.page.url !== inspection.page.url || latest.parser !== inspection.parser)) {
+        setNotice('当前页面已切换，请核对新的分析结果后再确认。')
+        return
+      }
       if (!latest?.detection.eligible) {
         setNotice(runtimeReasonText(latest?.detection.reason) || '请先分析当前页，确认可填写后再继续。')
         return
@@ -190,7 +216,7 @@ function Panel() {
         setNotice(latest.manualFields ? `当前页没有可自动填写的空字段，${latest.manualFields} 个字段需要人工处理。` : '当前页没有可自动填写的空字段。')
         return
       }
-      const started = await send<{ tabId: number }>('START_FILL')
+      const started = await send<{ tabId: number }>('START_FILL', { tabId: latest.tabId })
       setRunningTab(started.tabId)
       setExecution({ status: 'analyzing', progress: { completed: 0, total: 0 }, summary: { filled: 0, failed: 0, manual: 0, skipped: 0 } })
       setRunning(true)
@@ -210,8 +236,8 @@ function Panel() {
   }
   const status = state.connected ? '已连接' : state.offline ? '离线缓存' : '未连接'
   return <div className="shell"><style>{css}</style><style>{`body{width:auto;min-width:300px}.shell{max-width:420px;margin:0 auto}textarea.draft{height:100px;resize:vertical;line-height:1.5}.field-detail{margin-top:8px;font-size:11px}.field-detail ul{padding-left:16px;line-height:1.7}.field-detail li{overflow-wrap:anywhere}.clipboard>div,.log>div{min-width:0;flex:1}.notice>svg{flex-shrink:0}.btn{white-space:nowrap}@media(max-width:320px){.body{padding:12px}.top{padding:12px}.brand h1{font-size:13px}}`}</style><header className="top"><div className="brand"><span className="brand-mark"><Clipboard size={16} /></span><div><h1>简历小填填</h1><small>浏览器侧栏 · v{state.version || '0.1.0'}</small></div></div><span className={`connection${state.offline ? ' offline' : ''}`}>{state.offline ? <WifiOff size={13} /> : <ShieldCheck size={13} />}{status}</span></header><nav className="tabs" aria-label="侧栏模块"><button className={`tab${tab === 'resume' ? ' active' : ''}`} onClick={() => setTab('resume')}>资料</button><button className={`tab${tab === 'page' ? ' active' : ''}`} onClick={() => setTab('page')}>页面读取</button><button className={`tab${tab === 'logs' ? ' active' : ''}`} onClick={() => setTab('logs')}>日志</button><button className={`tab${tab === 'clipboard' ? ' active' : ''}`} onClick={() => setTab('clipboard')}>剪贴板</button></nav><main className="body">{error && <div className="notice offline"><WifiOff size={15} />{error}</div>}{notice && <div className="notice">{notice}</div>}
-    {tab === 'resume' && <><section className="section"><h2>当前确认资料</h2>{state.resumes.length ? <label className="select">选择简历<select value={state.activeResumeId || ''} onChange={event => void perform('SELECT_RESUME', { id: event.target.value })}>{state.resumes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty">还没有确认简历。请在网页端确认保存后，点击“连接并同步简历”。</div>}<div className="row"><button className="btn" onClick={() => void syncWeb()}><RefreshCw size={14} />{state.connected ? '同步确认资料' : '连接并同步简历'}</button><button className="btn" onClick={() => void perform('OPEN_WEB')}><ExternalLink size={14} />打开网页端</button></div></section><section className="section"><div className="row"><h2>当前页面</h2><button className="btn icon" aria-label="重新分析当前页面" title="重新分析当前页面" disabled={inspecting || running} onClick={() => void inspectCurrentPage()}><FileSearch size={15} /></button></div>{inspecting && <div className="notice">正在只读分析页面结构…</div>}{inspection && <InspectionReport inspection={inspection} reasonText={runtimeReasonText} />}<button className="btn primary" disabled={inspecting || running || Boolean(inspection?.detection.eligible && (!resume || inspection.autoFillable === 0))} onClick={() => void (inspection?.detection.eligible ? startCurrentPage() : inspectCurrentPage())}><Play size={14} />{inspecting ? '正在分析页面' : !inspection ? '分析当前页' : inspection.detection.eligible ? inspection.autoFillable === 0 ? '没有可自动填写的空字段' : resume ? `确认填写当前页 · ${inspection.autoFillable ?? inspection.detection.recognized} 个字段` : '连接简历后可填写' : '重新分析当前页'}</button><div className="meta">分析阶段只读取结构；确认后才进入填写，失败字段保持原状。</div></section>{resume && <section className="section"><h2>本地草稿</h2><textarea className="draft" aria-label="本地草稿" value={draft} maxLength={50000} onChange={event => { setDraft(event.target.value); setNotice('') }} /><div className="row"><span className="meta">未确认，不参与填写</span><button className="btn icon" title="保留本地草稿" aria-label="保留本地草稿" onClick={() => void saveDraft()}><Save size={15} /></button></div></section>}</>}
-    {tab === 'page' && (inspection ? <InspectionReport inspection={inspection} reasonText={runtimeReasonText} /> : <div className="empty">点击“资料”页的“分析当前页”，先只读获取页面结构。</div>)}
+    {tab === 'resume' && <><section className="section"><h2>当前确认资料</h2>{state.resumes.length ? <label className="select">选择简历<select value={state.activeResumeId || ''} onChange={event => void perform('SELECT_RESUME', { id: event.target.value })}>{state.resumes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty">还没有确认简历。请在网页端确认保存后，点击“连接并同步简历”。</div>}<div className="row"><button className="btn" onClick={() => void syncWeb()}><RefreshCw size={14} />{state.connected ? '同步确认资料' : '连接并同步简历'}</button><button className="btn" onClick={() => void perform('OPEN_WEB')}><ExternalLink size={14} />打开网页端</button></div></section><section className="section"><div className="row"><h2>当前页面</h2><button className="btn icon" aria-label="重新分析当前页面" title="重新分析当前页面" disabled={inspecting || running} onClick={() => void inspectCurrentPage()}><FileSearch size={15} /></button></div>{inspecting && <div className="notice">正在只读分析页面结构…</div>}{inspection && <InspectionReport inspection={inspection} reasonText={runtimeReasonText} fieldReasonText={fieldReasonText} />}<button className="btn primary" disabled={inspecting || running || Boolean(inspection?.detection.eligible && (!resume || inspection.autoFillable === 0))} onClick={() => void (inspection?.detection.eligible ? startCurrentPage() : inspectCurrentPage())}><Play size={14} />{inspecting ? '正在分析页面' : !inspection ? '分析当前页' : inspection.detection.eligible ? inspection.autoFillable === 0 ? '没有可自动填写的空字段' : resume ? `确认填写当前页 · ${inspection.autoFillable ?? inspection.detection.recognized} 个字段` : '连接简历后可填写' : '重新分析当前页'}</button><div className="meta">分析阶段只读取结构；确认后才进入填写，失败字段保持原状。</div></section>{resume && <section className="section"><h2>本地草稿</h2><textarea className="draft" aria-label="本地草稿" value={draft} maxLength={50000} onChange={event => { setDraft(event.target.value); setNotice('') }} /><div className="row"><span className="meta">未确认，不参与填写</span><button className="btn icon" title="保留本地草稿" aria-label="保留本地草稿" onClick={() => void saveDraft()}><Save size={15} /></button></div></section>}</>}
+    {tab === 'page' && (inspection ? <InspectionReport inspection={inspection} reasonText={runtimeReasonText} fieldReasonText={fieldReasonText} /> : <div className="empty">点击“资料”页的“分析当前页”，先只读获取页面结构。</div>)}
     {tab === 'logs' && <section className="section"><div className="row"><h2>运行日志</h2><button className="btn icon" aria-label="刷新日志" title="刷新日志" onClick={() => void reload()}><RefreshCw size={15} /></button></div>{state.logs.length ? <div className="cards">{[...state.logs].reverse().map((log, index) => <article className="item log" key={`${log.at}-${index}`}><div><strong>{log.status}</strong><div className="meta">{new Date(log.at).toLocaleString()} · {log.hostname || '当前页面'} · 扩展 v{log.extensionVersion || '旧版'} · 运行时 v{log.runtimeVersion || '旧版'} · {log.parser || '旧解析器'}</div><div className="stat"><div><strong>{log.coverage?.verified ?? log.summary.filled}</strong><span>字段回读</span></div><div><strong>{log.coverage?.needsUser ?? log.summary.manual}</strong><span>需本人</span></div><div><strong>{log.coverage?.failed ?? log.summary.failed}</strong><span>失败</span></div><div><strong>{(log.coverage?.missingProfile || 0) + (log.coverage?.unsupported || 0)}</strong><span>待补/不支持</span></div></div>{log.coverage && <div className="meta">表单共 {log.coverage.captured} 个字段 · {log.coverage.autoFillComplete ? '可自动字段已完成' : '仍有未完成字段'}{log.coverage.requiredUnresolved ? ` · ${log.coverage.requiredUnresolved} 个必填未完成` : ''}</div>}<details className="field-detail"><summary>字段回读 · {log.results.length}</summary><ul>{log.results.map(result => <li key={result.actionId}>{result.label || '未识别字段'} · {result.status} · {result.verified ? '已验证' : '未验证'}{result.reason ? ` · ${fieldReasonText(result.reason)}` : ''}</li>)}</ul></details></div><code>{log.sessionId ? 'session' : 'offline'}</code></article>)}</div> : <div className="empty">还没有运行记录。</div>}</section>}
     {tab === 'clipboard' && <section className="section"><div className="row"><h2>复制兜底</h2><button className="btn icon" aria-label="刷新资料" title="刷新资料" onClick={() => void reload()}><RefreshCw size={15} /></button></div><label className="check"><input type="checkbox" checked={includeSensitive} onChange={event => setIncludeSensitive(event.target.checked)} />显示敏感字段</label>{entries.length ? <div className="list">{entries.map(entry => <div className="clipboard" key={`${entry.path}-${entry.recordIndex}`}><div><small>{entry.label}</small><code>{entry.value}</code></div><button className="btn icon" aria-label={`复制${entry.label}`} title={copied === entry.path ? '已复制' : '复制'} onClick={() => void copy(entry.path, entry.value)}><Copy size={14} /></button></div>)}</div> : <div className="empty">当前资料没有可复制内容。</div>}<div className="notice"><KeyRound size={15} />敏感字段默认隐藏，仅在本面板明确勾选后可复制。</div></section>}
     {tab === 'logs' && <div className="footer"><button className="btn" disabled={!state.logs.length} onClick={exportLogs}><Download size={14} />导出日志</button><button className="btn danger" disabled={!state.logs.length} onClick={() => { if (confirm('清空本地运行日志？已确认资料不会改变。')) void perform('CLEAR_LOGS') }}><Trash2 size={14} />清空日志</button></div>}
