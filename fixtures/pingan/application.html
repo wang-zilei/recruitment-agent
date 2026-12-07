@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>平安招聘简历脱敏样本</title>
+  <style>
+    body { font: 14px sans-serif; margin: 20px; }
+    [hidden], .template { display: none !important; }
+    .cv-wrapper > div > section { margin: 24px 0; border-top: 1px solid #ddd; padding-top: 12px; }
+    .el-form-item { margin: 8px 0; }
+    .el-form-item__label { display: inline-block; width: 110px; }
+    .el-select, .el-cascader, .el-date-editor { display: inline-block; position: relative; }
+    .el-select-dropdown, .el-cascader__dropdown { background: white; border: 1px solid #888; padding: 4px; position: absolute; z-index: 20; }
+    .el-select-dropdown__item, .el-cascader-node { display: block; cursor: pointer; padding: 3px 6px; }
+    .el-picker-panel.el-date-picker { background: white; border: 1px solid #888; padding: 8px; position: fixed; left: 300px; top: 120px; z-index: 30; }
+    .el-year-table td, .el-month-table td, .el-date-table td { cursor: pointer; padding: 2px 5px; }
+    .newAdd { cursor: pointer; color: #b00; }
+  </style>
+</head>
+<body>
+<div class="cv-module">
+  <div class="cv-wrapper"><div>
+    <section class="basic-module">
+      <div class="title-wrapper"><div class="title">基本信息</div></div>
+      <form class="el-form resume">
+        <div class="el-form-item is-required"><label class="el-form-item__label">姓名</label><input class="el-input__inner" maxlength="30" placeholder="请输入姓名"></div>
+        <div class="el-form-item is-required"><label class="el-form-item__label">性别</label><div class="el-radio-group">
+          <label class="el-radio-button"><input type="radio" name="gender" value="male"><span class="el-radio-button__inner">男</span></label>
+          <label class="el-radio-button"><input type="radio" name="gender" value="female"><span class="el-radio-button__inner">女</span></label>
+        </div></div>
+        <div class="el-form-item is-required"><label class="el-form-item__label">出生日期</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div></div>
+        <div class="el-form-item is-required"><label class="el-form-item__label">最高学历</label><div class="el-select">
+          <input class="el-input__inner" readonly placeholder="请选择">
+          <div class="el-select-dropdown" hidden>
+            <div class="el-select-dropdown__item">博士研究生</div><div class="el-select-dropdown__item">硕士研究生</div><div class="el-select-dropdown__item">本科</div><div class="el-select-dropdown__item">大专</div>
+          </div>
+        </div></div>
+        <div class="el-form-item is-required"><label class="el-form-item__label">工作年限</label><input class="el-input__inner" maxlength="2"></div>
+        <div class="el-form-item is-required"><label class="el-form-item__label">是否有平安亲属</label><div class="el-select">
+          <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">是</div><div class="el-select-dropdown__item">否</div></div>
+        </div></div>
+        <div class="el-form-item"><label class="el-form-item__label">国籍/地区</label><div class="el-select">
+          <input class="el-input__inner" readonly placeholder="请输入国籍/地区名称"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">中国</div><div class="el-select-dropdown__item">中国香港</div></div>
+        </div></div>
+        <div class="el-form-item"><label class="el-form-item__label">籍贯</label><div class="el-cascader" data-cascade="native-place"><input class="el-input__inner" readonly placeholder="请选择"></div></div>
+        <div class="el-form-item"><label class="el-form-item__label">证件类型</label><div class="el-select">
+          <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">居民身份证</div><div class="el-select-dropdown__item">护照</div></div>
+        </div></div>
+        <div class="el-form-item"><label class="el-form-item__label">民族</label><div class="el-select">
+          <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">汉族</div><div class="el-select-dropdown__item">回族</div></div>
+        </div></div>
+        <div class="el-form-item"><label class="el-form-item__label">政治面貌</label><div class="el-select">
+          <input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">共青团员</div><div class="el-select-dropdown__item">群众</div></div>
+        </div></div>
+        <div class="el-form-item"><label class="el-form-item__label">身高</label><input class="el-input__inner" maxlength="3"><span>cm</span></div>
+        <button type="button" class="save">保存</button>
+      </form>
+    </section>
+
+    <section class="contact-module">
+      <div class="title-wrapper"><div class="title">联系信息</div></div>
+      <form class="el-form resume">
+        <div class="el-form-item is-required"><label class="el-form-item__label">手机号</label>
+          <div class="el-select zoneCode"><input class="el-input__inner" readonly value="+86"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">+86</div><div class="el-select-dropdown__item">+852</div></div></div>
+          <input class="el-input__inner mobile" placeholder="手机号">
+        </div>
+        <div class="el-form-item is-required"><label class="el-form-item__label">邮箱</label><input class="el-input__inner"></div>
+        <button type="button" class="save">保存</button>
+      </form>
+    </section>
+
+    <section class="apply-module">
+      <div class="title-wrapper"><div class="title">求职意向</div></div>
+      <form class="el-form resume">
+        <div class="el-form-item is-required"><label class="el-form-item__label">现居地点</label><div class="el-cascader" data-cascade="current-location"><input class="el-input__inner" readonly placeholder="请选择"></div></div>
+        <div class="el-form-item is-required"><label class="el-form-item__label">意向地点</label><div class="el-cascader"><input class="el-input__inner" readonly placeholder="请选择"></div></div>
+        <div class="el-form-item"><label class="el-form-item__label">到岗时间</label><div class="el-select"><input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">一周</div><div class="el-select-dropdown__item">一个月</div></div></div></div>
+        <button type="button" class="save">保存</button>
+      </form>
+    </section>
+
+    <section class="item-module">
+      <div class="title-wrapper"><div class="title">薪酬信息（税前)</div></div>
+      <form class="el-form resume">
+        <div class="el-form-item is-required"><label class="el-form-item__label">当前薪资</label><div class="annualSalary"><input class="el-input__inner"></div></div>
+        <div class="el-form-item"><label class="el-form-item__label">长期激励</label><div class="incentiveSalary"><input class="el-input__inner"></div></div>
+        <div class="el-form-item"><label class="el-form-item__label">期望薪资</label><div class="applySalary"><input class="el-input__inner"></div></div>
+        <div class="el-form-item"><label class="el-form-item__label">备注</label><textarea class="el-textarea__inner"></textarea></div>
+      </form>
+    </section>
+
+    <section class="work-modules">
+      <div class="title-wrapper"><div class="title">工作经历</div><div class="newAdd">添加工作经历</div></div>
+      <div class="content">
+        <div class="experience work-record">
+          <div class="work-module"><form class="el-form resume">
+            <div class="el-form-item is-required"><label class="el-form-item__label">工作单位</label><input class="el-input__inner"></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">部门</label><input class="el-input__inner"></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">职位</label><input class="el-input__inner"></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">岗位级别</label><input class="el-input__inner"></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">境外经历</label><div class="el-select"><input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">是</div><div class="el-select-dropdown__item">否</div></div></div></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">开始时间</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">结束时间</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div><label class="el-checkbox"><input type="checkbox"> 至今</label></div>
+            <div class="el-form-item"><label class="el-form-item__label">证明人</label><input class="el-input__inner"></div>
+            <div class="el-form-item"><label class="el-form-item__label">联系方式</label><input class="el-input__inner"></div>
+            <div class="el-form-item"><label class="el-form-item__label">工作描述</label><textarea class="el-textarea__inner"></textarea></div>
+            <button type="button" class="save">保存</button>
+          </form></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="edu-modules">
+      <div class="title-wrapper"><div class="title">教育经历</div><div class="newAdd">添加教育经历</div></div>
+      <div class="content">
+        <div class="experience edu-record">
+          <div class="edu-module"><form class="el-form resume">
+            <div class="el-form-item is-required"><label class="el-form-item__label">毕业院校</label><div class="el-autocomplete"><input class="el-input__inner" placeholder="请输入学校全称"></div></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">专业</label><div class="el-cascader" data-cascade="major"><input class="el-input__inner" readonly placeholder="请输入专业名称"></div></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">学位</label><div class="el-select"><input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">博士</div><div class="el-select-dropdown__item">硕士</div><div class="el-select-dropdown__item">学士</div></div></div></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">学历</label><div class="el-select"><input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">博士研究生</div><div class="el-select-dropdown__item">硕士研究生</div><div class="el-select-dropdown__item">本科</div></div></div></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">学习形式</label><div class="el-select"><input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">全国统招</div><div class="el-select-dropdown__item">成人教育</div></div></div></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">开始时间</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">结束时间</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div></div>
+            <button type="button" class="save">保存</button>
+          </form></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pro-modules">
+      <div class="title-wrapper"><div class="title">项目经历</div><div class="newAdd">添加项目经历</div></div>
+      <div class="content"></div>
+      <template id="project-record-template">
+        <div class="experience project-record">
+          <div class="pro-module"><form class="el-form resume">
+            <div class="el-form-item is-required"><label class="el-form-item__label">项目名称</label><input class="el-input__inner"></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">开始时间</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">结束时间</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div><label class="el-checkbox"><input type="checkbox"> 至今</label></div>
+            <div class="el-form-item"><label class="el-form-item__label">项目描述</label><textarea class="el-textarea__inner"></textarea></div>
+            <div class="el-form-item"><label class="el-form-item__label">职责描述</label><textarea class="el-textarea__inner"></textarea></div>
+            <button type="button" class="save">保存</button>
+          </form></div>
+        </div>
+      </template>
+    </section>
+  </div></div>
+</div>
+<script>
+  window.__fixture = { saveClicks: 0, addClicks: 0 };
+  document.addEventListener('click', event => {
+    if (event.target.closest('.save')) window.__fixture.saveClicks++;
+  });
+
+  document.querySelectorAll('.el-select').forEach(select => {
+    const input = select.querySelector('input');
+    const dropdown = select.querySelector('.el-select-dropdown');
+    select.addEventListener('click', event => {
+      if (event.target.closest('.el-select-dropdown__item')) {
+        const option = event.target.closest('.el-select-dropdown__item');
+        input.value = option.textContent.trim();
+        dropdown.hidden = true;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+      }
+      dropdown.hidden = !dropdown.hidden;
+    });
+  });
+
+  const cascadeData = {
+    'native-place': [{ label: '河北省', children: [{ label: '石家庄市' }, { label: '保定市' }] }, { label: '山东省', children: [{ label: '济南市' }] }],
+    'current-location': [{ label: '北京市', children: [{ label: '北京市' }] }, { label: '上海市', children: [{ label: '上海市' }] }],
+    major: [{ label: '电气信息类', children: [{ label: '计算机科学与技术' }, { label: '软件工程' }] }, { label: '经济学类', children: [{ label: '经济学' }] }],
+  };
+  document.querySelectorAll('.el-cascader').forEach(cascader => {
+    const input = cascader.querySelector('input');
+    const data = cascadeData[cascader.dataset.cascade] || [];
+    let dropdown;
+    let path = [];
+    const renderMenu = (nodes, level) => {
+      const menu = document.createElement('div');
+      menu.className = 'el-cascader-menu';
+      for (const node of nodes) {
+        const item = document.createElement('div');
+        item.className = 'el-cascader-node';
+        item.innerHTML = `<span class="el-cascader-node__label">${node.label}</span>`;
+        item.addEventListener('click', event => {
+          event.stopPropagation();
+          path[level] = node.label;
+          if (node.children) {
+            path = path.slice(0, level + 1);
+            for (const menuNode of dropdown.querySelectorAll(`.el-cascader-menu:nth-child(n+${level + 2})`)) menuNode.remove();
+            dropdown.appendChild(renderMenu(node.children, level + 1));
+          } else {
+            input.value = path.join(' / ');
+            dropdown.hidden = true;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+        menu.appendChild(item);
+      }
+      return menu;
+    };
+    cascader.addEventListener('click', event => {
+      if (!dropdown) {
+        dropdown = document.createElement('div');
+        dropdown.className = 'el-cascader__dropdown';
+        cascader.appendChild(dropdown);
+      }
+      if (event.target.closest('.el-cascader-node')) return;
+      path = [];
+      dropdown.replaceChildren(renderMenu(data, 0));
+      dropdown.hidden = false;
+    });
+  });
+  document.addEventListener('click', event => {
+    for (const dropdown of document.querySelectorAll('.el-cascader__dropdown')) {
+      if (!event.target.closest('.el-cascader')) dropdown.hidden = true;
+    }
+  });
+
+  document.querySelectorAll('.el-radio-button').forEach(button => {
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      const group = button.closest('.el-radio-group');
+      group.querySelectorAll('input').forEach(input => { input.checked = false; });
+      button.querySelector('input').checked = true;
+    });
+  });
+
+  document.querySelectorAll('.el-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('click', event => {
+      event.preventDefault();
+      const input = checkbox.querySelector('input');
+      input.checked = !input.checked;
+    });
+  });
+
+  let datePanel;
+  let dateState;
+  let dateInput;
+  const closeDate = () => { datePanel?.remove(); datePanel = undefined; };
+  const renderDate = () => {
+    if (!datePanel) return;
+    const header = dateState.mode === 'year'
+      ? `${dateState.base} 年 - ${dateState.base + 9} 年`
+      : dateState.mode === 'month' ? `${dateState.year}` : `${dateState.year} / ${dateState.month}`;
+    let body = '';
+    if (dateState.mode === 'year') {
+      body = '<table class="el-year-table"><tr>' + Array.from({ length: 10 }, (_, i) => `<td class="available"><a>${dateState.base + i}</a></td>`).join('') + '</tr></table>';
+    } else if (dateState.mode === 'month') {
+      body = '<table class="el-month-table"><tr>' + ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'].map(month => `<td><a>${month}</a></td>`).join('') + '</tr></table>';
+    } else {
+      body = '<table class="el-date-table"><tr>' + Array.from({ length: 31 }, (_, i) => `<td class="available"><span>${i + 1}</span></td>`).join('') + '</tr></table>';
+    }
+    datePanel.innerHTML = `<div class="el-date-picker__header"><button class="el-date-picker__prev-btn" aria-label="前一年"></button><span class="el-date-picker__header-label">${header}</span><button class="el-date-picker__next-btn" aria-label="后一年"></button></div>${body}`;
+    datePanel.querySelector('.el-date-picker__header-label').addEventListener('click', () => {
+      if (dateState.mode === 'day') { dateState.mode = 'year'; dateState.base = dateState.year - 3; }
+      else if (dateState.mode === 'year') { dateState.mode = 'month'; }
+      renderDate();
+    });
+    datePanel.querySelector('.el-date-picker__prev-btn').addEventListener('click', event => {
+      event.stopPropagation();
+      if (dateState.mode === 'year') dateState.base -= 10;
+      renderDate();
+    });
+    datePanel.querySelector('.el-date-picker__next-btn').addEventListener('click', event => {
+      event.stopPropagation();
+      if (dateState.mode === 'year') dateState.base += 10;
+      renderDate();
+    });
+    datePanel.querySelectorAll('.el-year-table td').forEach(cell => cell.addEventListener('click', () => {
+      dateState.year = Number(cell.textContent);
+      dateState.mode = 'month';
+      renderDate();
+    }));
+    datePanel.querySelectorAll('.el-month-table td').forEach((cell, index) => cell.addEventListener('click', () => {
+      dateState.month = index + 1;
+      dateState.mode = 'day';
+      renderDate();
+    }));
+    datePanel.querySelectorAll('.el-date-table td').forEach(cell => cell.addEventListener('click', () => {
+      dateState.day = Number(cell.textContent);
+      dateInput.value = `${dateState.year}-${String(dateState.month).padStart(2, '0')}-${String(dateState.day).padStart(2, '0')}`;
+      dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+      closeDate();
+    }));
+  };
+  document.addEventListener('click', event => {
+    const editor = event.target.closest('.el-date-editor');
+    if (!editor) return;
+    event.stopPropagation();
+    dateInput = editor.querySelector('input');
+    if (datePanel) closeDate();
+    dateState = { mode: 'day', year: 2000, month: 1, day: 1, base: 1997 };
+    datePanel = document.createElement('div');
+    datePanel.className = 'el-picker-panel el-date-picker';
+    datePanel.addEventListener('click', event => event.stopPropagation());
+    document.body.appendChild(datePanel);
+    renderDate();
+  });
+  document.body.addEventListener('click', event => {
+    if (!event.target.closest('.el-date-editor') && !event.target.closest('.el-picker-panel')) closeDate();
+  });
+
+  document.querySelectorAll('.newAdd').forEach(button => {
+    button.addEventListener('click', () => {
+      const module = button.closest('section');
+      const project = module.querySelector('#project-record-template');
+      if (!project) return;
+      window.__fixture.addClicks++;
+      module.querySelector('.content').appendChild(project.content.cloneNode(true));
+    });
+  });
+</script>
+</body>
+</html>

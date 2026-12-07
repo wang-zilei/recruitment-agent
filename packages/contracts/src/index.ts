@@ -58,13 +58,13 @@ export const fieldSnapshotSchema = z.object({
   controlType: z.enum(controlTypes), placeholder: text, name: text, ariaLabel: text, required: z.boolean().default(false), currentValue: text,
   options: z.array(optionSchema).max(500).default([]), editable: z.boolean().default(true), framePath: z.array(z.number()).default([]), domPath: z.string().optional(), sensitive: z.boolean().default(false),
   adapterId: z.enum(['dayee-dictionary', 'phoenix', 'feishu', 'sd', 'sd-date', 'ant', 'element', 'next']).optional(),
-  semanticRole: z.literal('record_gate').optional(),
+  semanticRole: z.enum(['record_gate', 'add_record']).optional(),
   evidence: fieldEvidenceSchema.optional(),
 })
 export type FieldSnapshot = z.infer<typeof fieldSnapshotSchema>
 export const sectionSchema = z.object({ sectionId: z.string(), label: z.string(), canonicalGroup: z.string().nullable().default(null) })
 export const repeatableGroupSchema = z.object({ groupId: z.string(), sectionId: z.string(), label: z.string(), canonicalGroup: z.enum(repeatableKeys), recordCount: z.number().int().nonnegative(), addButtonId: z.string().nullable().default(null), records: z.array(z.object({ recordIndex: z.number().int().nonnegative(), gateFieldId: z.string().nullable(), gateState: z.enum(['yes', 'no', 'unset']), detailFieldIds: z.array(z.string()) })).max(30).optional() })
-export const platformIds = ['beisen', 'feishu', 'moka', 'dayee', 'alibaba', 'bytedance', 'jd', 'generic'] as const
+export const platformIds = ['beisen', 'feishu', 'moka', 'dayee', 'alibaba', 'bytedance', 'pingan', 'jd', 'generic'] as const
 export type PlatformId = typeof platformIds[number]
 export const pageSnapshotSchema = z.object({
   snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300), platform: z.enum(platformIds).optional() }),
@@ -155,6 +155,8 @@ export function calculateFieldCoverage(fields: FieldSnapshot[], results: FieldRe
   for (const result of results) byField.set(result.fieldId, [...(byField.get(result.fieldId) || []), result])
   const counts = { verified: 0, missingProfile: 0, needsUser: 0, unsupported: 0, failed: 0, skipped: 0, unaccounted: 0, requiredUnresolved: 0 }
   for (const field of fields) {
+    // 增栏按钮是结构操作，不属于字段覆盖口径。
+    if (field.semanticRole === 'add_record') continue
     const fieldResults = byField.get(field.fieldId) || []
     let bucket: keyof typeof counts = 'unaccounted'
     if (fieldResults.some(result => result.status === 'filled' && result.verified)) bucket = 'verified'
@@ -171,7 +173,8 @@ export function calculateFieldCoverage(fields: FieldSnapshot[], results: FieldRe
     if (field.required && bucket !== 'verified') counts.requiredUnresolved++
   }
   const autoFillComplete = counts.missingProfile === 0 && counts.unsupported === 0 && counts.failed === 0 && counts.skipped === 0 && counts.unaccounted === 0
-  return { captured: fields.length, ...counts, autoFillComplete, fullyResolved: fields.length > 0 && counts.verified === fields.length }
+  const captured = fields.filter(field => field.semanticRole !== 'add_record').length
+  return { captured, ...counts, autoFillComplete, fullyResolved: captured > 0 && counts.verified === captured }
 }
 
 

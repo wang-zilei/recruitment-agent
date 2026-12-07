@@ -1,0 +1,149 @@
+/** 验证平安 Element UI 表单的计划、控件写入、增栏和已有值保护。 */
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import { build } from 'esbuild'
+import { chromium } from 'playwright'
+import { pageSnapshotSchema } from '@recruitment/contracts'
+import { emptyProfile } from '@recruitment/profile'
+import { pinganSiteAdapter } from '../src/sites/pingan'
+
+const url = 'https://talent.pingan.com/recruit/personalcenter.html#/resume?resumeId='
+
+function profile() {
+  const result = emptyProfile()
+  Object.assign(result.basic, {
+    fullName: 'TEST_NAME', gender: '男', phone: '13800000000', email: 'test@example.invalid',
+    birthDate: '2000-01-02', height: '175', nativePlace: { province: '河北省', city: '石家庄市', district: '' },
+    currentLocation: { province: '北京市', city: '北京市', district: '' }, ethnicity: '汉族',
+    politicalStatus: '共青团员', idType: '居民身份证', nationality: '中国', targetPosition: '产品经理',
+  })
+  result.education = [{
+    id: 'TEST_EDU', school: 'TEST_SCHOOL', college: '', schoolLocation: { province: '', city: '', district: '' },
+    level: '本科', academicDegree: '学士', degree: '', major: '计算机科学与技术', majorCategory: '电气信息类',
+    tutorName: '', studyMode: '全国统招', isHighestDegree: '是', gpa: '', ranking: '', classRanking: '',
+    majorRanking: '', studyLength: '', schoolType: '', courses: '', researchDirection: '', start: '2018-09-01', end: '2022-06-30',
+  }]
+  result.work = [{
+    id: 'TEST_WORK', organization: 'TEST_COMPANY', department: 'TEST_DEPARTMENT', industry: '', location: '',
+    role: 'TEST_ROLE', description: 'TEST_WORK_DESCRIPTION', achievements: '', start: '2022-07-01', end: '2024-08-31',
+  }]
+  result.projects = [{
+    id: 'TEST_PROJECT', name: 'TEST_PROJECT_NAME', role: '', description: 'TEST_PROJECT_DESCRIPTION',
+    responsibilities: 'TEST_PROJECT_RESPONSIBILITY', achievements: '', url: '', start: '2023-01-01', end: '2023-06-30',
+  }]
+  result.selfEvaluation = 'TEST_SELF_EVALUATION'
+  return result
+}
+
+test('平安只认精确简历路由，缺资料和已有值不生成写入计划', () => {
+  for (const candidate of ['https://example.invalid/recruit/personalcenter.html#/resume', 'https://talent.pingan.com/recruit/personalcenter.html#/jobs']) {
+    const document = { nodeType: 9, URL: candidate, querySelector: () => null, querySelectorAll: () => [] } as unknown as Document
+    assert.equal(pinganSiteAdapter.detect(document), false)
+  }
+  const snapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-07', page: { platform: 'pingan', url, hostname: 'talent.pingan.com', title: '' },
+    sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: null }], repeatableGroups: [], fields: [{
+      fieldId: 'pingan:basic:0:name', sectionId: 'basic', name: 'name', label: '姓名', controlType: 'text',
+      evidence: { labelSource: 'adapter', controlSignals: ['pingan:existing_value'], confidence: 1 },
+    }],
+  })
+  const plan = pinganSiteAdapter.plan(snapshot, profile())
+  assert.equal(plan.actions.length, 0)
+  assert.equal(plan.manualFields[0]?.reason, 'existing_value_preserved')
+  assert.equal(pinganSiteAdapter.plan(snapshot, emptyProfile()).manualFields[0]?.reason, 'existing_value_preserved')
+})
+
+test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项目记录', {
+  skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
+}, async () => {
+  const html = await readFile(new URL('../../fixtures/pingan/application.html', import.meta.url), 'utf8')
+  const bundle = await build({
+    entryPoints: [new URL('../src/sites/pingan/index.ts', import.meta.url).pathname],
+    bundle: true, write: false, format: 'iife', globalName: 'pinganFixture', platform: 'browser',
+  })
+  const browser = await chromium.launch()
+  try {
+    const target = await browser.newPage({ serviceWorkers: 'block' })
+    await target.route('**/*', route => route.request().isNavigationRequest()
+      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+      : route.abort())
+    await target.goto(url)
+    await target.addScriptTag({ content: `${bundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+    const output = await target.evaluate(async facts => {
+      const site = (window as unknown as { pinganFixture: { pinganSiteAdapter: typeof pinganSiteAdapter } }).pinganFixture.pinganSiteAdapter
+      const signal = new AbortController().signal
+      const first = site.capture(document)
+      let plan = site.plan(first, facts)
+      const planned = plan.actions.map(action => ({ type: action.type, field: first.fields.find(field => field.fieldId === action.fieldId)?.label, path: action.source.path }))
+      const outcomes: { type: string; label?: string; path?: string; status: string; reason: string; verified: boolean }[] = []
+      for (let index = 0; index < plan.actions.length && outcomes.length < 100; index++) {
+        const action = plan.actions[index]
+        const outcome = await site.execute(document, action, signal)
+        outcomes.push({ type: action.type, label: first.fields.find(field => field.fieldId === action.fieldId)?.label, path: action.source.path, ...outcome })
+        if (outcome.status === 'filled' && action.type === 'add_record') {
+          plan = site.plan(site.capture(document), facts)
+          index = -1
+        }
+      }
+      const final = site.capture(document)
+      const project = final.repeatableGroups.find(group => group.canonicalGroup === 'projects')
+      return {
+        platform: first.page.platform,
+        sections: first.sections.map(section => section.sectionId),
+        fields: first.fields.length,
+        planned,
+        outcomes,
+        projectCount: project?.recordCount || 0,
+        projectFilled: final.fields.filter(field => field.sectionId === 'projects' && field.evidence?.controlSignals.includes('pingan:existing_value')).map(field => field.label),
+        fixture: (window as unknown as { __fixture: { saveClicks: number; addClicks: number } }).__fixture,
+      }
+    }, profile())
+    assert.equal(output.platform, 'pingan')
+    assert.deepEqual(output.sections, ['basic', 'contact', 'apply', 'salary', 'work', 'education', 'projects'])
+    assert.ok(output.planned.some(action => action.type === 'set_date'))
+    assert.ok(output.planned.some(action => action.type === 'select_option'))
+    assert.ok(output.outcomes.every(outcome => outcome.status === 'filled' && outcome.verified), JSON.stringify(output.outcomes))
+    assert.equal(output.projectCount, 1)
+    assert.deepEqual(output.projectFilled.sort(), ['项目名称', '开始时间', '结束时间', '项目描述', '职责描述'].sort())
+    assert.equal(output.fixture.saveClicks, 0)
+    assert.equal(output.fixture.addClicks, 1)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('平安已有记录整体保留，不从 DOM 序号强配另一条资料', {
+  skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
+}, async () => {
+  const html = await readFile(new URL('../../fixtures/pingan/application.html', import.meta.url), 'utf8')
+  const bundle = await build({
+    entryPoints: [new URL('../src/sites/pingan/index.ts', import.meta.url).pathname],
+    bundle: true, write: false, format: 'iife', globalName: 'pinganFixture', platform: 'browser',
+  })
+  const browser = await chromium.launch()
+  try {
+    const target = await browser.newPage({ serviceWorkers: 'block' })
+    await target.route('**/*', route => route.request().isNavigationRequest()
+      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+      : route.abort())
+    await target.goto(url)
+    await target.addScriptTag({ content: `${bundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+    const output = await target.evaluate(async facts => {
+      const site = (window as unknown as { pinganFixture: { pinganSiteAdapter: typeof pinganSiteAdapter } }).pinganFixture.pinganSiteAdapter
+      document.querySelector<HTMLInputElement>('.work-record input.el-input__inner')!.value = 'USER_OWNED'
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, facts)
+      return {
+        actionSections: plan.actions.map(action => snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId),
+        workManual: plan.manualFields.filter(item => snapshot.fields.find(field => field.fieldId === item.fieldId)?.sectionId === 'work').map(item => item.reason),
+      }
+    }, profile())
+    assert.equal(output.actionSections.includes('work'), false)
+    assert.ok(output.workManual.length > 0)
+    assert.ok(output.workManual.every(reason => reason === 'existing_record_preserved'))
+  } finally {
+    await browser.close()
+  }
+})

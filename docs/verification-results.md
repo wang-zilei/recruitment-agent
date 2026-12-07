@@ -1,5 +1,17 @@
 # Demo 验收记录
 
+## 2026-12-08 v0.1.51 平安专用适配器
+
+平安个人中心简历页从通用层迁移到独立 `pingan-element-v1`。本轮完成真实页面只读取证和脱敏浏览器回归，真实授权页尚未执行写入。
+
+1. 真实登录态识别为 `site / pingan / pingan-element-v1`；只读采集 9 个可见模块、41 个字段、3 个可重复分组，未读取页面已有答案值。
+2. 页面为 Vue 2 + Element UI，不是 Element Plus；日期面板需真实指针事件，下拉和级联弹层挂载到 `body`。
+3. 脱敏回归覆盖文本、单选、日期、下拉、两级级联、工作/教育字段、项目增栏、已有记录保护；保存、上传和提交点击均为 0。
+4. 现有值按字段和记录双层保护；记录中已有任一值时整条记录保持人工，不按 DOM 序号强制关联。
+5. 当前工作/教育初始空白记录下新增入口不可见，首轮每条只填一张；项目空记录已通过新增后填写与回读。
+6. `npm run typecheck`、`npm run test --workspace extension`（130/130）、三端构建和 33 份 JSON 校验通过；`npm run check` 共 275/275 测试通过。
+7. 真实写入、污染数据和站点自动保存行为仍待用户授权页复验；不得把本轮脱敏回归扩写为平安整页填写完成。
+
 ## 2026-12-07 v0.1.50 分析请求超时
 
 比亚迪页面停在“正在只读分析当前页面结构”。调用链确认 `INSPECT_PAGE` 先等待 `activate()`，其中又等待 `REFRESH`；刷新未完成时 `INSPECT` 不会被发送。
@@ -825,3 +837,39 @@ Web 已移除独立“经历声明”导航、整个区块、专用样式及任�
 6. 类型检查、104 项测试、三端构建、19 份 JSON 校验及真实 HTTP smoke 通过。构建只有依赖内部纯函数注释警告，不影响产物生成。
 7. 浏览器测试在本次单独创建的网页 UI 空间完成，未接管此前由用户控制的真实 MV3 验收空间。真实 Chrome 扩展加载、连接与招聘网站回归仍待用户完成对应控制步骤。
 8. 浏览器测试使用 `TEST_*` 占位值，结束后删除测试简历与草稿。临时运行数据与截图位于系统临时目录，不作为项目资料交付；构建后移除三端 `dist`。
+
+## 2026-12-07 阿里巴巴专属适配器重写验收
+
+本轮重写 `extension/src/sites/alibaba/index.ts`（parser `alibaba-atlantis-v2`），并在已授权的真实阿里巴巴校招简历页完成字段级验收。完整取证与设计说明见 `docs/alibaba-site-evidence.md`。
+
+1. 旧版只计划 3 个字段（姓名、邮箱、自我评价），其余 35 个全部人工；更严重的是用 `input.value` 判断下拉占用与回读，而 Next.js Select 选中后 `input.value` 恒为 `""`，导致下拉永远被判为空值。
+2. 新版按记录卡（`.table-field-tiled-item` 的 DOM 顺序）编号，覆盖文本、文本域、静态下拉、远程搜索下拉、tag 多选、年月范围、复选框共 7 类写入器；占用与回读改读 `.next-select-values em`、`.next-tag-body`、日期 trigger 和 `checked`。
+3. 真实页面验收：39 个字段、24 个 action、15 个 manual；**24/24 `filled` 且 `verify()` 通过**，0 个弹层残留。等级字段由页面按会议/期刊自动带入并置 `aria-disabled=true`，适配器标记 `derived_from_venue` 且未写入。
+4. 页脚两项声明保持未勾选；未上传、未保存、未提交。验收后 `page.reload()` 复核全部值与标签清空、仅保留默认 `+86` 区号、4 张原始卡片。
+5. 新增脱敏 Fixture `fixtures/alibaba/`（由真实 outerHTML 结论生成，含弹层、tag、日期面板与派生字段的行为模拟）与 5 条回归用例，全部通过。全量 267 项测试通过，`tsc --noEmit` 与插件构建通过。
+6. JSON 校验通过。校验前有一个 gitignore 的历史崩溃残留 `server/test/.tmp/api-Y7u2Tj/state.json`（内容为 `{invalid_database`，17:14 生成、无进程占用），已单独删除该目录；未触碰其它 `.tmp` 内容。
+7. 版本号同步升到 `0.1.44`（`client.ts`、`package.json`、`manifest.json`），保证已开页面重新注入新逻辑。
+8. 已知限制：不自动增栏（`fillCompany` 用初始快照校验全部 action，`add_record` 也过不了 `actionAllowed`）；本站适配器拒绝模糊匹配（`fuzzy_match_rejected`），因为 `fillActionSchema` 无 `mappingTier` 且运行时把成功原因统一写成 `verified`，无法把模糊命中与精确命中分开统计。
+
+## 2026-12-07 阿里「整轮被一个字段打断」修复
+
+用户反馈真实页面出现「页面结构或字段回读失败，已停止后续填写。」且大量字段空白。根因有两个，均已修复。
+
+1. **弹层未关闭**。`writeSelect` 在候选缺失时直接 `throw`，`closeOverlay` 在其后才执行，导致失败后下拉弹层残留，后续字段全部受影响。已改为 `try/finally` 关闭，`writeRange` 同样处理；`execute` 的兜底清理也不再依赖 signal。
+2. **一个字段的候选缺失会中止整轮**。适配器返回 `failed('option_not_found')`，`fillCompany` 把它判为 `site_write_failed` 并停止。已新增专用原因 `page_option_not_found`：候选缺失发生在任何点击之前，字段保持原状，属于「交由本人处理」，运行时记为 `manual` 并继续。其余未通过回读的写入（`readback_mismatch`、`rollback_unverified`、`popup_not_closed`、`unsupported_control`、`date_out_of_range` 等）仍然整轮停止，保持 fail-closed。
+3. 复现方式：把用户真实确认简历（`server/data/state.json` 中「全字段自动化验收 · 脱敏 Mock（导入）」）与页面上已有的「国家/地区 = 中国香港」组合运行。修复前在 `研究方向` 处中断，其后 8 个字段全空；修复后 **21 个 action 中 20 个 filled 且回读通过**，仅 `研究方向` 记为人工，0 弹层残留，0 整轮停止，声明复选框未勾选。
+4. 新增回归用例：候选缺失后弹层必须为 0 且后续字段仍能写入；运行时把 `page_option_not_found` 记为 `manual` 并继续，而 `failed`/`blocked` 仍停止整轮。全量 270 项测试、`npm run check` 通过；版本升到 `0.1.47`。
+5. 遗留：`研究方向` 页面是 13 个固定 AI 主题，简历里的自由文本（如「信息检索与用户行为分析」）几乎不会命中，该字段长期保持人工；这属于页面选项与资料语义不匹配，不是写入缺陷。
+
+## 2026-12-07 阿里巴巴按 portal.js 源码重写
+
+读 `portal.js`（webpack、无 sourcemap，js-beautify 展开 280,720 行）后定位到真实数据契约与提交逻辑，据此重写适配器并补齐增栏。
+
+1. 源码结论见 `docs/alibaba-form-source-analysis.md`：6 个区块独立 `POST /resume/save`，按 `resume.id` 合并；`nationality/topDegree/languageRank/isMainAuthor/level` 都是代码值；`school/major/laboratory/paper` 提交时只取第一个；「至今」是 `endTime` 为空的派生态；无自动保存。
+2. 新增增栏能力：`capture()` 登记 `semanticRole: 'add_record'` 按钮字段，`plan()` 追加 `add_record`，`execute()` 以记录卡数量增长作为成功判据；运行时增栏成功后重新采集、重新规划，并用 `attempted` 集合避免失败动作重排死循环。
+3. 值域别名：`中国→中国大陆`、`硕士研究生→硕士`、`第一作者→一作/共一`；未命中直接跳过，不做模糊猜测。
+4. 记录覆盖：教育、论文、语言按简历数组逐条填充并自动增栏；页面只有一段「实习/项目经历」，按 实习 → 项目 → 工作 合并（共 9 条）；`competitionsExp` / `reward` 由 `awards[]` 按竞赛/非竞赛拼装。
+5. 无 Web 来源字段（实验室、国家奖学金、交换生、Github、招聘信息来源、是否为主会论文、手机区号）直接跳过，不写人工原因；家庭所在城市改为「籍贯城市优先、现居城市兜底」，实站验证 南京市 → 中国-江苏-南京。
+6. 实站验收（真实确认简历，页面预置「中国香港」）：95 个动作 **95 全部填写并回读通过**，0 整轮中断，0 残留弹层；教育 3 卡、论文 3 卡、语言 3 卡、经历 9 卡；声明复选框未勾选；验收后已 reload 还原。
+7. 回归：`extension/test/alibaba.test.ts` 7 个用例通过（含增栏后第二条教育与语言写入新卡），全量测试与 `npm run check` 通过；版本升到 `0.1.48`。
+8. 说明：`schoolCity`、`researchField` 取最高学历记录；日语「良好」无对应档位而跳过。页面必填的「实验室」在 Web 简历无字段，教育区块仍需本人补齐后才可点保存。

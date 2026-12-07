@@ -3,7 +3,7 @@ import type { FillAction, FillPlan, PageSnapshot, Profile } from '@recruitment/c
 import type { ScanRoot } from '../dom'
 
 export type SiteAdapter = {
-  platform: 'alibaba' | 'bytedance'
+  platform: 'alibaba' | 'bytedance' | 'pingan'
   parser: string
   detect(root: ScanRoot): boolean
   capture(root: ScanRoot): PageSnapshot

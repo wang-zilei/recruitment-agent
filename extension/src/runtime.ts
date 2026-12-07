@@ -514,18 +514,23 @@ export class RecruitmentRuntime {
       return current.kind === 'site' && current.adapter === adapter
     }
     try {
-      const snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
+      let snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
       this.companySnapshot = snapshot
-      const fields = new Map(snapshot.fields.map(field => [field.fieldId, field]))
+      let fields = new Map(snapshot.fields.map(field => [field.fieldId, field]))
       if (!fields.size || fields.size !== snapshot.fields.length || snapshot.page.platform !== adapter.platform) return await this.localRunFailed(signal)
-      const plan = fillPlanSchema.parse(adapter.plan(snapshot, resume.profile))
+      const validate = (candidate: FillPlan, catalog: Map<string, typeof snapshot.fields[number]>) => {
+        const actionFields = new Set(candidate.actions.map(action => action.fieldId))
+        if (actionFields.size !== candidate.actions.length || new Set(candidate.actions.map(action => action.actionId)).size !== candidate.actions.length) return false
+        return !candidate.actions.some(action => {
+          const field = catalog.get(action.fieldId)
+          return !field || !actionAllowed(action, field) || action.type === 'read_field' || action.source.type === 'model'
+        })
+      }
+      let plan = fillPlanSchema.parse(adapter.plan(snapshot, resume.profile))
+      if (!validate(plan, fields)) return await this.localRunFailed(signal)
       const actionFields = new Set(plan.actions.map(action => action.fieldId))
-      if (actionFields.size !== plan.actions.length || new Set(plan.actions.map(action => action.actionId)).size !== plan.actions.length || plan.actions.some(action => {
-        const field = fields.get(action.fieldId)
-        return !field || !actionAllowed(action, field) || action.type === 'read_field' || action.source.type === 'model'
-      })) return await this.localRunFailed(signal)
       const manualReasons = new Map(plan.manualFields.map(field => [field.fieldId, field.reason]))
-      const manual = snapshot.fields.filter(field => !actionFields.has(field.fieldId))
+      const manual = snapshot.fields.filter(field => field.semanticRole !== 'add_record' && !actionFields.has(field.fieldId))
       const results: FieldResult[] = manual.map(field => ({ actionId: `manual:${field.fieldId}`, fieldId: field.fieldId, label: field.label, status: 'manual', verified: false, reason: manualReasons.get(field.fieldId) ?? 'unsupported_control' }))
       const run = { snapshot, actions: plan.actions.map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type })), manualFieldIds: manual.map(field => field.fieldId) }
       this.update({ mode: plan.modelMode, analysis: { fields: fields.size, mapped: plan.actions.length, groups: snapshot.repeatableGroups.length }, progress: { completed: results.length, total: fields.size } })
@@ -537,7 +542,14 @@ export class RecruitmentRuntime {
       await this.registerLocalRun(run, resume, signal)
       let blocked: string | undefined
       const verified = new Map<string, FillAction>()
-      for (const action of plan.actions) {
+      const attempted = new Set<string>()
+      // 增栏会改变页面结构：成功后重新采集并重新规划，让新卡片的字段进入队列。
+      let queue = plan.actions.slice()
+      for (let index = 0; index < queue.length; index++) {
+        const action = queue[index]
+        // 重新规划会重复产出未成功的动作，已经尝试过的不再重试，避免死循环。
+        if (attempted.has(action.actionId)) continue
+        attempted.add(action.actionId)
         if (signal.aborted) return this.getState()
         const field = fields.get(action.fieldId)
         const base = { actionId: action.actionId, fieldId: action.fieldId, label: field?.label, verified: false }
@@ -550,13 +562,25 @@ export class RecruitmentRuntime {
         const outcome = await adapter.execute(this.root, action, signal)
         if (signal.aborted) return this.getState()
         const userOwned = ['existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write'].includes(outcome.reason)
+        // 页面没有与已确认资料对应的候选时字段未被写入，属于「交由本人处理」，不是写入失败；
+        // 其余任何未通过回读的写入仍然整轮停止，保持 fail-closed。
+        const needsUser = userOwned || outcome.reason === 'page_option_not_found'
         const verifiedWrite = outcome.status === 'filled' && outcome.verified && canWrite() && adapter.verify(this.root, action)
-        if (!verifiedWrite && !userOwned) blocked ??= outcome.status === 'blocked' ? 'site_write_blocked' : 'site_write_failed'
+        if (!verifiedWrite && !needsUser) blocked ??= outcome.status === 'blocked' ? 'site_write_blocked' : 'site_write_failed'
         if (verifiedWrite) {
           verified.set(action.actionId, action)
           results.push({ ...base, status: 'filled', verified: true, reason: 'verified' })
         } else {
-          results.push({ ...base, status: outcome.status !== 'blocked' && userOwned ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
+          results.push({ ...base, status: outcome.status !== 'blocked' && needsUser ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
+        }
+        if (verifiedWrite && action.type === 'add_record') {
+          snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
+          this.companySnapshot = snapshot
+          fields = new Map(snapshot.fields.map(item => [item.fieldId, item]))
+          const next = fillPlanSchema.parse(adapter.plan(snapshot, resume.profile))
+          if (!validate(next, fields)) { blocked ??= 'site_write_failed'; break }
+          queue = next.actions.filter(item => !attempted.has(item.actionId))
+          index = -1
         }
       }
       const final = results.map(result => {

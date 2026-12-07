@@ -19,7 +19,10 @@ export function safeField(field: FieldSnapshot): boolean {
 
 
 export function actionAllowed(action: FillAction, field: FieldSnapshot): boolean {
-  if (action.fieldId !== field.fieldId || !safeField(field)) return false
+  if (action.fieldId !== field.fieldId) return false
+  // 增栏是结构操作：只允许按钮自身声明的语义角色，不进入字段写入白名单。
+  if (action.type === 'add_record') return field.semanticRole === 'add_record' && field.editable && !forbiddenLabel.test(field.label)
+  if (!safeField(field)) return false
   const allowed: Record<FieldSnapshot['controlType'], string[]> = {
     text: ['set_text', 'read_field'], textarea: ['set_text', 'read_field'], select: ['select_option', 'read_field'],
     search_select: ['select_option', 'select_popup_option', 'open_popup', 'read_field'], radio: ['choose_radio', 'read_field'], checkbox: ['choose_checkbox', 'read_field'],
