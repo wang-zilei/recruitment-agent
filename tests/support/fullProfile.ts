@@ -134,8 +134,8 @@ export function fullCoverageProfile(): Profile {
       venue: '测试数据工程期刊', isCoreJournal: '是', details: '研究简历解析质量和字段回读指标。',
     },
     {
-      title: '面向招聘表单的字段映射评测方法（测试论文三）', authorOrder: '通讯作者', publishedAt: '2025-06',
-      venue: '测试人工智能会议', isCoreJournal: '是', details: '用于验证 Web 月份字段、论文字段映射和自动化填写回读。',
+      title: '面向招聘表单的字段映射评测方法（测试论文三）', authorOrder: '通讯作者', publishedAt: '2025-06-18',
+      venue: '测试人工智能会议', isCoreJournal: '是', details: '用于验证论文发表日期、字段映射和自动化填写回读。',
     },
   ].map((variant, index) => seededRecord<Profile['papers'][number]>('papers', `fixture-paper-${index + 1}`, variant))
   profile.patents = [

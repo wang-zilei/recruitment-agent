@@ -291,8 +291,8 @@
             "authorOrder": "通讯作者",
             "venue": "测试人工智能会议",
             "isCoreJournal": "是",
-            "details": "用于验证 Web 月份字段、论文字段映射和自动化填写回读。",
-            "publishedAt": "2025-06"
+            "details": "用于验证论文发表日期、字段映射和自动化填写回读。",
+            "publishedAt": "2025-06-18"
           }
         ],
         "patents": [

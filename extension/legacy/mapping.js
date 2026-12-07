@@ -181,6 +181,9 @@
   }
 
   function awardType(type, name, level) {
+    const confirmed = normalize(type);
+    if (["奖学金", "竞赛奖项", "评优表彰"].includes(confirmed)) return confirmed;
+    if (confirmed === "荣誉称号") return "评优表彰";
     const text = `${type || ""} ${name || ""} ${level || ""}`;
     if (/奖学金|助学金/.test(text)) return "奖学金";
     if (/竞赛|比赛|大赛|挑战杯|创新创业|学科竞赛/.test(text)) return "竞赛奖项";

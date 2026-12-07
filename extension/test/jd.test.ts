@@ -16,6 +16,7 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
   skip: !executablePath && !existsSync(chromium.executablePath()) && '需要本机 Chrome 或 Playwright Chromium',
 }, async () => {
   const html = await readFile(new URL('../../fixtures/jd/application.html', import.meta.url), 'utf8')
+  const { resumes: [{ profile: { awards, papers } }] } = JSON.parse(await readFile(new URL('../../fixtures/full-profile.acceptance.backup.json', import.meta.url), 'utf8'))
   const scripts = await Promise.all(['profile', 'mapping', 'antd', 'form-executor', 'jd-adapter'].map(name => (
     readFile(new URL(`../legacy/${name}.js`, import.meta.url), 'utf8')
   )))
@@ -25,11 +26,12 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
     // Intercept everything; the URL only exercises the adapter's exact route guard.
     await page.route('**/*', route => route.request().isNavigationRequest()
       ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : route.abort())
-    const run = async (input: { data: object; reject?: string; rejectClear?: boolean; stick?: string; preset?: string; existingRecords?: boolean }) => {
+    const run = async (input: { data: object; reject?: string; rejectClear?: boolean; stick?: string; preset?: string; existingRecords?: boolean; rerunAwards?: object }) => {
       await page.goto('https://campus.jd.com/#/resume?type=present')
       await page.reload()
-      await page.addScriptTag({ content: scripts.join('\n') })
-      return page.evaluate(async ({ data, reject, rejectClear, stick, preset, existingRecords }) => {
+      // tsx's function naming helper is not serialized with page.evaluate().
+      await page.addScriptTag({ content: `${scripts.join('\n')}\nglobalThis.__name = fn => fn;` })
+      return page.evaluate(async ({ data, reject, rejectClear, stick, preset, existingRecords, rerunAwards }) => {
         const fixture = window as unknown as {
           jdFixtureAudit: { dateOpens: string[]; commits: string[][]; searches: string[]; adds: number }; jdFixtureReject?: string; jdFixtureRejectClear?: boolean; jdFixtureStick?: string;
           JdPocAdapter: { fill(profile: object): Promise<{ reason?: string; report: { field: string; status: string; reason?: string }[] }> };
@@ -44,14 +46,23 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
         }
         const start = performance.now()
         const result = await fixture.JdPocAdapter.fill(data)
+        const readCards = (section: string) => Array.from(document.querySelectorAll(`${section} .formGroupItem`), card =>
+          Array.from(card.querySelectorAll('input, textarea, .ant-select-selection'),
+            node => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement
+              ? node.value : node.querySelector('.ant-select-selection-selected-value')?.textContent ?? ''))
+        const awardValues = readCards('#honor')
+        const commits = [...fixture.jdFixtureAudit.commits]
+        let rerunReport
+        if (rerunAwards) {
+          const name = document.querySelectorAll<HTMLInputElement>('#honor [data-award-dependent] input')[2]
+          if (name) name.value = ''
+          rerunReport = (await fixture.JdPocAdapter.fill(rerunAwards)).report
+        }
         return { ...result, audit: fixture.jdFixtureAudit, timeMs: Math.round(performance.now() - start),
           dates: Array.from(document.querySelectorAll<HTMLInputElement>('.ant-calendar-picker-input'), input => input.value),
           popupCount: document.querySelectorAll('.ant-calendar-picker-container, .ant-select-dropdown').length,
           projectNames: Array.from(document.querySelectorAll<HTMLInputElement>('.program input:not([readonly])'), input => input.value),
-          patents: Array.from(document.querySelectorAll('#patent .formGroupItem'), card =>
-            Array.from(card.querySelectorAll('input, textarea, .ant-select-selection'),
-              (node) => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement
-                ? node.value : node.querySelector('.ant-select-selection-selected-value')?.textContent ?? '')),
+          patents: readCards('#patent'), awardValues, commits, rerunReport, rerunAwardValues: readCards('#honor'),
         }
       }, input)
     }
@@ -64,6 +75,24 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
     assert.equal(success.report.filter(item => item.field === 'projects.period' && item.status === 'filled').length, 2)
     assert.equal(success.report.find(item => item.field === 'education.degree')?.status, 'filled')
     assert.equal(success.report.find(item => item.field === 'education.school')?.status, 'filled')
+
+    const mixed = await run({ data: { awards, papers }, rerunAwards: { awards: [
+      { ...awards[0], type: '竞赛奖项', name: '不同类型不可覆盖' },
+      { ...awards[1], name: '同类型的另一条荣誉' },
+      { ...awards[2], level: '校级' },
+    ] } })
+    const expectedAwards = [
+      ['奖学金', '校级', awards[0].name, awards[0].date, awards[0].description],
+      ['评优表彰', '省市级', awards[1].name, awards[1].date, awards[1].description],
+      ['竞赛奖项', '国家级', awards[2].name, awards[2].date, awards[2].description],
+    ]
+    assert.deepEqual(mixed.awardValues, expectedAwards)
+    assert.deepEqual(mixed.rerunAwardValues, expectedAwards)
+    assert.deepEqual(mixed.commits.filter(([key]) => key.startsWith('paper-')), papers.map((paper: { publishedAt: string }, i: number) => [`paper-${i}`, paper.publishedAt]))
+    assert.equal(mixed.report.filter(item => item.field === 'papers.publishedAt' && item.status === 'filled').length, 3)
+    assert.ok(mixed.rerunReport?.some(item => item.field === 'awards.type' && item.reason === 'existing_record_preserved'))
+    assert.ok(mixed.rerunReport?.some(item => item.field === 'awards.name' && item.reason === 'existing_record_preserved'))
+    assert.equal(mixed.popupCount, 0)
 
     const patent = { type: '发明专利', name: '测试成果甲', registrationNumber: 'TEST-A', registrationDate: '2024-02-29', inventorOrder: '第二发明人', summary: '示例简介甲' }
     const copyright = { type: '软件著作权（软著）', name: '测试成果乙', registrationNumber: 'TEST-B', registrationDate: '2025-06-12', inventorOrder: '共同第一发明人', summary: '示例简介乙' }

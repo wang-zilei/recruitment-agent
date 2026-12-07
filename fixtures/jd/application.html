@@ -7,6 +7,7 @@
 <section class="info"></section>
 <section class="edu"></section>
 <section class="program"></section>
+<section id="honor"></section>
 <section id="thesis"></section>
 <section id="patent"></section>
 <script>
@@ -15,6 +16,7 @@
   const date = (key, value = '') => `<span class="ant-calendar-picker"><input class="ant-calendar-picker-input" data-key="${key}" value="${value}" readonly></span>`;
   const select = (key, search = false) => `<div class="ant-select"><div class="ant-select-selection" role="combobox" aria-controls="${key}-list" aria-expanded="false" data-key="${key}"><span>请选择</span>${search ? '<input class="ant-select-search__field">' : ''}</div></div>`;
   const project = (index, start = '', end = '') => `<div class="formGroupItem" data-index="${index}">${field('项目名称', '<input>')}${field('起止时间', `<span class="dateRangeStartPicker___39xpV">${date(index + '-start', start)}</span><span class="dateRangeEndPicker___fhag9">${date(index + '-end', end)}</span>`)}</div>`;
+  const award = index => `<div class="formGroupItem">${field('奖项类型', select(`award-type-${index}`))}<div data-award-dependent></div>${field('获奖时间', date(`award-${index}`))}${field('获奖情况', '<textarea></textarea>')}</div>`;
   const paper = index => `<div class="formGroupItem">${field('论文名称', '<input>')}${field('发表时间', date(`paper-${index}`))}</div>`;
   const patent = index => `<div class="formGroupItem">${field('成果类型', select(`patent-type-${index}`))}${field('成果名称', '<input>')}${field('登记号', '<input>')}${field('登记日期', date(`patent-${index}`))}${field('发明人排名', select(`patent-rank-${index}`))}${field('核心简介', '<textarea></textarea>')}</div>`;
   document.querySelector('.info').innerHTML = field('出生日期', date('birth'));
@@ -25,7 +27,7 @@
     audit.adds++;
     if (!window.jdFixtureRejectAdd) setTimeout(() => currentTarget.insertAdjacentHTML('beforebegin', project(audit.adds)), 35);
   };
-  for (const [id, createCard] of [['thesis', paper], ['patent', patent]]) {
+  for (const [id, createCard] of [['honor', award], ['thesis', paper], ['patent', patent]]) {
     const section = document.getElementById(id);
     section.innerHTML = '<button type="button">+ 添加</button>';
     section.firstChild.onclick = event => {
@@ -83,11 +85,20 @@
         combo.firstChild.textContent = label;
         combo.setAttribute('aria-expanded', 'false');
         menu.remove();
+        if (key.startsWith('award-type-')) {
+          const index = key.slice('award-type-'.length);
+          const dependent = combo.closest('.formGroupItem').querySelector('[data-award-dependent]');
+          setTimeout(() => {
+            dependent.innerHTML = field(`${label}级别`, select(`award-level-${index}`)) + field(`${label}名称`, '<input maxlength="30">');
+          }, 45);
+        }
       };
       return option;
     };
     const choices = (...labels) => menu.firstChild.replaceChildren(...labels.map(choice));
     if (key === 'degree') choices('本科');
+    if (key.startsWith('award-type-')) choices('奖学金', '评优表彰', '竞赛奖项');
+    if (key.startsWith('award-level-')) choices('国家级', '省市级', '校级');
     if (key.startsWith('patent-type-')) choices('发明专利', '实用新型专利', '外观设计专利', '软件著作权（软著）');
     if (key.startsWith('patent-rank-')) choices('独立发明人/独立著作人', '第一发明人/第一著作人', '第二发明人/第二著作人', '第三及以后发明人/著作人');
     if (key === 'school') {

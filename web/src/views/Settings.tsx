@@ -25,7 +25,7 @@ export function SettingsView({ controller, notify, onImport }: { controller: Wor
   const loadFullProfileFixture = async () => {
     setFixtureLoading(true)
     try {
-      const response = await fetch('/fixtures/full-profile.acceptance.backup.json')
+      const response = await fetch('/fixtures/full-profile.acceptance.backup.json', { cache: 'no-store' })
       if (!response.ok) throw new Error('全字段 Mock 资料读取失败。')
       setBackup(parseBackup(await response.text())); setAcknowledged(false)
     } catch (reason) { notify(reason instanceof Error ? reason.message : '全字段 Mock 资料读取失败。', true) }

@@ -333,25 +333,38 @@
   }
 
   async function fillAwards(report, records) {
-    const root = sectionRoot("honor");
+    const section = () => sectionRoot("honor");
+    const root = section();
     if (!root) return log(report, { field: "awards[]", status: "failed", reason: "section_not_found" });
     const achieved = await ensureCount(root, "奖项类型", records.length);
     if (achieved < records.length) {
       log(report, { field: "awards[]", status: "needs_review", reason: "record_count_not_reached", requested: records.length, achieved });
     }
-    for (let i = 0; i < records.length; i += 1) {
+    for (let i = 0; i < Math.min(achieved, records.length); i += 1) {
       const item = records[i];
       const type = mapping().awardType(item.type, item.name, item.level);
       const level = mapping().mapOption(mapping().AWARD_LEVEL_MAP, item.level);
-      const typeStatus = await fillRow(report, "awards.type", () => nthRow(sectionRoot("honor"), "奖项类型", i), "select", type);
-      const levelLabel = type === "奖学金" ? "奖学金级别" : type === "评优表彰" ? "评优表彰级别" : "奖项级别";
-      const nameLabel = type === "奖学金" ? "奖学金名称" : type === "评优表彰" ? "评优表彰名称" : "奖项名称";
-      const row = (label) => () => recordRow(sectionRoot("honor"), "奖项类型", i, label);
-      if (typeStatus === "filled") {
-        if (level.value || item.name) await antd().waitFor(() => (!level.value || row(levelLabel)()) && (!item.name || row(nameLabel)()), 800);
-        await fillRow(report, "awards.level", row(levelLabel), "select", level.value);
-        await fillRow(report, "awards.name", row(nameLabel), "text", item.name);
+      const row = (label) => () => recordRow(section(), "奖项类型", i, label);
+      const typeRow = row("奖项类型");
+      const selected = typeRow()?.querySelector(selectedValue);
+      if (selected) {
+        const current = compact(selected.getAttribute("title") || selected.textContent);
+        log(report, { field: "awards.type", status: "needs_review", reason: current === type ? "existing_value_preserved" : "existing_record_preserved" });
+        // JD clears level and name on a type change, so never reselect a populated type.
+        if (current !== type) continue;
+      } else if (await fillRow(report, "awards.type", typeRow, "select", type, { preserveExisting: true }) !== "filled") {
+        continue;
       }
+      const levelRow = row(`${type}级别`);
+      const nameRow = row(`${type}名称`);
+      if (level.value || item.name) await antd().waitFor(() => (!level.value || levelRow()) && (!item.name || nameRow()), 800);
+      const existingName = nameRow()?.querySelector("input")?.value.trim();
+      if (existingName && existingName !== item.name) {
+        log(report, { field: "awards.name", status: "needs_review", reason: "existing_record_preserved" });
+        continue;
+      }
+      await fillRow(report, "awards.level", levelRow, "select", level.value, { preserveExisting: true });
+      await fillRow(report, "awards.name", nameRow, "text", item.name);
       await fillRow(report, "awards.date", row("获奖时间"), "date", item.date);
       await fillRow(report, "awards.description", row("获奖情况"), "text", item.description);
     }
