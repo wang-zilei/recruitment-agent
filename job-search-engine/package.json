@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "ledger": "../node_modules/.bin/tsx src/sources/cli.ts",
+    "refresh": "../node_modules/.bin/tsx src/cli.ts",
     "test": "../node_modules/.bin/tsx --test test/*.test.ts",
     "typecheck": "../node_modules/.bin/tsc --noEmit -p tsconfig.json"
   },

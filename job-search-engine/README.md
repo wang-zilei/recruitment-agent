@@ -4,7 +4,7 @@
 
 本子项目把岗位发现升级为可持续的产品能力：维护公司招聘来源，用纯脚本定时采集岗位和 JD，计算岗位状态，并向 Web 提供全量检索和基于已确认简历的高匹岗位。
 
-`job-discovery/` 是上游来源实验和 HTTP 采集器底座；本目录负责来源台账、调度、岗位索引、匹配和查询。当前已完成 M1 首轮来源聚类、候选台账转换和两批匿名 HTTP 验证。详细依据见 [策略与可行性](docs/strategy-2026-12-07.md) 与 [第二批 HTTP 验证](docs/m1-http-batch2-2026-12-07.md)。
+`job-discovery/` 是上游来源实验和 HTTP 采集器底座；本目录负责来源台账、调度、岗位索引、匹配和查询。当前已完成 M1 来源验证，以及 M2 首个数据链路和 Feishu 极兔列表刷新。详细依据见 [策略与可行性](docs/strategy-2026-12-07.md)、[第二批 HTTP 验证](docs/m1-http-batch2-2026-12-07.md) 与 [岗位索引刷新验收](docs/job-index-feishu-refresh-2026-12-07.md)。
 
 ## 目标与非目标
 
@@ -51,6 +51,17 @@
 | `JobIndex` | 岗位版本、JD 状态、有效状态、内容指纹和字段证据 |
 | `Matcher` | 硬条件、岗位方向、技能/经历、城市排序和理由 |
 | `SearchApi` | 面向前端的筛选、全文检索、高匹排序和详情 |
+
+已实现首版 `JobIndex` 和 Feishu 列表采集器：
+
+```bash
+cd job-search-engine
+npm test
+npm run typecheck
+npm run refresh -- --source feishu-jt
+```
+
+结果默认写入 Git 忽略的 `.local/job-index/`。Feishu 极兔当前为手工刷新来源，范围是公开社招/全职及少量实习岗位，不代表校招已覆盖。
 
 ## 来源与岗位契约
 
@@ -106,8 +117,8 @@
 | 阶段 | 交付 |
 | --- | --- |
 | M0 | 策略、官网 JD 烟测、两轮对账和匹配规则；2026-12-07 完成 |
-| M1 | 招聘 URL 聚类、来源候选台账和纯 HTTP 可采性报告 |
-| M2 | 百度、拼多多全量翻页、JD 详情、对账和连续 7 天刷新 |
+| M1 | 招聘 URL 聚类、来源候选台账和纯 HTTP 可采性报告；2026-12-07 完成 |
+| M2 | Feishu 极兔列表刷新与岗位索引首段完成；百度、拼多多全量翻页、JD 详情和连续 7 天刷新待完成 |
 | M3 | checkpoint、调度、增量、失败恢复、岗位版本和查询 API |
 | M4 | 简历接入、规则排序、高匹理由、全量筛选和详情页 |
 | M5 | 每次接入一个有明确 HTTP 证据的 ATS 租户 |
@@ -131,11 +142,11 @@ job-search-engine/
 ├── README.md
 ├── PROJECT_STATUS.md
 ├── docs/
-├── src/{sources,collectors,adapters,index,matching,api}/
+├── src/{sources,collectors,model,store,adapters,index,matching,api}/
 ├── fixtures/
 └── test/
 ```
 
 `data/`、`.local/`、原始响应和 checkpoint 只留本地或受控存储，不提交。
 
-后续会话先读 `PROJECT_STATUS.md` 和策略文档，从 M1 开始，不跳过来源核验直接写通用爬虫。
+后续会话先读 `PROJECT_STATUS.md` 和策略文档，从 M2 的统一索引、查询 API 和连续刷新开始，不跳过来源核验直接写通用爬虫。
