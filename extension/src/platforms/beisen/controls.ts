@@ -255,13 +255,11 @@ function actionError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error))
 }
 
-function resultFromError(error: unknown, layer?: HTMLElement): BeisenActionResult {
+/** Classifies a field error without turning a local obstruction into a whole-page block. */
+export function beisenActionResultFromError(error: unknown, layer?: HTMLElement): BeisenActionResult {
   const failure = actionError(error)
   if (layer && visible(layer)) {
     return { status: 'blocked', reason: `popup_residual:${failure.message}`, verified: false }
-  }
-  if (failure.message.startsWith('control_obstructed')) {
-    return { status: 'blocked', reason: failure.message, verified: false }
   }
   return { status: 'failed', reason: failure.message, verified: false }
 }
@@ -281,7 +279,7 @@ export async function fillBeisenText(binding: BeisenFieldBinding, value: string)
       ? { status: 'filled', reason: 'value_readback_matched', verified: true }
       : { status: 'failed', reason: 'value_readback_mismatch', verified: false }
   } catch (error) {
-    return resultFromError(error)
+    return beisenActionResultFromError(error)
   }
 }
 
@@ -304,7 +302,7 @@ export async function chooseBeisenRadio(binding: BeisenFieldBinding, value: stri
       ? { status: 'filled', reason: 'radio_readback_matched', verified: true }
       : { status: 'failed', reason: 'radio_readback_mismatch', verified: false }
   } catch (error) {
-    return resultFromError(error)
+    return beisenActionResultFromError(error)
   }
 }
 
@@ -333,7 +331,7 @@ export async function chooseBeisenSelect(binding: BeisenFieldBinding, value: str
       : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
   } catch (error) {
     if (trigger) await discardLayer(layer, trigger)
-    return resultFromError(error, layer)
+    return beisenActionResultFromError(error, layer)
   }
 }
 
@@ -370,7 +368,7 @@ export async function chooseBeisenMultiSelect(binding: BeisenFieldBinding, value
       : { status: 'failed', reason: 'multi_select_readback_mismatch', verified: false }
   } catch (error) {
     if (trigger) await discardLayer(layer, trigger)
-    return resultFromError(error, layer)
+    return beisenActionResultFromError(error, layer)
   }
 }
 
@@ -407,7 +405,7 @@ export async function chooseBeisenDictionary(binding: BeisenFieldBinding, value:
       : { status: 'failed', reason: 'dictionary_readback_mismatch', verified: false }
   } catch (error) {
     if (trigger) await discardLayer(layer, trigger)
-    return resultFromError(error, layer)
+    return beisenActionResultFromError(error, layer)
   }
 }
 
@@ -453,7 +451,7 @@ export async function chooseBeisenArea(binding: BeisenFieldBinding, value: strin
       : { status: 'failed', reason: 'area_readback_mismatch', verified: false }
   } catch (error) {
     if (trigger) await discardLayer(layer, trigger)
-    return resultFromError(error, layer)
+    return beisenActionResultFromError(error, layer)
   }
 }
 
@@ -478,7 +476,7 @@ export async function setBeisenDay(binding: BeisenFieldBinding, value: string): 
       : { status: 'failed', reason: 'day_readback_mismatch', verified: false }
   } catch (error) {
     if (trigger) await discardLayer(layer, trigger)
-    return resultFromError(error, layer)
+    return beisenActionResultFromError(error, layer)
   }
 }
 
@@ -546,7 +544,7 @@ export async function setBeisenMonth(binding: BeisenFieldBinding, value: string)
       : { status: 'failed', reason: 'month_readback_mismatch', verified: false }
   } catch (error) {
     if (trigger) await discardLayer(layer, trigger)
-    return resultFromError(error, layer)
+    return beisenActionResultFromError(error, layer)
   }
 }
 
@@ -580,7 +578,7 @@ export async function chooseBeisenAutocomplete(binding: BeisenFieldBinding, valu
       : { status: 'failed', reason: 'autocomplete_readback_mismatch', verified: false }
   } catch (error) {
     if (trigger) await discardLayer(layer, trigger)
-    return resultFromError(error, layer)
+    return beisenActionResultFromError(error, layer)
   }
 }
 
@@ -597,7 +595,7 @@ export async function setBeisenUntilNow(binding: BeisenFieldBinding, checked: bo
       ? { status: 'filled', reason: 'until_now_readback_matched', verified: true }
       : { status: 'failed', reason: 'until_now_readback_mismatch', verified: false }
   } catch (error) {
-    return resultFromError(error)
+    return beisenActionResultFromError(error)
   }
 }
 
@@ -638,7 +636,7 @@ export async function addBeisenRecord(
       ? { status: 'filled', reason: 'record_count_increased', verified: true }
       : { status: 'failed', reason: 'record_count_unchanged', verified: false }
   } catch (error) {
-    return resultFromError(error)
+    return beisenActionResultFromError(error)
   }
 }
 

@@ -32,6 +32,16 @@
 4. 带“请选择”“请选择日期”等弹层提示的普通文本输入标记为 `popup`，通用层不写入，返回 `popup_control_requires_platform_route`。
 5. 通用路由恢复至少 3 个唯一资料字段门槛；不足时返回 `insufficient_unique_resume_facts`。
 
+## 2026-12-07 v0.1.48 日志校正
+
+实际导出的 v0.1.47 日志显示，平安 Session 为 45 个采集字段、2 filled、19 manual、24 unsupported，0 failed。此前分析页展示的“可识别字段”来自路由证据数，不等于最终 FillPlan 动作数，导致预览与结果不一致。
+
+1. 通用层分析改为真实执行 `GenericFillSession.preview()`，返回 `autoFillable` 和 `manualFields`，并在字段清单中显示每个字段是 ready、manual 还是 unknown，以及人工原因。
+2. 分析后预计自动填写为 0 时，界面不再提供可执行的确认填写按钮，也不发送 `START_FILL`。
+3. 平安日志中的 43 个未自动填写字段分别为：7 个弹层控件、15 个只读/需本人控件、17 个未映射字段、2 个已有值、2 个投递专属问题。通用层不会把这些字段伪装成已识别可填写。
+4. 杰瑞北森日志为 6 filled、23 manual、2 failed、6 skipped。失败字段是“生日 `popup_not_opened`”和“民族 `control_obstructed:div`”；旧逻辑把单字段遮挡升级为 `page_popup_blocked`，导致后续增栏动作全部跳过。
+5. 北森只在可见弹层残留或回滚无法确认时阻断整页；普通 `control_obstructed` 现在记录该字段 failed 并继续其他独立字段。
+
 ## 2026-12-07 平安银行分模块表单
 
 真实授权页 `https://talent.pingan.com/recruit/personalcenter.html#/resume` 将一份简历拆为 6 个可见 Element Plus 表单，分别对应基本信息、联系信息、求职意向、薪酬信息、工作经历和教育经历。6 个表单均为 `form.el-form.resume`，直接父容器均为 `.form-wrapper`，共同位于一个编辑容器内。

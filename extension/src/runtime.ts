@@ -35,8 +35,10 @@ export type RuntimeInspection = {
   detection: Detection
   platform?: string
   parser: string
+  autoFillable?: number
+  manualFields?: number
   sections: { sectionId: string; label: string; canonicalGroup: string | null }[]
-  fields: { fieldId: string; sectionId: string; label: string; controlType: string; required: boolean; editable: boolean }[]
+  fields: { fieldId: string; sectionId: string; label: string; controlType: string; required: boolean; editable: boolean; status: 'ready' | 'manual' | 'unknown'; reason?: string }[]
 }
 const zeroSummary = (): FillSummary => ({ filled: 0, failed: 0, manual: 0, skipped: 0 })
 
@@ -153,13 +155,32 @@ export class RecruitmentRuntime {
     const route = this.route()
     const snapshot = this.capture()
     const runtime = this.routeRuntime(route)
+    let preview: ReturnType<GenericFillSession['preview']> | undefined
+    if (route.kind === 'generic') {
+      const resume = this.workspace?.resumes.find(item => item.id === this.state.activeResumeId)
+      if (resume) {
+        const session = new GenericFillSession(route.forms, resume.profile)
+        try { preview = session.preview() } finally { session.dispose() }
+      }
+    }
+    const previewByField = new Map(preview?.map(row => [row.fieldId, row]) || [])
     return {
       capturedAt: snapshot.capturedAt,
       page: snapshot.page,
       detection: route.detection,
       ...runtime,
+      ...(preview ? { autoFillable: preview.filter(row => row.status === 'ready').length, manualFields: preview.filter(row => row.status === 'manual').length } : {}),
       sections: snapshot.sections.map(section => ({ sectionId: section.sectionId, label: section.label, canonicalGroup: section.canonicalGroup })),
-      fields: snapshot.fields.map(field => ({ fieldId: field.fieldId, sectionId: field.sectionId, label: field.label, controlType: field.controlType, required: field.required, editable: field.editable })),
+      fields: snapshot.fields.map(field => ({
+        fieldId: field.fieldId,
+        sectionId: field.sectionId,
+        label: field.label,
+        controlType: field.controlType,
+        required: field.required,
+        editable: field.editable,
+        status: previewByField.get(field.fieldId)?.status || 'unknown',
+        ...(previewByField.get(field.fieldId)?.reason ? { reason: previewByField.get(field.fieldId)!.reason } : {}),
+      })),
     }
   }
 

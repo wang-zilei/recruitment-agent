@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { ScanRoot } from '../src/dom'
 import {
+  beisenActionResultFromError,
   beisenValueMatches,
   captureBeisenPage,
   classifyBeisenField,
@@ -97,6 +98,11 @@ test('Beisen control types follow the observed Phoenix structures', () => {
   assert.equal(classifyBeisenField(fakeItem({ autocomplete: true }), '学校名称'), 'autocomplete')
   assert.equal(classifyBeisenField(fakeItem({ file: true }), '简历附件'), 'file')
   assert.equal(classifyBeisenField(fakeItem({}), '未知控件'), 'unsupported')
+})
+
+test('Beisen local obstruction fails one field instead of blocking the page', () => {
+  assert.deepEqual(beisenActionResultFromError(new Error('control_obstructed:div')), { status: 'failed', reason: 'control_obstructed:div', verified: false })
+  assert.deepEqual(beisenActionResultFromError(new Error('popup_not_opened')), { status: 'failed', reason: 'popup_not_opened', verified: false })
 })
 
 test('Beisen date shell uses the calendar icon instead of a select arrow', () => {

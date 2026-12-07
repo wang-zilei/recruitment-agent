@@ -135,7 +135,7 @@ export type ControlAdapter = {
 2. 状态：2026-11-24 用户确认 v0.1.15 已知问题修复；北森阶段暂停，恢复条件见 `docs/beisen-closeout.md`。
 3. 证据与设计：`docs/beisen-adapter-design.md`；脱敏 Fixture：`fixtures/beisen/application.html`。
 4. 复用方法见 `docs/ats-beisen-lessons.md`；服务端北森计划作为后续独立任务。
-5. 边界：不登录、不处理验证码、不上传、不同意条款、不保存、不提交；遮挡时标记 blocked，不猜选择器。
+5. 边界：不登录、不处理验证码、不上传、不同意条款、不保存、不提交；普通控件遮挡只记该字段 failed，可见弹层残留或回滚无法确认时才标 blocked。
 
 ## 北森已确认与待确认
 

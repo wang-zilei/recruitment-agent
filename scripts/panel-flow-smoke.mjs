@@ -19,8 +19,8 @@ await page.evaluate(async () => {
   window.PanelCheck = { requests: [], phase: 'analyzing', inspections: 0, starts: 0, statuses: [] }
   Object.defineProperty(window, 'chrome', { configurable: true, value: {
     runtime: { sendMessage: async message => {
-      if (message.op === 'PANEL_STATE') return { ok: true, data: { resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1 }], activeResumeId: 'test', installId: 'test', connected: true, offline: false, version: '0.1.45', logs: [], drafts: {} } }
-      if (message.op === 'INSPECT_PAGE') { window.PanelCheck.inspections++; return { ok: true, data: { capturedAt: '2026-12-07', page: { url: 'https://example.test/apply', title: '招聘申请', hostname: 'example.test' }, detection: { eligible: true, reason: 'generic_fallback', controls: 58, recognized: 31 }, platform: 'generic', parser: 'generic-native-v2', tabId: 41, sections: [], fields: Array.from({ length: 58 }, (_, index) => ({ fieldId: `f${index}`, sectionId: 'basic', label: index ? `字段 ${index}` : '姓名', controlType: 'text', required: false, editable: true })) } } }
+      if (message.op === 'PANEL_STATE') return { ok: true, data: { resumes: [{ id: 'test', name: 'TEST_RESUME', profile, revision: 1 }], activeResumeId: 'test', installId: 'test', connected: true, offline: false, version: '0.1.48', logs: [], drafts: {} } }
+      if (message.op === 'INSPECT_PAGE') { window.PanelCheck.inspections++; return { ok: true, data: { capturedAt: '2026-12-07', page: { url: 'https://example.test/apply', title: '招聘申请', hostname: 'example.test' }, detection: { eligible: true, reason: 'generic_fallback', controls: 58, recognized: 31 }, platform: 'generic', parser: 'generic-native-v2', tabId: 41, autoFillable: 31, manualFields: 27, sections: [], fields: Array.from({ length: 58 }, (_, index) => ({ fieldId: `f${index}`, sectionId: 'basic', label: index ? `字段 ${index}` : '姓名', controlType: 'text', required: false, editable: true, status: index < 31 ? 'ready' : 'manual', ...(index >= 31 ? { reason: 'unknown_field' } : {}) })) } } }
       if (message.op === 'START_FILL') { window.PanelCheck.starts++; return { ok: true, data: { started: true, tabId: 41 } } }
       if (message.op === 'PAGE_STATUS') {
         window.PanelCheck.statuses.push(message.payload.tabId)
@@ -31,8 +31,8 @@ await page.evaluate(async () => {
   } })
   await import('/@fs/Users/admin/Documents/ChatGPT/recruitment-agent/extension/src/panel.tsx')
 })
-await page.waitForSelector('text="确认填写当前页 · 31 个可识别字段"')
-await page.click('text="确认填写当前页 · 31 个可识别字段"')
+await page.waitForSelector('text="确认填写当前页 · 31 个字段"')
+await page.click('text="确认填写当前页 · 31 个字段"')
 await page.waitForSelector('text="分析表单结构"')
 await page.evaluate(() => { window.PanelCheck.phase = 'preparing' })
 await page.waitForSelector('text="处理记录依赖"')

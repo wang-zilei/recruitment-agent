@@ -24,6 +24,7 @@ export { planBeisen } from './planner'
 
 export {
   addBeisenRecord,
+  beisenActionResultFromError,
   beisenValueMatches,
   chooseBeisenArea,
   chooseBeisenAutocomplete,
