@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ZodError, z } from 'zod';
-import { convertSourceClusterRecords } from './official-source';
-import { parseSourceClusterRecord } from './official-source-schema';
+import { convertSourceClusterRecords, filterSourceClusterRecordsBySnapshot, type DiscoverySnapshot } from './official-source';
+import { parseSourceClusterRecord, type SourceClusterRecord } from './official-source-schema';
 import { UnsafeSourceUrlError, canonicalizeEntryUrl } from './url';
 
 const clusterFileSchema = z
@@ -14,16 +14,33 @@ const clusterFileSchema = z
   })
   .passthrough();
 
+const discoverySnapshotSchema = z
+  .object({
+    source: z.object({ site: z.string().min(1) }).passthrough(),
+    records: z.array(
+      z
+        .object({
+          source_record_id: z.string().min(1),
+          source_url_type: z.string().nullable().optional(),
+          apply_url: z.string().nullable().optional(),
+          announcement_url: z.string().nullable().optional(),
+        })
+        .passthrough(),
+    ),
+  })
+  .passthrough();
+
 const options = parseArgs({
   options: {
     in: { type: 'string' },
     out: { type: 'string' },
+    snapshot: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
 }).values;
 
 if (options.help || !options.in || !options.out) {
-  console.log('npm run ledger -- --in <source-clusters.json> --out <local/official-sources.json>');
+  console.log('npm run ledger -- --in <source-clusters.json> --out <local/official-sources.json> [--snapshot <discovery-snapshot.json>]');
   process.exit(options.help ? 0 : 1);
 }
 
@@ -60,7 +77,7 @@ function sortedCounts(values: Iterable<string>): Record<string, number> {
 const inputPath = path.resolve(options.in);
 const outputPath = path.resolve(options.out);
 const clusterFile = clusterFileSchema.parse(JSON.parse(await fs.readFile(inputPath, 'utf8')));
-const validRecords = [];
+const validRecords: SourceClusterRecord[] = [];
 const rejections: Array<{ record_id: string | null; company_name: string | null; reason: string; field_path: string | null }> = [];
 
 for (const record of clusterFile.records) {
@@ -78,7 +95,24 @@ for (const record of clusterFile.records) {
   }
 }
 
-const candidates = convertSourceClusterRecords(validRecords);
+let eligibleRecords = validRecords;
+let sourceFilter: Record<string, unknown> | null = null;
+if (options.snapshot) {
+  const snapshotPath = path.resolve(options.snapshot);
+  const snapshot = discoverySnapshotSchema.parse(JSON.parse(await fs.readFile(snapshotPath, 'utf8'))) as DiscoverySnapshot;
+  const snapshotId = path.basename(snapshotPath, '.json');
+  const filtered = filterSourceClusterRecordsBySnapshot(validRecords, snapshot, snapshotId);
+  eligibleRecords = filtered.records;
+  sourceFilter = {
+    source_site: snapshot.source.site,
+    snapshot_id: snapshotId,
+    retained_records: filtered.records.length,
+    excluded_by_source_site: filtered.excluded_by_source_site,
+    excluded_without_snapshot_record_ids: filtered.excluded_without_snapshot_record_ids,
+  };
+}
+
+const candidates = convertSourceClusterRecords(eligibleRecords);
 const generatedAt = new Date().toISOString();
 const output = {
   schema_version: 'm1.official-source-ledger.v1',
@@ -87,14 +121,16 @@ const output = {
   summary: {
     input_records: clusterFile.records.length,
     accepted_input_records: validRecords.length,
+    eligible_after_source_filter: eligibleRecords.length,
     rejected_input_records: rejections.length,
-    merged_duplicate_records: validRecords.length - candidates.length,
+    merged_duplicate_records: eligibleRecords.length - candidates.length,
     output_source_records: candidates.length,
     attribution_status_counts: sortedCounts(candidates.map((candidate) => candidate.attribution.status)),
     platform_family_counts: sortedCounts(candidates.map((candidate) => candidate.platform.family)),
     dispatch_eligibility_counts: sortedCounts(candidates.map((candidate) => candidate.scheduling.dispatch_eligibility)),
     rejection_reason_counts: sortedCounts(rejections.map((rejection) => rejection.reason)),
   },
+  source_filter: sourceFilter,
   rejections,
   sources: candidates,
 };

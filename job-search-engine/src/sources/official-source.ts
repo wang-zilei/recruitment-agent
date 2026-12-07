@@ -35,8 +35,112 @@ interface ParsedSourceRecord {
   sourceId: string;
 }
 
+/** 单一发现快照中可用于重建来源证据的最少字段。 */
+export interface DiscoverySnapshotRecord {
+  source_record_id: string;
+  source_url_type?: string | null;
+  apply_url?: string | null;
+  announcement_url?: string | null;
+}
+
+/** 单一发现快照的公开元数据和记录。 */
+export interface DiscoverySnapshot {
+  source: { site: string };
+  records: readonly DiscoverySnapshotRecord[];
+}
+
+export interface FilteredSourceClusterRecords {
+  records: SourceClusterRecord[];
+  excluded_by_source_site: number;
+  excluded_without_snapshot_record_ids: number;
+}
+
 function uniqueSorted(values: Iterable<string>): string[] {
   return [...new Set(values)].sort((a, b) => a.localeCompare(b));
+}
+
+function sourceUrlMatches(rawUrl: string | null | undefined, record: SourceClusterRecord): boolean {
+  if (!rawUrl) return false;
+  if (rawUrl === record.apply_url || rawUrl === record.announcement_url) return true;
+  try {
+    return canonicalizeEntryUrl(rawUrl) === record.normalized_url;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 仅保留指定发现快照真实存在的记录 ID，并重建来源、角色和 URL 类型的证据。
+ * 合并聚类中来自其他站点的记录 ID、站点名和快照 ID 会全部移除。
+ */
+export function filterSourceClusterRecordsBySnapshot(
+  values: readonly unknown[],
+  snapshot: DiscoverySnapshot,
+  snapshotId: string,
+): FilteredSourceClusterRecords {
+  const sourceSite = snapshot.source.site.trim();
+  if (!sourceSite) throw new Error('snapshot source.site must not be empty');
+  const snapshotRecords = new Map(snapshot.records.map((record) => [record.source_record_id, record]));
+  const records: SourceClusterRecord[] = [];
+  let excludedBySource = 0;
+  let excludedWithoutRecordIds = 0;
+
+  for (const value of values) {
+    const record = parseSourceClusterRecord(value);
+    if (!record.source_sites.includes(sourceSite)) {
+      excludedBySource += 1;
+      continue;
+    }
+    const recordIds = uniqueSorted(record.source_record_ids.filter((id) => snapshotRecords.has(id)));
+    if (recordIds.length === 0) {
+      excludedWithoutRecordIds += 1;
+      continue;
+    }
+
+    const roleCounts = { apply_url: 0, announcement_url: 0 };
+    let applyUrl = '';
+    let announcementUrl = '';
+    const sourceTypes: string[] = [];
+    for (const id of recordIds) {
+      const item = snapshotRecords.get(id) as DiscoverySnapshotRecord;
+      if (item.source_url_type) sourceTypes.push(item.source_url_type);
+      if (sourceUrlMatches(item.apply_url, record)) {
+        roleCounts.apply_url += 1;
+        applyUrl ||= item.apply_url ?? '';
+      }
+      if (sourceUrlMatches(item.announcement_url, record)) {
+        roleCounts.announcement_url += 1;
+        announcementUrl ||= item.announcement_url ?? '';
+      }
+    }
+
+    let roles = (['apply_url', 'announcement_url'] as const).filter((role) => roleCounts[role] > 0);
+    if (roles.length === 0) roles = [...record.url_roles];
+    const roleObservationCounts = Object.fromEntries(
+      roles.map((role) => [role, Math.max(1, roleCounts[role])]),
+    );
+    const observationCount = Object.values(roleObservationCounts).reduce((sum, count) => sum + count, 0);
+    records.push(
+      parseSourceClusterRecord({
+        ...record,
+        source_sites: [sourceSite],
+        source_snapshot_ids: [snapshotId],
+        source_record_ids: recordIds,
+        source_url_types: uniqueSorted(sourceTypes).length > 0 ? uniqueSorted(sourceTypes) : record.source_url_types,
+        apply_url: applyUrl || (roles.includes('apply_url') ? record.apply_url : ''),
+        announcement_url: announcementUrl || (roles.includes('announcement_url') ? record.announcement_url : ''),
+        url_roles: roles,
+        observation_count: Math.max(recordIds.length, observationCount),
+        role_observation_counts: roleObservationCounts,
+      }),
+    );
+  }
+
+  return {
+    records,
+    excluded_by_source_site: excludedBySource,
+    excluded_without_snapshot_record_ids: excludedWithoutRecordIds,
+  };
 }
 
 function stableDiscoveryId(kind: string, sourceRef: string, claimedEntryUrl: string): string {

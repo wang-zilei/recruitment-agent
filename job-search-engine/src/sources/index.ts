@@ -11,5 +11,12 @@ export {
   type SourceClusterRecord,
   type SourceLedgerError,
 } from './official-source-schema';
-export { convertSourceClusterRecord, convertSourceClusterRecords } from './official-source';
+export {
+  convertSourceClusterRecord,
+  convertSourceClusterRecords,
+  filterSourceClusterRecordsBySnapshot,
+  type DiscoverySnapshot,
+  type DiscoverySnapshotRecord,
+  type FilteredSourceClusterRecords,
+} from './official-source';
 export { canonicalizeEntryUrl, createSourceId, entryUrlHostname, UnsafeSourceUrlError } from './url';

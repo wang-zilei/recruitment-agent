@@ -6,6 +6,7 @@ import {
   convertSourceClusterRecord,
   convertSourceClusterRecords,
   createSourceId,
+  filterSourceClusterRecordsBySnapshot,
   parseSourceClusterRecord,
   type SourceClusterRecord,
 } from '../src/sources';
@@ -191,4 +192,59 @@ test('敏感查询参数不会进入候选台账', () => {
       }),
     ),
   );
+});
+
+test('按单一发现快照过滤，并移除其他站点的来源与记录 ID', () => {
+  const merged = fixture({
+    normalized_url: 'https://careers.example.test/jobs',
+    apply_url: 'https://careers.example.test/jobs',
+    announcement_url: '',
+    source_sites: ['Gank Interview', '求职方舟AI'],
+    source_snapshot_ids: ['gank-campus-latest-2026-12-04', 'qiuzhifangzhou-campus-2026-12-05'],
+    source_record_ids: ['gank_fixture_hash', '35859'],
+    source_url_types: ['官网', '公众号'],
+    url_roles: ['apply_url', 'announcement_url'],
+    observation_count: 2,
+    role_observation_counts: { apply_url: 1, announcement_url: 1 },
+  });
+  const gankOnly = fixture({
+    record_id: 'source_fixture_gank_only',
+    source_sites: ['Gank Interview'],
+    source_snapshot_ids: ['gank-campus-latest-2026-12-04'],
+    source_record_ids: ['gank_fixture_only'],
+    source_url_types: ['公众号'],
+  });
+  const missingSnapshotId = fixture({
+    record_id: 'source_fixture_missing_snapshot_id',
+    source_sites: ['求职方舟AI'],
+    source_snapshot_ids: ['qiuzhifangzhou-campus-2026-12-05'],
+    source_record_ids: ['unknown_qzfz_id'],
+  });
+
+  const filtered = filterSourceClusterRecordsBySnapshot(
+    [merged, gankOnly, missingSnapshotId],
+    {
+      source: { site: '求职方舟AI' },
+      records: [
+        {
+          source_record_id: '35859',
+          source_url_type: '官网',
+          apply_url: 'https://careers.example.test/jobs',
+          announcement_url: null,
+        },
+      ],
+    },
+    'qiuzhifangzhou-campus-2026-12-05',
+  );
+
+  assert.equal(filtered.records.length, 1);
+  assert.equal(filtered.excluded_by_source_site, 1);
+  assert.equal(filtered.excluded_without_snapshot_record_ids, 1);
+  assert.deepEqual(filtered.records[0]!.source_sites, ['求职方舟AI']);
+  assert.deepEqual(filtered.records[0]!.source_snapshot_ids, ['qiuzhifangzhou-campus-2026-12-05']);
+  assert.deepEqual(filtered.records[0]!.source_record_ids, ['35859']);
+  assert.deepEqual(filtered.records[0]!.source_url_types, ['官网']);
+  assert.deepEqual(filtered.records[0]!.url_roles, ['apply_url']);
+  assert.equal(filtered.records[0]!.role_observation_counts.apply_url, 1);
+  assert.equal(filtered.records[0]!.role_observation_counts.announcement_url, undefined);
 });
