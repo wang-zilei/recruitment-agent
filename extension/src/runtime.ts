@@ -432,7 +432,7 @@ export class RecruitmentRuntime {
       const results = legacyResults(result).results
       const summary = summarize(results)
       const routeChanged = ownerWindow(this.root).location.href !== startUrl || this.route().kind !== 'legacy'
-      const blocked = routeChanged ? 'form_route_changed' : undefined
+      const blocked = routeChanged ? 'form_route_changed' : result.report?.find(item => item.status === 'blocked')?.reason
       this.update({
         results,
         summary,
@@ -447,7 +447,7 @@ export class RecruitmentRuntime {
         phase: 'readback',
         level: blocked || summary.failed ? 'warning' : 'info',
         code: blocked ?? result.reason ?? 'jd_field_readback_complete',
-        message: blocked ? '页面地址或专用路由已变化，填写结果不可继续信任' : '京东专用适配器已完成字段填写与回读',
+        message: blocked ? '页面或控件状态无法确认，已停止后续写入' : '京东专用适配器已完成字段填写与回读',
         parser: 'jd-dom-v1',
         counts: summary,
         details: results.map(item => ({ field: item.label || item.fieldId, status: item.status, reason: item.reason })),

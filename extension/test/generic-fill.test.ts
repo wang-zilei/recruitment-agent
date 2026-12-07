@@ -230,6 +230,25 @@ test('JD resume requires confirmation before the migrated adapter can write', as
   assert.equal(result.reason, 'jd_fill_not_confirmed')
 })
 
+test('JD runtime surfaces a date rollback block without reporting verified success', async () => {
+  const { root, doc } = syntheticForm()
+  doc.URL = 'https://campus.jd.com/#/resume?type=present'
+  doc.location = new URL(doc.URL)
+  doc.defaultView.location = doc.location
+  Object.assign(doc.defaultView, {
+    JdPocAdapter: {
+      isResumePage: () => true,
+      pageState: () => ({ fillable: true, resumePage: true }),
+      fill: async () => ({ report: [{ field: 'projects.period', status: 'blocked', reason: 'jd_date_rollback_unverified' }] }),
+    },
+  })
+  const result = await new RecruitmentRuntime(root, transport().api).startFill()
+  assert.equal(result.status, 'blocked')
+  assert.equal(result.reason, 'jd_date_rollback_unverified')
+  assert.deepEqual(result.summary, { filled: 0, failed: 1, manual: 0, skipped: 0 })
+  assert.equal(result.results[0].verified, false)
+})
+
 test('routing leaves ambiguous forms and login forms unchanged', () => {
   const { root, form } = syntheticForm()
   form.querySelector = () => ({ type: 'password' })

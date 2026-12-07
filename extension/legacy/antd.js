@@ -9,7 +9,7 @@
   }
 
   function visible(el) {
-    if (!el) return false;
+    if (!el?.isConnected) return false;
     const style = window.getComputedStyle(el);
     const rect = el.getBoundingClientRect();
     return style.display !== "none" && style.visibility !== "hidden" && rect.width + rect.height > 0;
@@ -44,12 +44,13 @@
     return true;
   }
 
-  async function waitFor(fn, timeout) {
+  /** Wait for a control state, without delaying the already-ready case. */
+  async function waitFor(fn, timeout, interval = 40) {
     const start = Date.now();
     while (Date.now() - start < timeout) {
       const found = fn();
       if (found) return found;
-      await sleep(80);
+      await sleep(interval);
     }
     return null;
   }
@@ -57,6 +58,10 @@
   function openDropdowns() {
     return [...document.querySelectorAll(".ant-select-dropdown, .ant-cascader-menus, .ant-calendar-picker-container, .ant-picker-dropdown")]
       .filter(stableVisible);
+  }
+
+  function openCalendars() {
+    return [...document.querySelectorAll(".ant-calendar-picker-container")].filter(stableVisible);
   }
 
   function normalize(value) {
@@ -69,28 +74,12 @@
     return "value" in el ? el.value : "";
   }
 
-  async function typeSearch(input, value) {
-    input.focus();
-    setNativeValue(input, "", { blur: false });
-    await sleep(120);
-    let typed = "";
-    for (const character of String(value || "")) {
-      typed += character;
-      input.dispatchEvent(new KeyboardEvent("keydown", { key: character, bubbles: true }));
-      setNativeValue(input, typed, { blur: false });
-      input.dispatchEvent(new KeyboardEvent("keyup", { key: character, bubbles: true }));
-      await sleep(180);
-    }
-    return waitFor(() => normalize(controlValue(input)) === normalize(value), 2400);
-  }
-
   async function setInput(el, value, options) {
     if (!el) return "failed";
     if (el.getAttribute("type") === "file") return "skipped_file";
     el.focus();
     if (normalize(controlValue(el)) && normalize(controlValue(el)) !== normalize(value)) {
       setNativeValue(el, "", { blur: false });
-      await sleep(120);
     }
     setNativeValue(el, value);
     const verified = await waitFor(() => normalize(controlValue(el)) === normalize(value), (options && options.timeout) || 1800);
@@ -112,14 +101,15 @@
     return verified ? "filled" : "failed";
   }
 
-  function dropdownForSelection(selection) {
+  function dropdownForSelection(selection, previous) {
     const controlId = selection && selection.getAttribute("aria-controls");
     if (controlId) {
       const controlled = document.getElementById(controlId);
       const parent = controlled && controlled.closest(".ant-select-dropdown");
-      if (stableVisible(parent)) return parent;
+      if (stableVisible(parent) && !previous.has(parent)) return parent;
     }
-    return openDropdowns().filter((el) => el.classList.contains("ant-select-dropdown")).at(-1) || null;
+    const opened = openDropdowns().filter((el) => el.classList.contains("ant-select-dropdown") && !previous.has(el));
+    return opened.length === 1 ? opened[0] : null;
   }
 
   function optionText(item) {
@@ -137,48 +127,49 @@
     if (!selectEl || !optionTextValue) return "skipped";
     selectEl.scrollIntoView({ block: "center" });
     const selector = selectEl.querySelector(".ant-select-selection, .ant-select-selector, [role=combobox]") || selectEl;
+    if (selector.getAttribute("aria-disabled") === "true") return "needs_review";
+    const previous = new Set(openDropdowns());
+    const currentDropdown = () => dropdownForSelection(selector, previous);
     selector.click();
-    const dropdown = await waitFor(() => dropdownForSelection(selector), 3000);
-    if (!dropdown) {
-      selector.click();
-      return "failed";
+    const dropdown = await waitFor(currentDropdown, 1800);
+    const residual = () => openDropdowns().some((el) => el.classList.contains("ant-select-dropdown") && !previous.has(el));
+    if (!dropdown) return residual() ? "blocked" : "failed";
+    const items = () => [...(currentDropdown()?.querySelectorAll("[role=option], .ant-select-dropdown-menu-item, .ant-select-item-option") || [])]
+      .filter((item) => stableVisible(item) && item.getAttribute("aria-disabled") !== "true" && !String(item.className).includes("-disabled"));
+    const searchInput = () => [...new Set([
+      ...selectEl.querySelectorAll("input.ant-select-search__field"),
+      ...(currentDropdown()?.querySelectorAll("input.ant-select-search__field") || []),
+    ])].filter((input) => !input.readOnly && !input.disabled && visible(input));
+    // A normal select never waits for or types into a search box. A searchable list may already contain the answer.
+    const initial = await waitFor(() => {
+      const search = typed ? searchInput() : [];
+      const choices = items();
+      const exact = choices.filter((item) => matchesOption(item, optionTextValue));
+      return choices.length || search.length ? { exact, search } : null;
+    }, 1800);
+    let exact = initial?.exact || [];
+    if (!exact.length && initial?.search.length === 1) {
+      const input = initial.search[0];
+      input.focus();
+      setNativeValue(input, optionTextValue, { blur: false });
+      exact = await waitFor(() => {
+        const matches = items().filter((item) => matchesOption(item, optionTextValue));
+        return matches.length ? matches : null;
+      }, 5000) || [];
     }
-    if (typed) {
-      const search = await waitFor(() => {
-        const candidates = [
-          ...dropdown.querySelectorAll(".ant-select-search__field, input"),
-          ...selectEl.querySelectorAll(".ant-select-search__field, input:not([readonly])"),
-        ].filter((input) => visible(input));
-        return candidates[0] || null;
-      }, 1800);
-      if (search) {
-        await typeSearch(search, optionTextValue);
-      }
-    }
-    const items = await waitFor(() => {
-      const currentDropdown = dropdownForSelection(selector) || dropdown;
-      const found = [...currentDropdown.querySelectorAll("[role=option], .ant-select-dropdown-menu-item, .ant-select-item-option, li")]
-        .filter(stableVisible);
-      return found.length ? found : null;
-    }, 5000);
-    const exact = items ? items.filter((item) => matchesOption(item, optionTextValue)) : [];
-    const partial = items ? items.filter((item) => {
-      const actual = normalize(optionText(item));
-      const target = normalize(optionTextValue);
-      return actual && (actual.includes(target) || target.includes(actual));
-    }) : [];
-    const match = exact.length === 1 ? exact[0] : exact.length > 1 ? null : partial.length === 1 ? partial[0] : null;
+    const match = exact.length === 1 ? exact[0] : null;
     if (!match) {
-      selector.click();
-      return "needs_review";
+      if (currentDropdown() && selector.isConnected) selector.click();
+      return await waitFor(() => !residual(), 700) ? "needs_review" : "blocked";
     }
     match.click();
     const verified = await waitFor(() => {
-      const selected = selectEl.querySelector(".ant-select-selection-selected-value");
-      return selector.getAttribute("aria-expanded") === "false"
+      const currentSelect = options?.resolveSelect ? options.resolveSelect() : selectEl;
+      const selected = currentSelect?.isConnected && currentSelect.querySelector(".ant-select-selection-selected-value");
+      return !residual()
         && !!selected && matchesOption(selected, optionTextValue);
-    }, 2400);
-    return verified ? "filled" : "failed";
+    }, 1200);
+    return verified ? "filled" : residual() ? "blocked" : "failed";
   }
 
   function cascaderVariants(value, index, previous) {
@@ -192,11 +183,11 @@
   }
 
   function cascaderItem(menus, index, values) {
-    const menu = menus.querySelectorAll(".ant-cascader-menu")[index] || menus.querySelector(".ant-cascader-menu:last-child");
+    const menu = menus.querySelectorAll(".ant-cascader-menu")[index];
     if (!menu) return null;
     const items = [...menu.querySelectorAll(".ant-cascader-menu-item")].filter(stableVisible);
-    const exact = items.find((item) => values.some((value) => normalize(optionText(item)) === normalize(value)));
-    if (exact) return exact;
+    const exact = items.filter((item) => values.some((value) => normalize(optionText(item)) === normalize(value)));
+    if (exact.length) return exact.length === 1 ? exact[0] : null;
     const fuzzy = items.filter((item) => values.some((value) => {
       const actual = normalize(optionText(item)).replace(/相关/g, "");
       const target = normalize(value).replace(/相关/g, "");
@@ -211,53 +202,94 @@
       : rowOrPicker.querySelector(".ant-cascader-picker"));
     if (!picker || !parts || !parts.length || !parts.some(Boolean)) return "skipped";
     const input = picker.querySelector("input.ant-cascader-input, input") || picker;
+    const previousMenus = new Set(openDropdowns());
+    const newMenus = () => openDropdowns().filter((el) => el.classList.contains("ant-cascader-menus") && !previousMenus.has(el));
+    const currentMenus = () => {
+      const menus = newMenus();
+      return menus.length === 1 ? menus[0] : null;
+    };
     input.click();
     let previous = "";
     for (let index = 0; index < parts.length; index += 1) {
       if (!parts[index]) continue;
-      const menus = await waitFor(() => openDropdowns().find((el) => el.classList.contains("ant-cascader-menus")), 2200);
-      if (!menus) return "failed";
+      const menus = await waitFor(() => {
+        const opened = currentMenus();
+        return opened?.querySelectorAll(".ant-cascader-menu")[index] ? opened : null;
+      }, 1400);
+      if (!menus) {
+        if (currentMenus() && input.isConnected) input.click();
+        return await waitFor(() => !newMenus().length, 700) ? "failed" : "blocked";
+      }
       const item = cascaderItem(menus, index, cascaderVariants(parts[index], index, previous));
       if (!item) {
         input.click();
-        return "needs_review";
+        return await waitFor(() => !newMenus().length, 700) ? "needs_review" : "blocked";
       }
       item.click();
       previous = String(optionText(item) || parts[index]).trim();
-      await sleep(220);
     }
     const verified = await waitFor(() => {
       const value = normalize(input.value).replace(/相关/g, "");
-      return parts.filter(Boolean).every((part) => value.includes(normalize(part).replace(/相关/g, "").replace(/省$|市$|自治区$|特别行政区$/g, "")));
+      return !newMenus().length && input.isConnected && parts.filter(Boolean).every((part) => value.includes(normalize(part).replace(/相关/g, "").replace(/省$|市$|自治区$|特别行政区$/g, "")));
     }, 1800);
-    return verified ? "filled" : "failed";
+    return verified ? "filled" : newMenus().length ? "blocked" : "failed";
   }
 
-  async function setDate(row, value) {
-    if (!value) return "skipped";
-    const input = row.querySelector("input") || row.querySelector(".ant-calendar-picker-input, .ant-picker-input input");
-    if (!input) return "failed";
+  /** Drive the editable calendar popup, never the read-only display input. */
+  async function setDate(rowOrInput, value, options) {
+    const clearing = options?.clearValue !== undefined;
+    const date = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(value);
+    if (!clearing && !date) return value ? "needs_review" : "skipped";
+    const resolveInput = options?.resolveInput || (() => rowOrInput?.matches?.("input.ant-calendar-picker-input")
+      ? rowOrInput : rowOrInput?.querySelector?.("input.ant-calendar-picker-input"));
+    const input = resolveInput();
+    if (!visible(input) || input.disabled) return "failed";
+    const read = () => {
+      const current = resolveInput();
+      return current?.isConnected ? current.value.trim() : undefined;
+    };
+    const original = read();
+    if (clearing ? original !== options.clearValue : original) return "needs_review";
+    if (openCalendars().length) return "blocked";
     input.click();
-    const panel = await waitFor(() => openDropdowns().find((el) => el.classList.contains("ant-calendar-picker-container")), 1800);
-    if (!panel) return "failed";
-    const calendarInput = panel.querySelector(".ant-calendar-input") || input;
-    calendarInput.focus();
-    setNativeValue(calendarInput, value, { blur: false });
-    calendarInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    calendarInput.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
-    let verified = await waitFor(() => normalize(input.value) === normalize(value), 1800);
-    if (!verified) {
-      const date = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      const cellTitle = date ? `${date[1]}年${Number(date[2])}月${Number(date[3])}日` : "";
-      const cell = cellTitle && [...panel.querySelectorAll("td[title]")]
-        .find((item) => item.getAttribute("title") === cellTitle && !item.className.includes("last-month") && !item.className.includes("next-month"));
-      if (cell) {
-        cell.click();
-        verified = await waitFor(() => normalize(input.value) === normalize(value), 1800);
+    const panel = await waitFor(() => {
+      const panels = openCalendars();
+      return panels.length === 1 ? panels[0] : null;
+    }, 1400);
+    if (!panel) return openCalendars().length ? "blocked" : "failed";
+    const editor = panel.querySelector("input.ant-calendar-input:not([readonly]):not([disabled])");
+    if (editor && visible(editor)) {
+      editor.focus();
+      setNativeValue(editor, value, { blur: false });
+      const activePanel = openCalendars();
+      const currentEditor = activePanel.length === 1 && activePanel[0].querySelector("input.ant-calendar-input:not([readonly]):not([disabled])");
+      if (currentEditor && visible(currentEditor) && currentEditor.value === value) {
+        currentEditor.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
       }
     }
-    if (!verified) document.body.click();
-    return verified ? "filled" : "failed";
+    const result = editor && await waitFor(() => {
+      const actual = read();
+      if (actual === value) return "matched";
+      if (actual !== undefined && actual !== original) return "changed";
+      return null;
+    }, 800);
+    // Fall back only to a unique enabled day in the same popup while the field is unchanged.
+    const panels = openCalendars();
+    if (!result && date && read() === original && panels.length === 1 && panels[0] === panel) {
+      const title = `${date[1]}年${Number(date[2])}月${Number(date[3])}日`;
+      const cells = [...panel.querySelectorAll("td[title]")].filter((item) => item.title === title && stableVisible(item)
+        && item.getAttribute("aria-disabled") !== "true" && !/disabled|last-month|next-month/.test(item.className));
+      if (cells.length === 1) {
+        cells[0].click();
+        await waitFor(() => read() === value || !openCalendars().length, 800);
+      }
+    }
+    if (openCalendars().length && !await waitFor(() => !openCalendars().length, 240)) {
+      document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      document.body.click();
+      if (!await waitFor(() => !openCalendars().length, 600)) return "blocked";
+    }
+    return await waitFor(() => read() === value && !openCalendars().length, 400) ? "filled" : "failed";
   }
 
   function findAddButton(section) {
@@ -267,6 +299,7 @@
 
   root.JdPocAntd = {
     sleep,
+    waitFor,
     visible,
     stableVisible,
     textOf,

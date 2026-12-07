@@ -55,11 +55,11 @@ recruitment-agent/
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
 7. Moka、北森、Feishu 基础能力已验证；Moka 采用基础适配器 + 租户覆盖，v0.1.33 支持平铺语言字段的受限跨区块规则和派生门控。
-8. Dayee v0.1.27 已接入 Hotjob 专用路径；京东 v0.1.37 通过精确 hash、`fieldItem` 行定位和日期重绘处理执行 `JdPocAdapter`。
+8. Dayee 已接入 Hotjob 专用路径；京东以精确 hash 进入 `JdPocAdapter`，按记录重定位日期并在弹层关闭后回读。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- 四个 ATS 保持独立；`sites/` 登记阿里/字节；京东走显式 legacy 路由，v0.1.37 真实字段指标待复验。
+- 四个 ATS 保持独立；`sites/` 登记阿里/字节；京东走显式 legacy 路由，最新实站验收见 `Guidance/status.md`。
 - Hotjob Dayee 已通过专用运行时 Fixture；真实页面写入前必须确认 60 秒自动保存。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 

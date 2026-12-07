@@ -119,6 +119,32 @@
     return String(value || "").replace(/\s+/g, "").trim();
   }
 
+  /**
+   * 输入：确认资料中的日期文本。
+   * 输出：京东日历控件可接受的完整日期，或人工处理原因。
+   * 副作用：无；不使用月初、月末补造缺失的日。
+   */
+  function normalizeDate(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return { value: "", status: "skipped" };
+    if (raw === "至今") return { value: raw, status: "needs_review", reason: "ongoing_not_supported" };
+    const match = raw.match(/^(\d{4})\s*[-/.]\s*(\d{1,2})(?:\s*[-/.]\s*(\d{1,2}))?$/)
+      || raw.match(/^(\d{4})年\s*(\d{1,2})月(?:\s*(\d{1,2})日?)?$/);
+    if (!match) return { value: raw, status: "needs_review", reason: "date_precision_or_format" };
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const days = [31, year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (!year || month < 1 || month > 12 || (match[3] !== undefined && (day < 1 || day > days[month - 1]))) {
+      return { value: raw, status: "needs_review", reason: "date_precision_or_format" };
+    }
+    if (match[3] === undefined) return { value: raw, status: "needs_review", reason: "date_precision_insufficient" };
+    return {
+      value: `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+      status: "mapped"
+    };
+  }
+
   function majorCategoryPath(value) {
     const raw = String(value || "").trim();
     if (!raw) return [];
@@ -175,6 +201,7 @@
     AWARD_LEVEL_MAP,
     LANGUAGE_MAP,
     mapOption,
+    normalizeDate,
     majorCategoryPath,
     awardType,
     booleanLabel,

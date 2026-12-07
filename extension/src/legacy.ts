@@ -32,7 +32,7 @@ export function legacyEngine(root: Node): LegacyEngine | null {
 
 export function legacyResults(result: LegacyResult): { results: FieldResult[]; summary: FillSummary } {
   const results = (result.report || []).map((item, index) => {
-    const status = item.status === 'filled' ? 'filled' : item.status === 'failed' ? 'failed' : item.status === 'skipped' ? 'skipped' : 'manual'
+    const status = item.status === 'filled' ? 'filled' : item.status === 'failed' || item.status === 'blocked' ? 'failed' : item.status === 'skipped' ? 'skipped' : 'manual'
     return { actionId: `legacy_${index}`, fieldId: item.field || `legacy_field_${index}`, status, verified: status === 'filled', reason: item.reason || (status === 'manual' ? item.status : undefined), label: item.field }
   }) as FieldResult[]
   const summary = results.reduce<FillSummary>((value, item) => { value[item.status] += 1; return value }, { filled: 0, failed: 0, manual: 0, skipped: 0 })

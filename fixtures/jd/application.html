@@ -1,0 +1,88 @@
+<!doctype html>
+<!-- 京东已取证的字段行、经历卡、日期双端与 Ant 弹层；故障开关仅用于本地回归。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>京东日期填写测试</title>
+<style>[hidden] { display: none; } .fieldItem { margin: 4px; } .ant-select-selection { display: inline-block; min-width: 120px; }</style>
+<section class="info"></section>
+<section class="edu"></section>
+<section class="program"></section>
+<script>
+  const audit = window.jdFixtureAudit = { dateOpens: [], commits: [], searches: [], adds: 0 };
+  const field = (label, controls) => `<div class="fieldItem"><div><span>*</span>${label}:</div>${controls}</div>`;
+  const date = (key, value = '') => `<span class="ant-calendar-picker"><input class="ant-calendar-picker-input" data-key="${key}" value="${value}" readonly></span>`;
+  const select = (key, search = false) => `<div class="ant-select"><div class="ant-select-selection" role="combobox" aria-controls="${key}-list" aria-expanded="false" data-key="${key}"><span>请选择</span>${search ? '<input class="ant-select-search__field">' : ''}</div></div>`;
+  const project = (index, start = '', end = '') => `<div class="formGroupItem" data-index="${index}">${field('项目名称', '<input>')}${field('起止时间', `<span class="dateRangeStartPicker___39xpV">${date(index + '-start', start)}</span><span class="dateRangeEndPicker___fhag9">${date(index + '-end', end)}</span>`)}</div>`;
+  document.querySelector('.info').innerHTML = field('出生日期', date('birth'));
+  document.querySelector('.edu').innerHTML = `<div class="formGroupItem">${field('学校名称', select('school', true))}${field('学历层次', select('degree'))}</div>`;
+  document.querySelector('.program').innerHTML = `${project(0)}<button type="button">+ 添加</button>`;
+  document.querySelector('.program button').onclick = event => {
+    const { currentTarget } = event;
+    audit.adds++;
+    if (!window.jdFixtureRejectAdd) setTimeout(() => currentTarget.insertAdjacentHTML('beforebegin', project(audit.adds)), 35);
+  };
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('.ant-calendar-picker-input');
+    if (trigger) {
+      const key = trigger.dataset.key;
+      audit.dateOpens.push(key);
+      const panel = document.createElement('div');
+      panel.className = 'ant-calendar-picker-container';
+      panel.innerHTML = '<input class="ant-calendar-input">';
+      document.body.append(panel);
+      panel.firstChild.addEventListener('keydown', event => {
+        if (event.keyCode !== 13) return;
+        const value = event.target.value;
+        if (window.jdFixtureStick === key) return;
+        if (window.jdFixtureReject !== key && !(window.jdFixtureRejectClear && !value)) {
+          audit.commits.push([key, value]);
+          const row = trigger.closest('.fieldItem');
+          const updated = row.cloneNode(true);
+          updated.querySelector(`[data-key="${key}"]`).value = value;
+          updated.querySelector(`[data-key="${key}"]`).setAttribute('value', value);
+          row.replaceWith(updated);
+        }
+        setTimeout(() => panel.remove(), 35);
+      });
+      return;
+    }
+    if (event.target === document.body && !window.jdFixtureStick) document.querySelector('.ant-calendar-picker-container')?.remove();
+    const combo = event.target.closest('.ant-select-selection');
+    if (!combo || event.target.matches('input')) return;
+    const key = combo.dataset.key;
+    const open = combo.getAttribute('aria-expanded') === 'true';
+    if (open) {
+      document.getElementById(key + '-list')?.parentElement.remove();
+      combo.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    const menu = document.createElement('div');
+    menu.className = 'ant-select-dropdown';
+    menu.innerHTML = `<ul id="${key}-list" role="listbox"></ul>`;
+    document.body.append(menu);
+    combo.setAttribute('aria-expanded', 'true');
+    const choices = label => {
+      const option = document.createElement('li');
+      option.className = 'ant-select-dropdown-menu-item';
+      option.setAttribute('role', 'option');
+      option.textContent = label;
+      option.onclick = () => {
+        combo.innerHTML = '<span class="ant-select-selection-selected-value"></span>';
+        combo.firstChild.textContent = label;
+        combo.setAttribute('aria-expanded', 'false');
+        menu.remove();
+      };
+      menu.firstChild.replaceChildren(option);
+    };
+    if (key === 'degree') choices('本科');
+    if (key === 'school') {
+      choices('其他院校');
+      const search = combo.querySelector('input');
+      search.oninput = () => {
+        audit.searches.push(search.value);
+        if (search.value === '示例大学') setTimeout(() => choices('示例大学'), 70);
+      };
+    }
+  });
+</script>
+</html>

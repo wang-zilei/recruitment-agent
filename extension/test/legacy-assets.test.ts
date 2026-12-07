@@ -44,6 +44,10 @@ test('JD legacy helpers use field-level rows and current profile semantics', asy
   assert.equal(JSON.stringify(root.JdPocMapping.majorCategoryPath('计算机类')), JSON.stringify(['工学', '计算机类']))
   assert.equal(root.JdPocMapping.awardType('荣誉称号', '', ''), '评优表彰')
   assert.equal(root.JdPocMapping.awardType('竞赛奖项', '', ''), '竞赛奖项')
+  assert.equal(root.JdPocMapping.normalizeDate('2024年2月29日').value, '2024-02-29')
+  assert.equal(root.JdPocMapping.normalizeDate('2023-02-29').reason, 'date_precision_or_format')
+  assert.equal(root.JdPocMapping.normalizeDate('2024-02').reason, 'date_precision_insufficient')
+  assert.equal(root.JdPocMapping.normalizeDate('至今').reason, 'ongoing_not_supported')
   const profile = root.JdPocProfile.flattenProfile({
     basic: {},
     education: [{ level: '本科', academicDegree: '学士学位', degree: '', majorRanking: '前10%', tutorName: '导师', researchDirection: '研究方向' }],
@@ -59,7 +63,6 @@ test('JD legacy helpers use field-level rows and current profile semantics', asy
   assert.match(adapterSource, /parts\.slice\(0, 2\)/)
   assert.match(adapterSource, /fillCampusActivities/)
   assert.match(adapterSource, /dateRangeEndPicker___fhag9/)
-  assert.match(adapterSource, /date_precision_insufficient/)
   assert.doesNotMatch(antdSource, /\.\.\.document\.querySelectorAll\("\.ant-select-search__field"\)/)
   assert.match(antdSource, /exact\.length === 1/)
   assert.match(antdSource, /replace\(\/相关\/g/)
