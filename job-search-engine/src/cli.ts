@@ -31,6 +31,9 @@ type RegistrySource = z.infer<typeof registrySourceSchema>;
 const options = parseArgs({
   options: {
     all: { type: 'boolean', default: false },
+    'include-disabled': { type: 'boolean', default: false },
+    details: { type: 'boolean', default: false },
+    'detail-interval-ms': { type: 'string' },
     source: { type: 'string' },
     registry: { type: 'string', default: 'sources.json' },
     store: { type: 'string', default: '.local/job-index/job-index.json' },
@@ -40,7 +43,7 @@ const options = parseArgs({
 }).values;
 
 if (options.help || (!options.all && !options.source)) {
-  console.log('npm run refresh -- --all [--registry sources.json] [--store .local/job-index/job-index.json]');
+  console.log('npm run refresh -- --all [--include-disabled] [--details] [--registry sources.json] [--store .local/job-index/job-index.json]');
   console.log('npm run refresh -- --source <source_id|company_name> [--registry sources.json]');
   process.exit(options.help ? 0 : 1);
 }
@@ -52,8 +55,11 @@ if (options.all && options.source) {
 const registryPath = path.resolve(options.registry);
 const registry = registrySchema.parse(JSON.parse(await fs.readFile(registryPath, 'utf8')));
 const selected = options.all
-  ? registry.sources.filter((source) => source.enabled)
-  : registry.sources.filter((source) => source.source_id === options.source || source.company_name === options.source);
+  ? registry.sources.filter((source) => options['include-disabled'] || source.enabled)
+  : (() => {
+      const selectors = new Set((options.source ?? '').split(',').map((value) => value.trim()).filter(Boolean));
+      return registry.sources.filter((source) => selectors.has(source.source_id) || selectors.has(source.company_name));
+    })();
 
 if (!selected.length) {
   console.error(options.all ? 'no enabled sources in registry' : `source not found: ${options.source}`);
@@ -73,13 +79,16 @@ try {
 function feishuConfig(source: RegistrySource): FeishuSourceConfig {
   const listEndpoint = source.adapter_config.list_endpoint;
   const tenantId = source.entry_url.match(/\.jobs\.feishu\.cn\/(\d+)/)?.[1] ?? source.adapter_config.tenant_id;
-  if (typeof listEndpoint !== 'string' || typeof tenantId !== 'string') throw new Error('feishu_config_incomplete');
+  if (typeof listEndpoint !== 'string') throw new Error('feishu_config_incomplete');
   return {
     companyName: source.company_name,
     entryUrl: source.entry_url,
-    tenantId,
+    tenantId: typeof tenantId === 'string' ? tenantId : null,
     listEndpoint,
     scope: source.scope,
+    attributionStatus: source.enabled ? 'verified_authorized_ats' : 'unverified',
+    autoRefreshEligible: source.enabled,
+    refreshReasonCodes: source.enabled ? [] : ['official_attribution_pending'],
   };
 }
 
@@ -93,18 +102,28 @@ function hotjobConfig(source: RegistrySource): HotjobSourceConfig {
     suiteKey,
     listEndpoint,
     scope: source.scope,
+    recruitTypes: ['1', '2'],
+    attributionStatus: source.enabled ? 'verified_authorized_ats' : 'unverified',
+    autoRefreshEligible: source.enabled,
+    refreshReasonCodes: source.enabled ? [] : ['official_attribution_pending'],
   };
 }
 
 async function collect(source: RegistrySource) {
   if (source.adapter === 'feishu_atsx') return collectFeishuSnapshot(feishuConfig(source));
-  if (source.adapter === 'hotjob_dayee') return collectHotjobSnapshot(hotjobConfig(source));
+  if (source.adapter === 'hotjob_dayee') {
+    return collectHotjobSnapshot(hotjobConfig(source), {
+      fetchDetails: options.details,
+      detailIntervalMs: options['detail-interval-ms'] ? Number(options['detail-interval-ms']) : undefined,
+    });
+  }
   throw new Error(`unsupported_adapter:${source.adapter}`);
 }
 
 const results: Array<Record<string, unknown>> = [];
 for (const source of selected) {
   const startedAt = new Date().toISOString();
+  console.error(`[${results.length + 1}/${selected.length}] ${source.company_name} (${source.adapter})`);
   try {
     const snapshot = await collect(source);
     const result = ingestJobSnapshot(index, snapshot);

@@ -52,7 +52,7 @@ test('Hotjob 多页列表按 dataCount 对账为 complete', async () => {
     }
     return response({ state: '200', type: 'success', data: { pageForm: { totalPage: 2, pageSize: 2, currentPage: 2, dataCount: 3, pageData: [item('post-3', '岗位三')] } } });
   }) as typeof fetch;
-  const snapshot = await collectHotjobSnapshot(config, { fetcher, pageSize: 2, intervalMs: 0, now: () => new Date('2026-12-07T10:00:00Z') });
+  const snapshot = await collectHotjobSnapshot(config, { fetcher, pageSize: 2, intervalMs: 0, recruitTypes: ['1'], now: () => new Date('2026-12-07T10:00:00Z') });
 
   assert.equal(calls, 2);
   assert.equal(snapshot.scan.status, 'complete');
@@ -68,8 +68,49 @@ test('Hotjob 429 后保留已取得页面并标记 partial', async () => {
     if (calls === 1) return response({ state: '200', data: { pageForm: { totalPage: 2, pageSize: 1, dataCount: 2, pageData: [item('post-1', '岗位一')] } } });
     return response('', 429);
   }) as typeof fetch;
-  const snapshot = await collectHotjobSnapshot(config, { fetcher, pageSize: 1, intervalMs: 0, now: () => new Date('2026-12-07T10:00:00Z') });
+  const snapshot = await collectHotjobSnapshot(config, { fetcher, pageSize: 1, intervalMs: 0, recruitTypes: ['1'], now: () => new Date('2026-12-07T10:00:00Z') });
   assert.equal(snapshot.scan.status, 'partial');
   assert.equal(snapshot.scan.unique_count, 1);
   assert.equal(snapshot.scan.failure_reason, 'restricted_http_429');
+});
+
+test('Hotjob 合并校招与社招并按岗位补抓详情', async () => {
+  let listCalls = 0;
+  let detailCalls = 0;
+  const fetcher = (async (url: string | URL | Request, init?: RequestInit) => {
+    const target = String(url);
+    const params = new URLSearchParams(String(init?.body));
+    if (target.includes('listPositionDetail')) {
+      detailCalls += 1;
+      const postId = params.get('postId')!;
+      const recruitType = params.get('recruitType');
+      return response({
+        state: '200',
+        data: {
+          ...item(postId, postId === 'post-1' ? '校招岗位' : '社招岗位'),
+          workContent: `${recruitType}类职责原文`,
+          serviceCondition: `${recruitType}类要求原文`,
+        },
+      });
+    }
+    listCalls += 1;
+    const recruitType = params.get('recruitType');
+    const post = recruitType === '1' ? item('post-1', '校招岗位') : item('post-2', '社招岗位');
+    return response({ state: '200', data: { pageForm: { totalPage: 1, pageSize: 10, dataCount: 1, pageData: [post] } } });
+  }) as typeof fetch;
+
+  const snapshot = await collectHotjobSnapshot(config, {
+    fetcher,
+    intervalMs: 0,
+    recruitTypes: ['1', '2'],
+    fetchDetails: true,
+    detailIntervalMs: 0,
+    now: () => new Date('2026-12-07T10:00:00Z'),
+  });
+
+  assert.equal(listCalls, 2);
+  assert.equal(detailCalls, 2);
+  assert.equal(snapshot.scan.status, 'complete');
+  assert.equal(snapshot.scan.unique_count, 2);
+  assert.ok(snapshot.jobs.every((job) => job.description && job.requirements));
 });

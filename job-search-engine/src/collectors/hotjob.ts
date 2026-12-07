@@ -13,7 +13,7 @@ const HotjobPageSchema = z
         pageForm: z
           .object({
             totalPage: z.number().int().nonnegative(),
-            pageSize: z.number().int().positive(),
+            pageSize: z.number().int().nonnegative(),
             dataCount: z.number().int().nonnegative().optional(),
             pageData: z.array(z.unknown()),
           })
@@ -52,6 +52,10 @@ export interface HotjobCollectorOptions {
   now?: () => Date;
   sleep?: (milliseconds: number) => Promise<void>;
   recruitType?: string;
+  recruitTypes?: string[];
+  fetchDetails?: boolean;
+  detailIntervalMs?: number;
+  maxDetailRequests?: number;
 }
 
 export interface HotjobSourceConfig {
@@ -60,6 +64,10 @@ export interface HotjobSourceConfig {
   suiteKey: string;
   listEndpoint: string;
   scope: JobSource['scope'];
+  recruitTypes?: string[];
+  attributionStatus?: JobSource['attribution_status'];
+  autoRefreshEligible?: boolean;
+  refreshReasonCodes?: string[];
 }
 
 function text(value: string | null | undefined): string {
@@ -123,9 +131,12 @@ export function hotjobSource(config: HotjobSourceConfig): JobSource {
     platform_family: 'dayee',
     entry_url: config.entryUrl,
     tenant_id: config.suiteKey,
-    attribution_status: 'unverified',
+    attribution_status: config.attributionStatus ?? 'unverified',
     scope: config.scope,
-    refresh_policy: { auto_refresh_eligible: false, reason_codes: ['official_attribution_pending'] },
+    refresh_policy: {
+      auto_refresh_eligible: config.autoRefreshEligible ?? false,
+      reason_codes: config.refreshReasonCodes ?? ['official_attribution_pending'],
+    },
   };
 }
 
@@ -138,14 +149,13 @@ function responseHash(value: unknown): string {
 }
 
 /** 采集一个 Hotjob SU 租户的公开岗位列表，失败时返回 partial/blocked 快照。 */
-export async function collectHotjobSnapshot(config: HotjobSourceConfig, options: HotjobCollectorOptions = {}): Promise<JobSnapshot> {
-  const pageSize = Math.min(options.pageSize ?? 50, 100);
+async function collectHotjobTypeSnapshot(config: HotjobSourceConfig, options: HotjobCollectorOptions, recruitType: string): Promise<JobSnapshot> {
+  const pageSize = Math.min(options.pageSize ?? 10, 50);
   const maxPages = options.maxPages ?? 100;
   const maxRequests = options.maxRequests ?? maxPages;
   const intervalMs = options.intervalMs ?? 1100;
   const timeoutMs = options.timeoutMs ?? 20_000;
   const maxResponseBytes = options.maxResponseBytes ?? 12 * 1024 * 1024;
-  const recruitType = options.recruitType ?? '1';
   const fetcher = options.fetcher ?? fetch;
   const now = options.now ?? (() => new Date());
   const sleep = options.sleep ?? ((milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)));
@@ -163,6 +173,7 @@ export async function collectHotjobSnapshot(config: HotjobSourceConfig, options:
   let sourceReportedTotal: number | null = null;
   let totalPages: number | null = null;
   let failureReason: string | null = null;
+  let detailFailureCount = 0;
   let lastRequestAt = 0;
 
   try {
@@ -211,6 +222,56 @@ export async function collectHotjobSnapshot(config: HotjobSourceConfig, options:
     }
     if (totalPages !== null && pageCount < totalPages) issues.push('max_pages_reached_before_reconciliation');
     if (requestCount >= maxRequests && totalPages !== null && pageCount < totalPages) issues.push('max_requests_reached_before_reconciliation');
+    if (sourceReportedTotal !== null && seenIds.size !== sourceReportedTotal) issues.push('source_total_unreconciled');
+
+    if (options.fetchDetails) {
+      const detailIntervalMs = options.detailIntervalMs ?? intervalMs;
+      const maxDetailRequests = options.maxDetailRequests ?? 10_000;
+      const detailEndpoint = new URL(`/wecruit/positionInfo/listPositionDetail/${config.suiteKey}?iSaJAx=isAjax&request_locale=zh_CN`, config.entryUrl).toString();
+      let detailRequests = 0;
+      for (const [index, job] of jobs.entries()) {
+        if (detailRequests >= maxDetailRequests) {
+          issues.push('detail_request_budget_exhausted');
+          break;
+        }
+        if (requestCount > 0 && detailIntervalMs > 0) await sleep(Math.max(0, detailIntervalMs - (Date.now() - lastRequestAt)));
+        lastRequestAt = Date.now();
+        requestCount += 1;
+        detailRequests += 1;
+        try {
+          const response = await fetcher(detailEndpoint, {
+            method: 'POST',
+            headers: {
+              accept: 'application/json, text/plain, */*',
+              'content-type': 'application/x-www-form-urlencoded',
+              origin: new URL(config.entryUrl).origin,
+              referer: config.entryUrl,
+              'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            },
+            body: new URLSearchParams({ postId: job.source_job_id, recruitType }).toString(),
+            redirect: 'error',
+            signal: AbortSignal.timeout(timeoutMs),
+          });
+          if ([401, 403, 429].includes(response.status)) throw new CollectorHttpError(`detail_restricted_http_${response.status}`, response.status);
+          if (!response.ok) throw new CollectorHttpError(`detail_http_${response.status}`, response.status);
+          const detailJson = z
+            .object({ state: z.union([z.literal(200), z.literal('200')]), data: z.unknown() })
+            .passthrough()
+            .parse(JSON.parse(await response.text()));
+          const enriched = normalizeHotjobJob(detailJson.data, config, recruitType);
+          if (!enriched || enriched.source_job_id !== job.source_job_id) throw new CollectorHttpError('detail_schema_or_id_mismatch', response.status);
+          jobs[index] = enriched;
+        } catch (error) {
+          detailFailureCount += 1;
+          const reason = error instanceof z.ZodError ? 'detail_schema_changed' : collectorErrorReason(error);
+          issues.push(reason);
+          if (/restricted|timeout|budget/.test(reason)) break;
+        }
+        if ((index + 1) % 100 === 0 || index + 1 === jobs.length) {
+          console.error(`  details ${index + 1}/${jobs.length}, failures ${detailFailureCount}`);
+        }
+      }
+    }
   } catch (error) {
     failureReason = error instanceof z.ZodError ? 'response_schema_changed' : collectorErrorReason(error);
     issues.push(failureReason);
@@ -238,4 +299,58 @@ export async function collectHotjobSnapshot(config: HotjobSourceConfig, options:
     },
     jobs: jobs.sort((left, right) => left.source_job_id.localeCompare(right.source_job_id)),
   };
+}
+
+function mergeHotjobSnapshots(snapshots: JobSnapshot[]): JobSnapshot {
+  const first = snapshots[0]!;
+  const jobs = new Map<string, JobFact>();
+  let duplicateCount = 0;
+  for (const snapshot of snapshots) {
+    duplicateCount += snapshot.scan.duplicate_count;
+    for (const job of snapshot.jobs) {
+      if (jobs.has(job.source_job_id)) {
+        duplicateCount += 1;
+        const existing = jobs.get(job.source_job_id)!;
+        if (existing.description.length + existing.requirements.length < job.description.length + job.requirements.length) {
+          jobs.set(job.source_job_id, job);
+        }
+      } else {
+        jobs.set(job.source_job_id, job);
+      }
+    }
+  }
+  const uniqueJobs = [...jobs.values()].sort((left, right) => left.source_job_id.localeCompare(right.source_job_id));
+  const totals = snapshots.map((snapshot) => snapshot.scan.source_reported_total);
+  const sourceReportedTotal = totals.every((value): value is number => value !== null) ? totals.reduce((sum, value) => sum + value, 0) : null;
+  const failureReason = snapshots.find((snapshot) => snapshot.scan.failure_reason)?.scan.failure_reason ?? null;
+  const issues = [...new Set(snapshots.flatMap((snapshot) => snapshot.scan.issues))];
+  if (sourceReportedTotal !== null && uniqueJobs.length !== sourceReportedTotal) issues.push('source_total_unreconciled');
+  const complete = snapshots.every((snapshot) => snapshot.scan.status === 'complete') && failureReason === null && issues.length === 0 && sourceReportedTotal !== null && uniqueJobs.length === sourceReportedTotal;
+  return {
+    source: first.source,
+    started_at: snapshots.map((snapshot) => snapshot.started_at).sort()[0]!,
+    collected_at: snapshots.map((snapshot) => snapshot.collected_at).sort().at(-1)!,
+    scan: {
+      status: complete ? 'complete' : uniqueJobs.length ? 'partial' : 'blocked',
+      source_reported_total: sourceReportedTotal,
+      fetched_count: snapshots.reduce((sum, snapshot) => sum + snapshot.scan.fetched_count, 0),
+      unique_count: uniqueJobs.length,
+      duplicate_count: duplicateCount,
+      invalid_count: snapshots.reduce((sum, snapshot) => sum + snapshot.scan.invalid_count, 0),
+      page_count: snapshots.reduce((sum, snapshot) => sum + snapshot.scan.page_count, 0),
+      request_count: snapshots.reduce((sum, snapshot) => sum + snapshot.scan.request_count, 0),
+      response_sha256: createHash('sha256').update(snapshots.map((snapshot) => snapshot.scan.response_sha256 ?? '').join('\n'), 'utf8').digest('hex'),
+      failure_reason: failureReason,
+      issues: [...new Set(issues)].sort(),
+    },
+    jobs: uniqueJobs,
+  };
+}
+
+/** 合并校招和社招类型，按源岗位 ID 去重后形成单来源快照。 */
+export async function collectHotjobSnapshot(config: HotjobSourceConfig, options: HotjobCollectorOptions = {}): Promise<JobSnapshot> {
+  const recruitTypes = options.recruitTypes ?? (options.recruitType ? [options.recruitType] : config.recruitTypes ?? ['1']);
+  const snapshots: JobSnapshot[] = [];
+  for (const recruitType of recruitTypes) snapshots.push(await collectHotjobTypeSnapshot(config, options, recruitType));
+  return mergeHotjobSnapshots(snapshots);
 }

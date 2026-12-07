@@ -65,6 +65,16 @@ npm run refresh -- --all
 
 当前清单有 59 条候选来源，包含 44 个 Feishu 和 15 个 Hotjob 租户。只有极兔已完成公司官方归属核验并启用，其余候选保持禁用。
 
+候选来源实验抓取命令：
+
+```bash
+npm run refresh -- --all --include-disabled --details \
+  --store .local/job-index/candidate-index.json \
+  --summary .local/job-index/candidate-refresh.json
+```
+
+该命令会抓取未核验候选，只能写入候选索引，不能替代正式岗位库。2026-12-08 实测得到 5,478 个唯一岗位，其中 4,780 条 JD 完整。
+
 ## 来源与岗位契约
 
 来源至少保存 `source_id`、公司、平台、租户、入口、允许域名、采集范围、访问模式、适配器版本、核验证据、调度和最后成功时间。

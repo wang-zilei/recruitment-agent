@@ -74,9 +74,12 @@ export interface FeishuCollectorOptions {
 export interface FeishuSourceConfig {
   companyName: string;
   entryUrl: string;
-  tenantId: string;
+  tenantId?: string | null;
   listEndpoint: string;
   scope: JobSource['scope'];
+  attributionStatus?: JobSource['attribution_status'];
+  autoRefreshEligible?: boolean;
+  refreshReasonCodes?: string[];
 }
 
 function isoDate(value: string | number | null | undefined): string | null {
@@ -146,12 +149,12 @@ export function feishuSource(config: FeishuSourceConfig): JobSource {
     company_name: config.companyName,
     platform_family: 'feishu_atsx',
     entry_url: config.entryUrl,
-    tenant_id: config.tenantId,
-    attribution_status: 'verified_authorized_ats',
+    tenant_id: config.tenantId ?? null,
+    attribution_status: config.attributionStatus ?? 'verified_authorized_ats',
     scope: config.scope,
     refresh_policy: {
-      auto_refresh_eligible: false,
-      reason_codes: ['manual_refresh_until_continuous_scan_acceptance'],
+      auto_refresh_eligible: config.autoRefreshEligible ?? false,
+      reason_codes: config.refreshReasonCodes ?? ['manual_refresh_until_continuous_scan_acceptance'],
     },
   };
 }
