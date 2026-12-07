@@ -5,7 +5,7 @@ import { fieldSnapshotSchema, pageSnapshotSchema, type FieldSnapshot } from '@re
 import { emptyProfile } from '@recruitment/profile'
 import { buildGenericPlan, type GenericEvidence } from '../src/generic-fill/plan'
 import { GenericFillSession } from '../src/generic-fill/session'
-import { routeForm, routeUrl } from '../src/form-router'
+import { routeForm, routeUrl, routeUrlWithQuery } from '../src/form-router'
 import { RecruitmentRuntime } from '../src/runtime'
 import type { RuntimeTransport } from '../src/client'
 import type { SiteAdapter } from '../src/sites/site-adapter'
@@ -153,9 +153,36 @@ test('routing checks ATS before owned company URLs and enables generic only on a
   assert.equal(probes, 1)
 })
 
-test('company URL matching keeps query identity and ignores only fragment differences', () => {
-  assert.equal(routeUrl('https://example.test/apply/?batch=1#top'), 'https://example.test/apply?batch=1')
-  assert.notEqual(routeUrl('https://example.test/apply?batch=1'), routeUrl('https://example.test/apply?batch=2'))
+test('an owned company route never falls back to generic when its structure is missing', () => {
+  const { root, doc } = syntheticForm()
+  const owned = [{ url: doc.URL, adapter: fakeSite(() => false) }]
+  const route = routeForm(root, owned)
+  assert.equal(route.kind, 'none')
+  assert.equal(route.detection.reason, 'site_structure_unavailable')
+  // The detail names the company so a real page failure is distinguishable from a URL miss.
+  assert.equal(route.detection.detail, 'site_alibaba')
+})
+
+test('generic routing accepts one unique resume fact and refuses a page without any', () => {
+  const { root, doc, controls, Input } = syntheticForm()
+  controls.length = 0
+  controls.push(new Input('name', '姓名'))
+  assert.equal(routeForm(root).kind, 'generic')
+  controls.length = 0
+  controls.push(new Input('keyword', '关键词'), new Input('page', '页码'))
+  const route = routeForm(root)
+  assert.equal(route.kind, 'none')
+  assert.equal(route.detection.detail, 'no_unique_resume_fact')
+  assert.equal(doc.title, '招聘申请')
+})
+
+test('company URL matching keys on origin and path so tracking parameters cannot hide an owned form', () => {
+  // Site adapters judge structure on origin+path, so routing must not be stricter than they are.
+  assert.equal(routeUrl('https://example.test/apply/?batch=1#top'), 'https://example.test/apply')
+  assert.equal(routeUrl('https://example.test/apply?batch=2'), 'https://example.test/apply')
+  assert.notEqual(routeUrl('https://example.test/apply'), routeUrl('https://example.test/apply/step2'))
+  assert.equal(routeUrlWithQuery('https://example.test/apply/?batch=1#top'), 'https://example.test/apply?batch=1')
+  assert.notEqual(routeUrlWithQuery('https://example.test/apply?batch=1'), routeUrlWithQuery('https://example.test/apply?batch=2'))
 })
 
 test('JD resume routing uses only the migrated JD adapter and never falls through to generic', () => {

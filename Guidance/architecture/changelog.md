@@ -367,3 +367,13 @@
 **为什么**: 项目已有跨端代码和状态文档，但缺少稳定、可版本化的产品身份与项目管理入口。
 
 **影响**: 后续会话以 `Guidance/status.md` 接续，以真实简历解析和真实 Chrome 字段级填写作为主验收方向。
+
+---
+
+## 2026-12-07 — 通用层升为「主力」并补齐 radio / checkbox 与受限模糊匹配
+
+**改了什么**: `AGENTS.md` 把通用原生表单层从兜底改为「主力」，放开受限模糊匹配，并明确增栏按钮允许自动点击。新增 `packages/profile/src/optionMatch.ts`（exact → normalized → fuzzy 三级，双阈值 0.76 / 0.08，目标 ≥4 字符）与 `requiredness.ts`（14 证据源，required 与 optional 并存即 conflict → fail-closed）。契约新增 `fuzzy` 档与 `matchScore` / `matchMargin` / `runnerUpLabel`。通用层补齐 radio / checkbox 写值与回读、标签复用 `dom.ts` 完整证据链、必填扩到 14 源、选项校验拒占位项、用户接管扩到 6 事件。路由门槛从 `recognized >= 3` 改为「招聘语义 + 至少 1 个唯一简历字段」，大厂清单从全等改为 origin+pathname 匹配。
+
+**为什么**: 通用层原先只支持 5 种控件，radio / checkbox / popup 全部落 `unsupported_control`，无法承担「主力」定位。`recognized >= 3` 会误杀字段少的真实招聘表单（实证：姓名 + 邮箱 2 字段被拒），且重复 path 被排除导致「中英文姓名」场景低估。大厂清单用全等匹配比适配器内部判定（origin+pathname）更严，带 tracking 参数的真实页面会静默落到通用层。
+
+**影响**: 通用层可填控件从 5 种扩到 7 种；路由不再误杀小表单；大厂清单命中与适配器口径一致。模糊命中记 `fuzzy` 档并与精确命中分开统计，不并入精确成功率。263 项测试通过。

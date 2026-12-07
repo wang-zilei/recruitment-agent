@@ -1,7 +1,7 @@
 /** Captures one form without opening controls or exporting their existing values. */
 import type { FieldSnapshot, PageSnapshot } from '@recruitment/contracts'
-import { normalizeFieldLabel } from '@recruitment/profile'
-import { labelText, visible } from '../dom'
+import { normalizeFieldLabel, resolveRequiredness } from '@recruitment/profile'
+import { labelEvidenceOf, labelText, visible } from '../dom'
 import { forbiddenControl, safePageUrl } from '../safety'
 import type { GenericEvidence } from './plan'
 
@@ -13,7 +13,7 @@ export function genericStructure(snapshot: PageSnapshot): PageSnapshot {
   return { ...snapshot, fields: snapshot.fields.map(field => ({ ...field, placeholder: '', name: '', ariaLabel: '', options: [] })) }
 }
 
-const selector = 'input,textarea,select,[role="combobox"],[role="radiogroup"],[role="checkbox"],[contenteditable]:not([contenteditable="false"])'
+const selector = 'input,textarea,select,[role="combobox"],[role="radiogroup"],[role="radio"],[role="checkbox"],[contenteditable]:not([contenteditable="false"])'
 const inputTypes = new Map<string, FieldSnapshot['controlType']>([
   ['text', 'text'], ['email', 'text'], ['tel', 'text'], ['url', 'text'],
   ['date', 'date'], ['month', 'month'], ['radio', 'radio'], ['checkbox', 'checkbox'], ['file', 'file'],
@@ -21,13 +21,20 @@ const inputTypes = new Map<string, FieldSnapshot['controlType']>([
 const basicSections = new Set(['个人信息', '基本信息', '个人基本信息', '联系信息', '联系方式', 'basic information', 'personal information', 'contact information'].map(normalizeFieldLabel))
 const inactive = '[hidden],[inert],[aria-hidden="true"],[data-recruitment-ui]'
 
+/** Reuses the shared label chain so the generic route sees row labels, placeholders and explicit field labels. */
 function labelEvidence(element: HTMLElement) {
-  const document = element.ownerDocument
-  const labels = 'labels' in element ? Array.from((element as NativeControl).labels ?? [], labelText) : []
-  const reference = element.getAttribute('aria-labelledby')?.trim().split(/\s+/).map(id => document.getElementById(id))
+  const evidence = labelEvidenceOf(element)
+  const labels = evidence.candidates.filter(candidate => candidate.source !== 'name').map(candidate => candidate.text)
+  const reference = element.getAttribute('aria-labelledby')?.trim().split(/\s+/).map(id => element.ownerDocument.getElementById(id))
   if (reference?.length && reference.every((node): node is HTMLElement => node !== null)) labels.push(reference.map(labelText).join(' '))
-  labels.push(element.getAttribute('aria-label') ?? '')
   return [...new Set(labels.map(label => label.trim().slice(0, 300)).filter(Boolean))]
+}
+
+/** Locates the region whose prompt and container may carry required markers for this control. */
+function requirednessRegion(element: HTMLElement) {
+  const row = element.closest('fieldset,[role="group"],[role="radiogroup"],.form-item,.form-group,.field,[data-field]') as HTMLElement | null
+  const prompt = row?.querySelector(':scope > legend,:scope > label,label,.label,[class*="label" i],[class*="title" i]') as HTMLElement | null
+  return { owner: element.parentElement, container: row, prompt }
 }
 
 function sectionOf(element: HTMLElement, form: HTMLFormElement): GenericEvidence['section'] {
@@ -75,10 +82,11 @@ export class GenericCapture {
       let fieldId = this.ids.get(element)
       if (!fieldId) { fieldId = `generic_${++this.next}`; this.ids.set(element, fieldId) }
       const section = sectionOf(element, form)
+      const requiredness = resolveRequiredness(element, requirednessRegion(element))
       const field: FieldSnapshot = {
         fieldId, sectionId: section, recordIndex: 0, label, controlType, placeholder: (element.getAttribute('placeholder') ?? '').slice(0, 300),
         ariaLabel: (element.getAttribute('aria-label') ?? '').slice(0, 300), name: (element.getAttribute('name') ?? '').slice(0, 300),
-        required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true',
+        required: requiredness.required,
         currentValue: '', options: [], editable: !locked && !unsafe, framePath: [], sensitive: false,
       }
       if (controlType === 'select') {
@@ -88,6 +96,17 @@ export class GenericCapture {
           return [{ id: `${fieldId}_${index}`, label: option.label, value: option.value }]
         })
         else field.editable = false
+      } else if (controlType === 'radio' || controlType === 'checkbox') {
+        // Grouped choices share one field; each visible member contributes exactly one option.
+        const name = element.getAttribute('name')
+        const scope = (element.closest('fieldset,[role="radiogroup"],[role="group"]') as HTMLElement | null) || form
+        const members = Array.from(scope.querySelectorAll<HTMLElement>(controlType === 'radio' ? 'input[type="radio"],[role="radio"]' : 'input[type="checkbox"],[role="checkbox"]'))
+          .filter(member => (name ? member.getAttribute('name') === name : member === element) && visible(member) && !member.matches(':disabled,[aria-disabled="true"]'))
+        for (const [index, member] of (members.length ? members : [element]).entries()) {
+          const optionLabel = (member === element ? label : labelEvidence(member)[0] ?? label).slice(0, 300)
+          if (!optionLabel) continue
+          field.options.push({ id: `${fieldId}_${index}`, label: optionLabel, value: (member.getAttribute('value') || optionLabel).slice(0, 300) })
+        }
       }
       // Never read protected input values. For ordinary controls retain only occupancy metadata.
       const hasValue = !!(native && !unsafe && !locked && (type === 'radio' || type === 'checkbox' ? (native as HTMLInputElement).checked : native.value !== ''))

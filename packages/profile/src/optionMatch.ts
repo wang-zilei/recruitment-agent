@@ -1,0 +1,127 @@
+/** Scores one resume value against page options: exact first, then guarded fuzzy, never inventing a value. */
+import type { PageOption } from '@recruitment/contracts'
+
+export type OptionMatch = { option: PageOption; tier: 'exact' | 'normalized' | 'fuzzy'; score: number; margin: number; runnerUpLabel: string | null }
+export type OptionMatchFailure = { reason: 'option_not_found' | 'ambiguous_option' | 'below_confidence_threshold' | 'runner_up_margin' | 'fuzzy_target_too_short' | 'opaque_target'; candidates: { label: string; score: number }[] }
+
+/** Candidates closer than this margin to the winner are treated as indistinguishable. */
+export const RUNNER_UP_MARGIN = 0.08
+/** A winner below this score never fills, however unique it looks. */
+export const CONFIDENCE_THRESHOLD = 0.76
+/** Short targets such as "女" or "No" drift across options, so they never enter fuzzy scoring. */
+export const MIN_FUZZY_TARGET_LENGTH = 4
+
+const OPAQUE_TARGET = /(?:^|[^0-9a-f])(?:[0-9a-f]{24}|[0-9a-f]{32})(?=$|[^0-9a-f])|^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$|(?:^|\D)\d{12,}(?:$|\D)|^(?:question|applicant|application|answer|option|select|choice|field)[_:-]/i
+const PLACEHOLDER_OPTION = /^(?:请选择|请选择一项|选择|select|pleaseselect|choose|chooseone|--+|—+)$/i
+
+/** Removes decoration that never distinguishes one business fact from another. */
+export function normalizeOptionText(value: string): string {
+  return value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s　*＊·・]/g, '')
+    .replace(/[（(]/g, '(')
+    .replace(/[）)]/g, ')')
+    .replace(/^[-–—]+|[-–—]+$/g, '')
+    .trim()
+}
+
+/** Compact equivalence additionally tolerates separators that only join the same words. */
+function compactText(value: string): string {
+  return normalizeOptionText(value).replace(/[\s()_\-/.]/g, '')
+}
+
+/** Detects machine identifiers that must never be matched by similarity. */
+export function isOpaqueTarget(value: string): boolean {
+  return OPAQUE_TARGET.test(value.trim())
+}
+
+/** A placeholder option carries no answer, so selecting it would silently discard the fact. */
+export function isPlaceholderOption(option: PageOption): boolean {
+  return !option.value.trim() || PLACEHOLDER_OPTION.test(normalizeOptionText(option.label))
+}
+
+function bigramDice(left: string, right: string): number {
+  if (left === right) return 1
+  if (left.length < 2 || right.length < 2) return 0
+  const counts = new Map<string, number>()
+  for (let index = 0; index < left.length - 1; index++) {
+    const bigram = left.slice(index, index + 2)
+    counts.set(bigram, (counts.get(bigram) ?? 0) + 1)
+  }
+  let shared = 0
+  for (let index = 0; index < right.length - 1; index++) {
+    const bigram = right.slice(index, index + 2)
+    const remaining = counts.get(bigram) ?? 0
+    if (remaining > 0) { shared++; counts.set(bigram, remaining - 1) }
+  }
+  return (2 * shared) / (left.length - 1 + (right.length - 1))
+}
+
+/**
+ * Scores two option texts. Every shortcut below is a deliberate refusal:
+ * punctuation-bearing values, unequal word counts and short differing words all score zero.
+ */
+export function scoreOptionText(target: string, candidate: string): number {
+  const left = normalizeOptionText(target)
+  const right = normalizeOptionText(candidate)
+  if (!left || !right) return 0
+  if (left === right) return 1
+  if (compactText(target) === compactText(candidate)) return 0.98
+  // A target that merely contains the candidate is usually a label decorated with a qualifier.
+  if (right.length >= MIN_FUZZY_TARGET_LENGTH && left.includes(right)) return 0.9 * Math.min(1, right.length / left.length + 0.25)
+  if (left.length >= MIN_FUZZY_TARGET_LENGTH && right.includes(left)) return 0.86 * Math.min(1, left.length / right.length + 0.25)
+  const leftWords = left.split(/[\s()_\-/.]+/).filter(Boolean)
+  const rightWords = right.split(/[\s()_\-/.]+/).filter(Boolean)
+  // Unequal word counts mean a different structure, not a typo.
+  if (leftWords.length !== rightWords.length) return 0
+  const differing = leftWords.map((word, index) => [word, rightWords[index]]).filter(([a, b]) => a !== b)
+  if (differing.length !== 1) return 0
+  const [from, to] = differing[0]
+  if (Math.min(from.length, to.length) < MIN_FUZZY_TARGET_LENGTH) return 0
+  if (bigramDice(from, to) < 0.72) return 0
+  const leftSet = new Set(leftWords)
+  const rightSet = new Set(rightWords)
+  const shared = leftWords.filter(word => rightSet.has(word)).length
+  const recall = shared / leftWords.length
+  const precision = shared / rightWords.length
+  const jaccard = shared / new Set([...leftSet, ...rightSet]).size
+  const characters = bigramDice(left.replace(/\s/g, ''), right.replace(/\s/g, ''))
+  return Math.min(0.99, 0.42 * recall + 0.18 * precision + 0.15 * jaccard + 0.25 * characters)
+}
+
+/** Resolves one option for a resume value; ambiguous or weak candidates are refused, not guessed. */
+export function matchOption(target: string, options: readonly PageOption[], options_: { threshold?: number; margin?: number } = {}): OptionMatch | OptionMatchFailure {
+  const threshold = options_.threshold ?? CONFIDENCE_THRESHOLD
+  const margin = options_.margin ?? RUNNER_UP_MARGIN
+  const usable = options.filter(option => !isPlaceholderOption(option))
+  const candidates = usable.length ? usable : [...options]
+  const trimmed = target.trim()
+  if (!trimmed || !candidates.length) return { reason: 'option_not_found', candidates: [] }
+  if (isOpaqueTarget(trimmed)) return { reason: 'opaque_target', candidates: [] }
+
+  const exact = candidates.filter(option => option.label.trim() === trimmed || option.value.trim() === trimmed)
+  if (exact.length === 1) return { option: exact[0], tier: 'exact', score: 1, margin: 1, runnerUpLabel: null }
+  if (exact.length > 1) return { reason: 'ambiguous_option', candidates: exact.map(option => ({ label: option.label, score: 1 })) }
+
+  const normalized = candidates.filter(option => normalizeOptionText(option.label) === normalizeOptionText(trimmed) || normalizeOptionText(option.value) === normalizeOptionText(trimmed))
+  if (normalized.length === 1) return { option: normalized[0], tier: 'normalized', score: 0.98, margin: 0.98, runnerUpLabel: null }
+  if (normalized.length > 1) return { reason: 'ambiguous_option', candidates: normalized.map(option => ({ label: option.label, score: 0.98 })) }
+
+  if (compactText(trimmed).length < MIN_FUZZY_TARGET_LENGTH) return { reason: 'fuzzy_target_too_short', candidates: [] }
+  const scored = candidates
+    .map(option => ({ option, score: Math.max(scoreOptionText(trimmed, option.label), option.value ? scoreOptionText(trimmed, option.value) : 0) }))
+    .filter(entry => entry.score > 0)
+    .sort((left, right) => right.score - left.score || left.option.id.localeCompare(right.option.id))
+  if (!scored.length) return { reason: 'option_not_found', candidates: [] }
+  const [winner, runnerUp] = scored
+  const topCandidates = scored.slice(0, 5).map(entry => ({ label: entry.option.label, score: entry.score }))
+  if (winner.score < threshold) return { reason: 'below_confidence_threshold', candidates: topCandidates }
+  const winnerMargin = runnerUp ? winner.score - runnerUp.score : winner.score
+  if (runnerUp && winnerMargin < margin) return { reason: 'runner_up_margin', candidates: topCandidates }
+  return { option: winner.option, tier: 'fuzzy', score: winner.score, margin: winnerMargin, runnerUpLabel: runnerUp?.option.label ?? null }
+}
+
+export function isOptionMatch(value: OptionMatch | OptionMatchFailure): value is OptionMatch {
+  return 'option' in value
+}

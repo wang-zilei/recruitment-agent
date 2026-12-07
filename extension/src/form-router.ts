@@ -23,22 +23,31 @@ export type FormRoute =
   | { kind: 'generic'; form: HTMLFormElement; parser: string; detection: Detection }
   | { kind: 'none'; detection: Detection }
 
-function rejected(reason: string, controls = 0, recognized = 0): FormRoute {
-  return { kind: 'none', detection: { eligible: false, reason, controls, recognized } }
+function rejected(reason: string, controls = 0, recognized = 0, detail?: string): FormRoute {
+  return { kind: 'none', detection: { eligible: false, reason, controls, recognized, ...(detail ? { detail } : {}) } }
 }
 
 function isJdResumePage(url: URL): boolean {
   return url.hostname === 'campus.jd.com' && /^#\/resume(?:[/?]|$)/.test(url.hash)
 }
 
-/** Company registrations match the complete origin/path/query identity, without fragments. */
+/** Company registrations match origin and path; query parameters never change which form is owned. */
 export function routeUrl(value: string | URL): string {
   const url = typeof value === 'string' ? new URL(value) : value
   const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname
-  return `${url.origin}${pathname}${url.search}`
+  return `${url.origin}${pathname}`
 }
 
-/** Runs the ATS, company and native probes in order; probe errors never permit fallback. */
+/** Keeps query identity available for callers that must distinguish two postings on one path. */
+export function routeUrlWithQuery(value: string | URL): string {
+  const url = typeof value === 'string' ? new URL(value) : value
+  return `${routeUrl(url)}${url.search}`
+}
+
+/**
+ * Runs the standard ATS, owned company and generic probes in that order.
+ * A dedicated route that matched but failed its own structure check never falls back.
+ */
 export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = companySiteAdapters): FormRoute {
   const document = root.nodeType === 9 ? root as Document : root.ownerDocument
   if (!document || excludedPage(document.URL)) return rejected('excluded_route')
@@ -57,15 +66,15 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
     if (matches.length > 1) return rejected('site_route_ambiguous')
     if (matches.length === 1) {
       const { adapter } = matches[0]
-      if (!adapter.detect(root)) return rejected('site_structure_unavailable')
+      if (!adapter.detect(root)) return rejected('site_structure_unavailable', 0, 0, `site_${adapter.platform}`)
       return { kind: 'site', adapter, parser: adapter.parser, detection: { eligible: true, reason: `site_${adapter.platform}`, controls: 0, recognized: 0 } }
     }
     if (isJdResumePage(url)) {
       const engine = legacyEngine(root)
-      if (!engine || engine.kind !== 'jd') return rejected('site_structure_unavailable')
+      if (!engine || engine.kind !== 'jd') return rejected('site_structure_unavailable', 0, 0, 'site_jd')
       const page = engine.detect()
       const controls = Array.from(root.querySelectorAll<HTMLElement>('input,textarea,select,[role="combobox"]')).filter(visible).length
-      if (!page.fillable) return rejected('site_structure_unavailable', controls)
+      if (!page.fillable) return rejected('site_structure_unavailable', controls, 0, 'site_jd')
       return { kind: 'legacy', engine, parser: 'jd-dom-v1', detection: { eligible: true, reason: 'site_jd', controls, recognized: controls } }
     }
     const forms = (root.nodeType === 1 && (root as Element).tagName === 'FORM' ? [root as HTMLFormElement] : Array.from(root.querySelectorAll<HTMLFormElement>('form')))
@@ -78,8 +87,10 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
     const { snapshot, evidence, truncated } = new GenericCapture(form).scan()
     if (truncated) return rejected('generic_scan_limit', snapshot.fields.length)
     const paths = snapshot.fields.flatMap(field => genericFieldMapping(field, evidence.get(field.fieldId)).path ?? [])
+    // Only unique mappings prove this is an application form; duplicates stay visible for reporting.
     const recognized = new Set(paths.filter(path => paths.indexOf(path) === paths.lastIndexOf(path))).size
-    if (recognized < 3) return rejected('not_recruitment_form', snapshot.fields.length, recognized)
+    // Recruitment wording plus one unique resume fact is enough; a login or search page has neither.
+    if (recognized < 1) return rejected('not_recruitment_form', snapshot.fields.length, recognized, 'no_unique_resume_fact')
     return { kind: 'generic', form, parser: genericParser, detection: { eligible: true, reason: 'generic_fallback', controls: snapshot.fields.length, recognized } }
   } catch { return rejected('form_route_failed') }
 }

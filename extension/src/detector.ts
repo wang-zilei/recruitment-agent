@@ -12,7 +12,7 @@ export function excludedPage(url: string): boolean {
   } catch { return true }
 }
 
-export type Detection = { eligible: boolean; reason: string; recognized: number; controls: number }
+export type Detection = { eligible: boolean; reason: string; recognized: number; controls: number; detail?: string }
 
 
 export function detectNativePage(root: ScanRoot): Detection {

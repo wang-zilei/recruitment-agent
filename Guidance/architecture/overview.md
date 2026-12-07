@@ -66,9 +66,10 @@ recruitment-agent/
 
 ## 表单覆盖与 AI 边界
 1. 标准 ATS：先 Moka，再北森，后大易；优先打磨通用准确率。
-2. 自研站点：大厂、央国企、银行等，持续增加平台/租户规则和适配器。
-3. 三层路由：标准 ATS 优先；未命中后匹配已取证自研站点；仍未命中才启用原生控件通用层。专用路径失败不得降级。见 `docs/generic-fill-fallback.md`。
-4. AI 只在规则、字段目录和适配器覆盖不足时启用，输出结构化结果，不执行 DOM。
+2. 大厂清单：`sites/` 登记已取证自研站点，按 origin+pathname 匹配，结构由适配器最终裁决。
+3. 三层路由：标准 ATS 优先；未命中后匹配大厂清单；仍未命中才启用通用原生层。专用路径失败不得降级。见 `docs/generic-fill-fallback.md`。
+4. 通用层是主力而非兜底：门槛为「招聘语义 + 至少 1 个唯一简历字段」，覆盖 text / textarea / select / date / month / radio / checkbox；popup 类交平台路由。
+5. AI 只在规则、字段目录和适配器覆盖不足时启用，输出结构化结果，不执行 DOM。
 
 ## 关键边界
 - 插件负责 DOM 操作，模型不直接操作浏览器。
@@ -77,4 +78,4 @@ recruitment-agent/
 - 宿主自动保存的站点每次运行都需明确确认；取消时不修改页面。
 - 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码；全量真实 Chrome 验收尚未完成。
 - 岗位发现子项目维护 `OfficialSource` 来源实验；岗位检索引擎产品化来源台账、调度、JD 索引和规则匹配。
-- 岗位检索引擎只用无状态 HTTP 和确定性代码；`job-discovery` 提供上游 HTTP CLI。`assets/company-logos/by-company/` 是唯一公司级主目录，来源目录只保留采集证据。
+- 岗位检索引擎只用无状态 HTTP 和确定性代码；`job-discovery` 提供上游 HTTP CLI。`assets/company-logos/by-company/` 是唯一公司级主目录。

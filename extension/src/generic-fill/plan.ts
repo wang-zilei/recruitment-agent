@@ -1,13 +1,15 @@
 /** Builds a conservative FillPlan for one explicitly scoped, native application form. */
 import { fillPlanSchema, pageModelSchema, type FieldSnapshot, type FillAction, type PageSnapshot, type Profile } from '@recruitment/contracts'
-import { applicationAnswerRequired, fieldCatalog, normalizeFieldLabel, resolveProfileFact } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, isOptionMatch, matchOption, normalizeFieldLabel, resolveProfileFact } from '@recruitment/profile'
 import { safeField } from '../safety'
 
 export type GenericEvidence = { labels: readonly string[]; section: 'basic' | 'unresolved'; hasValue: boolean }
 
 const catalog = fieldCatalog.filter(item => !item.legacy && (item.path.startsWith('basic.') || item.path === 'selfEvaluation'))
-const fieldActions = { text: 'set_text', textarea: 'set_text', date: 'set_date', month: 'set_date', select: 'select_option' } as const
+const fieldActions = { text: 'set_text', textarea: 'set_text', date: 'set_date', month: 'set_date', select: 'select_option', radio: 'choose_radio', checkbox: 'choose_checkbox' } as const
 const incompatibleText = /(?:密码|验证码|口令|一次性|搜索|登录|帐号|账号|password|passcode|otp|search|authenticat|credit.card)/i
+/** Controls that need a popup round trip cannot be written by the guarded native session. */
+const popupControls = new Set<FieldSnapshot['controlType']>(['popup', 'search_select', 'cascade'])
 
 function candidates(label: string): string[] {
   const normalized = normalizeFieldLabel(label)
@@ -20,6 +22,7 @@ export function genericFieldMapping(field: FieldSnapshot, evidence: GenericEvide
   const result = (path: string | null, reason: string) => ({ field, path, reason })
   if (!safeField(field) || incompatibleText.test(`${field.label} ${field.name} ${field.placeholder} ${evidence?.labels.join(' ')}`)) return result(null, 'user_only_control')
   if (applicationAnswerRequired(field) || /薪资|薪酬|工作授权|签证|salary|compensation|work.authorization|visa/i.test(`${field.label} ${field.name} ${evidence?.labels.join(' ')}`)) return result(null, 'user_application_answer_required')
+  if (popupControls.has(field.controlType)) return result(null, 'popup_control_requires_platform_route')
   if (!Object.hasOwn(fieldActions, field.controlType)) return result(null, 'unsupported_control')
   if (evidence?.section !== 'basic') return result(null, 'section_unresolved')
   const labels = [...new Set(evidence.labels.map(normalizeFieldLabel).filter(Boolean))]
@@ -42,6 +45,7 @@ export function buildGenericPlan(snapshot: PageSnapshot, evidence: ReadonlyMap<s
   const mapped = snapshot.fields.map(field => genericFieldMapping(field, evidence.get(field.fieldId)))
   const pathCounts = new Map<string, number>()
   for (const { path } of mapped) if (path) pathCounts.set(path, (pathCounts.get(path) ?? 0) + 1)
+  const matchDetails = new Map<string, { tier: 'exact' | 'normalized' | 'fuzzy'; score: number; margin: number; runnerUpLabel: string | null }>()
   const model = pageModelSchema.parse({
     status: 'page_analyzed', pageType: 'application_form', sections: snapshot.sections, repeatableGroups: [],
     fields: mapped.map(({ field, path, reason }) => {
@@ -64,13 +68,14 @@ export function buildGenericPlan(snapshot: PageSnapshot, evidence: ReadonlyMap<s
     const fact = resolveProfileFact(profile, entry.canonicalPath)
     if (!fact || typeof fact.value !== 'string' || !fact.value.trim()) { manual('missing_confirmed_fact'); continue }
     let value = fact.value
-    if (field.controlType === 'select') {
-      const target = value.trim().normalize('NFC')
-      const options = field.options.filter(option => option.label.trim().normalize('NFC') === target)
-      if (options.length !== 1 || !options[0].value || field.options.filter(option => option.value === options[0].value).length !== 1) {
-        manual(options.length ? 'ambiguous_option' : 'option_not_found'); continue
-      }
-      value = options[0].value
+    const categoryReason = categoricalOptionReason(entry.canonicalPath, fact.value, field.options)
+    if (categoryReason) { manual(categoryReason); continue }
+    if (field.controlType === 'select' || field.controlType === 'radio' || field.controlType === 'checkbox') {
+      if (!field.options.length) { manual('option_not_found'); continue }
+      const matched = matchOption(value, field.options)
+      if (!isOptionMatch(matched)) { manual(matched.reason); continue }
+      matchDetails.set(field.fieldId, { tier: matched.tier, score: matched.score, margin: matched.margin, runnerUpLabel: matched.runnerUpLabel })
+      value = field.controlType === 'select' ? matched.option.value : matched.option.label
     } else if (field.controlType === 'date' || field.controlType === 'month') {
       if (catalog.find(item => item.path === entry.canonicalPath)?.kind !== 'date') { manual('control_type_mismatch'); continue }
       const date = nativeDate(value, field.controlType)
@@ -79,6 +84,17 @@ export function buildGenericPlan(snapshot: PageSnapshot, evidence: ReadonlyMap<s
     }
     const type = fieldActions[field.controlType as keyof typeof fieldActions]
     actions.push({ actionId: `generic:${field.fieldId}`, fieldId: field.fieldId, type, value, expected: { text: value }, source: fact.source, confidence: 1 })
+  }
+  // Fuzzy admissions stay auditable and are never counted as exact matches.
+  for (const entry of model.fields) {
+    const detail = matchDetails.get(entry.fieldId)
+    if (!detail) continue
+    // Normalized hits stay exact-tier for coverage but keep their score for auditing.
+    entry.mappingTier = detail.tier === 'fuzzy' ? 'fuzzy' : 'global_exact'
+    entry.matchScore = detail.score
+    entry.matchMargin = detail.margin
+    if (detail.runnerUpLabel) entry.runnerUpLabel = detail.runnerUpLabel
+    if (detail.tier !== 'exact') entry.mappingEvidence = [...entry.mappingEvidence, `${detail.tier}_option_match`]
   }
   return { model, plan: fillPlanSchema.parse({ status: 'values_ready', actions, manualFields, modelMode: 'rules' }) }
 }

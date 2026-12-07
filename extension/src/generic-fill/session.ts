@@ -1,5 +1,6 @@
 /** Drives preview, the guarded native write pass and final readback on the current page. */
 import type { ClientPlan, FieldResult, FillAction, PageSnapshot, Profile } from '@recruitment/contracts'
+import { isPlaceholderOption } from '@recruitment/profile'
 import { ownerWindow } from '../dom'
 import { actionAllowed } from '../safety'
 import { GenericCapture, genericStructure, type GenericBinding } from './capture'
@@ -11,10 +12,52 @@ function sameAction(expected: FillAction, actual: FillAction | undefined) {
   return actual && expected.type === actual.type && expected.value === actual.value && expected.source.path === actual.source.path
 }
 
+/** Resolves the option element a value targets, refusing placeholders and duplicate values. */
+function optionElement(binding: GenericBinding, value: string) {
+  const matches = binding.field.options.filter(option => (binding.field.controlType === 'select' ? option.value === value : option.label === value))
+  if (matches.length !== 1 || isPlaceholderOption(matches[0])) return null
+  return matches[0]
+}
+
+/** A native select must still expose exactly one enabled option for the planned value. */
 function verifyOption(binding: GenericBinding, value: string) {
-  if (binding.element.tagName !== 'SELECT') return true
-  const options = Array.from((binding.element as HTMLSelectElement).options).filter(option => option.value === value)
-  return options.length === 1 && !options[0].matches(':disabled,[hidden],[aria-hidden="true"]') && !options[0].closest('optgroup[disabled],optgroup[hidden]')
+  if (binding.element.tagName === 'SELECT') {
+    const options = Array.from((binding.element as HTMLSelectElement).options).filter(option => option.value === value)
+    if (options.length !== 1) return false
+    const [option] = options
+    if (option.matches(':disabled,[hidden],[aria-hidden="true"]') || option.closest('optgroup[disabled],optgroup[hidden]')) return false
+    // The first option with an empty value and placeholder wording is never a real answer.
+    return !isPlaceholderOption({ id: '', label: option.label, value: option.value })
+  }
+  // Choice groups must still resolve the planned label to one non-placeholder member.
+  if (binding.field.controlType === 'radio' || binding.field.controlType === 'checkbox') return optionElement(binding, value) !== null
+  return true
+}
+
+/** Reads one choice group back as the label of its selected member. */
+function readChoice(binding: GenericBinding): string {
+  const { element, field } = binding
+  if (field.controlType !== 'radio' && field.controlType !== 'checkbox') return element.value
+  const name = element.getAttribute('name')
+  const scope = (element.closest('fieldset,[role="radiogroup"],[role="group"]') as HTMLElement | null) || element.ownerDocument
+  const members = Array.from(scope.querySelectorAll<HTMLElement>(field.controlType === 'radio' ? 'input[type="radio"],[role="radio"]' : 'input[type="checkbox"],[role="checkbox"]'))
+    .filter(member => (name ? member.getAttribute('name') === name : member === element))
+  return members.filter(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true')
+    .map(member => (member.getAttribute('value') || '').slice(0, 300) || (member as HTMLElement).textContent?.trim().slice(0, 300) || '')
+    .filter(Boolean).join(' / ')
+}
+
+/** Reads back the value the session actually wrote, for both scalar and choice controls. */
+function readValue(binding: GenericBinding): string {
+  return binding.field.controlType === 'radio' || binding.field.controlType === 'checkbox' ? readChoice(binding) : binding.element.value
+}
+
+/** Checks a choice group still exposes exactly one selected member carrying the planned label. */
+function choiceMatches(binding: GenericBinding, value: string): boolean {
+  const selected = readChoice(binding)
+  if (!selected) return false
+  const wanted = binding.field.options.filter(option => option.label === value).map(option => option.value || option.label)
+  return wanted.length === 1 && selected.split(' / ').length === 1 && (selected === wanted[0] || selected === value)
 }
 
 function pause(form: HTMLFormElement, signal?: AbortSignal) {
@@ -30,7 +73,7 @@ function pause(form: HTMLFormElement, signal?: AbortSignal) {
 function bindingSignature(binding: GenericBinding, value: string) {
   return JSON.stringify([binding.evidence.section, binding.evidence.labels, binding.field.controlType,
     binding.field.name, binding.element.getAttribute('type'),
-    binding.field.options.filter(option => option.value === value).map(option => option.label)])
+    binding.field.options.filter(option => option.value === value || option.label === value).map(option => option.label)])
 }
 
 function writeNative(element: GenericBinding['element'], value: string, stillOwned: () => boolean) {
@@ -41,6 +84,29 @@ function writeNative(element: GenericBinding['element'], value: string, stillOwn
   setter.call(element, value)
   element.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
   if (stillOwned()) element.dispatchEvent(new view.Event('change', { bubbles: true, composed: true }))
+}
+
+/** Selects one radio or checkbox member, preserving the other members of the group. */
+function writeChoice(binding: GenericBinding, value: string, stillOwned: () => boolean) {
+  const { element, field } = binding
+  const name = element.getAttribute('name')
+  const scope = (element.closest('fieldset,[role="radiogroup"],[role="group"]') as HTMLElement | null) || element.ownerDocument
+  const view = ownerWindow(element)
+  const members = Array.from(scope.querySelectorAll<HTMLElement>(field.controlType === 'radio' ? 'input[type="radio"],[role="radio"]' : 'input[type="checkbox"],[role="checkbox"]'))
+    .filter(member => (name ? member.getAttribute('name') === name : member === element))
+  const wanted = optionElement(binding, value)
+  if (!wanted) throw new Error('option_not_found')
+  for (const member of members) {
+    if (!stillOwned()) throw new Error('scope_changed')
+    const isTarget = (member.getAttribute('value') || member.textContent?.trim() || '') === wanted.value || member.textContent?.trim() === wanted.label
+    if (member.tagName === 'INPUT') {
+      const input = member as HTMLInputElement
+      if (input.checked !== isTarget) {
+        if (isTarget) input.click()
+        else if (field.controlType === 'checkbox') { const setter = Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'checked')?.set; if (!setter) throw new Error('native_setter_unavailable'); setter.call(input, false); input.dispatchEvent(new view.Event('change', { bubbles: true, composed: true })) }
+      }
+    } else if ((member.getAttribute('aria-checked') === 'true') !== isTarget) member.click()
+  }
 }
 
 /** Runs one user-approved plan; never retargets an action to a replacement node. */
@@ -55,6 +121,8 @@ export class GenericFillSession {
   private readonly touched = new WeakSet<EventTarget>()
   private state: 'idle' | 'previewed' | 'running' | 'closed' = 'idle'
   private readonly trackInput = (event: Event) => { if (event.isTrusted && event.target) this.touched.add(event.target) }
+  /** Every gesture that means the user is operating this form, not just committed edits. */
+  private static readonly takeoverEvents = ['pointerdown', 'keydown', 'input', 'change', 'paste', 'focusin'] as const
 
   constructor(readonly form: HTMLFormElement, confirmedProfile: Profile) {
     this.capture = new GenericCapture(form)
@@ -81,8 +149,7 @@ export class GenericFillSession {
       fieldId: field.fieldId, label: field.label || '未识别字段', status: ready.has(field.fieldId) ? 'ready' : 'manual',
       reason: scan.truncated ? 'scan_limit' : reasons.get(field.fieldId),
     }))
-    this.form.addEventListener('input', this.trackInput, true)
-    this.form.addEventListener('change', this.trackInput, true)
+    for (const type of GenericFillSession.takeoverEvents) this.form.addEventListener(type, this.trackInput, true)
     this.state = 'previewed'
     return structuredClone(this.rows)
   }
@@ -109,8 +176,7 @@ export class GenericFillSession {
     this.actions = []
     this.signatures.clear()
     this.rows = []
-    this.form.removeEventListener('input', this.trackInput, true)
-    this.form.removeEventListener('change', this.trackInput, true)
+    for (const type of GenericFillSession.takeoverEvents) this.form.removeEventListener(type, this.trackInput, true)
   }
 
   /** Executes the preview exactly once and renders later drift as a failure, not success. */
@@ -152,17 +218,21 @@ export class GenericFillSession {
           result('failed', blockedReason)
           continue
         }
-        const before = element.value
+        const before = readValue(binding)
+        const isChoice = binding.field.controlType === 'radio' || binding.field.controlType === 'checkbox'
         const liveBinding = () => this.validScope() && !this.touched.has(element) ? this.capture.scan().bindings.get(action.fieldId) : undefined
         const stillOwned = () => {
           const live = liveBinding()
           return live?.element === element && actionAllowed(action, live.field) && signature === bindingSignature(live, value)
         }
+        /** A choice group verifies by its selected label; a scalar verifies by its exact value. */
+        const matches = (candidate: GenericBinding) => isChoice ? choiceMatches(candidate, value) : candidate.element.value === value
         try {
-          writeNative(element, value, () => !signal?.aborted && stillOwned() && routeStillOwnsForm())
+          if (isChoice) writeChoice(binding, value, () => !signal?.aborted && stillOwned() && routeStillOwnsForm())
+          else writeNative(element, value, () => !signal?.aborted && stillOwned() && routeStillOwnsForm())
           await pause(this.form, signal)
           const latest = this.validScope() ? this.capture.scan().bindings.get(action.fieldId) : undefined
-          if (!signal?.aborted && latest?.element === element && actionAllowed(action, latest.field) && !this.touched.has(element) && element.value === value && element.validity.valid && verifyOption(latest, value) && signature === bindingSignature(latest, value) && routeStillOwnsForm()) {
+          if (!signal?.aborted && latest?.element === element && actionAllowed(action, latest.field) && !this.touched.has(element) && matches(latest) && element.validity.valid && verifyOption(latest, value) && signature === bindingSignature(latest, value) && routeStillOwnsForm()) {
             verified.set(action.fieldId, { element, value })
             result('filled', 'verified', true)
             continue
@@ -171,11 +241,12 @@ export class GenericFillSession {
         if (this.touched.has(element)) { result('manual', 'existing_value_preserved'); continue }
         let restored = false
         try {
-          if (!scopeLost && stillOwned() && element.value !== before) {
-            writeNative(element, before, stillOwned)
+          if (!scopeLost && stillOwned() && readValue(binding) !== before) {
+            if (isChoice) writeChoice(binding, before, stillOwned)
+            else writeNative(element, before, stillOwned)
             await pause(this.form, signal)
           }
-          restored = stillOwned() && element.value === before
+          restored = stillOwned() && readValue(binding) === before
         } catch { /* Fail closed when the original value can no longer be verified. */ }
         if (!restored) blockedReason = 'generic_rollback_unverified'
         result('failed', `${signal?.aborted ? 'operation_cancelled' : 'readback_mismatch'}:${restored ? 'restored' : 'rollback_unverified'}`)
@@ -189,7 +260,9 @@ export class GenericFillSession {
         const expected = verified.get(row.fieldId)
         const current = final?.bindings.get(row.fieldId)
         const action = actionByField.get(row.fieldId)
-        if (expected && (!current || !action || current.element !== expected.element || this.touched.has(current.element) || !actionAllowed(action, current.field) || current.element.value !== expected.value || !current.element.validity.valid || !verifyOption(current, expected.value) || this.signatures.get(row.fieldId) !== bindingSignature(current, expected.value))) {
+        const isChoice = current?.field.controlType === 'radio' || current?.field.controlType === 'checkbox'
+        const stillMatches = current && expected && (isChoice ? choiceMatches(current, expected.value) : current.element.value === expected.value)
+        if (expected && (!current || !action || current.element !== expected.element || this.touched.has(current.element) || !actionAllowed(action, current.field) || !stillMatches || !current.element.validity.valid || !verifyOption(current, expected.value) || this.signatures.get(row.fieldId) !== bindingSignature(current, expected.value))) {
           return { ...item, status: 'failed', reason: 'readback_changed_after_write', verified: false }
         }
         return item

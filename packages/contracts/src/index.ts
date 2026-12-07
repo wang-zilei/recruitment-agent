@@ -72,7 +72,7 @@ export const pageSnapshotSchema = z.object({
   iframes: z.array(z.object({ framePath: z.array(z.number()), accessible: z.boolean(), reason: z.string().optional() })).default([]),
 })
 export type PageSnapshot = z.infer<typeof pageSnapshotSchema>
-export const mappingTiers = ['tenant_exact', 'platform_exact', 'global_exact', 'model', 'manual'] as const
+export const mappingTiers = ['tenant_exact', 'platform_exact', 'global_exact', 'fuzzy', 'model', 'manual'] as const
 export type MappingTier = typeof mappingTiers[number]
 export const unknownFieldReasons = ['no_label', 'no_catalog_match', 'mapping_conflict', 'unsafe_control', 'unsupported_control', 'low_confidence'] as const
 export type UnknownFieldReason = typeof unknownFieldReasons[number]
@@ -81,6 +81,8 @@ export const fieldModelSchema = z.object({
   controlType: z.enum(controlTypes), required: z.boolean(), optionSource: z.enum(['page', 'none']).default('none'), reason: z.string().optional(),
   mappingTier: z.enum(mappingTiers).default('manual'), mappingEvidence: z.array(z.string().max(300)).max(20).default([]),
   unknownReason: z.enum(unknownFieldReasons).optional(),
+  // Fuzzy matches stay auditable: the score and runner-up margin that admitted them are always recorded.
+  matchScore: z.number().min(0).max(1).optional(), matchMargin: z.number().min(0).max(1).optional(), runnerUpLabel: z.string().max(300).optional(),
 })
 export const pageModelSchema = z.object({ status: z.literal('page_analyzed'), pageType: z.literal('application_form'), fields: z.array(fieldModelSchema), sections: z.array(sectionSchema), repeatableGroups: z.array(repeatableGroupSchema), needsPopupDecision: z.boolean().default(false) })
 export type PageModel = z.infer<typeof pageModelSchema>

@@ -2,6 +2,10 @@
 import { profileSchema, type FillAction, type FieldSnapshot, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 export { planRecordStructure } from './recordPlan'
 export { absenceLabels, hasPotentialRecords, presenceFieldKeys, profileRowsForGroup, recordGateKey, resolvePresenceFact } from './presence'
+export { CONFIDENCE_THRESHOLD, MIN_FUZZY_TARGET_LENGTH, RUNNER_UP_MARGIN, isOptionMatch, isOpaqueTarget, isPlaceholderOption, matchOption, normalizeOptionText, scoreOptionText } from './optionMatch'
+export type { OptionMatch, OptionMatchFailure } from './optionMatch'
+export { resolveRequiredness } from './requiredness'
+export type { Requiredness, RequirednessEvidence } from './requiredness'
 export type { Profile, Resume, RepeatableKey } from '@recruitment/contracts'
 import { presenceFieldKeys, resolvePresenceFact } from './presence'
 
