@@ -11,6 +11,7 @@
 5. 普通文本输入若带“请选择/请选择日期”等弹层语义，按 `popup` 采集并保持人工，不再把地址、日期和自定义下拉当文本写入。
 6. `fixtures/generic-fill/sectioned-forms.html` 浏览器回归：6 表单、9 字段中 4 个原生字段写入并回读，出生日期与现居地点保持 `popup_control_requires_platform_route`，0 failed。
 7. 面板浏览器回归通过：打开侧栏自动分析 1 次，点击填写前再次分析，随后才启动填写；无权限申请、无横向溢出。
+8. 独立干净 worktree 基于提交 `f9bc8bd` 运行 `npm run check`：266/266 测试、类型检查、三端构建和 32 份 JSON 校验通过。
 
 ## 2026-12-07 v0.1.44 通用层分模块表单
 
