@@ -48,6 +48,8 @@ function Panel() {
     if (code === 'tab_unavailable') return '无法读取当前标签页。请切换到招聘表单页面后重试。'
     if (code === 'page_activation_failed') return '无法访问当前页面。请刷新招聘页、确认网站权限后重试。'
     if (code === 'page_inspection_unavailable') return '当前页面结构读取失败，未开始填写。'
+    if (code === 'page_inspection_timeout') return '页面结构读取超时，未开始填写。请刷新招聘页后重试。'
+    if (code === 'page_runtime_unresponsive') return '页面运行时无响应，未开始填写。'
     return code || fallback
   }
   const runtimeReasonText = (reason?: string) => {

@@ -1,5 +1,14 @@
 # Demo 验收记录
 
+## 2026-12-07 v0.1.50 分析请求超时
+
+比亚迪页面停在“正在只读分析当前页面结构”。调用链确认 `INSPECT_PAGE` 先等待 `activate()`，其中又等待 `REFRESH`；刷新未完成时 `INSPECT` 不会被发送。
+
+1. 分析路径拆为 `ensureRuntime -> INSPECT`，不再依赖工作区 `REFRESH`。
+2. 运行时握手、分析和启动均设置超时；超时返回 `page_runtime_unresponsive` 或 `page_inspection_timeout`，侧栏结束加载状态并显示原因。
+3. `START_FILL` 不再重复调用 `REFRESH`，由 `Runtime.startFill()` 内部刷新一次。
+4. MV3 回归确认分析消息链为 `PING_RUNTIME -> INSPECT`，启动链为 `PING_RUNTIME -> START_FILL`；面板浏览器回归仍通过。
+
 ## 2026-12-07 v0.1.48 日志驱动修正
 
 用户导出 v0.1.47 日志后，确认“分析字段不准”和“填写立即停止”分别来自预览统计口径与北森阻塞分类，不是旧版本残留。

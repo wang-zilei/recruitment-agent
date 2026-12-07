@@ -42,6 +42,15 @@
 4. 杰瑞北森日志为 6 filled、23 manual、2 failed、6 skipped。失败字段是“生日 `popup_not_opened`”和“民族 `control_obstructed:div`”；旧逻辑把单字段遮挡升级为 `page_popup_blocked`，导致后续增栏动作全部跳过。
 5. 北森只在可见弹层残留或回滚无法确认时阻断整页；普通 `control_obstructed` 现在记录该字段 failed 并继续其他独立字段。
 
+## 2026-12-07 v0.1.50 分析请求超时
+
+比亚迪页面停在“正在只读分析当前页面结构”说明 `INSPECT_PAGE` 没有返回。根因是分析入口先调用 `activate()`，而 `activate()` 又等待 `REFRESH` 完成；工作区刷新或页面运行时一旦挂起，结构扫描根本没有开始。
+
+1. `INSPECT_PAGE` 现在只确保当前版本运行时已注入，然后直接发送 `INSPECT`，不再等待 `REFRESH`。
+2. 页面运行时握手、结构分析和填写启动分别增加超时；失败会回到侧栏显示明确原因，不会无限停在分析状态。
+3. `START_FILL` 不重复刷新两次；资料刷新由 Runtime 内部执行一次。
+4. 结构分析失败只阻止本轮分析，不改变页面。
+
 ## 2026-12-07 平安银行分模块表单
 
 真实授权页 `https://talent.pingan.com/recruit/personalcenter.html#/resume` 将一份简历拆为 6 个可见 Element Plus 表单，分别对应基本信息、联系信息、求职意向、薪酬信息、工作经历和教育经历。6 个表单均为 `form.el-form.resume`，直接父容器均为 `.form-wrapper`，共同位于一个编辑容器内。

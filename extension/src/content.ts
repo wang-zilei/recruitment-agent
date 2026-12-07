@@ -48,7 +48,11 @@ export async function mountContent(view: Window = window) {
       const { status, progress, summary, analysis, currentField, reason, fieldSummary, coverage } = runtime.getState()
       respond({ state: { status, progress, summary, analysis, currentField, reason, fieldSummary, coverage } }); return
     }
-    if (message.op === 'INSPECT') { respond({ inspection: runtime.inspect() }); return }
+    if (message.op === 'INSPECT') {
+      try { respond({ inspection: runtime.inspect() }) }
+      catch { respond({ ok: false, error: 'page_inspection_failed' }) }
+      return
+    }
     if (message.op === 'CAPTURE') { respond({ snapshot: runtime.capture() }); return }
     if (message.op === 'REFRESH') { void runtime.refresh().then(() => respond({ ok: true })); return true }
     if (message.op === 'START_FILL') {

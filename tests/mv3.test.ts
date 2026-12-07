@@ -108,7 +108,7 @@ test('manifest grants persistent site access while static injection stays limite
   assert.equal(manifest.side_panel.default_path, 'sidepanel.html')
 })
 
-test('side panel one-click start injects the active tab, refreshes content, and starts filling', async () => {
+test('side panel start injects the active tab and starts filling without a redundant refresh', async () => {
   const worker = new ChromeHarness(await readManifest())
   worker.activeTab = { id: 41, url: 'https://jobs.example.test/application/42', windowId: 7 }
   const messages: string[] = []
@@ -117,9 +117,9 @@ test('side panel one-click start injects the active tab, refreshes content, and 
   assert.deepEqual(worker.sidePanelBehavior, { openPanelOnActionClick: true })
   const started = await worker.send({ op: 'START_FILL' })
   assert.equal(started.ok, true)
-  assert.deepEqual(messages, ['PING_RUNTIME', 'REFRESH', 'START_FILL'])
+  assert.deepEqual(messages, ['PING_RUNTIME', 'START_FILL'])
   assert.equal(worker.tabMessages[0].tabId, 41)
-  assert.equal(worker.tabMessages[2].tabId, 41)
+  assert.equal(worker.tabMessages[1].tabId, 41)
   assert.equal(worker.tabMessages[0].message.source, 'recruitment-background')
   assert.equal(worker.tabMessages[1].message.source, 'recruitment-background')
   assert.equal(worker.registeredScripts.length, 0)
@@ -141,7 +141,7 @@ test('side panel analysis injects the active tab and returns a read-only inspect
   assert.equal(inspected.ok, true)
   assert.equal(inspected.data.tabId, 43)
   assert.equal(inspected.data.detection.eligible, true)
-  assert.deepEqual(messages, ['PING_RUNTIME', 'REFRESH', 'INSPECT'])
+  assert.deepEqual(messages, ['PING_RUNTIME', 'INSPECT'])
 })
 
 test('side panel fill does not depend on tab URL being visible to background', async () => {
@@ -152,7 +152,7 @@ test('side panel fill does not depend on tab URL being visible to background', a
   await worker.start()
   const started = await worker.send({ op: 'START_FILL' })
   assert.equal(started.ok, true)
-  assert.deepEqual(messages, ['PING_RUNTIME', 'REFRESH', 'START_FILL'])
+  assert.deepEqual(messages, ['PING_RUNTIME', 'START_FILL'])
 })
 
 test('activation injects once, waits for the matching runtime version and then reuses it', async () => {
@@ -165,7 +165,7 @@ test('activation injects once, waits for the matching runtime version and then r
   assert.equal((await worker.send({ op: 'START_FILL' })).ok, true)
   assert.equal((await worker.send({ op: 'START_FILL' })).ok, true)
   assert.equal(injections, 1)
-  assert.deepEqual(worker.tabMessages.map(item => item.message.op), ['PING_RUNTIME', 'PING_RUNTIME', 'REFRESH', 'START_FILL', 'PING_RUNTIME', 'REFRESH', 'START_FILL'])
+  assert.deepEqual(worker.tabMessages.map(item => item.message.op), ['PING_RUNTIME', 'PING_RUNTIME', 'START_FILL', 'PING_RUNTIME', 'START_FILL'])
 })
 
 test('panel status stays scoped to the started tab and content cannot invoke it', async () => {
@@ -239,9 +239,9 @@ test('page activation releases the worker state queue for nested content workspa
     return { ok: true, version: worker.manifest.version }
   }
   assert.equal((await worker.send({ op: 'START_FILL' })).ok, true)
-  assert.deepEqual(nested, ['PING_RUNTIME', 'REFRESH', 'START_FILL'])
+  assert.deepEqual(nested, ['PING_RUNTIME', 'START_FILL'])
   assert.equal((await worker.send({ op: 'ACTIVATE_TAB' })).ok, true)
-  assert.equal(nested.length, 5)
+  assert.equal(nested.length, 4)
 })
 
 test('actual content/background CONNECT and SYNC persist only confirmed workspace data', async () => {

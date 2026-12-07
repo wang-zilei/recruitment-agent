@@ -21,6 +21,19 @@ const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), h
 const idSchema = z.string().min(1).max(200)
 const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'INSPECT_PAGE', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS'])
 
+/** Prevents a wedged content runtime from leaving a side-panel action pending forever. */
+async function within<T>(operation: Promise<T>, timeout: number, code: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new ClientError(code)), timeout) }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
 
 export function createBackground(api: typeof chrome) {
   let serial: Promise<unknown> = Promise.resolve()
@@ -100,22 +113,26 @@ export function createBackground(api: typeof chrome) {
     }
     throw new ClientError('web_workspace_unavailable')
   }
-  async function activate(tabId: number) {
+  async function ensureRuntime(tabId: number) {
     let current: { ok?: boolean; version?: string } | undefined
-    try { current = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' }) } catch { /* No content script in this document yet. */ }
+    try { current = await within(api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' }), 1200, 'page_runtime_unresponsive') } catch { /* No content script in this document yet. */ }
     if (!current?.ok || current.version !== VERSION) {
       try { await api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES }) }
       catch { throw new ClientError('page_activation_failed') }
       for (let attempt = 0; attempt < 50; attempt++) {
         try {
-          const ready = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' })
+          const ready = await within(api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' }), 1200, 'page_runtime_unresponsive')
           if (ready?.ok && ready.version === VERSION) break
         } catch { /* An older content runtime is still finishing its scoped task. */ }
         if (attempt === 49) throw new ClientError('page_runtime_outdated')
         await new Promise(resolve => setTimeout(resolve, 100))
       }
     }
-    await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'REFRESH' })
+  }
+
+  async function activate(tabId: number) {
+    await ensureRuntime(tabId)
+    await within(api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'REFRESH' }), 5000, 'page_runtime_unresponsive')
   }
 
 
@@ -129,14 +146,17 @@ export function createBackground(api: typeof chrome) {
           const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'RUNTIME_STATUS' })
           return { ok: true, data: response?.state || null }
         }
-        await activate(tabId)
-        if (message.op === 'ACTIVATE_TAB') return { ok: true, data: { activated: true } }
+        if (message.op === 'ACTIVATE_TAB') {
+          await activate(tabId)
+          return { ok: true, data: { activated: true } }
+        }
+        await ensureRuntime(tabId)
         if (message.op === 'INSPECT_PAGE') {
-          const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'INSPECT' })
+          const response = await within(api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'INSPECT' }), 8000, 'page_inspection_timeout')
           if (!response?.inspection) throw new ClientError('page_inspection_unavailable')
           return { ok: true, data: { ...response.inspection, tabId } }
         }
-        const response = await api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'START_FILL' })
+        const response = await within(api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'START_FILL' }), 5000, 'page_runtime_unresponsive')
         if (!response?.ok) throw new ClientError(response?.error || 'runtime_failed')
         return { ok: true, data: { started: true, tabId } }
       } catch (error) {
