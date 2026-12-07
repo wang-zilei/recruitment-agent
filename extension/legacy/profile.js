@@ -59,6 +59,7 @@
       major: confirmedOrText(item.major),
       majorCategory: confirmedOrText(item.majorCategory),
       tutorName: confirmedOrText(item.tutorName),
+      researchDirection: confirmedOrText(item.researchDirection),
       start: item.period ? item.period.start || "" : item.start || "",
       end: item.period ? item.period.end || "" : item.end || "",
       studyMode: confirmedOrText(item.studyMode),
@@ -105,6 +106,16 @@
         end: item.period ? item.period.end || "" : item.end || "",
         description: confirmedOrText(item.description)
       })),
+      campusActivities: recordList(profile, "campusActivities").map((item) => ({
+        id: item.id || "",
+        name: confirmedOrText(item.name),
+        organization: confirmedOrText(item.organization),
+        role: confirmedOrText(item.role),
+        start: item.period ? item.period.start || "" : item.start || "",
+        end: item.period ? item.period.end || "" : item.end || "",
+        description: confirmedOrText(item.description),
+        achievements: confirmedOrText(item.achievements)
+      })),
       papers: recordList(profile, "papers").map((item) => ({
         id: item.id || "",
         title: confirmedOrText(item.title),
@@ -115,9 +126,11 @@
       })),
       awards: recordList(profile, "awards").map((item) => ({
         id: item.id || "",
+        type: confirmedOrText(item.type),
         name: confirmedOrText(item.name),
         date: confirmedOrText(item.date),
-        level: confirmedOrText(item.level)
+        level: confirmedOrText(item.level),
+        description: confirmedOrText(item.description)
       })),
       languages: recordList(profile, "languages").map((item) => ({
         id: item.id || "",

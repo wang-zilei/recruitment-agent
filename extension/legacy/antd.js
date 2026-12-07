@@ -195,8 +195,14 @@
     const menu = menus.querySelectorAll(".ant-cascader-menu")[index] || menus.querySelector(".ant-cascader-menu:last-child");
     if (!menu) return null;
     const items = [...menu.querySelectorAll(".ant-cascader-menu-item")].filter(stableVisible);
-    return items.find((item) => values.some((value) => normalize(optionText(item)) === normalize(value)))
-      || items.find((item) => values.some((value) => normalize(optionText(item)).includes(normalize(value))));
+    const exact = items.find((item) => values.some((value) => normalize(optionText(item)) === normalize(value)));
+    if (exact) return exact;
+    const fuzzy = items.filter((item) => values.some((value) => {
+      const actual = normalize(optionText(item)).replace(/相关/g, "");
+      const target = normalize(value).replace(/相关/g, "");
+      return actual === target || (actual.length >= 3 && target.length >= 3 && (actual.includes(target) || target.includes(actual)));
+    }));
+    return fuzzy.length === 1 ? fuzzy[0] : null;
   }
 
   async function setCascader(rowOrPicker, parts) {
@@ -221,8 +227,8 @@
       await sleep(220);
     }
     const verified = await waitFor(() => {
-      const value = normalize(input.value);
-      return parts.filter(Boolean).every((part) => value.includes(normalize(part).replace(/省$|市$|自治区$|特别行政区$/g, "")));
+      const value = normalize(input.value).replace(/相关/g, "");
+      return parts.filter(Boolean).every((part) => value.includes(normalize(part).replace(/相关/g, "").replace(/省$|市$|自治区$|特别行政区$/g, "")));
     }, 1800);
     return verified ? "filled" : "failed";
   }

@@ -117,6 +117,14 @@
     return log(report, { field, status });
   }
 
+  async function fillCascader(report, field, row, parts) {
+    if (!parts.length) return log(report, { field, status: "needs_review", reason: "category_path_not_mapped" });
+    if (!row) return log(report, { field, status: "failed", reason: "row_not_found" });
+    const existing = String(row.querySelector("input")?.value || "").trim();
+    const status = existing ? "needs_review" : await antd().setCascader(row, parts);
+    return log(report, { field, status, reason: existing ? "existing_value_preserved" : undefined });
+  }
+
   /**
    * 输入：报告数组、日期范围字段名、记录行和起止日期。
    * 输出：日期范围的汇总状态。
@@ -124,18 +132,24 @@
    */
   async function fillDateRange(report, field, row, start, end) {
     if (!row) return log(report, { field, status: "failed", reason: "row_not_found" });
-    const inputs = [...row.querySelectorAll("input")].filter((el) => el.type !== "file" && el.type !== "radio" && el.type !== "checkbox");
-    if (inputs.slice(0, 2).some((input) => String(input.value || "").trim())) {
+    const dateInputs = () => [...row.querySelectorAll("input")].filter((el) => el.type !== "file" && el.type !== "radio" && el.type !== "checkbox");
+    const startInput = () => row.querySelector(".dateRangeStartPicker___39xpV input") || dateInputs()[0];
+    const endInput = () => row.querySelector(".dateRangeEndPicker___fhag9 input") || dateInputs()[1];
+    const startExisting = String(startInput()?.value || "").trim();
+    const endExisting = String(endInput()?.value || "").trim();
+    if (startExisting && endExisting) {
       return log(report, { field, status: "needs_review", reason: "existing_value_preserved" });
     }
     const statuses = [];
     const executor = root.JobfillFormExecutor;
     if (executor) {
-      if (start) statuses.push(inputs[0] ? (await executor.execute({ element: inputs[0], kind: "date" }, start)).status : "failed");
-      if (end) statuses.push(inputs[1] ? (await executor.execute({ element: inputs[1], kind: "date" }, end)).status : "failed");
+      if (start && !startExisting) statuses.push((await executor.execute({ element: startInput(), kind: "date" }, start)).status);
+      const currentEnd = endInput();
+      if (end && currentEnd && !String(currentEnd.value || "").trim()) statuses.push((await executor.execute({ element: currentEnd, kind: "date" }, end)).status);
     } else {
-      if (start) statuses.push(inputs[0] ? await antd().setDate(inputs[0].closest("span") || row, start) : "failed");
-      if (end) statuses.push(inputs[1] ? await antd().setDate(inputs[1].closest("span") || row, end) : "failed");
+      if (start && !startExisting) statuses.push(startInput() ? await antd().setDate(startInput().closest("span") || row, start) : "failed");
+      const currentEnd = endInput();
+      if (end && currentEnd && !String(currentEnd.value || "").trim()) statuses.push(await antd().setDate(currentEnd.closest("span") || row, end));
     }
     const status = !statuses.length
       ? "skipped"
@@ -177,9 +191,7 @@
     const nativeRow = findRow(root, "籍贯");
     if (data.nativePlace) {
       const parts = data.nativePlace.split(/\s*\/\s*/).map((part) => part.trim()).filter(Boolean);
-      const existing = String(nativeRow?.querySelector("input")?.value || "").trim();
-      const status = existing ? "needs_review" : await antd().setCascader(nativeRow, parts.slice(0, 2));
-      log(report, { field: "basic.nativePlace", status });
+      await fillCascader(report, "basic.nativePlace", nativeRow, parts.slice(0, 2));
     }
     if (!options || options.fillIdNumber !== false) {
       await fillRow(report, "basic.idNumber", rowById(root, "idNo", "证件号码"), "text", data.idNumber);
@@ -203,7 +215,11 @@
       await fillDateRange(report, "education.period", nthRow(root, "起止时间", i), item.start, item.end);
       await fillRow(report, "education.school", nthRow(root, "学校名称", i), "select", item.school, { type: true });
       await fillRow(report, "education.college", nthRow(root, "学院名称", i), "text", item.college);
+      const categoryPath = mapping().majorCategoryPath(item.majorCategory);
+      await fillCascader(report, "education.majorCategory", nthRow(root, "专业类别", i), categoryPath);
       await fillRow(report, "education.major", nthRow(root, "专业名称", i), "text", item.major);
+      await fillRow(report, "education.tutorName", nthRow(root, "导师", i), "text", item.tutorName);
+      await fillRow(report, "education.researchDirection", nthRow(root, "研究方向", i), "text", item.researchDirection);
       await fillRow(report, "education.degree", nthRow(root, "学历层次", i), "select", degree.value);
       await fillRow(report, "education.studyMode", nthRow(root, "学习形式", i), "select", mode.value);
       await fillRow(report, "education.isHighestDegree", nthRow(root, "是否最高学历", i), "radio", mapping().booleanLabel(item.isHighestDegree));
@@ -264,6 +280,24 @@
     }
   }
 
+  async function fillCampusActivities(report, records) {
+    const items = records.filter((item) => item.name || item.role || item.description);
+    if (!items.length) return log(report, { field: "campusActivities[]", status: "skipped", reason: "empty" });
+    const root = sectionRoot("campus");
+    if (!root) return log(report, { field: "campusActivities[]", status: "failed", reason: "section_not_found" });
+    const achieved = await ensureCount(root, "活动名称", items.length);
+    if (achieved < items.length) {
+      log(report, { field: "campusActivities[]", status: "needs_review", reason: "record_count_not_reached", requested: items.length, achieved });
+    }
+    for (let i = 0; i < items.length; i += 1) {
+      const item = items[i];
+      await fillDateRange(report, "campusActivities.period", nthRow(root, "起止时间", i), item.start, item.end);
+      await fillRow(report, "campusActivities.name", nthRow(root, "活动名称", i), "text", item.name);
+      await fillRow(report, "campusActivities.role", nthRow(root, "担任职务", i), "text", item.role);
+      await fillRow(report, "campusActivities.description", nthRow(root, "经历描述", i), "text", item.description);
+    }
+  }
+
   async function fillAwards(report, records) {
     const root = sectionRoot("honor");
     if (!root) return log(report, { field: "awards[]", status: "failed", reason: "section_not_found" });
@@ -273,7 +307,7 @@
     }
     for (let i = 0; i < records.length; i += 1) {
       const item = records[i];
-      const type = mapping().awardType(item.name, item.level);
+      const type = mapping().awardType(item.type, item.name, item.level);
       const level = mapping().mapOption(mapping().AWARD_LEVEL_MAP, item.level);
       await fillRow(report, "awards.type", nthRow(root, "奖项类型", i), "select", type);
       await antd().sleep(120);
@@ -282,6 +316,7 @@
       const nameLabel = type === "奖学金" ? "奖学金名称" : type === "评优表彰" ? "评优表彰名称" : "奖项名称";
       await fillRow(report, "awards.name", nthRow(root, nameLabel, i) || nthRow(root, "奖学金名称", i) || nthRow(root, "评优表彰名称", i), "text", item.name);
       await fillRow(report, "awards.date", nthRow(root, "获奖时间", i), "date", item.date);
+      await fillRow(report, "awards.description", nthRow(root, "获奖情况", i), "text", item.description);
     }
   }
 
@@ -299,7 +334,11 @@
       const order = mapping().mapOption(mapping().AUTHOR_ORDER_MAP, item.authorOrder);
       await fillRow(report, "papers.title", nthRow(root, "论文名称", i), "text", item.title);
       await fillRow(report, "papers.authorOrder", nthRow(root, "作者顺序", i), "select", order.value);
-      await fillRow(report, "papers.publishedAt", nthRow(root, "发表时间", i), "date", item.publishedAt);
+      if (/^\d{4}-\d{2}$/.test(item.publishedAt)) {
+        log(report, { field: "papers.publishedAt", status: "needs_review", reason: "date_precision_insufficient" });
+      } else {
+        await fillRow(report, "papers.publishedAt", nthRow(root, "发表时间", i), "date", item.publishedAt);
+      }
       if (item.venue && /Level|其他/.test(item.venue)) {
         await fillRow(report, "papers.venue", nthRow(root, "刊物/机构", i), "select", item.venue);
       } else {
@@ -355,6 +394,7 @@
     await fillWork(report, data.work);
     await fillInternships(report, data.internships);
     await fillProjects(report, data.projects);
+    await fillCampusActivities(report, data.campusActivities);
     await fillAwards(report, data.awards);
     await fillPapers(report, data.papers);
     await fillLanguages(report, data.languages);

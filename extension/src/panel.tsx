@@ -78,6 +78,7 @@ function Panel() {
     if (reason === 'user_application_answer_required') return '每次投递需要本人回答'
     if (reason === 'study_mode_ambiguous') return '学习形式需要确认统招或非统招'
     if (reason === 'gpa_category_required') return '页面要求选择 GPA 分段，数值绩点不能直接映射'
+    if (reason === 'category_path_not_mapped') return '专业类别无法映射，请核对 Web 中的专业类别'
     if (reason === 'unknown_field') return '字段未匹配到标准资料'
     if (reason === 'option_not_found') return '页面选项中没有唯一匹配项'
     if (reason === 'select_control_not_found') return '页面下拉控件未展开，未写入'

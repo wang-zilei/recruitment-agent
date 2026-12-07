@@ -41,14 +41,26 @@ test('JD legacy helpers use field-level rows and current profile semantics', asy
 
   assert.equal(root.JdPocMapping.cityToken('河南省 / 驻马店市 / 上蔡县'), '驻马店')
   assert.equal(root.JdPocMapping.mapOption(root.JdPocMapping.STUDY_MODE_MAP, '全日制统招').value, '全日制')
+  assert.equal(JSON.stringify(root.JdPocMapping.majorCategoryPath('计算机类')), JSON.stringify(['工学', '计算机类']))
+  assert.equal(root.JdPocMapping.awardType('荣誉称号', '', ''), '评优表彰')
+  assert.equal(root.JdPocMapping.awardType('竞赛奖项', '', ''), '竞赛奖项')
   const profile = root.JdPocProfile.flattenProfile({
     basic: {},
-    education: [{ level: '本科', academicDegree: '学士学位', degree: '', majorRanking: '前10%' }],
+    education: [{ level: '本科', academicDegree: '学士学位', degree: '', majorRanking: '前10%', tutorName: '导师', researchDirection: '研究方向' }],
+    campusActivities: [{ name: '活动', organization: '社团', role: '负责人', description: '描述', start: '2025-09-01', end: '2026-06-30' }],
+    awards: [{ type: '竞赛奖项', name: '比赛', level: '国家级', description: '说明' }],
   })
   assert.equal(profile.education[0].degree, '本科')
   assert.equal(profile.education[0].ranking, '前10%')
+  assert.equal(profile.education[0].researchDirection, '研究方向')
+  assert.equal(profile.campusActivities[0].name, '活动')
+  assert.equal(profile.awards[0].type, '竞赛奖项')
   assert.match(adapterSource, /\[class\*='fieldItem'\]/)
   assert.match(adapterSource, /parts\.slice\(0, 2\)/)
+  assert.match(adapterSource, /fillCampusActivities/)
+  assert.match(adapterSource, /dateRangeEndPicker___fhag9/)
+  assert.match(adapterSource, /date_precision_insufficient/)
   assert.doesNotMatch(antdSource, /\.\.\.document\.querySelectorAll\("\.ant-select-search__field"\)/)
   assert.match(antdSource, /exact\.length === 1/)
+  assert.match(antdSource, /replace\(\/相关\/g/)
 })
