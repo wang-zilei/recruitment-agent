@@ -1,5 +1,5 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
-import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate } from '@recruitment/profile'
 import { pageModelSchema, repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
@@ -99,18 +99,6 @@ export function chooseOption(options: PageOption[], value: string | string[]): P
   return undefined
 }
 
-function dateValue(raw: string, control: 'month' | 'date'): string | null {
-  const match = raw.trim().match(/^(\d{4})[-/.年](\d{1,2})(?:[-/.月](\d{1,2})日?)?月?$/)
-  if (!match) return null
-  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3])
-  if (month < 1 || month > 12) return null
-  const ym = `${match[1]}-${String(month).padStart(2, '0')}`
-  if (control === 'month') return ym
-  if (!day || day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null
-  return `${ym}-${String(day).padStart(2, '0')}`
-}
-
-
 export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile, _position: string, mode: FillPlan['modelMode'] = 'mock'): FillPlan {
   const structure = planRecordStructure(snapshot, profile)
   const actions: FillAction[] = [...structure.actions]
@@ -131,12 +119,12 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     let value: string | string[] = typeof raw === 'object' ? regions.includes(path ?? '') ? Object.values(raw).filter(Boolean) as string[] : '' : String(raw)
     let type: FillAction['type'] = 'set_text'
     if (field.controlType === 'date' || field.controlType === 'month') {
-      const date = dateValue(String(raw), field.controlType)
+      const date = projectCalendarDate(String(raw), field.controlType)
       if (!date) { manual('date_precision_or_format'); continue }
       value = date; type = 'set_date'
     } else if (field.controlType === 'date_range' && path?.endsWith('.start')) {
       const end = fact(profile, path.replace(/\.start$/, '.end'), mapping.recordIndex)
-      const from = dateValue(String(raw), 'month'), to = dateValue(String(end ?? ''), 'month')
+      const from = projectCalendarDate(String(raw), 'month'), to = projectCalendarDate(String(end ?? ''), 'month')
       const ongoing = /^至今$|^present$/i.test(String(end ?? '').trim())
       if (!from || (!to && !ongoing)) { manual('date_range_incomplete'); continue }
       value = [from, ongoing ? '至今' : to!]; type = 'set_date_range'

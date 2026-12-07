@@ -1615,7 +1615,6 @@ select:focus {
 }
 
 .date-field,
-.month-field,
 .region-field {
   display: grid;
   gap: 7px;
@@ -1626,16 +1625,8 @@ select:focus {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.month-field {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .date-field.with-present {
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-}
-
-.month-field.with-present {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
 }
 
 .region-field {
@@ -1701,10 +1692,6 @@ select:focus {
     grid-column: 1 / -1;
   }
 
-  .month-field.with-present {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  }
-
   .clipboard-toolbar .ui-select,
   .list-toolbar .ui-select {
     flex-basis: 100%;
@@ -1715,8 +1702,6 @@ select:focus {
 @media (max-width: 480px) {
   .date-field,
   .date-field.with-present,
-  .month-field,
-  .month-field.with-present,
   .region-field {
     grid-template-columns: 1fr;
   }

@@ -63,7 +63,7 @@ export function ProfileField({ field, value, record, onChange }: { field: Catalo
       : field.path === 'basic.skills' ? <SkillsField id={id} label={label} value={string} onChange={onChange} />
       : field.kind === 'textarea' ? <textarea id={id} rows={4} maxLength={12000} value={string} onChange={event => onChange(event.target.value)} />
       : field.path === 'languages[].certificate' ? <LanguageCertificateField id={id} language={String(record?.name || '')} value={string} onChange={onChange} />
-      : field.kind === 'date' || field.kind === 'month' ? <DateField id={id} label={label} value={string} monthOnly={field.kind === 'month'} allowPresent={key === 'end'} onChange={onChange} />
+      : field.kind === 'date' ? <DateField id={id} label={label} value={string} allowPresent={key === 'end'} onChange={onChange} />
       : options?.length ? <SelectField triggerId={id} ariaLabel={label} value={string} options={options} placeholder="未填写" searchable={key === 'nationality' || key === 'majorCategory'} onChange={onChange} />
       : <input
         id={id}

@@ -1,7 +1,7 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillPlan, PageModel, PageSnapshot, Profile, FieldSnapshot } from '@recruitment/contracts'
 import { pageModelSchema } from '@recruitment/contracts'
-import { applicationAnswerRequired, categoricalOptionReason, formatValue, matchProfileField, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, formatValue, matchProfileField, projectCalendarDate, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
 import { safeField } from './safety'
 
 export function matchPath(field: FieldSnapshot, group: string | null): string | null {
@@ -30,10 +30,22 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
       const group = snapshot.sections.find(section => section.sectionId === field.sectionId)?.canonicalGroup
       if (path?.endsWith('.start') && group && ['education', 'work', 'internships', 'projects', 'campusActivities'].includes(group)) raw = [resolveProfileFact(profile, `${group}[].start`, field.recordIndex)?.value, resolveProfileFact(profile, `${group}[].end`, field.recordIndex)?.value].map(formatValue)
     }
-    const value = Array.isArray(raw) ? raw.map(formatValue) : formatValue(raw)
+    let value = Array.isArray(raw) ? raw.map(formatValue) : formatValue(raw)
     if (!value || (Array.isArray(value) && value.some(item => !item))) { manualFields.push({ fieldId: field.fieldId, reason: path ? 'missing_confirmed_fact' : applicationAnswerRequired(field) ? 'user_application_answer_required' : 'unknown_field' }); continue }
     const categoryReason = categoricalOptionReason(path, raw, field.options)
     if (categoryReason) { manualFields.push({ fieldId: field.fieldId, reason: categoryReason }); continue }
+    if (field.controlType === 'date' || field.controlType === 'month') {
+      const target = field.controlType === 'month' && field.adapterId === 'feishu' && /^Y{4}$/i.test(field.placeholder) ? 'year' : field.controlType
+      const date = typeof value === 'string' ? projectCalendarDate(value, target) : null
+      if (!date) { manualFields.push({ fieldId: field.fieldId, reason: target === 'year' ? 'invalid_year_value' : 'date_precision_or_format' }); continue }
+      value = date
+    } else if (field.controlType === 'date_range' && field.adapterId === 'sd-date' && Array.isArray(value)) {
+      // The observed Sugar Design range has four year/month members.
+      const start = projectCalendarDate(value[0], 'month')
+      const end = /^至今$|^present$/i.test(value[1]) ? '至今' : projectCalendarDate(value[1], 'month')
+      if (!start || !end) { manualFields.push({ fieldId: field.fieldId, reason: 'date_range_incomplete' }); continue }
+      value = [start, end]
+    }
     const type = field.controlType === 'radio' ? 'choose_radio' : field.controlType === 'checkbox' ? 'choose_checkbox' : field.controlType === 'date' || field.controlType === 'month' ? 'set_date' : field.controlType === 'date_range' ? 'set_date_range' : ['select', 'search_select', 'cascade', 'popup'].includes(field.controlType) ? 'select_option' : 'set_text'
     if (fact && type === 'set_date_range' && path) fact.source.inputPaths = [path, path.replace(/\.start$/, '.end')]
     const educationLevel = path && /^education\[\]\.(school|major)$/.test(path) ? formatValue(resolveProfileFact(profile, 'education[].level', field.recordIndex)?.value) : ''

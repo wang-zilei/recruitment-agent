@@ -126,7 +126,7 @@ test('dedicated client plans register action metadata and preserve answer values
 
 test('dates, date ranges, region projection, enum aliases and ambiguous options are conservative', async t => {
   const h = await harness(t), profile = structuredClone(h.resume.profile)
-  profile.basic.birthDate = '2000年6月12日'; profile.education[0].start = '2019/9'; profile.education[0].level = '本科'; profile.education[0].academicDegree = '学士'
+  profile.basic.birthDate = '2000年6月12日'; profile.education[0].start = '2019/9/25'; profile.education[0].level = '本科'; profile.education[0].academicDegree = '学士'
   profile.work[0].end = '至今'
   await h.request(`/v1/profiles/${h.resume.id}`, h.auth.token, { ...h.resume, profile }, 'PUT')
   const page = snapshot([

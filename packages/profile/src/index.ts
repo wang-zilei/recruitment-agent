@@ -5,6 +5,7 @@ export { absenceLabels, hasPotentialRecords, presenceFieldKeys, profileRowsForGr
 export type { Profile, Resume, RepeatableKey } from '@recruitment/contracts'
 import { presenceFieldKeys, resolvePresenceFact } from './presence'
 
+export { parseCalendarDate, projectCalendarDate } from './calendarDate'
 
 export function emptyProfile(): Profile {
   return profileSchema.parse({ basic: { nativePlace: {}, currentLocation: {} }, education: [], work: [], internships: [], projects: [], campusActivities: [], papers: [], patents: [], certificates: [], languages: [], portfolio: [], awards: [], confirmedAbsences: [] })
@@ -14,7 +15,7 @@ export const groupLabels: Record<RepeatableKey | 'basic' | 'selfEvaluation', str
   papers: '论文 / 期刊', patents: '专利 / 发明成果', certificates: '证书', languages: '语言能力',
   portfolio: '作品集', awards: '荣誉奖励', selfEvaluation: '自我评价',
 }
-export type CatalogField = { path: string; label: string; aliases: string[]; sensitive?: boolean; legacy?: boolean; kind?: 'text' | 'date' | 'month' | 'textarea' | 'url' | 'number'; options?: string[] }
+export type CatalogField = { path: string; label: string; aliases: string[]; sensitive?: boolean; legacy?: boolean; kind?: 'text' | 'date' | 'textarea' | 'url' | 'number'; options?: string[] }
 export const fieldCatalog: CatalogField[] = [
   { path: 'basic.fullName', label: '姓名', aliases: ['姓名', '真实姓名', '中文姓名', 'full name', 'fullname'] },
   { path: 'basic.phone', label: '手机号', aliases: ['手机', '手机号', '手机号码', '联系电话', 'phone', 'mobile'], sensitive: true },
@@ -68,7 +69,7 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'patents[].registrationDate', label: '登记日期', aliases: ['登记时间', '授权日期'], kind: 'date' },
   { path: 'certificates[].issuedAt', label: '获得日期', aliases: ['获得时间', '颁发日期'], kind: 'date' },
   { path: 'certificates[].validUntil', label: '有效期至', aliases: ['截止日期', '有效期限'], kind: 'date' },
-  { path: 'languages[].certificateDate', label: '证书获得时间', aliases: ['英语证书获得时间', '证书获得时间', '证书时间', '获得时间'], kind: 'month' },
+  { path: 'languages[].certificateDate', label: '证书获得时间', aliases: ['英语证书获得时间', '证书获得时间', '证书时间', '获得时间'], kind: 'date' },
   { path: 'awards[].date', label: '获奖日期', aliases: ['获奖时间', '获得时间'], kind: 'date' },
   { path: 'selfEvaluation', label: '自我评价', aliases: ['自我评价', '个人介绍', '自我介绍', '个人优势', 'self introduction'], kind: 'textarea' },
   { path: 'education[].degree', label: '原学历/学位（待核对）', aliases: [], legacy: true },
@@ -125,7 +126,7 @@ export function applicationAnswerRequired(field: Pick<FieldSnapshot, 'label' | '
   return /推荐码|获取招聘信息渠道|是否内推|岗位调剂|工作地点调剂|面试地点|意向工作地点|亲友受雇|在职员工|背景调查|recommend|referr|relocat|interview location/i.test(`${field.label} ${field.name}`)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-12-07.1'
+export const FIELD_CATALOG_VERSION = '2026-12-07.2'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string; allowCrossGroup?: boolean }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'moka-basic-health', revision: 1, platform: 'moka', group: 'basic', label: '健康状况', path: 'basic.healthStatus' },

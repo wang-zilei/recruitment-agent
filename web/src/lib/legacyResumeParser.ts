@@ -4,7 +4,7 @@
  * 副作用：无。
  */
 import { profileSchema, type CampusActivity, type Certificate, type Education, type Experience, type Paper, type Patent, type Profile, type Project, type RegionValue } from '@recruitment/contracts'
-import { emptyProfile, emptyRecord, matchProfileField } from '@recruitment/profile'
+import { emptyProfile, emptyRecord, matchProfileField, parseCalendarDate } from '@recruitment/profile'
 import { formatDutyText } from './formatDutyText'
 import { divisionTree, provinces } from './regions'
 
@@ -42,13 +42,8 @@ const newPortfolio = () => emptyRecord('portfolio') as Profile['portfolio'][numb
 /** Normalize a labelled date while preserving the precision supplied by the resume. */
 export function normalizeDate(value: string): string {
   if (/^(至今|现在|present)$/i.test(value.trim())) return '至今'
-  const match = value.trim().match(/^((?:19|20)\d{2})(?:[年./-](\d{1,2}))?(?:[月./-](\d{1,2}))?[日月]?$/)
-  if (!match) return value.trim()
-  const [, year, month, day] = match
-  if (month && (+month < 1 || +month > 12)) return value.trim()
-  if (day && !month) return value.trim()
-  if (day && (+day < 1 || +day > new Date(+year, +month, 0).getDate())) return value.trim()
-  return [year, month?.padStart(2, '0'), day?.padStart(2, '0')].filter(Boolean).join('-')
+  const parts = parseCalendarDate(value)
+  return parts ? [parts.year, parts.month, parts.day].filter(Boolean).join('-') : value.trim()
 }
 
 

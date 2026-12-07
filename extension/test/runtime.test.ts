@@ -35,6 +35,31 @@ test('offline path mapping is scoped to the declared section', () => {
   assert.equal(matchPath(field({ label: '工作授权', name: 'workAuthorization', sectionId: 'basic' }), 'basic'), null)
 })
 
+test('offline publication planning preserves a confirmed day or projects only the target month', () => {
+  const page = snapshot({})
+  page.sections = [{ sectionId: 'papers', label: '论文', canonicalGroup: 'papers' }]
+  page.fields = [field({ fieldId: 'day', sectionId: 'papers', label: '发表时间', controlType: 'date' }),
+    field({ fieldId: 'month', sectionId: 'papers', label: '发表时间', controlType: 'month' })]
+  const profile = testProfile()
+  profile.papers[0].publishedAt = '2024-02-29'
+  assert.deepEqual(planOffline(page, profile).actions.map(action => action.value), ['2024-02-29', '2024-02'])
+  assert.equal(profile.papers[0].publishedAt, '2024-02-29')
+  profile.papers[0].publishedAt = '2024-02'
+  const result = planOffline(page, profile)
+  assert.deepEqual(result.actions.map(action => action.value), ['2024-02'])
+  assert.deepEqual(result.manualFields, [{ fieldId: 'day', reason: 'date_precision_or_format' }])
+})
+
+test('offline Sugar Design month range drops days before execution and readback', () => {
+  const page = snapshot({})
+  page.sections = [{ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' }]
+  page.fields = [field({ fieldId: 'period', sectionId: 'education', label: '就读时间', controlType: 'date_range', adapterId: 'sd-date' })]
+  const profile = testProfile()
+  Object.assign(profile.education[0], { start: '2019-09-25', end: '2023-06-20' })
+  assert.deepEqual(planOffline(page, profile).actions.find(action => action.fieldId === 'period')?.value, ['2019-09', '2023-06'])
+  assert.equal(profile.education[0].end, '2023-06-20')
+})
+
 test('BOSS routes are excluded before field inspection', () => {
   assert.equal(excludedPage('https://www.zhipin.com/web/geek/job/123'), true)
   assert.equal(excludedPage('https://www.zhipin.com/web/geek/chat'), true)

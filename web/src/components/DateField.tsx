@@ -11,17 +11,15 @@ export function DateField({
   label,
   value,
   onChange,
-  monthOnly = false,
   allowPresent = false,
 }: {
   id?: string
   label: string
   value: string
   onChange: (value: string) => void
-  monthOnly?: boolean
   allowPresent?: boolean
 }) {
-  const isPresent = value === '至今'
+  const isPresent = allowPresent && value === '至今'
   const parsed = isPresent ? { year: '', month: '', day: '', structured: true } : parseDateParts(value)
   if (!parsed.structured) {
     return <div className="date-fallback">
@@ -39,24 +37,18 @@ export function DateField({
 
   const setPart = (part: 'year' | 'month' | 'day', next: string) => {
     if (part === 'year') {
-      const nextYear = next
-      const nextMonth = nextYear ? month : ''
-      const nextDay = nextMonth ? parsed.day : ''
-      const max = Number(nextYear) && Number(nextMonth) ? daysInMonth(Number(nextYear), Number(nextMonth)) : 31
-      onChange(serializeDateParts(nextYear, nextMonth, Number(nextDay) > max ? String(max) : nextDay, monthOnly))
+      onChange(serializeDateParts(next, month, parsed.day))
       return
     }
     if (part === 'month') {
-      const nextMonth = next
-      const nextDay = nextMonth && !monthOnly && parsed.day ? String(Math.min(Number(parsed.day), daysInMonth(Number(year), Number(nextMonth)))) : ''
-      onChange(serializeDateParts(year, nextMonth, nextDay, monthOnly))
+      onChange(serializeDateParts(year, next, parsed.day))
       return
     }
-    onChange(serializeDateParts(year, month, next, monthOnly))
+    onChange(serializeDateParts(year, month, next))
   }
 
-  const isPartial = Boolean(year && (!month || (!monthOnly && !parsed.day)))
-  return <div className={`date-field ${monthOnly ? 'month-field' : ''} ${allowPresent ? 'with-present' : ''} ${isPartial ? 'partial' : ''}`}>
+  const isPartial = Boolean(year && (!month || !parsed.day))
+  return <div className={`date-field ${allowPresent ? 'with-present' : ''} ${isPartial ? 'partial' : ''}`}>
     <SelectField
       triggerId={id}
       ariaLabel={`${label}年份`}
@@ -76,7 +68,7 @@ export function DateField({
       disabled={isPresent || !year}
       onChange={next => setPart('month', next.replace('月', ''))}
     />
-    {!monthOnly ? <SelectField
+    <SelectField
       ariaLabel={`${label}日期`}
       value={parsed.day ? `${parsed.day}日` : ''}
       options={dayOptions}
@@ -84,8 +76,8 @@ export function DateField({
       searchable
       disabled={isPresent || !year || !month}
       onChange={next => setPart('day', next.replace('日', ''))}
-    /> : null}
+    />
     {allowPresent ? <button type="button" className={isPresent ? 'date-present active' : 'date-present'} aria-pressed={isPresent} onClick={() => onChange(isPresent ? '' : '至今')}>至今</button> : null}
-    {isPartial ? <span className="date-precision-hint">可继续补充{!month ? '月份' : '日期'}，不猜测缺失信息</span> : null}
+    {isPartial ? <span className="date-precision-hint">{month ? '仅有年月，具体日期未填写' : '仅有年份'}</span> : null}
   </div>
 }
