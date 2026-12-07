@@ -77,5 +77,4 @@ recruitment-agent/
 - 执行成功必须有回读证据；字段覆盖率只统计唯一页面字段，结构按钮成功不计入字段成功数。
 - 宿主自动保存的站点每次运行都需明确确认；取消时不修改页面。
 - 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码；全量真实 Chrome 验收尚未完成。
-- 岗位发现子项目维护来源实验；岗位检索引擎已实现 `OfficialSource` 候选转换，并继续推进来源核验、调度、JD 索引和规则匹配。
-- 岗位检索引擎只用无状态 HTTP 和确定性代码；`job-discovery` 提供上游 HTTP CLI。`assets/company-logos/by-company/` 是唯一公司级主目录。
+- 岗位检索引擎已实现 `OfficialSource -> JobPosting -> JobVersion -> SourceObservation -> SearchDocument` 和 Feishu 极兔列表刷新；只用无状态 HTTP，`job-discovery` 提供上游 CLI，Logo 主目录仍为 `assets/company-logos/by-company/`。

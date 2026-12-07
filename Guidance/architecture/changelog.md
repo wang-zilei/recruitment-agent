@@ -2,6 +2,14 @@
 
 <!-- idx: 岗位检索引擎子项目 | 公司Logo主目录 | 公司适配本轮资源清理 -->
 
+## 2026-12-07 — 岗位索引与 Feishu 列表刷新
+
+**改了什么**: `job-search-engine` 新增 `JobSource`、`JobPosting`、`JobVersion`、`SourceObservation`、`SearchDocument` Schema，快照入库、内容指纹、生命周期状态机、JSON 原子存储和 Feishu 列表采集器。
+
+**为什么**: 旧采集器只输出一次性结果，无法区分新增、变化、未见、失败和过期；也不能从同一岗位的历史版本生成稳定搜索文档。
+
+**影响**: Feishu 极兔两次真实刷新均为 424/424，第二次 424 条未变且版本数保持 424。partial/blocked 不推进缺失，连续两轮完整未出现才进入 `pending_review`；来源仍为手工刷新，不宣称校招覆盖。
+
 ## 2026-12-07 — 通用分析按真实计划计数
 
 **改了什么**: `RuntimeInspection` 对通用路由运行只读 `GenericFillSession.preview()`，返回实际 `autoFillable`、`manualFields` 和逐字段状态；北森 `control_obstructed` 改为字段级 failed。
