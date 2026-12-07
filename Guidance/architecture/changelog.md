@@ -2,6 +2,14 @@
 
 <!-- idx: 岗位检索引擎子项目 | 公司Logo主目录 | 公司适配本轮资源清理 -->
 
+## 2026-12-07 — 岗位检索 M1 台账与 HTTP 第二批验证
+
+**改了什么**: `job-search-engine` 新增严格 `OfficialSource` Schema、URL 规范化、稳定 `source_id`、单条/批量转换、冲突合并、本地台账 CLI 和脱敏测试；完成 Feishu、Hotjob、百度、拼多多的匿名 HTTP 补测。
+
+**为什么**: 竞品快照只能提供来源线索。来源归属、页面类型、HTTP 能力、JD 完整性和岗位生命周期必须分开验证，不能由候选 URL 或 HTTP 200 直接推导。
+
+**影响**: Feishu 极兔达到 `list_and_detail/sample/m2_candidate`；百度、拼多多来源契约 GO，但现有采集器因分页、预算、请求证据和 partial resume 问题仍为 NO-GO。
+
 ## 2026-12-07 — 新设岗位检索引擎子项目
 
 **改了什么**: 新增顶层 `job-search-engine/`，接管招聘来源台账、纯 HTTP 定时刷新、JD 岗位索引、规则匹配和面向前端的查询能力；`job-discovery/` 保留为来源实验及采集器底座。
