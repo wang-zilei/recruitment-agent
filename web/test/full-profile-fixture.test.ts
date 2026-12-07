@@ -23,7 +23,8 @@ test('full-profile Web fixture is current and covers every field catalog path', 
       assert.notEqual(formatValue(getProfileValue(profile, field.path, index)).trim(), '', field.path)
     }
   }
-  assert.match(profile.papers[0].publishedAt, /^\d{4}-\d{2}$/)
+  assert.match(profile.papers[0].publishedAt, /^\d{4}-\d{2}-\d{2}$/)
+  assert.match(profile.papers.at(-1)!.publishedAt, /^\d{4}-\d{2}$/)
   assert.match(profile.languages[0].certificateDate, /^\d{4}-\d{2}$/)
   assert.deepEqual(profile.confirmedAbsences, [])
 })

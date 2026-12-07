@@ -126,11 +126,11 @@ export function fullCoverageProfile(): Profile {
   ].map((variant, index) => seededRecord<Profile['campusActivities'][number]>('campusActivities', `fixture-campus-${index + 1}`, variant))
   profile.papers = [
     {
-      title: '招聘表单字段分类方法研究（测试论文一）', authorOrder: '第一作者', publishedAt: '2023-11',
+      title: '招聘表单字段分类方法研究（测试论文一）', authorOrder: '第一作者', publishedAt: '2023-11-15',
       venue: '测试信息管理会议', isCoreJournal: '否', details: '研究招聘表单字段分类和映射规则。',
     },
     {
-      title: '候选人资料结构化评测（测试论文二）', authorOrder: '第二作者', publishedAt: '2024-12',
+      title: '候选人资料结构化评测（测试论文二）', authorOrder: '第二作者', publishedAt: '2024-12-20',
       venue: '测试数据工程期刊', isCoreJournal: '是', details: '研究简历解析质量和字段回读指标。',
     },
     {

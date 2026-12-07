@@ -124,6 +124,14 @@
         venue: confirmedOrText(item.venue),
         details: confirmedOrText(item.details)
       })),
+      patents: recordList(profile, "patents").map((item) => ({
+        type: confirmedOrText(item.type),
+        name: confirmedOrText(item.name),
+        registrationNumber: confirmedOrText(item.registrationNumber),
+        registrationDate: confirmedOrText(item.registrationDate),
+        inventorOrder: confirmedOrText(item.inventorOrder),
+        summary: confirmedOrText(item.summary)
+      })),
       awards: recordList(profile, "awards").map((item) => ({
         id: item.id || "",
         type: confirmedOrText(item.type),

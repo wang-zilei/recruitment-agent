@@ -25,23 +25,33 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
     // Intercept everything; the URL only exercises the adapter's exact route guard.
     await page.route('**/*', route => route.request().isNavigationRequest()
       ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : route.abort())
-    const run = async (input: { data: object; reject?: string; rejectClear?: boolean; stick?: string; preset?: string }) => {
+    const run = async (input: { data: object; reject?: string; rejectClear?: boolean; stick?: string; preset?: string; existingRecords?: boolean }) => {
       await page.goto('https://campus.jd.com/#/resume?type=present')
       await page.reload()
       await page.addScriptTag({ content: scripts.join('\n') })
-      return page.evaluate(async ({ data, reject, rejectClear, stick, preset }) => {
+      return page.evaluate(async ({ data, reject, rejectClear, stick, preset, existingRecords }) => {
         const fixture = window as unknown as {
           jdFixtureAudit: { dateOpens: string[]; commits: string[][]; searches: string[]; adds: number }; jdFixtureReject?: string; jdFixtureRejectClear?: boolean; jdFixtureStick?: string;
           JdPocAdapter: { fill(profile: object): Promise<{ reason?: string; report: { field: string; status: string; reason?: string }[] }> };
         }
         Object.assign(fixture, { jdFixtureReject: reject, jdFixtureRejectClear: rejectClear, jdFixtureStick: stick })
         if (preset) document.querySelector<HTMLInputElement>('[data-key="0-start"]')!.value = preset
+        if (existingRecords) {
+          document.querySelector<HTMLButtonElement>('#patent button')!.click()
+          document.querySelector<HTMLInputElement>('#patent input')!.value = '已有其他专利'
+          document.querySelector<HTMLButtonElement>('#thesis button')!.click()
+          document.querySelector<HTMLInputElement>('#thesis input')!.value = '已有其他论文'
+        }
         const start = performance.now()
         const result = await fixture.JdPocAdapter.fill(data)
         return { ...result, audit: fixture.jdFixtureAudit, timeMs: Math.round(performance.now() - start),
           dates: Array.from(document.querySelectorAll<HTMLInputElement>('.ant-calendar-picker-input'), input => input.value),
           popupCount: document.querySelectorAll('.ant-calendar-picker-container, .ant-select-dropdown').length,
           projectNames: Array.from(document.querySelectorAll<HTMLInputElement>('.program input:not([readonly])'), input => input.value),
+          patents: Array.from(document.querySelectorAll('#patent .formGroupItem'), card =>
+            Array.from(card.querySelectorAll('input, textarea, .ant-select-selection'),
+              (node) => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement
+                ? node.value : node.querySelector('.ant-select-selection-selected-value')?.textContent ?? '')),
         }
       }, input)
     }
@@ -54,6 +64,26 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
     assert.equal(success.report.filter(item => item.field === 'projects.period' && item.status === 'filled').length, 2)
     assert.equal(success.report.find(item => item.field === 'education.degree')?.status, 'filled')
     assert.equal(success.report.find(item => item.field === 'education.school')?.status, 'filled')
+
+    const patent = { type: '发明专利', name: '测试成果甲', registrationNumber: 'TEST-A', registrationDate: '2024-02-29', inventorOrder: '第二发明人', summary: '示例简介甲' }
+    const copyright = { type: '软件著作权（软著）', name: '测试成果乙', registrationNumber: 'TEST-B', registrationDate: '2025-06-12', inventorOrder: '共同第一发明人', summary: '示例简介乙' }
+    const publications = await run({ data: { patents: [patent, copyright, { type: '外观设计专利' }, {}], papers: [
+      { title: '测试论文甲', publishedAt: '2025-06-18' }, { title: '测试论文乙', publishedAt: '2025-07' },
+    ] } })
+    assert.deepEqual(publications.patents, [
+      ['发明专利', '测试成果甲', 'TEST-A', '2024-02-29', '第二发明人/第二著作人', '示例简介甲'],
+      ['软件著作权（软著）', '测试成果乙', 'TEST-B', '2025-06-12', '', '示例简介乙'],
+    ])
+    assert.deepEqual(publications.audit.commits, [['paper-0', '2025-06-18'], ['patent-0', '2024-02-29'], ['patent-1', '2025-06-12']])
+    assert.deepEqual(publications.report.filter(item => item.field === 'papers.publishedAt').map(item => [item.status, item.reason]),
+      [['filled', undefined], ['needs_review', 'date_precision_insufficient']])
+    assert.equal(publications.popupCount, 0)
+
+    const existing = await run({ data: { patents: [patent], papers: [{ title: '测试论文甲', publishedAt: '2025-06-18' }] }, existingRecords: true })
+    assert.deepEqual(existing.patents, [['', '已有其他专利', '', '', '', '']])
+    assert.equal(existing.report.find(item => item.field === 'patents[]')?.reason, 'existing_record_preserved')
+    assert.equal(existing.report.find(item => item.field === 'papers.publishedAt')?.reason, 'existing_record_preserved')
+    assert.deepEqual(existing.audit.dateOpens, [])
 
     const guarded = await run({ data: { basic: { birthDate: '2000-04-00' }, projects: [
       { ...projects[0], start: '2020-02' }, { ...projects[1], end: '2021-01-01' },

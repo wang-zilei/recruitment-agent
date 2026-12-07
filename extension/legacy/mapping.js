@@ -102,6 +102,18 @@
     其他: "院系级"
   };
 
+  const PATENT_RANK_MAP = {
+    独立发明人: "独立发明人/独立著作人",
+    独立著作人: "独立发明人/独立著作人",
+    第一发明人: "第一发明人/第一著作人",
+    第一著作人: "第一发明人/第一著作人",
+    第二发明人: "第二发明人/第二著作人",
+    第二著作人: "第二发明人/第二著作人",
+    第三发明人: "第三及以后发明人/著作人",
+    第四发明人: "第三及以后发明人/著作人",
+    第五发明人: "第三及以后发明人/著作人",
+  };
+
   const LANGUAGE_MAP = {
     英语: "英语",
     English: "英语",
@@ -199,6 +211,7 @@
     RANKING_MAP,
     AUTHOR_ORDER_MAP,
     AWARD_LEVEL_MAP,
+    PATENT_RANK_MAP,
     LANGUAGE_MAP,
     mapOption,
     normalizeDate,

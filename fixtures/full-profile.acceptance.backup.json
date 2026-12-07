@@ -274,7 +274,7 @@
             "venue": "测试信息管理会议",
             "isCoreJournal": "否",
             "details": "研究招聘表单字段分类和映射规则。",
-            "publishedAt": "2023-11"
+            "publishedAt": "2023-11-15"
           },
           {
             "id": "fixture-paper-2",
@@ -283,7 +283,7 @@
             "venue": "测试数据工程期刊",
             "isCoreJournal": "是",
             "details": "研究简历解析质量和字段回读指标。",
-            "publishedAt": "2024-12"
+            "publishedAt": "2024-12-20"
           },
           {
             "id": "fixture-paper-3",

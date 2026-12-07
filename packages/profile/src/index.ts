@@ -64,7 +64,7 @@ export const fieldCatalog: CatalogField[] = [
     { path: `${group}[].start`, label: group === 'education' ? '入学时间' : '开始时间', aliases: ['开始时间', '起始日期', 'start date', ...(group === 'education' ? ['入学时间'] : [])], kind: 'date' as const },
     { path: `${group}[].end`, label: group === 'education' ? '毕业时间' : '结束时间', aliases: ['结束时间', '截止日期', 'end date', ...(group === 'education' ? ['毕业时间'] : [])], kind: 'date' as const },
   ]),
-  { path: 'papers[].publishedAt', label: '发表时间', aliases: ['发表日期', '发表时间'], kind: 'month' },
+  { path: 'papers[].publishedAt', label: '发表时间', aliases: ['发表日期', '发表时间'], kind: 'date' },
   { path: 'patents[].registrationDate', label: '登记日期', aliases: ['登记时间', '授权日期'], kind: 'date' },
   { path: 'certificates[].issuedAt', label: '获得日期', aliases: ['获得时间', '颁发日期'], kind: 'date' },
   { path: 'certificates[].validUntil', label: '有效期至', aliases: ['截止日期', '有效期限'], kind: 'date' },
@@ -125,7 +125,7 @@ export function applicationAnswerRequired(field: Pick<FieldSnapshot, 'label' | '
   return /推荐码|获取招聘信息渠道|是否内推|岗位调剂|工作地点调剂|面试地点|意向工作地点|亲友受雇|在职员工|背景调查|recommend|referr|relocat|interview location/i.test(`${field.label} ${field.name}`)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-11-27.1'
+export const FIELD_CATALOG_VERSION = '2026-12-07.1'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string; allowCrossGroup?: boolean }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'moka-basic-health', revision: 1, platform: 'moka', group: 'basic', label: '健康状况', path: 'basic.healthStatus' },

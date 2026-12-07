@@ -8,6 +8,7 @@
   const antd = () => root.JdPocAntd;
   const profileLib = () => root.JdPocProfile;
   const dateTrigger = "input.ant-calendar-picker-input";
+  const selectedValue = ".ant-select-selection-selected-value";
   const stopFill = Symbol("stop JD fill");
 
   function log(report, item) {
@@ -109,6 +110,9 @@
     }
     if (kind === "select" && row.querySelector(".ant-select")) {
       const resolveSelect = () => resolveRow()?.querySelector(".ant-select");
+      if (extra?.preserveExisting && row.querySelector(selectedValue)) {
+        return log(report, { field, status: "needs_review", reason: "existing_value_preserved" });
+      }
       const status = await antd().setAntSelect(resolveSelect(), value, { ...extra, resolveSelect });
       return log(report, { field, status, reason: status === "blocked" ? "page_popup_blocked" : status === "filled" ? undefined : "antd_option_not_confirmed" });
     }
@@ -367,13 +371,67 @@
       const order = mapping().mapOption(mapping().AUTHOR_ORDER_MAP, item.authorOrder);
       await fillRow(report, "papers.title", nthRow(root, "论文名称", i), "text", item.title);
       await fillRow(report, "papers.authorOrder", nthRow(root, "作者顺序", i), "select", order.value);
-      await fillRow(report, "papers.publishedAt", () => recordRow(sectionRoot("thesis"), "论文名称", i, "发表时间"), "date", item.publishedAt);
+      const publicationRow = () => recordRow(sectionRoot("thesis"), "论文名称", i, "发表时间");
+      const currentTitle = recordRow(sectionRoot("thesis"), "论文名称", i, "论文名称")?.querySelector("input")?.value.trim();
+      if (item.publishedAt && (!item.title || currentTitle !== item.title)) {
+        log(report, { field: "papers.publishedAt", status: "needs_review", reason: item.title ? "existing_record_preserved" : "missing_confirmed_fact" });
+      } else {
+        await fillRow(report, "papers.publishedAt", publicationRow, "date", item.publishedAt);
+      }
       if (item.venue && /Level|其他/.test(item.venue)) {
         await fillRow(report, "papers.venue", nthRow(root, "刊物/机构", i), "select", item.venue);
       } else {
         log(report, { field: "papers.venue", status: "needs_review", reason: "level_enum_not_journal_name" });
       }
       await fillRow(report, "papers.details", nthRow(root, "论文详情", i), "text", item.details);
+    }
+  }
+
+  /** Fill each observed patent card using only facts from its matching Web record. */
+  async function fillPatents(report, records) {
+    const items = records.filter((item) => item.name);
+    if (records.some((item) => !item.name && Object.values(item).some(Boolean))) {
+      log(report, { field: "patents.name", status: "needs_review", reason: "missing_confirmed_fact" });
+    }
+    if (!items.length) return;
+    const section = () => document.getElementById("patent");
+    const root = section();
+    if (!root) return log(report, { field: "patents[]", status: "needs_review", reason: "section_not_found" });
+    const achieved = await ensureCount(root, "成果名称", items.length);
+    if (achieved < items.length) log(report, { field: "patents[]", status: "needs_review", reason: "record_count_not_reached" });
+    for (let i = 0; i < Math.min(achieved, items.length); i += 1) {
+      const item = items[i];
+      const row = (label) => () => recordRow(section(), "成果名称", i, label);
+      const nameRow = row("成果名称");
+      const nameInput = nameRow()?.querySelector("input");
+      const card = nameInput?.closest("[class*='formGroupItem']");
+      if (!card) {
+        log(report, { field: "patents.name", status: "needs_review", reason: "row_not_found" });
+        continue;
+      }
+      const type = item.type === "软件著作权" ? "软件著作权（软著）" : item.type;
+      const name = nameInput.value.trim();
+      const number = row("登记号")()?.querySelector("input")?.value.trim();
+      const typeDisplay = row("成果类型")()?.querySelector(selectedValue);
+      const existingType = (typeDisplay?.getAttribute("title") || typeDisplay?.textContent || "").trim();
+      const occupied = card.querySelector(selectedValue) || [...card.querySelectorAll("input, textarea")].some((input) => input.value.trim());
+      if (occupied && (name !== item.name || (number && number !== item.registrationNumber) || (existingType && existingType !== type))) {
+        log(report, { field: "patents[]", status: "needs_review", reason: "existing_record_preserved" });
+        continue;
+      }
+      const select = { preserveExisting: true };
+      if (["发明专利", "实用新型专利", "外观设计专利", "软件著作权（软著）"].includes(type)) {
+        await fillRow(report, "patents.type", row("成果类型"), "select", type, select);
+      } else if (type) log(report, { field: "patents.type", status: "needs_review", reason: "option_not_found" });
+      await fillRow(report, "patents.name", nameRow, "text", item.name);
+      if (nameRow()?.querySelector("input")?.value.trim() !== item.name) continue;
+      await fillRow(report, "patents.registrationNumber", row("登记号"), "text", item.registrationNumber);
+      await fillRow(report, "patents.registrationDate", row("登记日期"), "date", item.registrationDate);
+      const rank = mapping().PATENT_RANK_MAP[item.inventorOrder];
+      if (typeof rank === "string") {
+        await fillRow(report, "patents.inventorOrder", row("发明人排名"), "select", rank, select);
+      } else if (item.inventorOrder) log(report, { field: "patents.inventorOrder", status: "needs_review", reason: "option_not_found" });
+      await fillRow(report, "patents.summary", row("核心简介"), "text", item.summary);
     }
   }
 
@@ -402,7 +460,7 @@
       title: document.title,
       resumePage: isResumePage(),
       loginWall: !!document.querySelector("iframe[src*='passport']"),
-      sections: ["info", "edu", "experience", "program", "honor", "thesis", "skill"].filter((id) => !!sectionRoot(id))
+      sections: ["info", "edu", "experience", "program", "honor", "thesis", "patent", "skill"].filter((id) => !!sectionRoot(id))
     };
   }
 
@@ -430,6 +488,7 @@
       await fillCampusActivities(report, data.campusActivities);
       await fillAwards(report, data.awards);
       await fillPapers(report, data.papers);
+      await fillPatents(report, data.patents);
       await fillLanguages(report, data.languages);
     } catch (error) {
       if (error !== stopFill) throw error;
