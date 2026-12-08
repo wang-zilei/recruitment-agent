@@ -260,9 +260,9 @@ export function createBackground(api: typeof chrome) {
           }
           case 'PLAN': {
             const input = z.object({ sessionId: idSchema, pageModel: pageModelSchema, company: z.string().max(300), position: z.string().max(300), skipModel: z.boolean().optional() }).strict().parse(message.payload)
-            const { sessionId, ...body } = input
-            data = fillPlanSchema.parse(await requestJson(scoped(state, sessionId, tabId), `/v1/sessions/${encodeURIComponent(sessionId)}/build-plan${input.skipModel ? '?skipModel=1' : ''}`, body))
-            state.tasks[sessionId].status = 'values_ready'; break
+            // 只转发服务端 schema 认识的字段，避免严格校验报 unknown_property。
+            data = fillPlanSchema.parse(await requestJson(scoped(state, input.sessionId, tabId), `/v1/sessions/${encodeURIComponent(input.sessionId)}/build-plan${input.skipModel ? '?skipModel=1' : ''}`, { pageModel: input.pageModel, company: input.company, position: input.position }))
+            state.tasks[input.sessionId].status = 'values_ready'; break
           }
           case 'CLIENT_PLAN': {
             const { sessionId, plan } = z.object({ sessionId: idSchema, plan: clientPlanSchema }).strict().parse(message.payload)

@@ -387,3 +387,12 @@ cascaderValue: isMultiCode(value) ? value.split("-") : value；isMultiCode = /^\
 | 结果没被服务端确认（`filled_event_pending`） | 一次性增栏用了自造 `expand:...` actionId，服务端 `client-event` 校验要求每个结果都能追溯到已登记动作，报 `unknown_result_action` | 增栏只执行计划里已登记的 `add_record` 动作 |
 | 4 轮分析、每轮等模型超时（timeout / exception） | 每次重新规划都走 `analyze-page` + `build-plan` 的模型补充 | 只有首次分析走模型，结构变化后的重新规划加 `skipModel=1`，只用规则 |
 | 会话卡在填写中 | 结果确认失败后没有收尾 | 确认失败时补发关闭事件，插件本地仍保留本轮结果 |
+
+## 15. 0.2.8 回归与修复
+
+会话 `02a27a63-863a-4c9d-a2e6-fb171bfcd045`（扩展 0.2.8，17:50）：采集 34 字段、分析成功，但 `transport` 报 `runtime_failed: unknown_property`，一个字段都没填。
+
+| 问题 | 根因 | 修正 |
+| --- | --- | --- |
+| 整轮在 `build-plan` 就失败 | 0.2.8 把 `skipModel` 放进了 `build-plan` 请求体，服务端严格 schema 校验直接 400 | 后台只转发服务端 schema 认识的字段（显式构造 body），`skipModel` 只走查询参数 |
+| 页面一直上下滚动 | 采集前 sweep 与分析期间持续 sweep | 两个滚动都移除，进度只由侧栏状态和诊断体现 |
