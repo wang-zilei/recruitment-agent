@@ -1,5 +1,19 @@
 # 字节校招简历：字段结构与验证边界
 
+## 2026-12-08 修订
+
+本文件的字段结论已被源码推翻，最新设计见 `docs/bytedance-form-design-2026-12-08.md`，契约原文见 `docs/bytedance-resume-form-schema-2026-12-08.json`、`docs/bytedance-resume-form-config-2026-12-08.json`、`docs/bytedance-common-setting-2026-12-08.json`。
+
+| 旧结论 | 源码结论 |
+| --- | --- |
+| 竞赛名称是搜索下拉 | `text_with_suggestion`，可自由输入 |
+| 证书、社交账号、作品只有模块标题 | schema 中三者均可见，空模块需新增首卡 |
+| 未说明日期精度 | 起止时间为年月，获奖时间为年 |
+| 未说明保存方式 | 无记录级保存、无定时自动保存，只有整页保存按钮 |
+| 未说明字段来源 | 全部字段来自页面内嵌 schema，自定义字段用 object id 定位 |
+
+下方正文保留为 2026-12-04 的原始记录，不再作为字段依据。
+
 ## 证据等级
 
 截至 2026-12-04，只读打开[官方简历编辑页](https://jobs.bytedance.com/campus/resume/edit)后跳到同源登录页。当前 ByteDance 浏览器空间为 TaskSpace 7，已执行 `handOff()`，等待用户自行完成登录；本轮没有代填凭据、验证码、表单、保存或提交。

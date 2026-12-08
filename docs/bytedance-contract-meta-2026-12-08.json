@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-12-08T06:29:32.488Z",
+  "pageUrl": "https://jobs.bytedance.com/campus/resume/edit",
+  "settingUrl": "https://jobs.bytedance.com/api/v1/common/setting",
+  "anonymous": true,
+  "website": {
+    "id": "6834468401113483528",
+    "path": "campus",
+    "name": "中文校招官网"
+  },
+  "schema": {
+    "id": "7480566413032605970",
+    "version": 6,
+    "name": "中文校招官网申请表",
+    "objectCount": 15
+  },
+  "config": {
+    "moduleCount": 13
+  },
+  "setting": {
+    "keys": [
+      "academic_ranking",
+      "degree",
+      "degree_required",
+      "education_type",
+      "gender",
+      "identification_type",
+      "job_experience",
+      "language",
+      "mobile_code",
+      "proficiency",
+      "salary_currency",
+      "sns"
+    ]
+  },
+  "sha256": {
+    "bytedance-resume-form-schema-2026-12-08.json": "6b66125687df044f488604d2d77804f9e000260e8efef331d616481c651a29ae",
+    "bytedance-resume-form-config-2026-12-08.json": "8a67b932e8e50dc25b1823122c26a0db01b92c973e01de4041331b0e59f81df5",
+    "bytedance-common-setting-2026-12-08.json": "ea164b070b290a8411bdb6aa229f1375a785ab759a5721b7e7bc1384f5ce6267"
+  }
+}
