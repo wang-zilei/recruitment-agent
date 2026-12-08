@@ -30,6 +30,7 @@
               "open_popup",
               "select_popup_option",
               "add_record",
+              "save_record",
               "read_field"
             ]
           },

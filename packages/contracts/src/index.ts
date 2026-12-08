@@ -55,10 +55,10 @@ export const fieldEvidenceSchema = z.object({
 export type FieldEvidence = z.infer<typeof fieldEvidenceSchema>
 export const fieldSnapshotSchema = z.object({
   fieldId: z.string(), sectionId: z.string().default('basic'), recordIndex: z.number().int().nonnegative().default(0), label: z.string().max(300),
-  controlType: z.enum(controlTypes), placeholder: text, name: text, ariaLabel: text, required: z.boolean().default(false), currentValue: text,
+  controlType: z.enum(controlTypes), placeholder: text, name: text, ariaLabel: text, required: z.boolean().default(false), currentValue: text, occupied: z.boolean().default(false),
   options: z.array(optionSchema).max(500).default([]), editable: z.boolean().default(true), framePath: z.array(z.number()).default([]), domPath: z.string().optional(), sensitive: z.boolean().default(false),
   adapterId: z.enum(['dayee-dictionary', 'phoenix', 'feishu', 'sd', 'sd-date', 'ant', 'element', 'next']).optional(),
-  semanticRole: z.enum(['record_gate', 'add_record']).optional(),
+  semanticRole: z.enum(['record_gate', 'add_record', 'save_record']).optional(),
   evidence: fieldEvidenceSchema.optional(),
 })
 export type FieldSnapshot = z.infer<typeof fieldSnapshotSchema>
@@ -88,7 +88,7 @@ export const pageModelSchema = z.object({ status: z.literal('page_analyzed'), pa
 export type PageModel = z.infer<typeof pageModelSchema>
 export const profileContextSchema = z.object({ resumeId: z.string(), profile: profileSchema, paths: z.array(z.string()).optional() })
 export type ProfileContext = z.infer<typeof profileContextSchema>
-export const actionTypes = ['set_text', 'select_option', 'set_date', 'set_date_range', 'choose_radio', 'choose_checkbox', 'open_popup', 'select_popup_option', 'add_record', 'read_field'] as const
+export const actionTypes = ['set_text', 'select_option', 'set_date', 'set_date_range', 'choose_radio', 'choose_checkbox', 'open_popup', 'select_popup_option', 'add_record', 'save_record', 'read_field'] as const
 export const fillActionSchema = z.object({
   actionId: z.string(), fieldId: z.string(), type: z.enum(actionTypes), value: z.union([z.string().max(12000), z.array(z.string().max(300))]),
   source: z.object({ type: z.enum(['profile', 'derived', 'model', 'rule']), path: z.string().optional(), inputPaths: z.array(z.string()).optional(), recordIds: z.array(z.string()).optional() }), confidence: z.number().min(0).max(1), expected: z.object({ text: z.string() }).optional(),
@@ -156,7 +156,7 @@ export function calculateFieldCoverage(fields: FieldSnapshot[], results: FieldRe
   const counts = { verified: 0, missingProfile: 0, needsUser: 0, unsupported: 0, failed: 0, skipped: 0, unaccounted: 0, requiredUnresolved: 0 }
   for (const field of fields) {
     // 增栏按钮是结构操作，不属于字段覆盖口径。
-    if (field.semanticRole === 'add_record') continue
+    if (field.semanticRole) continue
     const fieldResults = byField.get(field.fieldId) || []
     let bucket: keyof typeof counts = 'unaccounted'
     if (fieldResults.some(result => result.status === 'filled' && result.verified)) bucket = 'verified'
@@ -173,7 +173,7 @@ export function calculateFieldCoverage(fields: FieldSnapshot[], results: FieldRe
     if (field.required && bucket !== 'verified') counts.requiredUnresolved++
   }
   const autoFillComplete = counts.missingProfile === 0 && counts.unsupported === 0 && counts.failed === 0 && counts.skipped === 0 && counts.unaccounted === 0
-  const captured = fields.filter(field => field.semanticRole !== 'add_record').length
+  const captured = fields.filter(field => !field.semanticRole).length
   return { captured, ...counts, autoFillComplete, fullyResolved: captured > 0 && counts.verified === captured }
 }
 

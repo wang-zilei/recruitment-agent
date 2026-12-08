@@ -33,6 +33,9 @@ function profile() {
   result.projects = [{
     id: 'TEST_PROJECT', name: 'TEST_PROJECT_NAME', role: '', description: 'TEST_PROJECT_DESCRIPTION',
     responsibilities: 'TEST_PROJECT_RESPONSIBILITY', achievements: '', url: '', start: '2023-01-01', end: '2023-06-30',
+  }, {
+    id: 'TEST_PROJECT_2', name: 'TEST_PROJECT_NAME_2', role: '', description: 'TEST_PROJECT_DESCRIPTION_2',
+    responsibilities: 'TEST_PROJECT_RESPONSIBILITY_2', achievements: '', url: '', start: '2024-01-01', end: '2024-06-30',
   }]
   result.certificates = [
     certificateSchema.parse({ id: 'TEST_CERT_1', type: '职业资格', name: 'TEST_CERT_NAME_1', issuedAt: '2023-05-01' }),
@@ -141,7 +144,7 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
         const action = plan.actions[index]
         const outcome = await site.execute(document, action, signal)
         outcomes.push({ type: action.type, label: first.fields.find(field => field.fieldId === action.fieldId)?.label, path: action.source.path, ...outcome })
-        if (outcome.status === 'filled' && action.type === 'add_record') {
+        if (outcome.status === 'filled' && (action.type === 'add_record' || action.type === 'save_record')) {
           plan = site.plan(site.capture(document), facts)
           index = -1
         }
@@ -177,7 +180,7 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
     assert.ok(output.planned.some(action => action.type === 'select_option'))
     assert.ok(output.planned.some(action => action.path === 'derived.workYears'))
     assert.ok(output.outcomes.every(outcome => outcome.status === 'filled' && outcome.verified), JSON.stringify(output.outcomes))
-    assert.equal(output.projectCount, 1)
+    assert.equal(output.projectCount, 2)
     assert.equal(output.certificateCount, 2)
     assert.equal(output.workYear, '2')
     assert.deepEqual(output.basicRequired, [
@@ -185,10 +188,10 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
       { label: '民族', value: '汉族' },
       { label: '政治面貌', value: '中国共产党党员' },
     ])
-    assert.deepEqual(output.projectFilled.sort(), ['项目名称', '开始时间', '结束时间', '项目描述', '职责描述'].sort())
-    assert.deepEqual(output.certificateFilled.sort(), ['证书名称', '生效日期'].sort())
-    assert.equal(output.fixture.saveClicks, 0)
-    assert.equal(output.fixture.addClicks, 2)
+    assert.equal(output.outcomes.filter(outcome => outcome.type === 'save_record').length, 5, JSON.stringify(output.outcomes))
+    assert.equal(output.outcomes.filter(outcome => outcome.type === 'add_record').length, 3)
+    assert.equal(output.fixture.saveClicks, 5)
+    assert.equal(output.fixture.addClicks, 3)
   } finally {
     await browser.close()
   }

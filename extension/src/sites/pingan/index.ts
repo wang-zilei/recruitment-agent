@@ -9,6 +9,7 @@ const occupied = 'pingan:existing_value'
 const occupiedRecord = 'pingan:existing_record'
 const addPrefix = 'pingan:add'
 const blankRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
+const pendingSaveRecords = new Set<string>()
 
 type ControlKind = 'text' | 'textarea' | 'select' | 'cascade' | 'autocomplete' | 'radio' | 'date' | 'checkbox'
 type ItemSpec = {
@@ -237,6 +238,13 @@ function addControlFor(module: HTMLElement, section: SectionSpec): HTMLElement |
   })
 }
 
+/** The only save button the adapter may click is the current record form's own save action. */
+function saveControlFor(form: Element): HTMLButtonElement | undefined {
+  return Array.from(form.querySelectorAll<HTMLButtonElement>('button')).find(button => {
+    return visible(button) && !button.disabled && button.type !== 'submit' && clean(button.textContent) === '保存'
+  })
+}
+
 function formFor(module: HTMLElement, record?: HTMLElement): HTMLFormElement | undefined {
   return Array.from((record || module).querySelectorAll<HTMLFormElement>('form.el-form.resume')).find(visible)
 }
@@ -363,6 +371,19 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
         }
         units.push({ field, item, element, trigger, spec, recordIndex, recordOccupied: anyOccupied })
         fields.push(field)
+      }
+      if (section.repeatable) {
+        const save = saveControlFor(form)
+        if (save) {
+          const label = `保存${section.title}记录`
+          fields.push({
+            fieldId: `pingan:${section.key}:${recordIndex}:saveRecord`, sectionId: section.key, recordIndex, label,
+            controlType: 'text', placeholder: '', name: 'saveRecord', ariaLabel: save.getAttribute('aria-label') || '',
+            required: false, currentValue: '', occupied: false, options: [], editable: !save.disabled,
+            framePath: [], sensitive: false, semanticRole: 'save_record', adapterId: 'element',
+            evidence: evidence(label, ['pingan:save_record'], []),
+          })
+        }
       }
     }
     if (section.repeatable && section.canonicalGroup) {
@@ -528,13 +549,16 @@ function exactOrNormalized(target: string, options: PageOption[]): PageOption | 
 function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const actions: FillAction[] = []
   const manualFields: FillPlan['manualFields'] = []
+  const touchedRecords = new Set<string>()
   const manual = (field: FieldSnapshot, reason: string) => manualFields.push({ fieldId: field.fieldId, reason })
   if (snapshot.page.platform !== 'pingan' || !isResumeUrl(snapshot.page.url)) return { status: 'values_ready', modelMode: 'rules', actions, manualFields }
   const push = (field: FieldSnapshot, type: FillAction['type'], value: FillAction['value'], source: FillAction['source'], extra: Partial<FillAction> = {}) => {
     actions.push({ actionId: `fill:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 1, ...extra })
+    touchedRecords.add(`${field.sectionId}:${field.recordIndex}`)
+    pendingSaveRecords.add(`${field.sectionId}:${field.recordIndex}`)
   }
   for (const field of snapshot.fields) {
-    if (field.semanticRole === 'add_record') continue
+    if (field.semanticRole) continue
     const section = sectionByKey.get(field.sectionId)
     const spec = section?.items.find(item => item.key === field.name)
     if (!section || !spec) { manual(field, 'unsupported_control'); continue }
@@ -608,6 +632,18 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       continue
     }
     manual(field, 'unsupported_control')
+  }
+  for (const field of snapshot.fields) {
+    if (field.semanticRole !== 'save_record') continue
+    const recordTouched = touchedRecords.has(`${field.sectionId}:${field.recordIndex}`) || pendingSaveRecords.has(`${field.sectionId}:${field.recordIndex}`)
+    if (!recordTouched) continue
+    const section = sectionByKey.get(field.sectionId)
+    const group = section?.canonicalGroup
+    if (!section || !group || field.recordIndex >= profile[group].length) continue
+    actions.push({
+      actionId: `save:${field.fieldId}`, fieldId: field.fieldId, type: 'save_record', value: '',
+      source: { type: 'rule' }, confidence: 1, groupId: `pingan:${section.key}`, recordIndex: field.recordIndex,
+    })
   }
   for (const field of snapshot.fields) {
     if (field.semanticRole !== 'add_record') continue
@@ -776,9 +812,54 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   return grew ? { status: 'filled' as const, verified: true, reason: 'verified' } : { status: 'failed' as const, verified: false, reason: 'record_not_added' }
 }
 
+function recordReadyForSave(form: Element): boolean {
+  for (const item of Array.from(form.querySelectorAll<HTMLElement>('.el-form-item.is-required')).filter(visible)) {
+    if (item.classList.contains('is-error')) return false
+    const error = Array.from(item.querySelectorAll<HTMLElement>('.el-form-item__error')).find(visible)
+    if (error && clean(error.textContent)) return false
+    const checked = item.querySelector<HTMLInputElement>('input[type="checkbox"]:checked')
+    if (checked) continue
+    const radios = Array.from(item.querySelectorAll<HTMLInputElement>('input[type="radio"]'))
+    if (radios.length) {
+      if (!radios.some(input => input.checked)) return false
+      continue
+    }
+    const controls = [
+      ...item.querySelectorAll<HTMLInputElement>('input.el-input__inner:not([type="radio"]):not([type="checkbox"])'),
+      ...item.querySelectorAll<HTMLTextAreaElement>('textarea'),
+    ].filter(visible)
+    if (!controls.some(control => control.value.trim())) return false
+  }
+  return true
+}
+
+async function saveRecord(root: ScanRoot, action: FillAction, signal: AbortSignal) {
+  const [sectionKey, recordIndexText] = action.fieldId.split(':').slice(1, 3)
+  const section = sectionByKey.get(sectionKey)
+  const recordIndex = Number(recordIndexText)
+  const module = section ? moduleFor(root, section) : undefined
+  const record = module ? recordNodes(module)[recordIndex] : undefined
+  const form = module && record ? formFor(module, record) : undefined
+  if (!section || !module || !record || !form) return { status: 'failed' as const, verified: false, reason: 'record_save_unavailable' }
+  if (!recordReadyForSave(form)) return { status: 'failed' as const, verified: false, reason: 'record_required_fields_unresolved' }
+  const button = saveControlFor(form)
+  if (!button) return { status: 'failed' as const, verified: false, reason: 'record_save_unavailable' }
+  pointer(button)
+  const saved = await until(button, () => {
+    const current = module ? recordNodes(module)[recordIndex] : undefined
+    return !!current && !formFor(module!, current)
+  }, 4500, signal)
+  if (!saved) return { status: 'failed' as const, verified: false, reason: 'record_not_saved' }
+  pendingSaveRecords.delete(`${sectionKey}:${recordIndex}`)
+  // Element UI may insert the next blank form or the add control after the save request settles.
+  await pause(button, 280, signal)
+  return { status: 'filled' as const, verified: true, reason: 'verified' }
+}
+
 async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) {
   if (signal.aborted) return { status: 'failed' as const, verified: false, reason: 'operation_cancelled' }
   if (action.type === 'add_record') return addRecord(root, action, signal)
+  if (action.type === 'save_record') return saveRecord(root, action, signal)
   const unit = resolved(root, action.fieldId)
   if (!unit || !unit.field.editable) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
   const recordWasBlank = blankRecordsByRoot.get(root)?.has(`${unit.field.sectionId}:${unit.recordIndex}`)
@@ -818,6 +899,13 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     const module = section ? moduleFor(root, section) : undefined
     return !!module && recordNodes(module).length >= (action.recordIndex || 0) + 1
   }
+  if (action.type === 'save_record') {
+    const [sectionKey, recordIndexText] = action.fieldId.split(':').slice(1, 3)
+    const section = sectionByKey.get(sectionKey)
+    const module = section ? moduleFor(root, section) : undefined
+    const record = module ? recordNodes(module)[Number(recordIndexText)] : undefined
+    return !!module && !!record && !formFor(module, record)
+  }
   const unit = resolved(root, action.fieldId)
   if (!unit) return false
   const value = Array.isArray(action.value) ? action.value.map(String) : String(action.value)
@@ -843,4 +931,8 @@ export const pinganSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
+  dispose: root => {
+    blankRecordsByRoot.delete(root)
+    pendingSaveRecords.clear()
+  },
 }

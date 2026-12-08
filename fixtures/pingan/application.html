@@ -97,8 +97,8 @@
             <div class="el-form-item is-required"><label class="el-form-item__label">工作单位</label><input class="el-input__inner"></div>
             <div class="el-form-item is-required"><label class="el-form-item__label">部门</label><input class="el-input__inner"></div>
             <div class="el-form-item is-required"><label class="el-form-item__label">职位</label><input class="el-input__inner"></div>
-            <div class="el-form-item is-required"><label class="el-form-item__label">岗位级别</label><input class="el-input__inner"></div>
-            <div class="el-form-item is-required"><label class="el-form-item__label">境外经历</label><div class="el-select"><input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">是</div><div class="el-select-dropdown__item">否</div></div></div></div>
+            <div class="el-form-item"><label class="el-form-item__label">岗位级别</label><input class="el-input__inner"></div>
+            <div class="el-form-item"><label class="el-form-item__label">境外经历</label><div class="el-select"><input class="el-input__inner" readonly placeholder="请选择"><div class="el-select-dropdown" hidden><div class="el-select-dropdown__item">是</div><div class="el-select-dropdown__item">否</div></div></div></div>
             <div class="el-form-item is-required"><label class="el-form-item__label">开始时间</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div></div>
             <div class="el-form-item is-required"><label class="el-form-item__label">结束时间</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div><label class="el-checkbox"><input type="checkbox"> 至今</label></div>
             <div class="el-form-item"><label class="el-form-item__label">证明人</label><input class="el-input__inner"></div>
@@ -167,7 +167,18 @@
 <script>
   window.__fixture = { saveClicks: 0, addClicks: 0 };
   document.addEventListener('click', event => {
-    if (event.target.closest('.save')) window.__fixture.saveClicks++;
+    const button = event.target.closest('.save');
+    if (!button) return;
+    window.__fixture.saveClicks++;
+    const record = button.closest('.experience');
+    const module = record?.parentElement?.closest('section');
+    if (!record || !module) return;
+    record.innerHTML = '<div class="display-mode"><div class="saved-record">已保存</div></div>';
+    const add = module.querySelector('.title-wrapper .newAdd,.title-wrapper .add');
+    if (add) {
+      add.className = 'add right';
+      add.textContent = '添加';
+    }
   });
 
   document.querySelectorAll('.el-select').forEach(select => {

@@ -22,6 +22,8 @@ export function actionAllowed(action: FillAction, field: FieldSnapshot): boolean
   if (action.fieldId !== field.fieldId) return false
   // 增栏是结构操作：只允许按钮自身声明的语义角色，不进入字段写入白名单。
   if (action.type === 'add_record') return field.semanticRole === 'add_record' && field.editable && !forbiddenLabel.test(field.label)
+  // 记录保存是独立结构动作，只允许适配器声明的当前记录保存按钮。
+  if (action.type === 'save_record') return field.semanticRole === 'save_record' && field.editable && !forbiddenLabel.test(field.label)
   if (!safeField(field)) return false
   const allowed: Record<FieldSnapshot['controlType'], string[]> = {
     text: ['set_text', 'read_field'], textarea: ['set_text', 'read_field'], select: ['select_option', 'read_field'],

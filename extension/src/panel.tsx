@@ -105,6 +105,8 @@ function Panel() {
     if (reason === 'user_only_control') return '控件只读、需上传或只能由本人操作'
     if (reason === 'date_precision_insufficient') return '页面要求具体到日，请在 Web 简历补充日期后重试'
     if (reason === 'ongoing_not_supported') return '页面没有“至今”控件，需要手动选择结束日期'
+    if (reason === 'record_required_fields_unresolved') return '当前记录仍有必填未完成，未点击保存'
+    if (reason === 'record_not_saved') return '点击保存后页面未进入已保存状态'
     if (reason === 'missing_confirmed_fact') return '确认简历中没有这个事实'
     if (reason === 'missing_experience_declaration') return '请在 Web 补充对应经历；空白记录不代表已确认没有'
     if (reason === 'experience_declaration_conflict') return '已有经历记录与底层缺席声明冲突，需要人工核对'

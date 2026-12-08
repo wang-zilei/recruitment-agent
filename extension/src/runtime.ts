@@ -425,7 +425,9 @@ export class RecruitmentRuntime {
     if (signal.aborted) return this.getState()
     const summary = summarize(results)
     const coverage = calculateFieldCoverage(snapshot.fields, results)
-    this.update({ results, summary, fieldSummary: summary, coverage, currentField: undefined, progress: { completed: results.length, total: results.length } })
+    const structureIds = new Set(snapshot.fields.filter(field => field.semanticRole).map(field => field.fieldId))
+    const fieldSummary = summarize(results.filter(result => !structureIds.has(result.fieldId)))
+    this.update({ results, summary, fieldSummary, coverage, currentField: undefined, progress: { completed: results.length, total: results.length } })
     const parser = this.runtimeInfo().parser
     this.addDiagnostic({ phase: 'readback', level: blocked || coverage.failed ? 'warning' : 'info', code: blocked ?? 'field_readback_complete', message: blocked ? '页面状态无法确认，已停止后续写入' : '已完成逐字段回读', parser, counts: summary })
     let error: string | undefined
@@ -551,10 +553,11 @@ export class RecruitmentRuntime {
       if (!validate(plan, fields)) return await this.localRunFailed(signal)
       const actionFields = new Set(plan.actions.map(action => action.fieldId))
       const manualReasons = new Map(plan.manualFields.map(field => [field.fieldId, field.reason]))
-      const manual = snapshot.fields.filter(field => field.semanticRole !== 'add_record' && !actionFields.has(field.fieldId))
+      const manual = snapshot.fields.filter(field => !field.semanticRole && !actionFields.has(field.fieldId))
       const results: FieldResult[] = manual.map(field => ({ actionId: `manual:${field.fieldId}`, fieldId: field.fieldId, label: field.label, status: 'manual', verified: false, reason: manualReasons.get(field.fieldId) ?? 'unsupported_control' }))
       const run = { snapshot, actions: plan.actions.map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type })), manualFieldIds: manual.map(field => field.fieldId) }
-      this.update({ mode: plan.modelMode, analysis: { fields: fields.size, mapped: plan.actions.length, groups: snapshot.repeatableGroups.length }, progress: { completed: results.length, total: fields.size } })
+      const mappedFields = (candidate: FillPlan) => candidate.actions.filter(action => !fields.get(action.fieldId)?.semanticRole).length
+      this.update({ mode: plan.modelMode, analysis: { fields: fields.size, mapped: mappedFields(plan), groups: snapshot.repeatableGroups.length }, progress: { completed: results.length, total: fields.size } })
       if (plan.actions.length && !ownerWindow(this.root).confirm(`专用填写：将尝试填写 ${plan.actions.length} 个字段。此网站可能自动保存，是否继续？`)) {
         this.update({ status: 'blocked', reason: 'site_not_confirmed' })
         await this.recordLog().catch(() => {})
@@ -594,7 +597,7 @@ export class RecruitmentRuntime {
         } else {
           results.push({ ...base, status: outcome.status !== 'blocked' && needsUser ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
         }
-        if (verifiedWrite && action.type === 'add_record') {
+        if (verifiedWrite && (action.type === 'add_record' || action.type === 'save_record')) {
           snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
           this.companySnapshot = snapshot
           fields = new Map(snapshot.fields.map(item => [item.fieldId, item]))
@@ -603,6 +606,7 @@ export class RecruitmentRuntime {
           plan = next
           queue = next.actions.filter(item => !attempted.has(item.actionId))
           index = -1
+          this.update({ analysis: { fields: fields.size, mapped: mappedFields(plan), groups: snapshot.repeatableGroups.length } })
         }
       }
       blocked ??= pendingRecordSaveGroup(snapshot, plan)
