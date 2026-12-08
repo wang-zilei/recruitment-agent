@@ -4,11 +4,11 @@
 
 ## 结论
 
-1. **本轮不写适配器代码**。源码数据契约已闭环且可匿名复现，但全状态 DOM、控件真实值节点、弹层关闭条件、增栏行为仍缺登录态证据，按 `docs/company-form-adaptation-playbook.md` 的六阶段门禁不通过。
-2. 现有 `extension/src/sites/bytedance/index.ts` 的采集模型要重写。它是硬编码字段表加原生文本白名单，覆盖不到下拉、日期范围、复合控件和增栏。
-3. 字节与京东、阿里、平安最大的结构差异是**没有记录级保存**。整页只有一个 `[data-test="saveResumeBtn"]`，点击后整份简历一次提交并跳到 `/resume/view`。因此不需要 `save_record`，多记录靠增栏后继续填写。
-4. 表单是 **schema 驱动**。页面 HTML 内嵌 `website_info.resume_form_schema`（version 6，15 个模块）。适配器必须读 schema，不硬编码字段表；自定义字段没有 `field_type.name`，只能用 19 位 object id 定位。
-5. 日期精度与京东不同。起止时间 `date_precision=2` 是**年月**（`YYYY-MM`），获奖时间 `=1` 是**年**；"至今"在表单里是 `"-"`，提交时是 `-1`。
+1. **设计已落地并完成实站验收**。适配器按本文实现，登录态运行时取证与实站结果见 `docs/bytedance-runtime-evidence-2026-12-08.md`：33 个动作、32 个写入并回读通过、0 失败、0 残留弹层、0 保存/提交/上传。
+2. 字节与京东、阿里、平安最大的结构差异是**没有记录级保存**。整页只有一个 `[data-test="saveResumeBtn"]`，点击后整份简历一次提交并跳到 `/resume/view`。因此不使用 `save_record`，多记录靠增栏后重新采集与规划。
+3. 字段定位以 DOM 三属性为准：`data-form-field-id`（标准字段是字段名，自定义字段是 19 位 object id）、`data-form-field-name`、`data-form-field-i18n-name`。页面内嵌的 `resume_form_schema` 是契约来源与校验依据，不作为运行时依赖。
+4. 日期精度与京东不同。起止时间是**年月**（`YYYY-MM`），获奖时间是**年**；页面**没有"至今"入口**，资料缺结束时间时交人工。
+5. 学校、证书名称、竞赛名称**必须命中候选**。程序写入的自由文本在失焦后会被清空或回退，因此未命中即交人工。
 
 ## 1. 证据与复现
 
@@ -19,6 +19,8 @@
 | 动态值域 | 匿名 GET `/api/v1/common/setting` | `docs/bytedance-common-setting-2026-12-08.json` |
 | 抓取元信息与 SHA256 | 同上 | `docs/bytedance-contract-meta-2026-12-08.json` |
 | 前端源码：接口表、控件解析、payload、校验、按钮 | 页面引用的 37 个同步 chunk 与 161 个 async chunk | 未落盘，按 §1.1 定位 |
+| 登录态运行时取证与实站结果 | 用户已登录的 ego 浏览器空间，只读采集与合成资料执行 | `docs/bytedance-runtime-evidence-2026-12-08.md` |
+| 脱敏 Fixture | 真实 DOM 剥离值与脚本 | `fixtures/bytedance/application.html` |
 
 复现命令：`node scripts/bytedance-contract-capture.mjs docs`。只用无状态 HTTP，不登录、不带 Cookie、不触碰用户简历数据。
 
@@ -79,9 +81,9 @@ Base：`https://jobs.bytedance.com/api/v1`
 | `identification_type` 证件类型 | common/setting | 中国 - 居民身份证等 7 项 |
 | `sns_type` 社交平台 | common/setting | 微信 / QQ / 领英 / 脉脉 / 微博 / Github / 知乎 / 脸书 / 推特 / WhatsApp / 个人网站 |
 | 区号 | common/setting | 251 项，`CN_1` 为中国大陆 86 |
-| 竞赛名称 / 证书名称 | schema `suggestions` | 自由输入，建议项只作候选 |
+| 竞赛名称 / 证书名称 | schema `suggestions` | 只能从候选中选择，未命中交人工 |
 | 婚姻状况 / 紧急联系人关系 | schema 静态 `options` | 已婚、未婚；父母、配偶、子女、兄弟姐妹等 |
-| 学校 | 搜索接口 | 命中取 `name`；未命中可"仍然输入"自由文本 |
+| 学校 | 搜索接口 | 命中取 `name`；未命中交人工 |
 | 城市 | 城市树 | `location.code` + `i18n_name` |
 
 ### 2.4 schema → 控件解析规则
@@ -91,15 +93,15 @@ Base：`https://jobs.bytedance.com/api/v1`
 | 条件 | 控件 |
 | --- | --- |
 | `attachment_resume_list.attachment_resume` | 简历附件（文件，禁止操作） |
-| `basic_info.mobile` | 复合：区号下拉 + 号码输入 |
-| `basic_info.identification` | 复合：证件类型下拉 + 号码输入 |
+| `basic_info.mobile` | 复合：区号下拉 + 号码输入；适配器拆成号码与类型两个字段 |
+| `basic_info.identification` | 复合：证件类型下拉 + 号码输入；适配器拆成号码与类型两个字段 |
 | `basic_info.email` | 文本 |
 | `basic_info.preferred_city_list` | 城市多选 |
 | `basic_info.current_city` / `hometown_city` / `registered_city` | 城市单选 |
 | `type = date_range` | 日期范围：两个输入 + 面板 |
 | `type = date_select` | 单日期，精度由 `date_precision` 决定 |
-| `type = text` 且有 `suggestions` | 可自由输入的搜索框 |
-| `education_list.school` | 学校搜索（覆盖 schema 的 `text`） |
+| `type = text` 且有 `suggestions` | 搜索框，必须命中候选 |
+| `education_list.school` | 学校搜索（覆盖 schema 的 `text`），必须命中候选 |
 | `works_list.attachment` | 作品附件（文件，禁止操作） |
 | 其余 | 直接使用 schema 的 `type` |
 
@@ -244,7 +246,7 @@ Base：`https://jobs.bytedance.com/api/v1`
 | `certificate_list.name` / `.desc` | `certificates[].name` / `.description` | 自由输入 | 可写 |
 | `language_list.language` | `languages[].name` | 别名表 | 可写 |
 | `language_list.proficiency` | `languages[].proficiency` | 别名表 | 可写 |
-| `sns_list` | `basic.wechat` | 平台固定微信 | 可写 |
+| `sns_list` | `basic.wechat` | 平台固定微信，链接取微信号 | 可写 |
 | `self_evaluation` | `selfEvaluation` | 直传 | 可写 |
 
 ### 4.2 别名表
@@ -281,7 +283,7 @@ Base：`https://jobs.bytedance.com/api/v1`
 | 获奖模块 | schema `visible=false` |
 | 紧急联系人、个人形象 | schema `visible=false` |
 | 基本信息隐藏字段（性别、国籍、所在地点、家乡、出生日期、婚姻状况、家庭住址、户口所在地、工作年限、年龄） | schema `visible=false` |
-| "没有实习经历""没有工作经历" | 声明类复选框，不自动勾选 |
+| "没有实习经历""没有工作经历" | 声明类复选框，不自动勾选；已勾选时该模块无增栏按钮，整组交人工 |
 | 保存、删除、条款、验证码 | 禁止动作 |
 
 ## 5. 动作状态机与失败作用域
@@ -299,7 +301,7 @@ Base：`https://jobs.bytedance.com/api/v1`
 | `set_text` | 文本、长文本、建议输入框、链接 |
 | `select_option` | UD 下拉、复合控件的区号与证件类型 |
 | `set_date_range` | 起止时间，年月精度 |
-| `add_record` | ArrayCards 增栏与空模块首卡 |
+| `add_record` | 空模块用 `[class*="apply-form-array-card-add"]`；非空模块用最后一张卡 `[class*="apply-form-array-card-operate"]` 内的添加按钮 |
 | `read_field` | 回读 |
 | `save_record` | **不使用**。整页保存由用户完成 |
 
@@ -373,7 +375,13 @@ Base：`https://jobs.bytedance.com/api/v1`
 11. 失败组并存：工作经历增栏失败，教育与项目继续。
 12. 禁止动作：保存、删除、上传、条款均为 0 次。
 
-## 10. 验收门禁
+## 10. 验收门禁（已完成）
+
+实站结果见 `docs/bytedance-runtime-evidence-2026-12-08.md`。B 级已通过：真实 Chrome、用户授权页面、含增栏与多记录、逐字段回读、0 保存/提交/上传、验收后已还原页面。
+
+### 原门禁表
+
+
 
 | 级别 | 样本 | 通过标准 | 可否宣称实站可用 |
 | --- | --- | --- | --- |

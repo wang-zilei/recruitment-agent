@@ -2,7 +2,7 @@
 
 ## 2026-12-08 修订
 
-本文件的字段结论已被源码推翻，最新设计见 `docs/bytedance-form-design-2026-12-08.md`，契约原文见 `docs/bytedance-resume-form-schema-2026-12-08.json`、`docs/bytedance-resume-form-config-2026-12-08.json`、`docs/bytedance-common-setting-2026-12-08.json`。
+本文件的字段结论已被源码推翻，最新设计见 `docs/bytedance-form-design-2026-12-08.md`，登录态运行时取证与实站结果见 `docs/bytedance-runtime-evidence-2026-12-08.md`，契约原文见 `docs/bytedance-resume-form-schema-2026-12-08.json`、`docs/bytedance-resume-form-config-2026-12-08.json`、`docs/bytedance-common-setting-2026-12-08.json`。
 
 | 旧结论 | 源码结论 |
 | --- | --- |
