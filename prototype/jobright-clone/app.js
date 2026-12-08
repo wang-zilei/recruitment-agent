@@ -203,26 +203,26 @@ const jobs = [
 
 const filterOptions = {
   city: [
-    ["all", "不限城市"],
+    ["all", "不限"],
     ["上海", "上海"],
     ["北京", "北京"],
     ["杭州", "杭州"],
   ],
   role: [
-    ["ai", "AI 产品方向"],
-    ["agent", "Agent / 大模型"],
-    ["data", "数据与策略"],
-    ["intern", "产品实习"],
+    ["ai", "AI 产品"],
+    ["agent", "Agent"],
+    ["data", "数据"],
+    ["intern", "实习"],
   ],
   type: [
-    ["all", "全职 / 实习"],
+    ["all", "全部"],
     ["全职", "全职"],
     ["实习", "实习"],
   ],
   date: [
-    ["8760", "一年内发布"],
-    ["168", "7 天内发布"],
-    ["24", "24 小时内"],
+    ["8760", "一年内"],
+    ["168", "7 天内"],
+    ["24", "24 小时"],
     ["72", "3 天内"],
   ],
 };
@@ -233,6 +233,7 @@ const state = {
   search: "",
   sort: "match",
   openFilter: null,
+  selectedJobId: "sany-ai-evaluator",
   connected: true,
   hiddenIds: new Set(),
   savedIds: new Set(["sany-ai-evaluator"]),
@@ -276,23 +277,9 @@ function renderTopbar() {
   </div>`;
 
   if (state.view === "jobs") {
-    const tabItems = [
-      ["recommended", "推荐", jobs.filter((job) => !state.hiddenIds.has(job.id)).length],
-      ["saved", "已收藏", state.savedIds.size],
-    ];
     topbar.innerHTML = `${heading}
-      <nav class="top-tabs" aria-label="岗位视图">
-        ${tabItems.map(([id, text, count]) => `<button class="top-tab ${state.tab === id ? "active" : ""}" type="button" data-tab="${id}">${text}${count ? `<span class="tab-count">${count}</span>` : ""}</button>`).join("")}
-      </nav>
       <div class="topbar-spacer"></div>
-      <label class="search-box">
-        ${icon("search")}
-        <span class="sr-only">搜索岗位或公司</span>
-        <input id="job-search" type="search" value="${escapeHTML(state.search)}" placeholder="搜索岗位或公司" autocomplete="off" />
-      </label>
       <div class="top-actions">
-        <button class="upgrade-button" type="button" data-action="upgrade">${icon("gift")}<span>升级 Pro</span></button>
-        <button class="top-icon-button desktop-only" type="button" data-action="notifications" aria-label="通知">${icon("bell")}</button>
         <button class="profile-chip" type="button" data-action="profile" aria-label="打开个人资料">
           <span class="profile-avatar">林</span><span>林知夏</span>
         </button>
@@ -316,11 +303,18 @@ function filterValueLabel(key) {
   return option ? option[1] : "";
 }
 
+const filterLabels = {
+  city: "城市",
+  role: "类别",
+  type: "类型",
+  date: "发布",
+};
+
 function renderFilterChip(key) {
   const isOpen = state.openFilter === key;
   return `<span class="filter-popover-anchor">
-    <button class="filter-chip ${isOpen ? "active" : ""}" type="button" data-filter="${key}" aria-expanded="${isOpen}">
-      ${escapeHTML(filterValueLabel(key))}${icon("chevron-down")}
+    <button class="filter-chip browser-filter-chip ${isOpen ? "active" : ""}" type="button" data-filter="${key}" aria-expanded="${isOpen}">
+      <span>${escapeHTML(filterLabels[key])}</span><strong>${escapeHTML(filterValueLabel(key))}</strong>${icon("chevron-down")}
     </button>
     ${isOpen ? `<div class="filter-menu" role="menu">
       ${filterOptions[key].map(([value, label]) => `<button class="${state.filters[key] === value ? "selected" : ""}" type="button" data-filter-option="${key}" data-value="${escapeHTML(value)}">${escapeHTML(label)}${state.filters[key] === value ? icon("check") : ""}</button>`).join("")}
@@ -348,49 +342,110 @@ function currentJobs() {
   return list;
 }
 
-function renderScorePanel(job) {
-  return `<aside class="match-panel" aria-label="岗位匹配度 ${job.score}%，公司信用分 ${job.credit}">
-    <div class="match-panel-top">
-      <span class="match-kicker">匹配度</span>
-      <strong class="match-number">${job.score}<small>%</small></strong>
-      <span class="match-label">${job.scoreLabel}</span>
-    </div>
-    <div class="credit-line"><span>公司信用分</span><strong>${job.credit}</strong><span class="credit-grade">${job.credit >= 90 ? "优" : "良"}</span></div>
-    <span class="match-open">查看详情${icon("arrow-right")}</span>
-  </aside>`;
-}
-
-function renderJobCard(job) {
+function renderCompanyLogo(job) {
   const logo = job.logo.endsWith(".svg")
     ? `<img src="${escapeHTML(job.logo)}" alt="" />`
     : `<span>${escapeHTML(job.logo)}</span>`;
-  return `<article class="job-card" data-job="${job.id}" tabindex="0" role="button" aria-labelledby="title-${job.id}">
-    <div class="job-main">
-      <div class="job-header">
-        <div class="company-logo ${job.logoClass}" aria-hidden="true">${logo}</div>
-        <div class="job-head-copy">
-          <div class="job-status-line">
-            <span class="job-time">${job.posted}</span>
-            <span class="source-chip">${escapeHTML(job.source)}</span>
-          </div>
-          <h2 class="job-title" id="title-${job.id}">${escapeHTML(job.title)}</h2>
-          <div class="company-line">
-            <strong>${escapeHTML(job.company)}</strong>
-            <span>${escapeHTML(job.companyType)}</span><i></i>
-            <span>${escapeHTML(job.industry)}</span><i></i>
-            <span>${escapeHTML(job.location)}</span>
-          </div>
-        </div>
-      </div>
-      <div class="job-facts">
-        <span class="fact-main">${escapeHTML(job.recruitment)} · ${escapeHTML(job.type)}</span>
-        <span>${escapeHTML(job.experience)}</span>
-        <span>${escapeHTML(job.salary)}</span>
-        <span class="job-tags">${job.skills.map((skill) => `<em>${escapeHTML(skill)}</em>`).join("")}</span>
+  return `<div class="company-logo ${job.logoClass}" aria-hidden="true">${logo}</div>`;
+}
+
+function shortPosted(value) {
+  const match = String(value).match(/^\d{4}-(\d{2})-(\d{2})/);
+  return match ? `${Number(match[1])}月${Number(match[2])}日发布` : value;
+}
+
+function renderJobListCard(job) {
+  const selected = state.selectedJobId === job.id;
+  const saved = state.savedIds.has(job.id);
+  return `<article class="job-list-card ${selected ? "selected" : ""}" data-job="${job.id}" tabindex="0" role="button" aria-labelledby="title-${job.id}">
+    ${renderCompanyLogo(job)}
+    <div class="job-list-copy">
+      <span class="job-list-posted">${escapeHTML(shortPosted(job.posted))}</span>
+      <h2 class="job-list-title" id="title-${job.id}">${escapeHTML(job.title)}</h2>
+      <div class="job-list-company">
+        ${icon("building")}<span>${escapeHTML(job.company)}</span>
+        <i></i><span>${escapeHTML(job.companyType || "")}</span>
+        <i></i><span>${escapeHTML(job.industry || "")}</span>
+        <span class="job-list-location">${icon("map-pin")}${escapeHTML(job.location || "")}</span>
       </div>
     </div>
-    ${renderScorePanel(job)}
+    <button class="job-list-bookmark ${saved ? "saved" : ""}" type="button" data-bookmark="${job.id}" aria-pressed="${saved}" aria-label="${saved ? "取消收藏" : "收藏岗位"}">${icon("bookmark")}</button>
   </article>`;
+}
+
+function renderJobPreview(job) {
+  if (!job) {
+    return `<div class="job-preview-empty">${icon("search")}<strong>选择一个岗位</strong><span>从左侧列表打开岗位和公司信息。</span></div>`;
+  }
+
+  const saved = state.savedIds.has(job.id);
+  return `<div class="job-preview-scroll">
+    <header class="job-preview-header">
+      <div class="job-preview-company">
+        ${renderCompanyLogo(job)}
+        <div><strong>${escapeHTML(job.company)}</strong><span>${escapeHTML(job.companyDesc || job.industry || "")}</span></div>
+      </div>
+      <div class="job-preview-actions">
+        <button class="preview-icon-button ${saved ? "saved" : ""}" type="button" data-bookmark="${job.id}" aria-pressed="${saved}" aria-label="${saved ? "取消收藏" : "收藏岗位"}">${icon("bookmark")}</button>
+        <a class="primary-button preview-apply" href="${escapeHTML(job.detailUrl)}" target="_blank" rel="noreferrer">${icon("external-link")} 查看官网职位</a>
+      </div>
+    </header>
+
+    <h2 class="job-preview-title">${escapeHTML(job.title)}</h2>
+    <div class="job-preview-source">${icon("shield")}<span>${escapeHTML(job.source)}</span><i></i><span>${escapeHTML(shortPosted(job.posted))}</span></div>
+
+    <div class="job-preview-pills">
+      <span>${escapeHTML(job.recruitment || "")}</span>
+      <span>${escapeHTML(job.type || "")}</span>
+      <span>${icon("map-pin")}${escapeHTML(job.location || "")}</span>
+      <span>${icon("wallet")}${escapeHTML(job.salary || "")}</span>
+      <span>${escapeHTML(job.experience || "")}</span>
+    </div>
+
+    <div class="job-preview-scores" aria-label="岗位匹配与公司信用">
+      <div><span>匹配度</span><strong>${job.score}%</strong><em>${escapeHTML(job.scoreLabel)}</em></div>
+      <div><span>公司信用分</span><strong>${job.credit}</strong><em>${job.credit >= 90 ? "优质来源" : "来源已核验"}</em></div>
+    </div>
+
+    <div class="job-preview-info-grid">
+      <section class="preview-info-card">
+        <h3>岗位信息</h3>
+        <dl>
+          <div><dt>招聘类型</dt><dd>${escapeHTML(job.recruitment || "")}</dd></div>
+          <div><dt>工作类型</dt><dd>${escapeHTML(job.type || "")}</dd></div>
+          <div><dt>学历要求</dt><dd>${escapeHTML(job.experience || "")}</dd></div>
+          <div><dt>薪资</dt><dd>${escapeHTML(job.salary || "")}</dd></div>
+        </dl>
+      </section>
+      <section class="preview-info-card">
+        <h3>公司信息</h3>
+        <dl>
+          <div><dt>公司</dt><dd>${escapeHTML(job.company || "")}</dd></div>
+          <div><dt>性质</dt><dd>${escapeHTML(job.companyType || "")}</dd></div>
+          <div><dt>行业</dt><dd>${escapeHTML(job.industry || "")}</dd></div>
+          <div><dt>城市</dt><dd>${escapeHTML(job.location || "")}</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section class="job-preview-section">
+      <h3>岗位简介</h3>
+      <p>${escapeHTML(job.summary)}</p>
+    </section>
+
+    <div class="job-preview-jd-grid">
+      <section class="job-preview-section">
+        <h3>工作职责</h3>
+        <ul>${job.responsibilities.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
+      </section>
+      <section class="job-preview-section">
+        <h3>任职要求</h3>
+        <ul>${job.requirements.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
+      </section>
+    </div>
+
+    <div class="job-preview-disclaimer">${icon("info")} 公司信用分与匹配度当前为原型示意值，正式口径待定义。</div>
+  </div>`;
 }
 
 function renderRightRail() {
@@ -436,28 +491,60 @@ function renderRightRail() {
 
 function renderJobs() {
   const list = currentJobs();
+  if (!list.some((job) => job.id === state.selectedJobId)) {
+    state.selectedJobId = list[0]?.id || null;
+  }
+  const selected = jobById(state.selectedJobId);
 
-  $("#app").innerHTML = `<div class="jobs-layout">
-    <section class="jobs-column" aria-label="推荐岗位列表">
-      <div class="filter-card">
+  $("#app").innerHTML = `<div class="jobs-browser-page">
+    <section class="job-filterbar" aria-label="岗位筛选">
+      <label class="job-searchbox">
+        ${icon("search")}
+        <span class="sr-only">搜索岗位、公司或技能</span>
+        <input id="job-search" type="search" value="${escapeHTML(state.search)}" placeholder="搜索岗位、公司或技能" autocomplete="off" />
+      </label>
+      <div class="job-filter-actions">
         ${renderFilterChip("city")}
-        ${renderFilterChip("role")}
         ${renderFilterChip("type")}
+        ${renderFilterChip("role")}
         ${renderFilterChip("date")}
-        <button class="filter-chip emphasis" type="button" data-action="hidden-jobs">${icon("eye-off")} 隐藏岗位</button>
-        <span class="topbar-spacer"></span>
-        <button class="filter-chip primary-filter" type="button" data-action="all-filters">${icon("sliders")} 全部筛选</button>
+        <button class="browser-tool-button" type="button" data-action="all-filters" aria-label="全部筛选" title="全部筛选">${icon("sliders")}</button>
+        <button class="browser-tool-button ${state.tab === "saved" ? "active" : ""}" type="button" data-action="toggle-saved-view" aria-label="${state.tab === "saved" ? "显示全部岗位" : "只看已收藏"}" aria-pressed="${state.tab === "saved"}" title="${state.tab === "saved" ? "显示全部岗位" : "只看已收藏"}">${icon("bookmark")}<span>${state.savedIds.size}</span></button>
+        <button class="browser-tool-button" type="button" data-action="reset-filters" aria-label="清除筛选" title="清除筛选">${icon("x")}</button>
       </div>
-      <div class="filter-result-head">
-        <div class="result-summary">
-          <div class="result-count"><strong>${list.length}</strong><span>个岗位符合当前偏好</span></div>
-          <span class="prototype-note">信用分与匹配度为原型示意</span>
+    </section>
+
+    <section class="job-browser" aria-label="岗位浏览">
+      <aside class="job-list-pane">
+        <header class="job-list-header">
+          <span><strong id="job-result-count">${list.length}</strong> 个岗位</span>
+          <button class="job-sort-button" type="button" data-sort>${state.sort === "match" ? "匹配优先" : "最新发布"}${icon("chevron-down")}</button>
+        </header>
+        <div class="job-list-scroll" id="job-list-scroll">
+          ${list.length ? list.map(renderJobListCard).join("") : `<div class="job-list-empty">${icon("search")}<strong>没有符合条件的岗位</strong><span>调整筛选条件后再试。</span></div>`}
         </div>
-        <button class="sort-button" type="button" data-sort>${state.sort === "match" ? "匹配优先" : "最新发布"}${icon("chevron-down")}</button>
-      </div>
-      ${list.length ? `<div class="job-list">${list.map(renderJobCard).join("")}</div>` : `<div class="empty-state"><span class="empty-icon">${icon("search")}</span><h2>当前条件下没有岗位</h2><p>调整城市、岗位方向或发布时间后再查看。</p><button class="secondary-button" type="button" data-action="reset-filters">清除筛选</button></div>`}
+      </aside>
+      <section class="job-preview" id="job-preview" aria-live="polite">${renderJobPreview(selected)}</section>
     </section>
   </div>`;
+}
+
+function refreshJobResults() {
+  if (state.view !== "jobs" || !$("#job-list-scroll")) return;
+  const list = currentJobs();
+  if (!list.some((job) => job.id === state.selectedJobId)) {
+    state.selectedJobId = list[0]?.id || null;
+  }
+  $("#job-result-count").textContent = String(list.length);
+  $("#job-list-scroll").innerHTML = list.length
+    ? list.map(renderJobListCard).join("")
+    : `<div class="job-list-empty">${icon("search")}<strong>没有符合条件的岗位</strong><span>调整筛选条件后再试。</span></div>`;
+  $("#job-preview").innerHTML = renderJobPreview(jobById(state.selectedJobId));
+}
+
+function revealJobPreviewOnSmallScreen() {
+  if (!window.matchMedia("(max-width: 760px)").matches) return;
+  requestAnimationFrame(() => $("#job-preview")?.scrollIntoView({ behavior: "smooth", block: "start" }));
 }
 
 function renderResume() {
@@ -776,6 +863,7 @@ function resetFilters() {
   state.search = "";
   state.openFilter = null;
   state.tab = "recommended";
+  state.selectedJobId = "sany-ai-evaluator";
   render();
 }
 
@@ -817,12 +905,6 @@ document.addEventListener("click", (event) => {
     return;
   }
 
-  const job = event.target.closest("[data-job]");
-  if (job && !event.target.closest("[data-action]")) {
-    openJobDrawer(job.dataset.job);
-    return;
-  }
-
   const bookmark = event.target.closest("[data-bookmark]");
   if (bookmark) {
     const id = bookmark.dataset.bookmark;
@@ -833,8 +915,15 @@ document.addEventListener("click", (event) => {
       state.savedIds.add(id);
       showToast("已收藏岗位");
     }
-    closeOverlay();
-    render();
+    renderAppOnly();
+    return;
+  }
+
+  const job = event.target.closest("[data-job]");
+  if (job) {
+    state.selectedJobId = job.dataset.job;
+    refreshJobResults();
+    revealJobPreviewOnSmallScreen();
     return;
   }
 
@@ -912,6 +1001,11 @@ document.addEventListener("click", (event) => {
     case "all-filters":
       showToast("高级筛选面板为原型占位");
       break;
+    case "toggle-saved-view":
+      state.tab = state.tab === "saved" ? "recommended" : "saved";
+      state.openFilter = null;
+      renderAppOnly();
+      break;
     case "edit-filters":
       showToast("可在上方筛选栏调整岗位偏好");
       break;
@@ -970,7 +1064,7 @@ document.addEventListener("click", (event) => {
 document.addEventListener("input", (event) => {
   if (event.target.id === "job-search") {
     state.search = event.target.value;
-    renderAppOnly();
+    refreshJobResults();
   }
 
   if (event.target.id === "resume-file" && event.target.files?.[0]) {
@@ -1011,10 +1105,12 @@ document.addEventListener("submit", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  const jobCard = event.target.closest(".job-card[data-job]");
+  const jobCard = event.target.closest(".job-list-card[data-job]");
   if (jobCard && (event.key === "Enter" || event.key === " ")) {
     event.preventDefault();
-    openJobDrawer(jobCard.dataset.job);
+    state.selectedJobId = jobCard.dataset.job;
+    refreshJobResults();
+    revealJobPreviewOnSmallScreen();
     return;
   }
 
