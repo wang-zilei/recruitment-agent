@@ -1,7 +1,7 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillAction, FillPlan, FieldResult, PageOption } from '@recruitment/contracts'
 import { PageCapture, genericCaptureAdapter, readBinding, type FieldBinding } from './capture'
-import { nativeWrite, ownerWindow, visible } from './dom'
+import { controlDisabled, innerTextInput, nativeWrite, ownerWindow, visible } from './dom'
 import { actionAllowed, dangerousButton, forbiddenControl, safeAddButton, safeField } from './safety'
 import { optionSelector, popupSelector, ownedPopup, popupOpen } from './popups'
 
@@ -100,6 +100,38 @@ function monthParts(value: string): [string, string] {
 }
 
 
+/** Element UI filterable cascaders keep their search input inside the shell. */
+function cascaderSearchInput(element: HTMLElement): HTMLInputElement | null {
+  return element.querySelector<HTMLInputElement>('input.el-cascader__search-input:not([disabled])')
+}
+
+
+/** Suggestion labels carry the whole path, so a duplicated leaf must be resolved by its ancestors. */
+function pathSegments(label: string): string[] {
+  return label.split(/\s*[/／]\s*/).map(part => part.trim()).filter(Boolean)
+}
+
+
+export function cascaderSuggestion(options: PageOption[], parts: string[]): PageOption | undefined {
+  const wanted = parts.map(normalized)
+  const leaf = wanted[wanted.length - 1]
+  if (!leaf) return undefined
+  const byLeaf = options.filter(option => {
+    const segments = pathSegments(option.label)
+    return segments.length > 0 && normalized(segments[segments.length - 1]) === leaf
+  })
+  if (byLeaf.length === 1) return byLeaf[0]
+  if (byLeaf.length > 1) {
+    const byPath = byLeaf.filter(option => {
+      const segments = pathSegments(option.label).map(normalized)
+      return wanted.every((part, index) => segments[index] === part)
+    })
+    if (byPath.length === 1) return byPath[0]
+  }
+  return undefined
+}
+
+
 export class FormExecutor {
   blocked = false
   constructor(readonly capture: PageCapture, readonly popupDecision?: PopupDecision, readonly adapter: ControlAdapter = genericControlAdapter) {}
@@ -167,7 +199,7 @@ export class FormExecutor {
     let binding = this.capture.resolve(action.fieldId)
     if (!binding) return result('failed', 'binding_not_found')
     if (!actionAllowed(action, binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding!.field.label)) || !visible(binding.element)) return result('manual', 'unsafe_or_unavailable_control')
-    if (binding.element.hasAttribute('disabled') || binding.element.hasAttribute('readonly') || binding.element.getAttribute('aria-disabled') === 'true') return result('manual', 'not_editable')
+    if (controlDisabled(binding.element) || binding.element.hasAttribute('readonly')) return result('manual', 'not_editable')
     if (action.type === 'read_field') return result('skipped', 'read_only_action', true)
     const before = readBinding(binding)
     let selectedLabels: string[] = []
@@ -192,11 +224,13 @@ export class FormExecutor {
           changed = true
           for (const [index, part] of parts.entries()) await this.selectCustom(this.memberBinding(binding, binding.members[index]), part, signal, dateOption)
         } else {
-          if (!['INPUT', 'TEXTAREA'].includes(binding.element.tagName) || Array.isArray(action.value)) throw new Error('unsupported_text_control')
-          write(binding.element, '')
+          const target = innerTextInput(binding.element)
+          if (!target || Array.isArray(action.value)) throw new Error('unsupported_text_control')
+          write(target, '')
           binding = this.capture.resolve(action.fieldId)!
-          if (!binding || !safeField(binding.field)) throw new Error('binding_changed')
-          write(binding.element, action.value)
+          const next = binding && innerTextInput(binding.element)
+          if (!binding || !next || !safeField(binding.field)) throw new Error('binding_changed')
+          write(next, action.value)
         }
       } else if (action.type === 'select_option' && binding.field.controlType === 'select') {
         const option = localOption(binding.field.options, joined(action.value))
@@ -315,6 +349,20 @@ export class FormExecutor {
       return
     }
     if (binding.members.length === 2) {
+      const writable = binding.members.map(member => innerTextInput(member))
+      if (writable.every(Boolean)) {
+        for (const [index, value] of [start, end].entries()) {
+          checkCancelled(signal)
+          const current = this.capture.resolve(binding.field.fieldId)
+          const input = current && innerTextInput(current.members[index])
+          if (!input) throw new Error('binding_changed')
+          nativeWrite(input, '')
+          checkCancelled(signal)
+          nativeWrite(input, value)
+          checkCancelled(signal)
+        }
+        return
+      }
       for (const [index, value] of [start, end].entries()) await this.selectCustom(this.memberBinding(binding, binding.members[index]), value, signal, dateOption)
       return
     }
@@ -347,6 +395,52 @@ export class FormExecutor {
   }
 
 
+  /** Filterable cascaders resolve a multi-level path with one search instead of walking columns. */
+  private async selectCascaderSuggestion(binding: FieldBinding, search: HTMLInputElement, parts: string[], beforePopups: Set<Element>, signal?: AbortSignal): Promise<string> {
+    const element = binding.element
+    const document = element.ownerDocument
+    const tree = element.getRootNode() as Document | ShadowRoot
+    const resolvePopup = () => {
+      const fresh = ownedPopup(element, beforePopups, this.adapter.popupSelector)
+      if (fresh) return fresh
+      const rect = element.getBoundingClientRect()
+      const open = Array.from(tree.querySelectorAll(this.adapter.popupSelector)).filter(popupOpen).filter(node => {
+        const box = node.getBoundingClientRect()
+        return box.width > 0 && rect.width > 0 && box.right > rect.left - 8 && box.left < rect.right + 8 && Math.min(Math.abs(box.top - rect.bottom), Math.abs(box.bottom - rect.top)) <= 48
+      })
+      return open.length === 1 ? open[0] : undefined
+    }
+    if (!resolvePopup()) {
+      checkCancelled(signal)
+      const trigger = this.adapter.clickTrigger?.(binding) || element
+      trigger.click()
+      checkCancelled(signal)
+    }
+    nativeWrite(search, '', false, false)
+    checkCancelled(signal)
+    nativeWrite(search, parts[parts.length - 1], false, false)
+    checkCancelled(signal)
+    const popup = await waitFor(document, () => resolvePopup() || false, 1800, signal)
+    if (!popup) throw new Error('popup_unavailable')
+    const choices = await waitFor(document, () => {
+      const all = this.capture.popupOptions(binding, popup).filter(option => {
+        const node = binding.options.get(option.id)
+        return !!node && node.isConnected && visible(node) && node.matches('.el-cascader__suggestion-item,[role="option"]')
+      })
+      return all.length ? all : false
+    }, 1500, signal)
+    if (!choices) throw new Error('popup_option_not_found')
+    const choice = cascaderSuggestion(choices, parts)
+    if (!choice) throw new Error('option_not_found')
+    const option = binding.options.get(choice.id)
+    if (!option || !option.isConnected || !visible(option) || (option.getAttribute('role') !== 'option' && !option.matches(this.adapter.optionSelector))) throw new Error('unsafe_option')
+    checkCancelled(signal)
+    option.click()
+    checkCancelled(signal)
+    return choice.label
+  }
+
+
   private async selectCustom(binding: FieldBinding, value: string | string[], signal?: AbortSignal, candidate: CandidateMatcher = localOption): Promise<string[]> {
     checkCancelled(signal)
     const element = binding.element
@@ -360,6 +454,12 @@ export class FormExecutor {
     let popupAfterTyping: Element | undefined
     const selectedLabels: string[] = []
     try {
+      const search = cascaderSearchInput(element)
+      const searchParts = search ? (Array.isArray(value) ? value : String(value).split(/\s*[/／]\s*/)).map(part => part.trim()).filter(Boolean) : []
+      if (search && searchParts.length) {
+        selectedLabels.push(await this.selectCascaderSuggestion(binding, search, searchParts, beforePopups, signal))
+        return selectedLabels
+      }
       if (element.tagName === 'INPUT') {
         checkCancelled(signal)
         nativeWrite(element as HTMLInputElement, '')

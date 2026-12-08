@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Element UI 脱敏表单</title>
+<style>
+  body { font-family: sans-serif; margin: 24px; }
+  .el-form-item { margin: 14px 0; position: relative; }
+  .el-form-item__label { display: inline-block; width: 120px; vertical-align: middle; }
+  .el-input, .el-select, .el-cascader, .el-date-editor { display: inline-block; position: relative; width: 260px; vertical-align: middle; }
+  .el-input__inner, .el-cascader__search-input { width: 100%; height: 32px; box-sizing: border-box; }
+  .el-popper { position: absolute; z-index: 2000; background: #fff; border: 1px solid #ccc; min-width: 260px; max-height: 220px; overflow: auto; display: none; }
+  .el-select-dropdown__item, .el-cascader-node, .el-cascader__suggestion-item { display: block; padding: 6px 10px; cursor: pointer; }
+  .el-cascader-menu { display: inline-block; vertical-align: top; width: 180px; }
+  .is-disabled { background: #f5f7fa; }
+</style>
+</head>
+<body>
+<form class="el-form">
+  <div class="el-form-item">
+    <label class="el-form-item__label">姓名</label>
+    <div class="el-input"><input class="el-input__inner" type="text" name="fullName"></div>
+  </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">学历</label>
+    <div class="el-select" data-select>
+      <div class="el-input"><input class="el-input__inner" type="text" readonly placeholder="请选择"></div>
+    </div>
+  </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">国籍</label>
+    <div class="el-cascader" data-cascader="nationality">
+      <div class="el-input"><input class="el-input__inner" type="text" readonly placeholder="请选择"></div>
+      <input class="el-cascader__search-input" type="text" placeholder="搜索">
+    </div>
+  </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">籍贯</label>
+    <div class="el-cascader" data-cascader="nativePlace">
+      <div class="el-input"><input class="el-input__inner" type="text" readonly placeholder="请选择"></div>
+      <input class="el-cascader__search-input" type="text" placeholder="搜索">
+    </div>
+  </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">出生日期</label>
+    <div class="el-date-editor el-date-editor--date" data-date>
+      <div class="el-input"><input class="el-input__inner" type="text" placeholder="选择日期"></div>
+    </div>
+  </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">起止时间</label>
+    <div class="el-date-editor el-date-editor--date" data-date>
+      <div class="el-input"><input class="el-input__inner" type="text" placeholder="开始时间"></div>
+    </div>
+    <span style="padding:0 10px">-</span>
+    <div class="el-date-editor el-date-editor--date" data-date>
+      <div class="el-input"><input class="el-input__inner" type="text" placeholder="结束时间"></div>
+    </div>
+  </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">年龄</label>
+    <div class="el-date-editor el-date-editor--date">
+      <div class="el-input is-disabled"><input class="el-input__inner" type="text" disabled placeholder="选择日期"></div>
+    </div>
+  </div>
+</form>
+
+<script>
+/** 脱敏仿真：只复现 Element UI 2.15.14 的弹层归属、类名和过滤行为，不含任何真实站点数据。 */
+const selectOptions = ['本科', '硕士', '博士']
+const cascaderData = {
+  nationality: [{ label: '亚洲', children: [{ label: '中国' }, { label: '蒙古' }] }, { label: '欧洲', children: [{ label: '法国' }] }],
+  nativePlace: [
+    { label: '江苏省', children: [{ label: '南京市', children: [{ label: '鼓楼区' }, { label: '玄武区' }] }] },
+    { label: '吉林省', children: [{ label: '长春市', children: [{ label: '鼓楼区' }, { label: '朝阳区' }] }] },
+  ],
+}
+
+function place(popup, trigger) {
+  const rect = trigger.getBoundingClientRect()
+  popup.style.left = `${rect.left + window.scrollX}px`
+  popup.style.top = `${rect.bottom + window.scrollY + 4}px`
+  popup.style.width = `${Math.max(rect.width, 260)}px`
+}
+
+function leaves(nodes, path = []) {
+  return nodes.flatMap(node => node.children ? leaves(node.children, [...path, node.label]) : [{ path: [...path, node.label], text: [...path, node.label].join(' / ') }])
+}
+
+function mountPopup(trigger, className) {
+  const popup = document.createElement('div')
+  popup.className = `el-popper ${className}`
+  document.body.appendChild(popup)
+  return popup
+}
+
+document.querySelectorAll('[data-select]').forEach(shell => {
+  const popup = mountPopup(shell, 'el-select-dropdown')
+  popup.innerHTML = selectOptions.map(label => `<li class="el-select-dropdown__item">${label}</li>`).join('')
+  const input = shell.querySelector('.el-input__inner')
+  shell.addEventListener('click', () => {
+    const open = popup.style.display === 'block'
+    document.querySelectorAll('.el-popper').forEach(node => { node.style.display = 'none' })
+    if (open) return
+    place(popup, shell)
+    popup.style.display = 'block'
+  })
+  popup.querySelectorAll('.el-select-dropdown__item').forEach(item => item.addEventListener('click', event => {
+    event.stopPropagation()
+    input.value = item.textContent.trim()
+    popup.style.display = 'none'
+  }))
+})
+
+document.querySelectorAll('[data-cascader]').forEach(shell => {
+  const data = cascaderData[shell.dataset.cascader]
+  const popup = mountPopup(shell, 'el-cascader__dropdown')
+  const all = leaves(data)
+  const panel = document.createElement('div')
+  panel.className = 'el-cascader-panel'
+  panel.innerHTML = data.map(root => `<div class="el-cascader-menu">${root.children.map(child => `<div class="el-cascader-node">${child.label}</div>`).join('')}</div>`).join('')
+  const suggestionPanel = document.createElement('div')
+  suggestionPanel.className = 'el-cascader__suggestion-panel'
+  suggestionPanel.style.display = 'none'
+  const suggestionList = document.createElement('ul')
+  suggestionList.className = 'el-cascader__suggestion-list'
+  suggestionPanel.appendChild(suggestionList)
+  popup.append(panel, suggestionPanel)
+  const input = shell.querySelector('.el-input__inner')
+  const search = shell.querySelector('.el-cascader__search-input')
+  let timer = 0
+  const render = matches => {
+    suggestionList.innerHTML = matches.length
+      ? matches.map(match => `<li class="el-cascader__suggestion-item"><span>${match.text}</span></li>`).join('')
+      : '<li class="el-cascader__empty-text">无匹配数据</li>'
+    suggestionList.querySelectorAll('.el-cascader__suggestion-item').forEach(item => item.addEventListener('click', event => {
+      event.stopPropagation()
+      input.value = item.textContent.trim()
+      popup.style.display = 'none'
+    }))
+  }
+  shell.addEventListener('click', () => {
+    const open = popup.style.display === 'block'
+    document.querySelectorAll('.el-popper').forEach(node => { node.style.display = 'none' })
+    if (open) return
+    place(popup, shell)
+    popup.style.display = 'block'
+    panel.style.display = ''
+    suggestionPanel.style.display = 'none'
+  })
+  search.addEventListener('click', event => event.stopPropagation())
+  search.addEventListener('input', () => {
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      const query = search.value.trim()
+      if (!query) { panel.style.display = ''; suggestionPanel.style.display = 'none'; return }
+      render(all.filter(node => node.text.includes(query)))
+      panel.style.display = 'none'
+      suggestionPanel.style.display = ''
+    }, 300)
+  })
+})
+
+document.querySelectorAll('[data-date]').forEach(shell => {
+  const input = shell.querySelector('.el-input__inner')
+  input.addEventListener('change', () => { input.dataset.committed = input.value.trim() })
+})
+</script>
+</body>
+</html>

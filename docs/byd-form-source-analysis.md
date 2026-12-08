@@ -314,15 +314,19 @@ cascaderValue: isMultiCode(value) ? value.split("-") : value；isMultiCode = /^\
 
 ## 9. 修复划分
 
-### 9.1 通用层（建议 P0，覆盖所有 Element UI 站点）
+### 9.1 通用层（已实现，覆盖所有 Element UI / antd 站点）
 
-1. `controlType`：`.el-date-editor` / `.ant-picker` 单日期识别为 `date`，不再落到 `search_select`。
-2. 禁用态：shell 需检查内部 `input[disabled]`、`.is-disabled`、`aria-disabled`；命中即 `readonly`。
-3. 选择器对齐：`extension/src/popups.ts` 的 `popupSelector` / `optionSelector` 必须是 `capture.ts` 的超集，补 `.el-picker-panel`、`.el-cascader__dropdown`、`.el-cascader-node`、`.el-cascader__suggestion-item`、`.el-date-table td`。
-4. 选项发现：Element UI 弹层挂 body，`popupOptions` 在没有 popup 参数时只查 form-item 内的 `[role="listbox"]` → 必须以已解析的 popup 为根。
-5. cascader 路径：优先走 filterable 搜索（`input.el-cascader__search-input` → `li.el-cascader__suggestion-item`），按最后一段精确匹配；重复时用全路径前缀消歧，禁止取第一个候选。
-6. 读回：select 读 `input.el-input__inner`，cascader 读 `presentText` 全路径；不要依赖 `.el-select__selected-item`。
-7. `date_range`：新增「2 成员 + 全日期」语义，走文本写入，不做年月拆分。
+实现位置：`extension/src/dom.ts`、`extension/src/capture.ts`、`extension/src/popups.ts`、`extension/src/executor.ts`；回归见 `extension/test/element-ui-controls.test.ts` 与 `fixtures/element-ui/application.html`。
+
+1. 单日期识别为 `date`：`.el-date-editor` / `.ant-picker`（非 range）不再落到 `search_select`。
+2. 禁用态从内部 input 判定：新增 `controlDisabled()`，命中 `input[disabled]`、`.is-disabled`、`aria-disabled` 即 `readonly`；执行器同源判断后返回 `not_editable`。
+3. 选择器对齐：`popups.ts` 的 `popupSelector` / `optionSelector` 补齐 `.el-picker-panel`、`.el-cascader__dropdown`、`.ant-picker-dropdown`、`.ant-cascader-dropdown`、`.el-cascader-node`、`.el-cascader__suggestion-item`、`.el-date-table td`。
+4. cascader 走搜索路径：`input.el-cascader__search-input` → `li.el-cascader__suggestion-item`，按最后一段精确匹配；叶子重复时用全路径前缀消歧，仍不唯一则 `option_not_found`，不取第一个候选。
+5. 日期写入走内部 input：`innerTextInput()` + `nativeWrite`（`input`/`change`/`blur`），不操作日期面板；`date_range` 新增「2 成员 + 全日期」语义（`compoundDateType(label, 2, true)`）。
+6. 弹层归属：搜索路径允许复用已打开的弹层（几何唯一命中），避免二次点击把下拉关掉。
+7. 读回保持不变：select / cascader 都从内部 input 取值，不依赖 Element Plus 的 `.el-select__selected-item`。
+
+已知限制：cascader 若关闭 `showAllLevels`，回读只含叶子，与写入的整路径不一致，会按 `readback_mismatch` 失败并回滚；当前按失败处理，不放宽校验。
 
 ### 9.2 比亚迪专用适配器 `byd-element-v1`（建议 P1）
 

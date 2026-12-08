@@ -8,6 +8,7 @@
 > 3. 本页无记录级保存：增栏是纯前端 `push`，页脚「保存」= `saveResume`，适配器不实现 `save_record`。
 > 4. 「缺少意向职位一/二/三、是否服从调剂、是否服从工作地点安排」是比对错 chunk 造成的误报，本页不存在这些字段。
 > 5. 字典接口匿名可取：`GET /portal/api/portal-api/common/queryCodeTree?ids=<code>`，24 个字典已落盘到 `.local/byd-src/dicts/`。
+> 6. 通用层缺口已修复（单日期、禁用态、cascader 搜索与路径消歧、弹层选择器、2 成员全日期范围），回归见 `extension/test/element-ui-controls.test.ts`；剩余工作是 `byd-element-v1` 的记录容器、区块、增栏与实站字段级验收。
 
 2026-12-08。下个对话先核对比亚迪授权页面的区块、记录和控件，再决定适配方式。当前模型可以给已采集的字段补资料路径。日期范围、记录归属和弹层定位需要浏览器端的结构证据。
 

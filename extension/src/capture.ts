@@ -1,7 +1,7 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { repeatableKeys, type FieldSnapshot, type PageSnapshot, type PageOption, type RepeatableKey, type FieldResult } from '@recruitment/contracts'
-import { groupLabels } from '@recruitment/profile'
-import { contexts, controlSelector, labelOf, ownerWindow, visible, type ScanRoot } from './dom'
+import { groupLabels, isPlaceholderOption } from '@recruitment/profile'
+import { contexts, controlDisabled, controlSelector, labelOf, labelText, ownerWindow, visible, type ScanRoot } from './dom'
 import { forbiddenControl, safeAddButton, safeField, safePageUrl } from './safety'
 
 export type CaptureAdapter = {
@@ -19,7 +19,7 @@ export type CaptureAdapter = {
   dateGroupOwner?(element: HTMLElement): HTMLElement | null
   dateGroupContainer?(element: HTMLElement): HTMLElement
   groupKey?(element: Element): RepeatableKey | null
-  dateGroup?(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement } | null
+  dateGroup?(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement; fullDate?: boolean } | null
   controlType?(element: HTMLElement, label: string): FieldSnapshot['controlType'] | null
   label?(element: HTMLElement, label: string): string
   adapterId?(element: HTMLElement, type: FieldSnapshot['controlType'], label: string): FieldSnapshot['adapterId']
@@ -29,14 +29,23 @@ export type CaptureAdapter = {
 export const genericCaptureAdapter: CaptureAdapter = {
   platform: 'generic',
   controlSelector,
-  sectionSelector: '[data-repeat-group],section,fieldset,[role="group"],.experience-section',
-  recordSelector: '.record,.experience-item,.record-item,.model_list,fieldset',
-  headingSelector: ':scope > legend,:scope > h2,:scope > h3,:scope > header,:scope > .section-title',
-  selectShellSelector: '[role="combobox"],[aria-haspopup="dialog"],.ant-select,.el-select,.next-select',
-  optionSelector: '[role="option"]',
-  popupSelector: '[role="listbox"],[role="dialog"],dialog[open]',
-  selectedValueSelector: '.ant-select-selection-item,.el-select__tags,.next-select-values,[data-selected-label]',
+  sectionSelector: '[data-repeat-group],section,fieldset,[role="group"],.experience-section,.form-section,.resume-section,.form-block,.resume-module',
+  recordSelector: '.record,.experience-item,.record-item,.model_list,fieldset,.record-card,.experience-card,tr',
+  headingSelector: ':scope > legend,:scope > h2,:scope > h3,:scope > header,:scope > .section-title,:scope > [class*="title"]',
+  selectShellSelector: '[role="combobox"],[aria-haspopup="dialog"],.ant-select,.ant-cascader,.ant-picker,.el-select,.el-cascader,.el-date-editor,.next-select,.ivu-select,.layui-select,.mat-select,.p-dropdown,.nz-select,.v-select',
+  optionSelector: '[role="option"],.ant-select-item-option,.ant-cascader-menu-item,.ant-picker-cell,.el-select-dropdown__item,.el-cascader-node,.el-cascader__suggestion-item,.el-date-table td,.next-menu-item,.ivu-select-item,.layui-layer li,.mat-option,.p-dropdown-item,.nz-option-item,.v-list-item',
+  popupSelector: '[role="listbox"],[role="dialog"],dialog[open],.ant-select-dropdown,.ant-cascader-dropdown,.ant-picker-dropdown,.el-select-dropdown,.el-cascader__dropdown,.el-picker-panel,.next-overlay-wrapper,.ivu-select-dropdown,.layui-layer,.mat-select-panel,.p-dropdown-panel,.nz-select-dropdown,.v-menu',
+  selectedValueSelector: '.ant-select-selection-item,.ant-cascader-picker-label,.ant-picker-input input,.el-select__selected-item,.el-select__tags,.el-cascader__label,.el-range-input,.next-select-values,.ivu-select-selected-value,.mat-mdc-select-value-text,.p-dropdown-label,.nz-select-selection-item,.v-select__selection,[data-selected-label]',
   blocksOnResidualPopup: false,
+  dateGroup: genericDateGroup,
+  dateGroupContainer: element => element.closest<HTMLElement>(dateRangeRowSelector) || element,
+  label(element, fallback) {
+    if (!element.matches?.('input[type="radio"],input[type="checkbox"],[role="radio"],[role="checkbox"]')) return fallback
+    const row = element.closest('.form-item,.form-group,.ant-form-item,.el-form-item,.mtd-form-item,[data-field],.field,[role="group"],[role="radiogroup"]')
+    const prompt = row?.querySelector('label:not(:has(input)),.label,.ant-form-item-label,.el-form-item__label,.form-item__text,[class*="label" i],[class*="title" i]')
+    const text = prompt ? labelText(prompt) : ''
+    return text || fallback
+  },
 }
 
 export type FieldBinding = { field: FieldSnapshot; element: HTMLElement; members: HTMLElement[]; ongoing?: HTMLInputElement; options: Map<string, HTMLElement>; scope: ScanRoot; selectShellSelector?: string; selectedValueSelector?: string; dateGroup?: boolean; dictionary?: boolean }
@@ -98,11 +107,32 @@ export function isRecordContainer(record: HTMLElement, adapter: CaptureAdapter =
 
 
 /** Date semantics require both the component count and a range label. */
-export function compoundDateType(label: string, count: number): FieldSnapshot['controlType'] {
+export function compoundDateType(label: string, count: number, fullDate = false): FieldSnapshot['controlType'] {
+  if (count === 2 && fullDate) return 'date_range'
   if (count === 4 && /在校|就读|起止|范围|工作时间|实习时间|项目时间/.test(label)) return 'date_range'
   if (count === 2) return 'month'
   if (count === 3) return 'date'
   return 'readonly'
+}
+
+
+/** Two single-date editors inside one labelled row are a full-date range, not a month pair. */
+const dateRangeRowSelector = '.el-form-item,.ant-form-item,.form-item,.form-group,.field,[data-field]'
+const dateRangeLabelPattern = /起止|时间范围|在校|就读|工作时间|实习时间|项目时间|活动时间|期间|date\s*range|period/i
+const singleDateSelector = '.el-date-editor,.ant-picker'
+const rangeDateSelector = '.el-date-editor--daterange,.ant-picker-range'
+
+
+function genericDateGroup(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement; fullDate?: boolean } | null {
+  if (!element.matches(singleDateSelector) || element.matches(rangeDateSelector)) return null
+  const row = element.closest<HTMLElement>(dateRangeRowSelector)
+  if (!row) return null
+  const label = (row.querySelector('.el-form-item__label,.ant-form-item-label,label,.label,.field-label')?.textContent || '').trim()
+  if (!dateRangeLabelPattern.test(label)) return null
+  const members = Array.from(row.querySelectorAll<HTMLElement>(singleDateSelector)).filter(member => !member.matches(rangeDateSelector))
+  if (members.length !== 2) return null
+  const ongoing = Array.from(row.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).find(box => /至今|现在|present|ongoing|current/i.test(`${box.closest('label')?.textContent || ''} ${box.getAttribute('aria-label') || ''}`))
+  return { members, ...(ongoing ? { ongoing } : {}), fullDate: true }
 }
 
 
@@ -111,8 +141,9 @@ function controlType(element: Element, label: string, adapter: CaptureAdapter = 
   if (type === 'file') return 'file'
   if (/captcha|验证码|短信码|校验码|验证代码/i.test(`${label} ${element.getAttribute('name')}`)) return 'captcha'
   if (/consent|terms|同意|条款|隐私协议/i.test(`${label} ${element.getAttribute('name')}`)) return 'consent'
-  if (forbiddenControl(element, label) || element.hasAttribute('readonly') || element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true') return 'readonly'
+  if (forbiddenControl(element, label) || element.hasAttribute('readonly') || controlDisabled(element)) return 'readonly'
   if (element.matches('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) return 'date_range'
+  if (element.matches(singleDateSelector)) return 'date'
   if (element.matches(adapter.selectShellSelector)) {
     if (Array.from(element.querySelectorAll('input,textarea')).some(input => ['password', 'file'].includes(input.getAttribute('type') || ''))) return 'readonly'
     return /地区|籍贯|所在地|居地|region|location/i.test(label) ? 'cascade' : 'search_select'
@@ -124,6 +155,8 @@ function controlType(element: Element, label: string, adapter: CaptureAdapter = 
   }
   if (element.tagName === 'SELECT') return 'select'
   if (element.tagName === 'TEXTAREA') return 'textarea'
+  if (element.tagName === 'INPUT' && (!type || ['text', 'search'].includes(type))
+    && /请选择|选择日期|选择时间|select|choose/i.test(`${label} ${element.getAttribute('placeholder') || ''} ${element.getAttribute('aria-label') || ''}`)) return 'popup'
   if (type === 'radio' || element.getAttribute('role') === 'radiogroup' || element.getAttribute('role') === 'radio') return 'radio'
   if (type === 'checkbox' || element.getAttribute('role') === 'checkbox') return 'checkbox'
   if (type === 'date' || type === 'month') return type
@@ -138,7 +171,7 @@ function controlText(element: HTMLElement, selectShellSelector = genericCaptureA
     const readonly = element.querySelector<HTMLInputElement>('input[readonly]')
     const nested = element.querySelector<HTMLInputElement>('input:not([type="file"]):not([type="password"])')
     const selectedText = selected?.getAttribute('data-selected-label') || selected?.textContent?.trim() || ''
-    return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || selectedText || readonly?.value || nested?.value || '').trim()
+    return (selectedText || element.getAttribute('aria-valuetext') || element.getAttribute('data-value') || readonly?.value || nested?.value || '').trim()
   }
   return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || element.textContent || '').trim()
 }
@@ -157,6 +190,18 @@ function dateRangeText(members: HTMLElement[], selectShellSelector = genericCapt
     return normalizedYear && Number.isFinite(monthNumber) ? `${normalizedYear}-${String(monthNumber).padStart(2, '0')}` : [normalizedYear, normalizedMonth].filter(Boolean).join('-')
   }
   return `${joinMonth(values[0], values[1])} / ${joinMonth(values[2], values[3])}`
+}
+
+/** Records occupancy as a boolean so existing page values are never exported. */
+function controlOccupied(type: FieldSnapshot['controlType'], element: HTMLElement, members: HTMLElement[], adapter: CaptureAdapter = genericCaptureAdapter): boolean {
+  if (type === 'radio' || type === 'checkbox') return members.some(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true')
+  if (type === 'select') {
+    const select = element as HTMLSelectElement
+    const option = select.selectedIndex >= 0 ? select.options[select.selectedIndex] : undefined
+    return !!option && !isPlaceholderOption({ id: '', label: option.label, value: option.value })
+  }
+  if (type === 'date_range') return members.some(member => controlText(member, adapter.selectShellSelector, adapter.selectedValueSelector).trim() !== '')
+  return controlText(element, adapter.selectShellSelector, adapter.selectedValueSelector).trim() !== ''
 }
 
 
@@ -228,7 +273,7 @@ export class PageCapture {
         let label = adapter.label?.(element, labelOf(element)) ?? labelOf(element)
         const dateGroup = adapter.dateGroup?.(element) || null
         const rangeMembers = dateGroup?.members || null
-        let type = rangeMembers ? compoundDateType(label, rangeMembers.length) : adapter.controlType?.(element, label) || controlType(element, label, adapter)
+        let type = rangeMembers ? compoundDateType(label, rangeMembers.length, dateGroup?.fullDate) : adapter.controlType?.(element, label) || controlType(element, label, adapter)
         const dictionary = adapter.dictionary?.(element, label, type) || false
         if (dictionary) type = 'popup'
         let members: HTMLElement[] = rangeMembers || [element]
@@ -250,7 +295,7 @@ export class PageCapture {
         const occurrence = occurrences.get(signature) || 0
         occurrences.set(signature, occurrence + 1)
         const fieldId = stableId('f', `${signature}/${occurrence}`)
-        const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel: element.getAttribute('aria-label') || '', required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true', currentValue: '', options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
+        const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel: element.getAttribute('aria-label') || '', required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true', currentValue: '', occupied: controlOccupied(type, element, members, adapter), options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
         if (dictionary) field.adapterId = adapter.adapterId?.(element, type, label)
         if (rangeMembers) field.adapterId = adapter.adapterId?.(element, type, label)
         const binding: FieldBinding = { field, element: rangeMembers ? adapter.dateGroupContainer?.(element) || element : element, members, ...(dateGroup?.ongoing ? { ongoing: dateGroup.ongoing } : {}), options: new Map(), scope: root, selectShellSelector: adapter.selectShellSelector, selectedValueSelector: adapter.selectedValueSelector, ...(rangeMembers ? { dateGroup: true } : {}), ...(dictionary ? { dictionary: true } : {}) }

@@ -1,0 +1,112 @@
+/** 验证通用层对 Element UI 2.15.14 控件的采集类型、写入路径和逐字段回读。 */
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import { build } from 'esbuild'
+import { chromium } from 'playwright'
+
+const url = 'https://fixture.invalid/element-ui'
+
+async function runFixture() {
+  const html = await readFile(new URL('../../fixtures/element-ui/application.html', import.meta.url), 'utf8')
+  const bundle = await build({
+    stdin: {
+      contents: "export { PageCapture, genericCaptureAdapter } from './extension/src/capture'\nexport { FormExecutor, genericControlAdapter } from './extension/src/executor'",
+      resolveDir: new URL('../../', import.meta.url).pathname,
+      loader: 'ts',
+    },
+    bundle: true, write: false, format: 'iife', globalName: 'genericFixture', platform: 'browser',
+  })
+  const browser = await chromium.launch()
+  const target = await browser.newPage({ serviceWorkers: 'block' })
+  await target.route('**/*', route => route.request().isNavigationRequest()
+    ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+    : route.abort())
+  await target.goto(url)
+  await target.addScriptTag({ content: `${bundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+  return { browser, target }
+}
+
+test('通用层按 Element UI 契约识别下拉、级联、单日期、日期范围和禁用控件', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(() => {
+      const fixture = (window as unknown as { genericFixture: { PageCapture: new (root: Document, adapter: unknown) => { capture: () => { fields: Array<{ label: string; controlType: string; editable: boolean }> } }; genericCaptureAdapter: unknown } }).genericFixture
+      const capture = new fixture.PageCapture(document, fixture.genericCaptureAdapter)
+      const snapshot = capture.capture()
+      return {
+        fields: snapshot.fields.map(field => ({ label: field.label, controlType: field.controlType, editable: field.editable })),
+        rangeMembers: snapshot.fields.filter(field => field.label === '起止时间').length,
+      }
+    })
+    const typeOf = (label: string) => output.fields.find(field => field.label === label)?.controlType
+    assert.equal(typeOf('姓名'), 'text')
+    assert.equal(typeOf('学历'), 'search_select')
+    assert.equal(typeOf('国籍'), 'search_select')
+    assert.equal(typeOf('籍贯'), 'cascade')
+    assert.equal(typeOf('出生日期'), 'date')
+    assert.equal(typeOf('起止时间'), 'date_range')
+    assert.equal(output.rangeMembers, 1)
+    assert.equal(typeOf('年龄'), 'readonly')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('通用层写入 Element UI 控件并逐字段回读，重复叶子节点必须靠路径消歧', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async () => {
+      const fixture = (window as unknown as { genericFixture: { PageCapture: new (root: Document, adapter: unknown) => { capture: () => { fields: Array<{ fieldId: string; label: string }> }; resolve: (id: string) => unknown }; genericCaptureAdapter: unknown; FormExecutor: new (capture: unknown, decision?: unknown, adapter?: unknown) => { executeAction: (action: unknown, signal?: AbortSignal) => Promise<{ status: string; reason: string; verified: boolean }> }; genericControlAdapter: unknown } }).genericFixture
+      const capture = new fixture.PageCapture(document, fixture.genericCaptureAdapter)
+      const snapshot = capture.capture()
+      const executor = new fixture.FormExecutor(capture, undefined, fixture.genericControlAdapter)
+      const fieldId = (label: string) => snapshot.fields.find(field => field.label === label)!.fieldId
+      const run = async (label: string, type: string, value: string | string[]) => {
+        const result = await executor.executeAction({ actionId: `t_${label}_${type}_${String(value)}`, fieldId: fieldId(label), type, value, source: { type: 'rule' }, confidence: 1 })
+        return { status: result.status, reason: result.reason, verified: result.verified }
+      }
+      const results = {
+        degree: await run('学历', 'select_option', '本科'),
+        nationality: await run('国籍', 'select_option', '中国'),
+        nativePlace: await run('籍贯', 'select_option', '江苏省/南京市/鼓楼区'),
+        birth: await run('出生日期', 'set_date', '1998-05-12'),
+        range: await run('起止时间', 'set_date_range', ['2015-09-01', '2019-06-30']),
+        disabled: await run('年龄', 'set_date', '2000-01-01'),
+        ambiguous: await run('籍贯', 'select_option', '鼓楼区'),
+      }
+      const rowOf = (label: string) => Array.from(document.querySelectorAll('.el-form-item')).find(item => item.querySelector('.el-form-item__label')?.textContent?.trim() === label)
+      const value = (label: string) => (rowOf(label)?.querySelector('input.el-input__inner') as HTMLInputElement | null)?.value || ''
+      const rangeValues = Array.from(rowOf('起止时间')?.querySelectorAll('input.el-input__inner') || []).map(input => (input as HTMLInputElement).value)
+      return {
+        results,
+        values: {
+          degree: value('学历'),
+          nationality: value('国籍'),
+          nativePlace: value('籍贯'),
+          birth: value('出生日期'),
+          range: rangeValues,
+          disabled: value('年龄'),
+        },
+        popupsOpen: Array.from(document.querySelectorAll('.el-popper')).filter(node => (node as HTMLElement).style.display === 'block').length,
+      }
+    })
+    assert.deepEqual(output.results.degree, { status: 'filled', reason: 'verified', verified: true })
+    assert.deepEqual(output.results.nationality, { status: 'filled', reason: 'verified', verified: true })
+    assert.deepEqual(output.results.nativePlace, { status: 'filled', reason: 'verified', verified: true })
+    assert.deepEqual(output.results.birth, { status: 'filled', reason: 'verified', verified: true })
+    assert.deepEqual(output.results.range, { status: 'filled', reason: 'verified', verified: true })
+    assert.equal(output.results.disabled.status, 'manual')
+    assert.equal(output.results.ambiguous.status, 'failed')
+    assert.match(output.results.ambiguous.reason, /^option_not_found/)
+    assert.equal(output.values.degree, '本科')
+    assert.equal(output.values.nationality, '亚洲 / 中国')
+    assert.equal(output.values.nativePlace, '江苏省 / 南京市 / 鼓楼区')
+    assert.equal(output.values.birth, '1998-05-12')
+    assert.deepEqual(output.values.range, ['2015-09-01', '2019-06-30'])
+    assert.equal(output.values.disabled, '')
+    assert.equal(output.popupsOpen, 0)
+  } finally {
+    await browser.close()
+  }
+})

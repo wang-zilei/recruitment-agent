@@ -1,8 +1,8 @@
 /** Popup ownership and conservative candidate disambiguation, independent of resume values. */
 import { visible } from './dom'
 
-export const popupSelector = '[role="listbox"],[role="dialog"],dialog[open],.common-unmodeled-layer,.phoenix-selectList,.ant-select-dropdown,.el-select-dropdown,.next-overlay-wrapper,.ant-modal-wrap.school-wrap'
-export const optionSelector = '[role="option"],.phoenix-selectList__listItem,.list-item-container,.area-item-name,.ant-select-item-option,.el-select-dropdown__item,.next-menu-item,.school-item,.subject-item'
+export const popupSelector = '[role="listbox"],[role="dialog"],dialog[open],.common-unmodeled-layer,.phoenix-selectList,.ant-select-dropdown,.ant-cascader-dropdown,.ant-picker-dropdown,.el-select-dropdown,.el-cascader__dropdown,.el-picker-panel,.next-overlay-wrapper,.ivu-select-dropdown,.layui-layer,.mat-select-panel,.p-dropdown-panel,.nz-select-dropdown,.v-menu,.ant-modal-wrap.school-wrap'
+export const optionSelector = '[role="option"],.phoenix-selectList__listItem,.list-item-container,.area-item-name,.ant-select-item-option,.ant-cascader-menu-item,.ant-picker-cell,.el-select-dropdown__item,.el-cascader-node,.el-cascader__suggestion-item,.el-date-table td,.next-menu-item,.ivu-select-item,.layui-layer li,.mat-option,.p-dropdown-item,.nz-option-item,.v-list-item,.school-item,.subject-item'
 
 /** Mounted menus can be closed by CSS without leaving the DOM. */
 export function popupOpen(element: Element): boolean {

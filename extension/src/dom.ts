@@ -3,7 +3,7 @@ import type { FieldEvidence } from '@recruitment/contracts'
 
 export type ScanRoot = Document | HTMLElement | ShadowRoot
 export type DOMContext = { root: ScanRoot; framePath: number[] }
-export const controlSelector = 'input,select,textarea,[role="combobox"],[role="radiogroup"],[role="checkbox"],[role="radio"],[aria-haspopup="dialog"],[data-date-range],.ant-picker-range,.el-date-editor--daterange,.ant-select,.el-select,.next-select'
+export const controlSelector = 'input,select,textarea,[role="combobox"],[role="radiogroup"],[role="checkbox"],[role="radio"],[aria-haspopup="dialog"],[data-date-range],.ant-picker,.ant-picker-range,.ant-select,.ant-cascader,.el-date-editor,.el-select,.el-cascader,.next-select,.ivu-select,.layui-select,.mat-select,.p-dropdown,.nz-select,.v-select'
 
 
 export function ownerWindow(node: Node): Window & typeof globalThis {
@@ -102,7 +102,24 @@ export async function waitFor<T>(node: Node, read: () => T | undefined | false, 
 }
 
 
-export function nativeWrite(element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string | boolean, checked = false) {
+/** Shell controls keep their disabled state on the wrapper, so the inner inputs decide. */
+export function controlDisabled(element: Element): boolean {
+  if (element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true') return true
+  if (element.matches('.is-disabled,.ant-select-disabled,.ant-picker-disabled,.ant-cascader-disabled,.el-input.is-disabled,.ant-input-affix-wrapper-disabled')) return true
+  const inputs = Array.from(element.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="password"]),textarea,select'))
+  return inputs.length > 0 && inputs.every(input => input.hasAttribute('disabled') || input.getAttribute('aria-disabled') === 'true')
+}
+
+
+/** Date editors and other shells expose a writable inner input; selects and readonly shells do not. */
+export function innerTextInput(element: Element): HTMLInputElement | HTMLTextAreaElement | null {
+  if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') return element as HTMLInputElement | HTMLTextAreaElement
+  return element.querySelector<HTMLInputElement>('input:not([type="hidden"]):not([type="file"]):not([type="password"]):not([disabled]):not([readonly])')
+}
+
+
+/** Blur stays optional so filter inputs can keep their popup open while the query is typed. */
+export function nativeWrite(element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string | boolean, checked = false, blur = true) {
   const view = ownerWindow(element)
   const prototype = element.tagName === 'TEXTAREA' ? view.HTMLTextAreaElement.prototype : element.tagName === 'SELECT' ? view.HTMLSelectElement.prototype : view.HTMLInputElement.prototype
   const setter = Object.getOwnPropertyDescriptor(prototype, checked ? 'checked' : 'value')?.set
@@ -111,5 +128,5 @@ export function nativeWrite(element: HTMLInputElement | HTMLSelectElement | HTML
   setter.call(element, value)
   element.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
   element.dispatchEvent(new view.Event('change', { bubbles: true, composed: true }))
-  element.blur()
+  if (blur) element.blur()
 }
