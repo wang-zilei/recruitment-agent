@@ -76,6 +76,11 @@ export function pendingRecordSaveGroup(snapshot: PageSnapshot, plan: FillPlan): 
   return undefined
 }
 
+/** A failed record save must only block its own section; independent experience groups continue. */
+export function groupLocalSaveFailure(type: FillAction['type'], reason: string | undefined): boolean {
+  return type === 'save_record' && (reason === 'record_required_fields_unresolved' || reason === 'record_not_saved')
+}
+
 
 export class RecruitmentRuntime {
   captureEngine: PageCapture
@@ -565,6 +570,7 @@ export class RecruitmentRuntime {
       }
       await this.registerLocalRun(run, resume, signal)
       let blocked: string | undefined
+      const blockedGroups = new Set<string>()
       const verified = new Map<string, FillAction>()
       const attempted = new Set<string>()
       // 增栏会改变页面结构：成功后重新采集并重新规划，让新卡片的字段进入队列。
@@ -576,7 +582,12 @@ export class RecruitmentRuntime {
         attempted.add(action.actionId)
         if (signal.aborted) return this.getState()
         const field = fields.get(action.fieldId)
+        const actionGroup = action.groupId || snapshot.repeatableGroups.find(group => group.sectionId === field?.sectionId)?.groupId
         const base = { actionId: action.actionId, fieldId: action.fieldId, label: field?.label, verified: false }
+        if (actionGroup && blockedGroups.has(actionGroup)) {
+          results.push({ ...base, status: 'skipped', reason: 'record_group_blocked' })
+          continue
+        }
         if (blocked || !canWrite()) {
           blocked ??= 'form_route_changed'
           results.push({ ...base, status: 'skipped', reason: blocked })
@@ -588,7 +599,8 @@ export class RecruitmentRuntime {
         const userOwned = ['existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write'].includes(outcome.reason)
         // 页面没有与已确认资料对应的候选时字段未被写入，属于「交由本人处理」，不是写入失败；
         // 其余任何未通过回读的写入仍然整轮停止，保持 fail-closed。
-        const needsUser = userOwned || outcome.reason === 'page_option_not_found'
+        const saveBlocked = groupLocalSaveFailure(action.type, outcome.reason)
+        const needsUser = userOwned || outcome.reason === 'page_option_not_found' || saveBlocked
         const verifiedWrite = outcome.status === 'filled' && outcome.verified && canWrite() && adapter.verify(this.root, action)
         if (!verifiedWrite && !needsUser) blocked ??= outcome.status === 'blocked' ? 'site_write_blocked' : 'site_write_failed'
         if (verifiedWrite) {
@@ -597,6 +609,7 @@ export class RecruitmentRuntime {
         } else {
           results.push({ ...base, status: outcome.status !== 'blocked' && needsUser ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
         }
+        if (saveBlocked && actionGroup) blockedGroups.add(actionGroup)
         if (verifiedWrite && (action.type === 'add_record' || action.type === 'save_record')) {
           snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
           this.companySnapshot = snapshot

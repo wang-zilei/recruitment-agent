@@ -107,6 +107,7 @@ function Panel() {
     if (reason === 'ongoing_not_supported') return '页面没有“至今”控件，需要手动选择结束日期'
     if (reason === 'record_required_fields_unresolved') return '当前记录仍有必填未完成，未点击保存'
     if (reason === 'record_not_saved') return '点击保存后页面未进入已保存状态'
+    if (reason === 'record_group_blocked') return '当前经历记录未保存，已跳过该模块并继续其他经历'
     if (reason === 'missing_confirmed_fact') return '确认简历中没有这个事实'
     if (reason === 'missing_experience_declaration') return '请在 Web 补充对应经历；空白记录不代表已确认没有'
     if (reason === 'experience_declaration_conflict') return '已有经历记录与底层缺席声明冲突，需要人工核对'

@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { certificateSchema, pageSnapshotSchema } from '@recruitment/contracts'
 import { emptyProfile } from '@recruitment/profile'
-import { pendingRecordSaveGroup } from '../src/runtime'
+import { groupLocalSaveFailure, pendingRecordSaveGroup } from '../src/runtime'
 import { pinganSiteAdapter } from '../src/sites/pingan'
 
 const url = 'https://talent.pingan.com/recruit/personalcenter.html#/resume?resumeId='
@@ -115,6 +115,88 @@ test('平安多记录在保存前停住，不把隐藏的新增按钮当成可�
   const plan = pinganSiteAdapter.plan(snapshot, facts)
   assert.equal(pendingRecordSaveGroup(snapshot, plan), 'pingan:education')
   assert.equal(pendingRecordSaveGroup({ ...snapshot, repeatableGroups: [{ ...snapshot.repeatableGroups[0], addButtonId: 'pingan:add:education' }] }, plan), undefined)
+})
+
+test('平安单组保存失败只阻断当前经历，不中断其他组', () => {
+  assert.equal(groupLocalSaveFailure('save_record', 'record_required_fields_unresolved'), true)
+  assert.equal(groupLocalSaveFailure('save_record', 'record_not_saved'), true)
+  assert.equal(groupLocalSaveFailure('add_record', 'record_required_fields_unresolved'), false)
+  assert.equal(groupLocalSaveFailure('save_record', 'readback_mismatch'), false)
+})
+
+test('平安工作保存失败后仍继续新增教育和项目', {
+  skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
+}, async () => {
+  const html = await readFile(new URL('../../fixtures/pingan/application.html', import.meta.url), 'utf8')
+  const runtimeBundle = await build({
+    entryPoints: [new URL('../src/runtime.ts', import.meta.url).pathname],
+    bundle: true, write: false, format: 'iife', globalName: 'runtimeFixture', platform: 'browser',
+  })
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ serviceWorkers: 'block' })
+    await page.route('**/*', route => route.request().isNavigationRequest()
+      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+      : route.abort())
+    page.on('dialog', dialog => void dialog.accept())
+    await page.goto(url)
+    await page.addScriptTag({ content: `${runtimeBundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+    const output = await page.evaluate(async facts => {
+      const { RecruitmentRuntime } = (window as unknown as { runtimeFixture: { RecruitmentRuntime: typeof import('../src/runtime').RecruitmentRuntime } }).runtimeFixture
+      const field = (fieldId: string, sectionId: string, label: string, semanticRole: 'save_record' | 'add_record') => ({
+        fieldId, sectionId, recordIndex: 0, label, controlType: 'text', placeholder: '', name: fieldId, ariaLabel: '',
+        required: false, currentValue: '', occupied: false, options: [], editable: true, framePath: [], sensitive: false, semanticRole,
+      })
+      const workSave = field('pingan:work:0:saveRecord', 'work', '保存工作经历记录', 'save_record')
+      const educationAdd = field('pingan:add:education', 'education', '添加教育经历', 'add_record')
+      const projectAdd = field('pingan:add:projects', 'projects', '添加项目经历', 'add_record')
+      const snapshot = {
+        snapshotVersion: 1, capturedAt: new Date().toISOString(),
+        page: { platform: 'pingan', url: location.href, hostname: location.hostname, title: document.title },
+        sections: [
+          { sectionId: 'work', label: '工作经历', canonicalGroup: 'work' },
+          { sectionId: 'education', label: '教育经历', canonicalGroup: 'education' },
+          { sectionId: 'projects', label: '项目经历', canonicalGroup: 'projects' },
+        ],
+        fields: [workSave, educationAdd, projectAdd],
+        repeatableGroups: [
+          { groupId: 'pingan:work', sectionId: 'work', label: '工作经历', canonicalGroup: 'work', recordCount: 1, addButtonId: null },
+          { groupId: 'pingan:education', sectionId: 'education', label: '教育经历', canonicalGroup: 'education', recordCount: 1, addButtonId: educationAdd.fieldId },
+          { groupId: 'pingan:projects', sectionId: 'projects', label: '项目经历', canonicalGroup: 'projects', recordCount: 1, addButtonId: projectAdd.fieldId },
+        ],
+        iframes: [],
+      }
+      const adapter = {
+        platform: 'pingan', parser: 'pingan-isolation-test', detect: () => true,
+        capture: () => snapshot,
+        plan: () => ({ status: 'values_ready', modelMode: 'rules', manualFields: [], actions: [
+          { actionId: 'save-work', fieldId: workSave.fieldId, type: 'save_record', value: '', source: { type: 'rule' }, confidence: 1, groupId: 'pingan:work', recordIndex: 0 },
+          { actionId: 'add-education', fieldId: educationAdd.fieldId, type: 'add_record', value: '', source: { type: 'rule' }, confidence: 1, groupId: 'pingan:education', recordIndex: 0 },
+          { actionId: 'add-projects', fieldId: projectAdd.fieldId, type: 'add_record', value: '', source: { type: 'rule' }, confidence: 1, groupId: 'pingan:projects', recordIndex: 0 },
+        ] }),
+        execute: async (_root: Document, action: { type: string }) => action.type === 'save_record'
+          ? { status: 'failed', verified: false, reason: 'record_required_fields_unresolved' }
+          : { status: 'filled', verified: true, reason: 'verified' },
+        verify: (_root: Document, action: { type: string }) => action.type !== 'save_record',
+      }
+      const resume = { id: 'resume-1', name: 'Synthetic', revision: 1, updatedAt: new Date().toISOString(), profile: facts }
+      const transport = {
+        loadWorkspace: async () => ({ resumes: [resume], activeResumeId: resume.id, installId: 'install-1', connected: false, offline: true }),
+        selectResume: async () => {}, createSession: async () => '', analyze: async () => ({}), plan: async () => ({}),
+        clientPlan: async () => {}, event: async () => {}, popup: async () => ({ optionId: null }), saveLog: async () => {},
+      }
+      const runtime = new RecruitmentRuntime(document, transport as never, [{ url: location.origin + location.pathname, adapter: adapter as never }])
+      const state = await runtime.startFill()
+      return state.results.map(result => ({ fieldId: result.fieldId, status: result.status, reason: result.reason }))
+    }, profile())
+    assert.deepEqual(output, [
+      { fieldId: 'pingan:work:0:saveRecord', status: 'manual', reason: 'record_required_fields_unresolved' },
+      { fieldId: 'pingan:add:education', status: 'filled', reason: 'verified' },
+      { fieldId: 'pingan:add:projects', status: 'filled', reason: 'verified' },
+    ])
+  } finally {
+    await browser.close()
+  }
 })
 
 test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项目记录', {
