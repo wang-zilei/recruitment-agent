@@ -10,11 +10,11 @@
 
 | 家族 | 已知入口数 | 识别依据 | 当前状态 |
 | --- | ---: | --- | --- |
-| 北森/zhiye | 842 | `*.zhiye.com`、`BSGlobal` 公开壳页 | 已接入，1 个租户完成两次刷新 |
+| 北森/zhiye | 842 | `*.zhiye.com`、`BSGlobal` 公开壳页 | 已接入，4 个租户完成两次刷新并启用 |
 | Moka | 346 | `app.mokahr.com` 租户路径 | 匿名入口 302，未到终态 |
 | Hotjob/大易 | 257 | `*.hotjob.cn`、`SU...` suite key | 已接入并抓取 |
 | Feishu | 135 | `*.jobs.feishu.cn` 和 Feishu 表单 | 已接入并抓取 |
-| Tupu360 | 22 | `*.tupu360.com`、`careersite.tupu360.com` | 已接入，1 个租户完成两次刷新 |
+| Tupu360 | 22 | `*.tupu360.com`、`careersite.tupu360.com` | 已接入，3 个租户完成两次刷新，归属待核验 |
 | Ajinga | 8 | `www.ajinga.com` 招聘路径 | 壳页可访问，列表 API 未定位 |
 | Workday | 7 | `*.myworkdayjobs.com`、`*.myworkdaysite.com` | 公共 API 本次返回 429 |
 | Duomian | 7 | `www.duomian.com/project/...` | 页面有岗位信号，未验证接口 |
@@ -44,11 +44,12 @@
 
 ## 推荐顺序
 
-1. **北森和 Tupu360**：各再抽 2 至 3 个租户，核验同平台差异和官网归属。
-2. **Ajinga**：多个公司共用清晰的 `/recruiting/company/{id}/job-list` 路径。
-3. **Duomian**：路径简单，适合先验证项目和岗位详情关联。
-4. **Workday**：请求受限保持观察，不绕过 429。
-5. **Xinrenxinshi、iCIMS、BambooHR**：作为后续补充。
+1. **Tupu360**：优先补 3 个样本的官网归属，再继续扩租户。
+2. **北森**：继续扩官网可追溯租户，保持启用前先验证归属。
+3. **Ajinga**：多个公司共用清晰的 `/recruiting/company/{id}/job-list` 路径。
+4. **Duomian**：路径简单，适合先验证项目和岗位详情关联。
+5. **Workday**：请求受限保持观察，不绕过 429。
+6. **Xinrenxinshi、iCIMS、BambooHR**：作为后续补充。
 
 ## 边界
 

@@ -1,8 +1,8 @@
 {
   "schema_version": "sources-candidates.v1",
-  "generated_at": "2026-12-08T12:40:00.000+08:00",
-  "count": 61,
-  "enabled_count": 1,
+  "generated_at": "2026-12-08T13:07:00.000+08:00",
+  "count": 66,
+  "enabled_count": 5,
   "sources": [
     {
       "source_id": "src_03e879812806e8d0a4055c5349b886cb0c566c6cfbea424a8cd5ecb405a09dc6",
@@ -1407,13 +1407,13 @@
       }
     },
     {
-      "source_id": "src_0a5ed37fa2a395c488fb92d0b945b8157faa02557ee40ff85a9aa95e6e6eab3e",
+      "source_id": "src_d3be0010ba41a9b2c5d7ba4fb4d9009571c3d70c8b826e8c0d62ba6787c31ab4",
       "company_name": "三一集团",
       "adapter": "beisen_zhiye",
-      "entry_url": "https://sany.zhiye.com/campus/jobs",
-      "enabled": false,
+      "entry_url": "https://sanycampus.zhiye.com/",
+      "enabled": true,
       "adapter_config": {
-        "list_endpoint": "https://sany.zhiye.com/api/Jobad/GetJobAdPageList",
+        "list_endpoint": "https://sanycampus.zhiye.com/api/Jobad/GetJobAdPageList",
         "portal_id": "b9c08fd9-dae3-49f3-ab87-a6691c2f34fc",
         "detail_path": "/campus/detail"
       },
@@ -1422,13 +1422,96 @@
           "campus"
         ],
         "batches": [],
-        "description": "北森校招候选租户；公开列表、分页和详情契约已验证，官网归属待核验。"
+        "description": "三一集团官网人才发展页直接链接的北森校招门户。"
       },
       "evidence": {
-        "probe": "collection_contract_verified",
+        "probe": "official_backlink_and_full_refresh",
         "http_status": 200,
         "source_total": 166,
-        "sample_jobs": 166
+        "sample_jobs": 166,
+        "attribution_url": "https://www.sanygroup.com/join/",
+        "attribution": "verified_authorized_ats"
+      }
+    },
+    {
+      "source_id": "src_d05039d15b1be85259f56e6b9cfaa5d42f8e9924ee029f6bbb658f096372921e",
+      "company_name": "蒙牛",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://mengniu.zhiye.com/campus/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://mengniu.zhiye.com/api/Jobad/GetJobAdPageList",
+        "portal_id": "cb59e44a-c225-4d22-817a-8e58fa42add2",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "蒙牛官网招聘页直接链接的北森校招门户。"
+      },
+      "evidence": {
+        "probe": "official_backlink_and_full_refresh",
+        "http_status": 200,
+        "source_total": 147,
+        "sample_jobs": 147,
+        "attribution_url": "https://www.mengniu.com.cn/join.html",
+        "attribution": "verified_authorized_ats"
+      }
+    },
+    {
+      "source_id": "src_02da622d0945f31521065051e35f668d745e76fd0e6ebd91edd0573823990672",
+      "company_name": "当虹科技",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://arcvideo.zhiye.com/campus/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://arcvideo.zhiye.com/api/Jobad/GetJobAdPageList",
+        "portal_id": "d34d1c95-e018-4b9b-9dac-1bd8f3ff5029",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "当虹科技官网直接链接的北森校招门户。"
+      },
+      "evidence": {
+        "probe": "official_backlink_and_full_refresh",
+        "http_status": 200,
+        "source_total": 47,
+        "sample_jobs": 47,
+        "attribution_url": "https://www.arcvideo.cn/",
+        "attribution": "verified_authorized_ats"
+      }
+    },
+    {
+      "source_id": "src_f465ff35ea254be390052739b9700d241b3aef4d71512970f51a89c3fceaeae1",
+      "company_name": "蜂巢能源",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://svolt.zhiye.com/campus/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://svolt.zhiye.com/api/Jobad/GetJobAdPageList",
+        "portal_id": "3590cd97-f20e-41df-91fb-aafbc151a6c5",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "蜂巢能源官网直接链接的北森招聘门户。"
+      },
+      "evidence": {
+        "probe": "official_backlink_and_full_refresh",
+        "http_status": 200,
+        "source_total": 278,
+        "sample_jobs": 278,
+        "attribution_url": "https://www.svolt.cn/",
+        "attribution": "verified_authorized_ats"
       }
     },
     {
@@ -1449,10 +1532,63 @@
         "description": "Tupu360 校招候选租户；公开列表、分页和详情契约已验证，官网归属待核验。"
       },
       "evidence": {
-        "probe": "collection_contract_verified",
+        "probe": "full_refresh_expanded",
         "http_status": 200,
         "source_total": 7,
-        "sample_jobs": 7
+        "sample_jobs": 7,
+        "attribution": "unverified"
+      }
+    },
+    {
+      "source_id": "src_b3046d4d03792c343cf667620f166e85643cb0b3f9e5e022ed01b198a6436f63",
+      "company_name": "舍弗勒",
+      "adapter": "tupu360",
+      "entry_url": "https://careersite.tupu360.com/schaeffler/position/index?recruitmentType=CAMPUSRECRUITMENT",
+      "enabled": false,
+      "adapter_config": {
+        "tenant_id": "schaeffler",
+        "list_endpoint": "https://careersite.tupu360.com/schaeffler/position/nextPageList"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "Tupu360 校招候选租户；平台契约待完整刷新和归属核验。"
+      },
+      "evidence": {
+        "probe": "full_refresh_expanded",
+        "http_status": 200,
+        "source_total": 10,
+        "sample_jobs": 10,
+        "jd_complete": 7,
+        "attribution": "unverified"
+      }
+    },
+    {
+      "source_id": "src_9e8c1ea801378e2480f7bf6d41c59a15e5211b1643d4ecd13e7599ecf29c6b1d",
+      "company_name": "西门子",
+      "adapter": "tupu360",
+      "entry_url": "https://careersite.tupu360.com/siemens/position/index?recruitmentType=CAMPUSRECRUITMENT",
+      "enabled": false,
+      "adapter_config": {
+        "tenant_id": "siemens",
+        "list_endpoint": "https://careersite.tupu360.com/siemens/position/nextPageList"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "Tupu360 校招候选租户；平台契约待完整刷新和归属核验。"
+      },
+      "evidence": {
+        "probe": "full_refresh_expanded",
+        "http_status": 200,
+        "source_total": 22,
+        "sample_jobs": 22,
+        "jd_complete": 21,
+        "attribution": "unverified"
       }
     }
   ]

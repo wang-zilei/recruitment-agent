@@ -63,7 +63,7 @@ npm run refresh -- --all
 
 `--all` 串行处理 `sources.json` 中 `enabled=true` 的来源。单个来源失败会记录来源级失败并继续后续来源。结果默认写入 Git 忽略的 `.local/job-index/`。
 
-当前清单有 61 条候选来源，包含 44 个 Feishu、15 个 Hotjob、1 个北森和 1 个 Tupu360 租户。只有极兔已完成公司官方归属核验并启用，其余候选保持禁用。
+当前清单有 66 条候选来源，包含 44 个 Feishu、15 个 Hotjob、4 个北森和 3 个 Tupu360 租户。极兔和 4 个北森租户已完成官网归属核验并启用，Tupu360 及其他候选保持禁用。
 
 候选来源实验抓取命令：
 
@@ -73,7 +73,7 @@ npm run refresh -- --all --include-disabled --details \
   --summary .local/job-index/candidate-refresh.json
 ```
 
-该命令会抓取未核验候选，只能写入候选索引，不能替代正式岗位库。原 59 个 Feishu/Hotjob 来源实测 5,478 个唯一岗位；北森/Tupu360 两个样本另在独立候选索引验证 173 条完整岗位。
+该命令会抓取未核验候选，只能写入候选索引，不能替代正式岗位库。原 59 个 Feishu/Hotjob 来源实测 5,478 个唯一岗位；北森/Tupu360 7 个租户另在独立候选索引验证 677 条岗位，其中 673 条 JD 完整、4 条部分。
 
 岗位的 `detail_url` 和 `apply_url` 只保存用户可打开的职位页。Hotjob 内部列表/详情 API 只用于采集，不会写入 CSV 或前端跳转链接。
 
@@ -132,7 +132,7 @@ npm run refresh -- --all --include-disabled --details \
 | --- | --- |
 | M0 | 策略、官网 JD 烟测、两轮对账和匹配规则；2026-12-07 完成 |
 | M1 | 招聘 URL 聚类、来源候选台账和纯 HTTP 可采性报告；2026-12-07 完成 |
-| M2 | Feishu、Hotjob、北森、Tupu360 列表契约已验证；百度/拼多多统一入库、连续 7 天刷新和更多租户验收待完成 |
+| M2 | Feishu、Hotjob、北森、Tupu360 列表契约已验证；5 个启用来源两次刷新稳定，百度/拼多多统一入库、连续 7 天刷新和更多租户验收待完成 |
 | M3 | checkpoint、调度、增量、失败恢复、岗位版本和查询 API |
 | M4 | 简历接入、规则排序、高匹理由、全量筛选和详情页 |
 | M5 | 每次接入一个有明确 HTTP 证据的 ATS 租户 |

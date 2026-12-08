@@ -78,6 +78,39 @@ test('Tupu360 详情页补齐职责与任职要求', () => {
   assert.match(detail.requirements, /本科及以上学历/);
 });
 
+test('Tupu360 拆分别租户的英文与中文要求标题', () => {
+  const schaeffler = parseTupu360DetailHtml(`
+    <input type="hidden" id="positionName" value="应用工程师">
+    <input type="hidden" id="positionId" value="s1">
+    <div class="position-description"><p>Your Key Responsibilities</p><p>负责方案验证。</p><p>Your Qualifications</p><p>硕士及以上学历。</p></div><script></script>`);
+  assert.ok(schaeffler);
+  assert.match(schaeffler.requirements, /硕士及以上学历/);
+
+  const siemens = parseTupu360DetailHtml(`
+    <input type="hidden" id="positionName" value="销售工程师">
+    <input type="hidden" id="positionId" value="s2">
+    <div class="position-description"><p>我的工作职责是什么？</p><p>提供技术方案。</p><p>我如何才能胜任？</p><p>本科及以上学历。</p><p>更多福利解锁</p><p>带薪年假。</p></div><script></script>`);
+  assert.ok(siemens);
+  assert.match(siemens.requirements, /本科及以上学历/);
+  assert.doesNotMatch(siemens.requirements, /带薪年假/);
+
+  const siemensEnglish = parseTupu360DetailHtml(`
+    <input type="hidden" id="positionName" value="Commercial Trainee">
+    <input type="hidden" id="positionId" value="s3">
+    <div class="position-description"><p>What are the responsibilities?</p><p>Commercial projects.</p><p>What do I need to qualify for this job?</p><p>Master degree.</p><p>Other Requirements</p><p>Finance knowledge.</p><p>What else to know?</p><p>Program introduction.</p></div><script></script>`);
+  assert.ok(siemensEnglish);
+  assert.match(siemensEnglish.requirements, /Master degree/);
+  assert.match(siemensEnglish.requirements, /Finance knowledge/);
+  assert.doesNotMatch(siemensEnglish.requirements, /Program introduction/);
+
+  const consultant = parseTupu360DetailHtml(`
+    <input type="hidden" id="positionName" value="Consultant">
+    <input type="hidden" id="positionId" value="s4">
+    <div class="position-description"><p>What will you do if join us?</p><p>Analyze markets.</p><p>Who are we looking for?</p><p>Excellent university degree.</p></div><script></script>`);
+  assert.ok(consultant);
+  assert.match(consultant.requirements, /Excellent university degree/);
+});
+
 test('Tupu360 可选详情抓取与列表岗位 ID 对齐', async () => {
   const fetcher = (async (url: string | URL | Request) => {
     const target = String(url);

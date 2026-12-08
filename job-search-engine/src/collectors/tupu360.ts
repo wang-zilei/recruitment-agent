@@ -156,12 +156,14 @@ function hiddenInput(html: string, id: string): string | null {
 }
 
 function splitDescription(value: string): { description: string; requirements: string } {
-  const requirementHeading = /(?:^|\n)\s*(?:任职要求|岗位要求|职位要求|Qualifications?|Requirements?|What You(?:'|’)ll Need)\s*:?\s*/i;
+  const requirementHeading = /(?:^|\n)\s*(?:任职要求|岗位要求|职位要求|我如何才能胜任[？?]?|基本需求|你的背景|我们希望|我们期待|Who are we looking for[？?]?|Who you are[？?]?|What you bring[？?]?|Your Qualifications?|Your Requirements?|Your Profile|Your Background|Qualifications?|Other Requirements?|Requirements?|What do I need to qualify(?: for this job)?[？?]?|What You(?:'|’)ll Need|What We(?:'|’)re Looking For)\s*:?\s*/i;
   const match = requirementHeading.exec(value);
   if (!match || match.index === 0) return { description: value, requirements: match ? value.slice(match.index + match[0].length).trim() : '' };
+  const requirements = value.slice(match.index + match[0].length);
+  const benefitsHeading = /(?:^|\n)\s*(?:更多福利解锁|福利待遇|薪酬福利|What else to know[？?]?|Why Choose Us[？?]?|What We Offer|Benefits)\s*:?\s*/i.exec(requirements);
   return {
     description: value.slice(0, match.index).trim(),
-    requirements: value.slice(match.index + match[0].length).trim(),
+    requirements: (benefitsHeading ? requirements.slice(0, benefitsHeading.index) : requirements).trim(),
   };
 }
 
