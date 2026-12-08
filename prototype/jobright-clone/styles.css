@@ -3012,12 +3012,13 @@ svg {
 .job-browser {
   display: grid;
   grid-template-columns: minmax(400px, 0.92fr) minmax(0, 1.08fr);
+  gap: 12px;
   min-height: 0;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 10px 28px rgb(17 24 39 / 5%);
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .job-list-pane {
@@ -3025,8 +3026,11 @@ svg {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   background: #f9faf8;
-  border-right: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 8px 24px rgb(17 24 39 / 4%);
 }
 
 .job-list-header {
@@ -3037,7 +3041,7 @@ svg {
   gap: 12px;
   padding: 0 18px;
   background: #fff;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0;
 }
 
 .job-list-header > span {
@@ -3084,9 +3088,9 @@ svg {
   position: relative;
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) 34px;
-  align-items: center;
+  align-items: start;
   gap: 12px;
-  min-height: 112px;
+  min-height: 96px;
   padding: 13px;
   background: #fff;
   border: 1px solid #e7eaec;
@@ -3133,7 +3137,9 @@ svg {
 }
 
 .job-list-copy {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
   min-width: 0;
 }
 
@@ -3155,7 +3161,7 @@ svg {
 
 .job-list-title {
   overflow: hidden;
-  margin: 4px 0 3px;
+  margin: 0;
   font-size: 16.5px;
   font-weight: 700;
   letter-spacing: -0.022em;
@@ -3173,6 +3179,7 @@ svg {
   color: #68717b;
   font-size: 9.5px;
   white-space: nowrap;
+  margin-top: 8px;
 }
 
 .job-list-company svg {
@@ -3210,6 +3217,7 @@ svg {
   background: transparent;
   border: 0;
   border-radius: 50%;
+  margin-top: -2px;
 }
 
 .job-list-bookmark:hover,
@@ -3266,6 +3274,9 @@ svg {
   padding: 14px;
   overflow: hidden;
   background: #f9faf8;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 8px 24px rgb(17 24 39 / 4%);
   scroll-margin-top: 74px;
 }
 
@@ -3277,10 +3288,10 @@ svg {
   min-height: 0;
   margin: 0 auto;
   overflow: hidden;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  box-shadow: 0 12px 32px rgb(17 24 39 / 7%);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .embedded-job-dialog-header {
@@ -3306,13 +3317,131 @@ svg {
 .embedded-job-dialog-body {
   flex: 1;
   min-height: 0;
-  padding: 20px;
+  padding: 0;
   overflow: auto;
 }
 
 .embedded-job-title {
   font-size: 26px;
   letter-spacing: -0.035em;
+  margin: 18px 0 0;
+}
+
+.job-detail-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.job-detail-card {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgb(17 24 39 / 3%);
+}
+
+.job-overview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.detail-card-title {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.job-jd-card .detail-section,
+.company-intro-card .detail-section {
+  padding-top: 0;
+  margin-top: 16px;
+}
+
+.job-jd-card .detail-section:first-of-type {
+  margin-top: 0;
+}
+
+.job-jd-card .detail-section h4 {
+  margin: 0 0 7px;
+  color: #252c34;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.company-intro-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.company-intro-head .company-logo {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+}
+
+.company-intro-head .company-logo img {
+  width: 47px;
+  height: 37px;
+}
+
+.company-intro-head strong,
+.company-intro-head span {
+  display: block;
+}
+
+.company-intro-head strong {
+  font-size: 13px;
+  font-weight: 720;
+}
+
+.company-intro-head span {
+  margin-top: 2px;
+  color: #7c848e;
+  font-size: 9.5px;
+}
+
+.company-intro-copy {
+  margin: 13px 0 0;
+  color: #5c6570;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.company-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.company-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 10px;
+  background: #f7f9f8;
+  border-radius: 8px;
+}
+
+.company-facts span {
+  color: #9299a2;
+  font-size: 8.5px;
+}
+
+.company-facts strong {
+  overflow: hidden;
+  color: #4a535d;
+  font-size: 9px;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .match-summary-copy {
@@ -3349,9 +3478,9 @@ svg {
 .embedded-job-dialog-footer {
   display: flex;
   gap: 8px;
-  padding: 12px 18px;
-  background: #fff;
-  border-top: 1px solid var(--line);
+  padding: 10px 0 0;
+  background: transparent;
+  border-top: 0;
 }
 
 .embedded-job-dialog-footer .primary-button {
@@ -4163,8 +4292,8 @@ svg {
 
   .job-preview {
     display: block;
+    margin-top: 12px;
     overflow: visible;
-    border-top: 1px solid var(--line);
   }
 
   .embedded-job-dialog {
@@ -4228,7 +4357,7 @@ svg {
   .job-list-card {
     grid-template-columns: 56px minmax(0, 1fr) 30px;
     gap: 10px;
-    min-height: 104px;
+    min-height: 96px;
     padding: 12px;
   }
 

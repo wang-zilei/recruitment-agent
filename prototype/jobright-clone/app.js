@@ -360,7 +360,6 @@ function renderJobListCard(job) {
   return `<article class="job-list-card ${selected ? "selected" : ""}" data-job="${job.id}" tabindex="0" role="button" aria-labelledby="title-${job.id}">
     ${renderCompanyLogo(job)}
     <div class="job-list-copy">
-      <span class="job-list-posted">${escapeHTML(shortPosted(job.posted))}</span>
       <h2 class="job-list-title" id="title-${job.id}">${escapeHTML(job.title)}</h2>
       <div class="job-list-company">
         ${icon("building")}<span>${escapeHTML(job.company)}</span>
@@ -380,36 +379,57 @@ function renderJobPreview(job) {
 
   const saved = state.savedIds.has(job.id);
   return `<article class="embedded-job-dialog" aria-label="${escapeHTML(job.company)} · ${escapeHTML(job.title)}">
-    <header class="embedded-job-dialog-header">
-      <div class="job-preview-company">
-        ${renderCompanyLogo(job)}
-        <div><strong>${escapeHTML(job.company)}</strong><span>${escapeHTML(job.companyDesc || job.industry || "")}</span></div>
-      </div>
-      <span class="embedded-posted">${escapeHTML(shortPosted(job.posted))}</span>
-    </header>
-
     <div class="embedded-job-dialog-body">
-      <h2 class="job-detail-title embedded-job-title">${escapeHTML(job.title)}</h2>
-      <div class="job-detail-company">${escapeHTML(job.company)} · ${escapeHTML(job.companyType || "")} · ${escapeHTML(job.industry || "")} · ${escapeHTML(job.location || "")}</div>
-      <div class="detail-tags">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
+      <div class="job-detail-stack">
+        <section class="job-detail-card job-overview-card">
+          <h3 class="detail-card-title">岗位信息</h3>
+          <div class="job-overview-head">
+            <div class="job-preview-company">
+              ${renderCompanyLogo(job)}
+              <div><strong>${escapeHTML(job.company)}</strong><span>${escapeHTML(job.companyDesc || job.industry || "")}</span></div>
+            </div>
+            <span class="embedded-posted">${escapeHTML(shortPosted(job.posted))}</span>
+          </div>
+          <h2 class="job-detail-title embedded-job-title">${escapeHTML(job.title)}</h2>
+          <div class="job-detail-company">${escapeHTML(job.company)} · ${escapeHTML(job.companyType || "")} · ${escapeHTML(job.industry || "")} · ${escapeHTML(job.location || "")}</div>
+          <div class="detail-tags">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
+          <div class="match-summary" style="--score:${job.score}" aria-label="岗位匹配度 ${job.score}%，公司信用分 ${job.credit}">
+            <div class="mini-score-ring"><span>${job.score}</span></div>
+            <div class="match-summary-copy"><strong>${escapeHTML(job.scoreLabel)} · ${escapeHTML(job.stage)}</strong><p>匹配分综合当前简历的技能、经验和教育背景。</p></div>
+            <div class="company-credit-chip"><span>公司信用分</span><strong>${job.credit}</strong></div>
+          </div>
+          <div class="detail-meta-grid">
+            <div>${icon("map-pin")} ${escapeHTML(job.location || "")}</div>
+            <div>${icon("clock")} ${escapeHTML(job.recruitment || "")} · ${escapeHTML(job.type || "")}</div>
+            <div>${icon("wallet")} ${escapeHTML(job.salary || "")}</div>
+            <div>${icon("building")} ${escapeHTML(job.experience || "")}</div>
+          </div>
+        </section>
 
-      <div class="match-summary" style="--score:${job.score}" aria-label="岗位匹配度 ${job.score}%，公司信用分 ${job.credit}">
-        <div class="mini-score-ring"><span>${job.score}</span></div>
-        <div class="match-summary-copy"><strong>${escapeHTML(job.scoreLabel)} · ${escapeHTML(job.stage)}</strong><p>匹配分综合当前简历的技能、经验和教育背景。</p></div>
-        <div class="company-credit-chip"><span>公司信用分</span><strong>${job.credit}</strong></div>
+        <section class="job-detail-card job-jd-card">
+          <h3 class="detail-card-title">岗位 JD</h3>
+          <div class="detail-section"><h4>岗位简介</h4><p>${escapeHTML(job.summary)}</p></div>
+          <div class="detail-section"><h4>你会负责</h4><ul>${job.responsibilities.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></div>
+          <div class="detail-section"><h4>岗位要求</h4><ul>${job.requirements.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></div>
+        </section>
+
+        <section class="job-detail-card company-intro-card">
+          <h3 class="detail-card-title">公司介绍</h3>
+          <div class="company-intro-head">
+            ${renderCompanyLogo(job)}
+            <div><strong>${escapeHTML(job.company)}</strong><span>${escapeHTML(job.companyDesc || job.industry || "")}</span></div>
+          </div>
+          <p class="company-intro-copy">${escapeHTML(job.companyDesc || job.industry || "")}企业，当前岗位来自${escapeHTML(job.source)}。</p>
+          <div class="company-facts">
+            <div><span>公司性质</span><strong>${escapeHTML(job.companyType || "")}</strong></div>
+            <div><span>所属行业</span><strong>${escapeHTML(job.industry || "")}</strong></div>
+            <div><span>工作城市</span><strong>${escapeHTML(job.location || "")}</strong></div>
+            <div><span>信息来源</span><strong>${escapeHTML(job.source)}</strong></div>
+          </div>
+        </section>
+
+        <div class="job-preview-disclaimer">${icon("info")} 公司信用分与匹配度当前为原型示意值，正式口径待定义。</div>
       </div>
-
-      <div class="detail-meta-grid">
-        <div>${icon("map-pin")} ${escapeHTML(job.location || "")}</div>
-        <div>${icon("clock")} ${escapeHTML(job.recruitment || "")} · ${escapeHTML(job.type || "")}</div>
-        <div>${icon("wallet")} ${escapeHTML(job.salary || "")}</div>
-        <div>${icon("building")} ${escapeHTML(job.experience || "")}</div>
-      </div>
-
-      <section class="detail-section"><h3>岗位简介</h3><p>${escapeHTML(job.summary)}</p></section>
-      <section class="detail-section"><h3>你会负责</h3><ul>${job.responsibilities.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>
-      <section class="detail-section"><h3>岗位要求</h3><ul>${job.requirements.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>
-      <div class="job-preview-disclaimer">${icon("info")} 公司信用分与匹配度当前为原型示意值，正式口径待定义。</div>
     </div>
 
     <footer class="embedded-job-dialog-footer">
