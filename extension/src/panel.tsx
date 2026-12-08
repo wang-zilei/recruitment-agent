@@ -70,6 +70,7 @@ function Panel() {
     if (code === 'page_inspection_unavailable') return '当前页面结构读取失败，未开始填写。'
     if (code === 'page_inspection_timeout') return '页面结构读取超时，未开始填写。请刷新招聘页后重试。'
     if (code === 'page_runtime_unresponsive') return '页面运行时无响应，未开始填写。'
+    if (code === 'page_runtime_outdated') return '扩展已更新，但当前页面仍在运行旧版脚本。请重新加载扩展并刷新当前招聘页，然后重新分析。'
     if (code === 'form_route_changed') return '当前页面已切换，请重新分析后再确认。'
     return code || fallback
   }
@@ -90,6 +91,7 @@ function Panel() {
     if (reason === 'dayee_fill_failed') return 'Hotjob 专用填写路径异常，请查看运行日志。'
     if (reason === 'page_popup_blocked') return '弹层未关闭，后续填写已停止。'
     if (reason === 'record_save_required') return '当前经历已填写，请先点击页面“保存”，再重新分析填写下一条。'
+    if (reason === 'page_runtime_outdated') return '扩展已更新，但当前页面仍在运行旧版脚本。请重新加载扩展并刷新当前招聘页。'
     return reason || ''
   }
   const fieldReasonText = (reason?: string) => {

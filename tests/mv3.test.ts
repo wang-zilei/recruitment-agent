@@ -190,13 +190,33 @@ test('activation injects once, waits for the matching runtime version and then r
   const worker = new ChromeHarness(await readManifest())
   worker.activeTab = { id: 41, url: 'https://jobs.example.test/apply' }
   let injections = 0
-  worker.api.scripting.executeScript = async () => { injections++; return [] }
+  worker.api.scripting.executeScript = async (details: { files?: string[] }) => { if (details.files) injections++; return [] }
   worker.tabMessageHandler = async (_tabId, message) => message.op === 'PING_RUNTIME' ? injections ? { ok: true, version: worker.manifest.version } : undefined : { ok: true }
   await worker.start()
   assert.equal((await worker.send({ op: 'START_FILL' })).ok, true)
   assert.equal((await worker.send({ op: 'START_FILL' })).ok, true)
   assert.equal(injections, 1)
   assert.deepEqual(worker.tabMessages.map(item => item.message.op), ['PING_RUNTIME', 'PING_RUNTIME', 'START_FILL', 'PING_RUNTIME', 'START_FILL'])
+})
+
+test('activation detaches a stale page runtime before injecting the current content script', async () => {
+  const worker = new ChromeHarness(await readManifest())
+  worker.activeTab = { id: 44, url: 'https://jobs.example.test/apply' }
+  let reset = false
+  let files = 0
+  worker.api.scripting.executeScript = async (details: { files?: string[] }) => {
+    if (details.files) files++
+    else reset = true
+    return []
+  }
+  worker.tabMessageHandler = async (_tabId, message) => {
+    if (message.op === 'PING_RUNTIME') return reset ? { ok: true, version: worker.manifest.version } : { ok: true, version: '0.1.57' }
+    return { ok: true }
+  }
+  await worker.start()
+  assert.equal((await worker.send({ op: 'START_FILL' })).ok, true)
+  assert.equal(reset, true)
+  assert.equal(files, 1)
 })
 
 test('panel status stays scoped to the started tab and content cannot invoke it', async () => {

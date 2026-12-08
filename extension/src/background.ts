@@ -118,6 +118,18 @@ export function createBackground(api: typeof chrome) {
     let current: { ok?: boolean; version?: string } | undefined
     try { current = await within(api.tabs.sendMessage(tabId, { source: 'recruitment-background', op: 'PING_RUNTIME' }), 1200, 'page_runtime_unresponsive') } catch { /* No content script in this document yet. */ }
     if (!current?.ok || current.version !== VERSION) {
+      // Extension reloads can leave a dead or stale isolated-world runtime in the tab.
+      // Detach its message listener before injecting the current build so the old version
+      // cannot win the PING response race.
+      try {
+        await within(api.scripting.executeScript({ target: { tabId }, func: () => {
+          const local = globalThis as typeof globalThis & { __recruitmentContent?: { detach?(): void; destroy?(): Promise<void> } }
+          const stale = local.__recruitmentContent
+          stale?.detach?.()
+          void stale?.destroy?.().catch(() => {})
+          delete local.__recruitmentContent
+        } }), 2000, 'page_runtime_unresponsive')
+      } catch { /* Injection below is the final recovery path. */ }
       try { await within(api.scripting.executeScript({ target: { tabId }, files: LEGACY_CONTENT_FILES }), 4000, 'page_runtime_unresponsive') }
       catch { throw new ClientError('page_activation_failed') }
       for (let attempt = 0; attempt < 50; attempt++) {
