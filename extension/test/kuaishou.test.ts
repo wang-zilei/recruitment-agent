@@ -99,6 +99,8 @@ test('快手执行写入、逐字段回读并按记录增栏后继续填写', { 
       }
       const value = (id: string) => document.querySelector<HTMLInputElement>(`#${id}`)?.value || ''
       const chip = (id: string) => document.querySelector(`#${id}`)?.closest('.ant-select')?.querySelector('.ant-select-selection-item')?.textContent || ''
+      const labelled = (label: string) => Array.from(document.querySelectorAll('.base-info .ant-form-item'))
+        .find(item => item.querySelector('.ant-form-item-label')?.textContent?.trim() === label)
       return {
         results,
         name: value('candidateBase_name'),
@@ -108,7 +110,9 @@ test('快手执行写入、逐字段回读并按记录增栏后继续填写', { 
         country: chip('candidateBase_stateCode'),
         gender: document.querySelector('.ant-radio-wrapper-checked')?.textContent || '',
         locations: document.querySelector('.intended-location .ant-select-selection-item')?.textContent || '',
-        school: document.querySelectorAll('.base-info .ant-select')[2]?.querySelector('.ant-select-selection-item')?.textContent || '',
+        school: labelled('最高学历学校')?.querySelector('.ant-select-selection-item')?.textContent || '',
+        idType: chip('candidateBase_identityTypeCode'),
+        phoneCode: chip('candidateBase_phoneInternationalCode'),
         educationStart: value('educations_0_date'),
         educationEnd: value('educations_0_date_end'),
         internEnd: value('interShips_0_date_end'),
@@ -127,6 +131,8 @@ test('快手执行写入、逐字段回读并按记录增栏后继续填写', { 
     assert.equal(output.gender, '男')
     assert.equal(output.locations, '北京')
     assert.equal(output.school, '清华大学')
+    assert.equal(output.idType, '身份证')
+    assert.equal(output.phoneCode, '+86')
     assert.equal(output.educationStart, '2022-09-01')
     assert.equal(output.educationEnd, '2026-06-30')
     assert.equal(output.internEnd, '', '实习结束留空代表至今')

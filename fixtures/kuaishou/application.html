@@ -32,7 +32,18 @@
           </div>
           <div class="ant-form-item">
             <div class="ant-form-item-label"><label>手机</label></div>
-            <div class="ant-form-item-control-input"><input id="candidateBase_phone" class="ant-input" placeholder="请输入手机号码"></div>
+            <div class="ant-form-item-control-input">
+              <span class="ant-input-group-wrapper">
+                <span class="ant-input-group-addon">
+                  <div class="ant-select" data-options="+86|+852">
+                    <div class="ant-select-selector">
+                      <span class="ant-select-selection-search"><input id="candidateBase_phoneInternationalCode" class="ant-select-selection-search-input" role="combobox" aria-expanded="false"></span>
+                    </div>
+                  </div>
+                </span>
+                <input id="candidateBase_phone" class="ant-input" placeholder="请输入手机号码">
+              </span>
+            </div>
           </div>
           <div class="ant-form-item">
             <div class="ant-form-item-label"><label>邮箱</label></div>
@@ -50,7 +61,18 @@
           </div>
           <div class="ant-form-item">
             <div class="ant-form-item-label"><label>证件号码</label></div>
-            <div class="ant-form-item-control-input"><input id="candidateBase_identityNumber" class="ant-input" placeholder="证件号码"></div>
+            <div class="ant-form-item-control-input">
+              <span class="ant-input-group-wrapper">
+                <span class="ant-input-group-addon">
+                  <div class="ant-select" data-options="身份证|护照|香港身份证">
+                    <div class="ant-select-selector">
+                      <span class="ant-select-selection-search"><input id="candidateBase_identityTypeCode" class="ant-select-selection-search-input" role="combobox" aria-expanded="false"></span>
+                    </div>
+                  </div>
+                </span>
+                <input id="candidateBase_identityNumber" class="ant-input" placeholder="证件号码">
+              </span>
+            </div>
           </div>
           <div class="ant-form-item">
             <div class="ant-form-item-label"><label>性别</label></div>
