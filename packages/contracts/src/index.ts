@@ -17,7 +17,7 @@ export const awardSchema = z.object({ id: z.string(), type: text, name: text, da
 export const absenceKeys = ['education', 'work', 'internships', 'projects', 'campusActivities', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards', 'scholarships', 'coreJournalPapers', 'provincialCompetitions'] as const
 export type AbsenceKey = typeof absenceKeys[number]
 export const profileSchema = z.object({
-  basic: z.object({ fullName: text, gender: text, phone: text, email: text, idNumber: text, birthDate: text, maritalStatus: text, height: text, weight: text, healthStatus: text, nativePlace: regionSchema, currentLocation: regionSchema, ethnicity: text, politicalStatus: text, targetPosition: text, currentAddress: text, idType: text, nationality: text, wechat: text, skills: text, hobbies: text, emergencyContact: text, emergencyPhone: text, emergencyRelationship: text }),
+  basic: z.object({ fullName: text, gender: text, phone: text, email: text, idNumber: text, birthDate: text, maritalStatus: text, height: text, weight: text, healthStatus: text, nativePlace: regionSchema, currentLocation: regionSchema, ethnicity: text, politicalStatus: text, targetPosition: text, targetLocations: text, currentAddress: text, idType: text, nationality: text, wechat: text, skills: text, hobbies: text, emergencyContact: text, emergencyPhone: text, emergencyRelationship: text }),
   education: z.array(educationSchema).max(30), work: z.array(experienceSchema).max(30), internships: z.array(experienceSchema).max(30), projects: z.array(projectSchema).max(30),
   campusActivities: z.array(campusActivitySchema).max(30).default([]),
   papers: z.array(paperSchema).max(30), patents: z.array(patentSchema).max(30).default([]), certificates: z.array(certificateSchema).max(30).default([]),
@@ -64,7 +64,7 @@ export const fieldSnapshotSchema = z.object({
 export type FieldSnapshot = z.infer<typeof fieldSnapshotSchema>
 export const sectionSchema = z.object({ sectionId: z.string(), label: z.string(), canonicalGroup: z.string().nullable().default(null) })
 export const repeatableGroupSchema = z.object({ groupId: z.string(), sectionId: z.string(), label: z.string(), canonicalGroup: z.enum(repeatableKeys), recordCount: z.number().int().nonnegative(), addButtonId: z.string().nullable().default(null), records: z.array(z.object({ recordIndex: z.number().int().nonnegative(), gateFieldId: z.string().nullable(), gateState: z.enum(['yes', 'no', 'unset']), detailFieldIds: z.array(z.string()) })).max(30).optional() })
-export const platformIds = ['beisen', 'feishu', 'moka', 'dayee', 'alibaba', 'bytedance', 'pingan', 'meituan', 'jd', 'generic'] as const
+export const platformIds = ['beisen', 'feishu', 'moka', 'dayee', 'alibaba', 'baidu', 'bytedance', 'pingan', 'meituan', 'kuaishou', 'tencent', 'netease', 'jd', 'pdd', 'generic'] as const
 export type PlatformId = typeof platformIds[number]
 export const pageSnapshotSchema = z.object({
   snapshotVersion: z.literal(1), capturedAt: z.string(), page: z.object({ url: z.string().max(2000), title: z.string().max(300), hostname: z.string().max(300), platform: z.enum(platformIds).optional() }),
@@ -91,7 +91,7 @@ export type ProfileContext = z.infer<typeof profileContextSchema>
 export const actionTypes = ['set_text', 'select_option', 'set_date', 'set_date_range', 'choose_radio', 'choose_checkbox', 'open_popup', 'select_popup_option', 'add_record', 'save_record', 'read_field'] as const
 export const fillActionSchema = z.object({
   actionId: z.string(), fieldId: z.string(), type: z.enum(actionTypes), value: z.union([z.string().max(12000), z.array(z.string().max(300))]),
-  source: z.object({ type: z.enum(['profile', 'derived', 'model', 'rule']), path: z.string().optional(), inputPaths: z.array(z.string()).optional(), recordIds: z.array(z.string()).optional() }), confidence: z.number().min(0).max(1), expected: z.object({ text: z.string() }).optional(),
+  source: z.object({ type: z.enum(['profile', 'derived', 'model', 'rule']), path: z.string().optional(), inputPaths: z.array(z.string()).optional(), recordIds: z.array(z.string()).optional() }), confidence: z.number().min(0).max(1), mappingTier: z.enum(['exact', 'normalized', 'fuzzy', 'model']).optional(), matchScore: z.number().min(0).max(1).optional(), matchMargin: z.number().min(0).max(1).optional(), runnerUpLabel: z.string().max(300).optional(), expected: z.object({ text: z.string() }).optional(),
   groupId: z.string().optional(), recordIndex: z.number().int().nonnegative().optional(),
   purpose: z.literal('record_gate').optional(), waitFor: z.enum(['record_details', 'record_count']).optional(), afterRecordIndex: z.number().int().min(-1).optional(),
   selectionContext: z.object({ educationLevel: z.string().max(100) }).optional(),
@@ -99,8 +99,23 @@ export const fillActionSchema = z.object({
 export type FillAction = z.infer<typeof fillActionSchema>
 export const fillPlanSchema = z.object({ status: z.literal('values_ready'), actions: z.array(fillActionSchema).max(2000), manualFields: z.array(z.object({ fieldId: z.string(), reason: z.string() })), modelMode: z.enum(['rules', 'mock', 'configured']).default('rules'), recordTasks: z.array(z.object({ groupId: z.string(), canonicalGroup: z.enum(repeatableKeys), targetCount: z.number().int().min(0).max(30) })).max(100).optional() })
 export type FillPlan = z.infer<typeof fillPlanSchema>
-export const fieldResultSchema = z.object({ actionId: z.string(), fieldId: z.string(), status: z.enum(['filled', 'failed', 'skipped', 'manual']), reason: z.string().optional(), verified: z.boolean(), label: z.string().optional() })
+export const failureLayers = ['mapping', 'value_domain', 'control', 'orchestration', 'data_gap', 'policy'] as const
+export type FailureLayer = typeof failureLayers[number]
+export const fieldResultSchema = z.object({ actionId: z.string(), fieldId: z.string(), status: z.enum(['filled', 'failed', 'skipped', 'manual']), reason: z.string().optional(), failureLayer: z.enum(failureLayers).optional(), reasonCode: z.string().max(120).optional(), mappingTier: z.enum(['exact', 'normalized', 'fuzzy', 'model']).optional(), matchScore: z.number().min(0).max(1).optional(), matchMargin: z.number().min(0).max(1).optional(), runnerUpLabel: z.string().max(300).optional(), verified: z.boolean(), label: z.string().optional() })
 export type FieldResult = z.infer<typeof fieldResultSchema>
+
+/** Map a user-visible result to one stable failure bucket for aggregation and regression. */
+export function classifyFailure(reason: string | undefined, status: FieldResult['status']): { failureLayer: FailureLayer; reasonCode: string } | undefined {
+  if (status === 'filled' || !reason) return undefined
+  const reasonCode = reason.split(':', 1)[0] || 'unknown_failure'
+  if (['unknown_field', 'manual_field', 'no_catalog_match', 'mapping_conflict', 'no_label'].includes(reasonCode)) return { failureLayer: 'mapping', reasonCode }
+  if (['missing_confirmed_fact', 'missing_experience_declaration', 'date_precision_insufficient', 'date_precision_or_format', 'date_range_incomplete', 'invalid_date_range', 'invalid_year_value', 'ongoing_not_supported', 'study_mode_ambiguous', 'gpa_category_required'].includes(reasonCode)) return { failureLayer: 'data_gap', reasonCode }
+  if (['existing_value_preserved', 'existing_record_preserved', 'user_only_control', 'file_metadata_local_only', 'unsafe_or_unavailable_control', 'not_editable', 'user_application_answer_required', 'trusted_user_edit_before_write'].includes(reasonCode)) return { failureLayer: 'policy', reasonCode }
+  if (['record_dependency_unresolved', 'not_executed', 'record_add_unavailable', 'extra_records_manual', 'page_popup_blocked', 'gate_details_unavailable'].includes(reasonCode)) return { failureLayer: 'orchestration', reasonCode }
+  if (['option_not_found', 'ambiguous_option', 'opaque_target', 'fuzzy_target_too_short', 'below_confidence_threshold', 'runner_up_margin', 'gpa_category_required'].includes(reasonCode) && status === 'manual') return { failureLayer: 'value_domain', reasonCode }
+  if (['option_not_found', 'unsafe_option', 'popup_unavailable', 'popup_option_not_found', 'popup_not_closed', 'readback_mismatch', 'date_range_incomplete', 'binding_changed', 'write_failed', 'readback_lost_after_redraw'].includes(reasonCode)) return { failureLayer: 'control', reasonCode }
+  return { failureLayer: 'control', reasonCode }
+}
 export const summarySchema = z.object({ filled: z.number().int().nonnegative(), failed: z.number().int().nonnegative(), manual: z.number().int().nonnegative(), skipped: z.number().int().nonnegative() })
 export type FillSummary = z.infer<typeof summarySchema>
 export const fieldCoverageSchema = z.object({
@@ -132,7 +147,7 @@ export type ExtensionContext = z.infer<typeof extensionContextSchema>
 export const diagnosticLogSchema = z.object({
   id: z.string(), at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), pageUrl: z.string().max(2000), pageTitle: z.string().max(300),
   phase: z.enum(['detect', 'capture', 'analyze', 'plan', 'fill', 'readback', 'transport']), level: z.enum(['info', 'warning', 'error']), code: z.string().max(120), message: z.string().max(500),
-  adapter: z.string().max(100).optional(), parser: z.string().max(100).optional(), counts: z.object({ controls: z.number().int().nonnegative().optional(), fields: z.number().int().nonnegative().optional(), mapped: z.number().int().nonnegative().optional(), manual: z.number().int().nonnegative().optional(), filled: z.number().int().nonnegative().optional(), failed: z.number().int().nonnegative().optional(), skipped: z.number().int().nonnegative().optional() }).default({}), details: z.array(z.object({ field: z.string().max(300), status: z.string().max(80), reason: z.string().max(240).optional(), recordIndex: z.number().int().nonnegative().optional(), section: z.string().max(300).optional(), controlType: z.enum(controlTypes).optional(), placeholder: z.string().max(300).optional(), name: z.string().max(300).optional() })).max(200).default([]),
+  adapter: z.string().max(100).optional(), parser: z.string().max(100).optional(), counts: z.object({ controls: z.number().int().nonnegative().optional(), fields: z.number().int().nonnegative().optional(), mapped: z.number().int().nonnegative().optional(), manual: z.number().int().nonnegative().optional(), filled: z.number().int().nonnegative().optional(), failed: z.number().int().nonnegative().optional(), skipped: z.number().int().nonnegative().optional() }).default({}), details: z.array(z.object({ field: z.string().max(300), status: z.string().max(80), reason: z.string().max(240).optional(), failureLayer: z.enum(failureLayers).optional(), reasonCode: z.string().max(120).optional(), sourcePath: z.string().max(300).optional(), profileFact: z.enum(['confirmed', 'missing', 'unknown']).optional(), attemptedStrategies: z.array(z.string().max(100)).max(20).optional(), recordIndex: z.number().int().nonnegative().optional(), section: z.string().max(300).optional(), controlType: z.enum(controlTypes).optional(), placeholder: z.string().max(300).optional(), name: z.string().max(300).optional(), optionCount: z.number().int().nonnegative().optional(), optionLabels: z.array(z.string().max(300)).max(20).optional() })).max(200).default([]),
 }).strict()
 export type DiagnosticLog = z.infer<typeof diagnosticLogSchema>
 export const workspaceSchema = z.object({ resumes: z.array(resumeSchema), activeResumeId: z.string().nullable(), sessions: z.array(sessionSchema), diagnostics: z.array(diagnosticLogSchema).default([]) })

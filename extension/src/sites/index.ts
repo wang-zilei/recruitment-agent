@@ -1,8 +1,13 @@
 /** Registers verified company forms after the standard ATS tier, before generic discovery. */
 import { alibabaSiteAdapter } from './alibaba'
+import { baiduSiteAdapter } from './baidu'
 import { bytedanceSiteAdapter } from './bytedance'
+import { kuaishouSiteAdapter } from './kuaishou'
 import { meituanSiteAdapter } from './meituan'
+import { neteaseSiteAdapter } from './netease'
+import { pddSiteAdapter } from './pdd'
 import { pinganSiteAdapter } from './pingan'
+import { tencentSiteAdapter } from './tencent'
 import type { SiteAdapter } from './site-adapter'
 
 export type CompanyRouteEntry = { url: string; adapter: SiteAdapter }
@@ -10,8 +15,14 @@ export type CompanyRouteEntry = { url: string; adapter: SiteAdapter }
 // An owned URL with a structure mismatch is not an unknown form.
 export const companySiteAdapters: readonly CompanyRouteEntry[] = [
   { url: 'https://campus-talent.alibaba.com/personal/resume', adapter: alibabaSiteAdapter },
+  { url: 'https://talent.baidu.com/jobs/resume/create', adapter: baiduSiteAdapter },
+  { url: 'https://talent.baidu.com/jobs/resume/edit', adapter: baiduSiteAdapter },
   { url: 'https://jobs.bytedance.com/campus/resume/edit', adapter: bytedanceSiteAdapter },
   { url: 'https://talent.pingan.com/recruit/personalcenter.html', adapter: pinganSiteAdapter },
+  { url: 'https://join.qq.com/resumeedit.html', adapter: tencentSiteAdapter },
   { url: 'https://zhaopin.meituan.com/web/personal-center/resume-detail', adapter: meituanSiteAdapter },
   { url: 'https://zhaopin.meituan.com/web/delivery-confirm', adapter: meituanSiteAdapter },
+  { url: 'https://campus.kuaishou.cn/recruit/campus/e', adapter: kuaishouSiteAdapter },
+  { url: 'https://campus.game.163.com/app/sendFlow/1', adapter: neteaseSiteAdapter },
+  { url: 'https://careers.pddglobalhr.com/campus/personal-center/resume-detail', adapter: pddSiteAdapter },
 ]

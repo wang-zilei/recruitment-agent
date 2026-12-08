@@ -1,0 +1,236 @@
+/** 验证拼多多简历页 antd v4 + rocket 混合表单的识别、采集、映射、保存门禁与记录保护。 */
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import { build } from 'esbuild'
+import { chromium } from 'playwright'
+import { fieldSnapshotSchema, pageSnapshotSchema, profileSchema, type FieldSnapshot, type PageSnapshot, type Profile } from '@recruitment/contracts'
+import { pddSiteAdapter } from '../src/sites/pdd'
+
+const url = 'https://careers.pddglobalhr.com/campus/personal-center/resume-detail'
+
+function profile(): Profile {
+  return profileSchema.parse({
+    basic: {
+      fullName: 'TEST_NAME', gender: '男', phone: '13800000000', email: 'test@example.invalid', idType: '居民身份证',
+      idNumber: 'TEST_ID_NUMBER', birthDate: '1999-01-01', ethnicity: '汉', wechat: 'TEST_WECHAT',
+      nativePlace: { province: '', city: '', district: '' },
+      currentLocation: { province: '北京市', city: '北京市', district: '海淀区' },
+    },
+    education: [{
+      id: 'EDU_1', school: 'FIXTURE_SCHOOL', college: 'FIXTURE_COLLEGE', major: 'FIXTURE_MAJOR', level: '本科',
+      studyMode: '全日制统招', classRanking: '前30%', start: '2020-09-01', end: '2024-06-30',
+      schoolLocation: { province: '北京市', city: '北京市', district: '' }, isHighestDegree: '是',
+    }],
+    work: [], internships: [], projects: [], campusActivities: [], papers: [], patents: [], certificates: [],
+    languages: [{ id: 'LANG_1', name: '英语', proficiency: '工作水平', listeningSpeaking: '', readingWriting: '', certificate: '专四优秀', certificateDate: '', score: '' }],
+    portfolio: [], awards: [], selfEvaluation: 'TEST_SELF_EVALUATION',
+  })
+}
+
+async function fixtureBundle() {
+  return build({
+    entryPoints: [new URL('../src/sites/pdd/index.ts', import.meta.url).pathname],
+    bundle: true, write: false, format: 'iife', globalName: 'pddFixture', platform: 'browser',
+  })
+}
+
+async function runFixture(query = '') {
+  const html = await readFile(new URL('../../fixtures/pdd/application.html', import.meta.url), 'utf8')
+  const bundle = await fixtureBundle()
+  const browser = await chromium.launch()
+  const target = await browser.newPage({ serviceWorkers: 'block' })
+  await target.route('**/*', route => route.request().isNavigationRequest()
+    ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+    : route.abort())
+  await target.goto(`${url}${query}`)
+  await target.addScriptTag({ content: `${bundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+  return { browser, target }
+}
+
+test('拼多多只识别简历详情路由，并采集区块、结构入口与记录组', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, profile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, (window as unknown as { __PROFILE__: Profile }).__PROFILE__)
+      return {
+        detected: site.detect(document),
+        sections: snapshot.sections.map(section => section.sectionId),
+        groups: snapshot.repeatableGroups.map(group => `${group.sectionId}:${group.recordCount}:${group.addButtonId || 'none'}`),
+        valuesLeaked: snapshot.fields.some(field => !!field.currentValue),
+        addFields: snapshot.fields.filter(field => field.semanticRole === 'add_record').map(field => field.sectionId),
+        saveFields: snapshot.fields.filter(field => field.semanticRole === 'save_record').length,
+        actionFields: plan.actions.map(action => `${action.type}:${action.fieldId}`),
+        manualFields: plan.manualFields,
+      }
+    })
+    assert.equal(output.detected, true)
+    assert.deepEqual(output.sections, ['basic', 'certificate', 'education', 'language', 'selfAssessment', 'account'])
+    assert.ok(output.groups.includes('education:0:pdd:add:education'))
+    assert.ok(output.groups.includes('language:0:pdd:add:language'))
+    // 附件必填与无来源的区块不暴露增栏入口。
+    assert.ok(output.groups.includes('certificate:0:none'))
+    assert.equal(output.valuesLeaked, false)
+    assert.deepEqual(output.addFields.sort(), ['basic', 'education', 'language', 'selfAssessment'])
+    // 展示态不暴露保存入口，也不规划任何字段写入。
+    assert.equal(output.saveFields, 0)
+    assert.deepEqual(output.actionFields.sort(), ['add_record:pdd:add:basic', 'add_record:pdd:add:education', 'add_record:pdd:add:language', 'add_record:pdd:add:selfAssessment'])
+    assert.equal(output.manualFields.length, 0)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多基本信息编辑态映射必填字段并规划区块保存', async () => {
+  const { browser, target } = await runFixture('?state=basic-edit')
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, profile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, (window as unknown as { __PROFILE__: Profile }).__PROFILE__)
+      return {
+        fieldIds: snapshot.fields.map(field => field.fieldId),
+        actionFields: plan.actions.map(action => `${action.type}:${action.fieldId}`),
+        manualFields: plan.manualFields,
+      }
+    })
+    assert.ok(output.fieldIds.includes('pdd:basic:0:graduateSchool'))
+    assert.ok(output.actionFields.includes('set_text:pdd:basic:0:name'))
+    assert.ok(output.actionFields.includes('choose_radio:pdd:basic:0:gender'))
+    assert.ok(output.actionFields.includes('select_option:pdd:basic:0:nation'))
+    assert.ok(output.actionFields.includes('set_date:pdd:basic:0:birth'))
+    assert.ok(output.actionFields.includes('select_option:pdd:basic:0:cardType'))
+    assert.ok(output.actionFields.includes('select_option:pdd:basic:0:currentAddress'))
+    assert.ok(output.actionFields.includes('save_record:pdd:basic:0:save'))
+    // 手机号在页面上禁用，奖学金类型没有 Web 来源。
+    assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:basic:0:phone' && field.reason === 'not_editable'))
+    assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:basic:0:scholarshipType' && field.reason === 'no_profile_source'))
+    // 展示态区块不再重复暴露编辑入口。
+    assert.equal(output.actionFields.includes('add_record:pdd:add:basic'), false)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多教育记录存在无来源必填时不保存且不再新增', async () => {
+  const { browser, target } = await runFixture('?state=edu-edit')
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, profile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, (window as unknown as { __PROFILE__: Profile }).__PROFILE__)
+      return {
+        actionFields: plan.actions.map(action => `${action.type}:${action.fieldId}`),
+        manualFields: plan.manualFields,
+        recordTasks: plan.recordTasks,
+      }
+    })
+    assert.ok(output.actionFields.includes('set_date:pdd:education:0:startDate'))
+    assert.ok(output.actionFields.includes('select_option:pdd:education:0:school'))
+    assert.ok(output.actionFields.includes('select_option:pdd:education:0:degreeType'))
+    assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:education:0:laboratory' && field.reason === 'no_profile_source'))
+    // 是否保研是必填且 Web 无来源，记录必须停在编辑态交给用户补填。
+    assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:education:0:hasPostgraduateRecommendation' && field.reason === 'missing_confirmed_fact'))
+    assert.equal(output.actionFields.includes('save_record:pdd:education:0:save'), false)
+    assert.equal(output.actionFields.includes('add_record:pdd:add:education'), false)
+    assert.ok((output.recordTasks || []).some(task => task.canonicalGroup === 'education' && task.targetCount === 1))
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多已保存记录整条保护且仍可新增下一条', async () => {
+  const { browser, target } = await runFixture('?state=edu-saved')
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, profile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, (window as unknown as { __PROFILE__: Profile }).__PROFILE__)
+      return {
+        recordFields: snapshot.fields.filter(field => field.sectionId === 'education' && !field.semanticRole).map(field => `${field.controlType}:${field.editable}`),
+        actionFields: plan.actions.map(action => `${action.type}:${action.fieldId}`),
+        manualFields: plan.manualFields,
+      }
+    })
+    assert.ok(output.recordFields.length >= 8)
+    assert.ok(output.recordFields.every(entry => entry === 'readonly:false'))
+    assert.ok(output.manualFields.every(field => field.reason === 'existing_record_preserved'))
+    // 记录已保存且目标数已满足，教育区块不再产生任何动作。
+    assert.equal(output.actionFields.some(entry => entry.includes('pdd:education')), false)
+    assert.equal(output.actionFields.some(entry => entry.includes('add_record:pdd:add:education')), false)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多语言记录缺少笔译口译留学事实时不保存', async () => {
+  const { browser, target } = await runFixture('?state=lang-edit')
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, profile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, (window as unknown as { __PROFILE__: Profile }).__PROFILE__)
+      return { actionFields: plan.actions.map(action => `${action.type}:${action.fieldId}`), manualFields: plan.manualFields }
+    })
+    assert.ok(output.actionFields.includes('select_option:pdd:language:0:type'))
+    assert.ok(output.actionFields.includes('select_option:pdd:language:0:selfAssessmentLevel'))
+    assert.ok(output.actionFields.includes('select_option:pdd:language:0:relatedCertificates'))
+    assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:language:0:translationExperience' && field.reason === 'missing_confirmed_fact'))
+    assert.equal(output.actionFields.includes('save_record:pdd:language:0:save'), false)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多自我评价编辑态规划文本写入与区块保存', async () => {
+  const { browser, target } = await runFixture('?state=self-edit')
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, profile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, (window as unknown as { __PROFILE__: Profile }).__PROFILE__)
+      return { actionFields: plan.actions.map(action => `${action.type}:${action.fieldId}`), manualFields: plan.manualFields }
+    })
+    assert.ok(output.actionFields.includes('set_text:pdd:selfAssessment:0:selfAssessment'))
+    assert.ok(output.actionFields.includes('save_record:pdd:selfAssessment:0:save'))
+    assert.equal(output.manualFields.length, 0)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多记录必填全部可解时才规划保存', () => {
+  const facts = profile()
+  const field = (key: string, required: boolean, editable = true, occupied = false): FieldSnapshot => fieldSnapshotSchema.parse({
+    fieldId: `pdd:education:0:${key}`, sectionId: 'education', recordIndex: 0, label: key, controlType: 'text',
+    placeholder: '', name: key, ariaLabel: '', required, currentValue: '', occupied, options: [], editable, framePath: [], sensitive: false,
+    evidence: { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: key }], controlSignals: [], confidence: 1 },
+  })
+  const snapshot: PageSnapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-09',
+    page: { platform: 'pdd', url, hostname: 'careers.pddglobalhr.com', title: '拼多多集团-PDD校园招聘官网' },
+    sections: [{ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' }],
+    fields: [
+      field('startDate', true), field('endDate', true), field('school', true), field('education', true),
+      field('speciality', true), field('rank', true), field('college', true), field('laboratory', false),
+      field('degreeType', true), field('hasPostgraduateRecommendation', false),
+      fieldSnapshotSchema.parse({ fieldId: 'pdd:education:0:save', sectionId: 'education', recordIndex: 0, label: '保存', controlType: 'text', placeholder: '', name: 'save', ariaLabel: '', required: false, currentValue: '', occupied: false, options: [], editable: true, framePath: [], sensitive: false, semanticRole: 'save_record' }),
+    ],
+    repeatableGroups: [{ groupId: 'pdd:education', sectionId: 'education', label: '教育经历', canonicalGroup: 'education', recordCount: 1, addButtonId: null }],
+  })
+  const plan = pddSiteAdapter.plan(snapshot, facts)
+  assert.ok(plan.actions.some(action => action.type === 'save_record' && action.fieldId === 'pdd:education:0:save'))
+  // 是否保研一旦变成必填，记录立刻不再保存。
+  const blocked = pageSnapshotSchema.parse({ ...snapshot, fields: snapshot.fields.map(item => item.fieldId === 'pdd:education:0:hasPostgraduateRecommendation' ? field('hasPostgraduateRecommendation', true) : item) })
+  const blockedPlan = pddSiteAdapter.plan(blocked, facts)
+  assert.equal(blockedPlan.actions.some(action => action.type === 'save_record'), false)
+  assert.ok(blockedPlan.manualFields.some(item => item.fieldId === 'pdd:education:0:hasPostgraduateRecommendation' && item.reason === 'missing_confirmed_fact'))
+})

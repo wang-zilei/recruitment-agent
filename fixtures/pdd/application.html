@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拼多多集团-PDD校园招聘官网</title>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 16px; }
+  .ant-row { display: flex; flex-wrap: wrap; }
+  .ant-form-item { margin-bottom: 12px; }
+  .ant-form-item-label { width: 160px; }
+  .ant-form-item-required::before { content: "*"; }
+  .ant-calendar-picker { display: inline-block; }
+</style>
+</head>
+<body>
+<div id="__next">
+  <div class="index_layout__A4cN2">
+    <div class="index_main__ZjfTf">
+      <div class="index_wrapper__JO1cc">
+        <div class="index_content__zp3ZW">
+          <div class="page-title_pageTitle__qWM6C">我的简历</div>
+          <div id="basic" class="wrapper-base-info_wrapper__HQU9M"></div>
+          <form class="rocket-form-field rocket-form-field-horizontal"><div id="certificate" class="wrapper-education-experience_wrapper__XEK_S"></div></form>
+          <div id="education" class="wrapper-education-experience_wrapper__XEK_S"></div>
+          <form class="rocket-form-field rocket-form-field-horizontal"><div id="language" class="wrapper-education-experience_wrapper__XEK_S"></div></form>
+          <div id="selfAssessment" class="wrapper-education-experience_wrapper__XEK_S"></div>
+          <div id="account" class="wrapper-education-experience_wrapper__XEK_S"></div>
+          <div id="resume"><div class="divider-title_divider__8bzpH"><div class="divider-title_icon__tsqVZ"></div><div class="divider-title_title__fXWvL">简历</div></div><div class="index_uploader__hyhku"><div class="ant-upload ant-upload-select"><input type="file" accept=".doc,.docx,.pdf"></div></div></div>
+          <div id="workFile" class="index_wrapper__ifuA4"><div class="divider-title_divider__8bzpH"><div class="divider-title_icon__tsqVZ"></div><div class="divider-title_title__fXWvL">作品上传</div></div><div class="index_uploader__hyhku"><div class="ant-upload ant-upload-select"><input type="file" accept=".rar,.zip"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/** 脱敏 Fixture：复现拼多多简历页的真实结构与状态，不含任何真实个人信息。 */
+const state = new URLSearchParams(location.search).get('state') || 'display'
+const divider = title => `<div class="divider-title_divider__8bzpH"><div class="divider-title_icon__tsqVZ"></div><div class="divider-title_title__fXWvL">${title}</div></div>`
+const antRow = (label, control, required) => `<div class="ant-row ant-form-item"><div class="ant-col ant-form-item-label"><label class="${required ? 'ant-form-item-required' : ''}" title="${label}：">${label}</label></div><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children">${control}</span></div></div></div>`
+const rocketRow = (label, control, required) => `<div class="rocket-row rocket-form-field-item"><div class="rocket-col rocket-form-field-item-label"><label class="${required ? 'rocket-form-field-item-required' : ''}" title="${label}">${label}</label></div><div class="rocket-col rocket-form-field-item-control"><div class="rocket-form-field-item-control-input"><div class="rocket-form-field-item-control-input-content">${control}</div></div></div></div>`
+const textInput = (id, placeholder, value = '', maxLength = 100) => `<input type="text" id="${id}" class="ant-input" placeholder="${placeholder}" maxlength="${maxLength}" value="${value}">`
+const textarea = (id, rows = 5, maxLength = 500) => `<textarea id="${id}" class="ant-input" rows="${rows}" maxlength="${maxLength}"></textarea>`
+const antSelect = (value = '') => `<div class="ant-select ant-select-enabled"><div class="ant-select-selection ant-select-selection--single" role="combobox"><div class="ant-select-selection__rendered">${value ? `<div class="ant-select-selection-selected-value" title="${value}">${value}</div>` : '<div class="ant-select-selection__placeholder">请选择</div>'}</div></div></div>`
+const rocketSelect = (id, value = '', multiple = false) => `<div class="rocket-select rocket-select-single${multiple ? ' rocket-select-multiple' : ''}"><div class="rocket-select-selector"><span class="rocket-select-selection-search"><input type="search" id="${id}" class="rocket-select-selection-search-input" role="combobox" readonly value=""></span>${value ? `<span class="rocket-select-selection-item" title="${value}"><span class="rocket-select-selection-item-content">${value}</span></span>` : '<span class="rocket-select-selection-placeholder">请选择</span>'}</div></div>`
+const monthPicker = (id, value = '') => `<span id="${id}" class="ant-calendar-picker"><input class="ant-calendar-picker-input ant-input" placeholder="请选择月份" value="${value}"></span>`
+const radioGroup = (id, checked) => `<div id="${id}" class="ant-radio-group ant-radio-group-outline"><label class="ant-radio-wrapper${checked === '男' ? ' ant-radio-wrapper-checked' : ''}"><span class="ant-radio"><input type="radio" class="ant-radio-input" value="男"></span><span>男</span></label><label class="ant-radio-wrapper${checked === '女' ? ' ant-radio-wrapper-checked' : ''}"><span class="ant-radio"><input type="radio" class="ant-radio-input" value="女"></span><span>女</span></label></div>`
+const upload = (id) => `<div class="ant-upload ant-upload-select"><input type="file" id="${id}"></div>`
+
+const basicDisplay = () => `
+  <div class="wrapper-base-info_title__n8_7F">${divider('基本信息')}<div class="index_btn__BtTpd"><div class="index_edit__tSrO1">编辑</div></div></div>
+  <div class="wrapper-base-info_context__KbNen"><div class="base-info_wrapper__NaMrW">
+    ${['姓名', '性别', '民族', '出生年月', '手机号码', '证件类型', '证件号码', '毕业学校', '毕业学院', '毕业学校专业', '最高学历', '奖学金类型', '邮箱', '微信号', '现家庭住址', '评奖评优/竞赛获奖', '发表论文情况'].map(label => `<div class="ant-row ant-form-item"><div class="ant-col ant-form-item-label"><label title="${label}：">${label}</label></div><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children"></span></div></div></div>`).join('')}
+  </div></div>`
+
+const basicEdit = () => `
+  <div class="wrapper-base-info_title__n8_7F">${divider('基本信息')}<div class="index_btn__BtTpd"><div class="index_cancel__495uW">取消</div><div class="index_save__XFjre">保存</div></div></div>
+  <div class="wrapper-base-info_context__KbNen"><div class="base-info_wrapper__NaMrW">
+    ${antRow('姓名', textInput('name', '请输入姓名', '', 200), true)}
+    ${antRow('性别', radioGroup('gender', '男'), true)}
+    ${antRow('民族', antSelect(), true)}
+    ${antRow('出生年月', monthPicker('birth'), true)}
+    ${antRow('手机号码', `<span class="rocket-input-group rocket-input-group-compact"><div class="ant-row ant-form-item"><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children">${rocketSelect('areaCode', '+86').replace('rocket-select rocket-select-single', 'rocket-select rocket-select-single rocket-select-disabled')}</span></div></div></div><div class="ant-row ant-form-item"><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children">${textInput('phone', '请输入手机号', '19800000000').replace('<input ', '<input disabled ')}</span></div></div></div></span>`, true)}
+    ${antRow('证件类型', antSelect(), true)}
+    ${antRow('证件号码', textInput('cardNo', '请输入证件号码', '', 50), true)}
+    ${antRow('毕业学校', rocketSelect('graduateSchool'), true)}
+    ${antRow('毕业学院', textInput('graduateCollege', '请输入毕业学院', '', 200), true)}
+    ${antRow('毕业学校专业', textInput('speciality', '请输入毕业学校专业', '', 100), true)}
+    ${antRow('最高学历', antSelect(), true)}
+    ${antRow('奖学金类型', antSelect(), false)}
+    ${antRow('邮箱', textInput('email', '请输入邮箱', '', 50), true)}
+    ${antRow('微信号', textInput('webChat', '请输入', '', 30), false)}
+    ${antRow('现家庭住址', '<span class="index_cascader__qGsHZ"><div class="ant-select ant-select-enabled"><div class="ant-select-selection ant-select-selection--single" role="combobox"><div class="ant-select-selection__rendered"><div class="ant-select-selection__placeholder">请选择</div></div></div></div></span>', true)}
+    ${antRow('评奖评优/竞赛获奖', textarea('awards'), false)}
+    ${antRow('发表论文情况', textarea('theoryPublish'), false)}
+  </div></div>`
+
+const recordBlock = (title, formHtml, editing) => `
+  <div>
+    <div class="wrapper-education-experience_title__Qsvyb">${title}</div>
+    <div class="wrapper-education-experience_context__3oLq7">
+      <div class="wrapper-education-experience_context-form__9hImE">${formHtml}</div>
+      ${editing
+        ? '<div class="wrapper-education-experience_saveBtn__9fa_D"><span class="wrapper-education-experience_innerBtn___laNo">取消</span><span class="wrapper-education-experience_innerBtn___laNo wrapper-education-experience_save__0Da6g">保存</span></div>'
+        : '<div class="wrapper-education-experience_editBtn__uvW5a"><span class="wrapper-education-experience_innerBtn___laNo">删除</span><span class="wrapper-education-experience_innerBtn___laNo wrapper-education-experience_save__0Da6g">编辑</span></div>'}
+    </div>
+  </div>`
+
+const educationEditForm = () => `
+  <div class="education-experience_wrapper__afpuf">
+    <div class="ant-row ant-form-item" style="display:none"><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children"><span id="resumeEducationInfoList_0_guid"></span></span></div></div></div>
+    ${antRow('开始年月', monthPicker('resumeEducationInfoList_0_startDate'), true)}
+    ${antRow('毕业年月', monthPicker('resumeEducationInfoList_0_endDate'), true)}
+    ${antRow('学校名称', rocketSelect('resumeEducationInfoList_0_school'), true)}
+    ${antRow('学历', antSelect(), true)}
+    ${antRow('专业名称', textInput('resumeEducationInfoList_0_speciality', '请输入专业名称', '', 100), true)}
+    ${antRow('成绩排名', antSelect(), true)}
+    ${antRow('学院', textInput('resumeEducationInfoList_0_college', '请输入学院', '', 100), true)}
+    ${antRow('实验室', textInput('resumeEducationInfoList_0_laboratory', '请输入实验室', '', 100), false)}
+    ${antRow('学历类型', antSelect(), true)}
+    ${antRow('是否保研', antSelect(), true)}
+  </div>`
+
+const educationDisplayForm = () => `
+  <div class="education-experience_wrapper__afpuf">
+    <div class="ant-row ant-form-item" style="display:none"><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children"><span id="resumeEducationInfoList_0_guid" value="FIXTURE_GUID"></span></span></div></div></div>
+    ${[['开始年月', '2020-09'], ['毕业年月', '2024-06'], ['学校名称', 'FIXTURE_SCHOOL'], ['学历', '本科'], ['专业名称', 'FIXTURE_MAJOR'], ['成绩排名', 'top30%'], ['学院', 'FIXTURE_COLLEGE'], ['学历类型', '统招全日制']].map(([label, value]) => `<div class="ant-row ant-form-item" displaycontent="${value}"><div class="ant-col ant-form-item-label"><label class="ant-form-item-required" title="${label}：">${label}</label></div><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children">${value}</span></div></div></div>`).join('')}
+  </div>`
+
+const languageForm = () => `
+  <div class="education-experience_wrapper__afpuf">
+    <div class="rocket-row rocket-form-field-item" hidden><div class="rocket-col rocket-form-field-item-control"><span id="languageSkillInfoDTOList_0_guid"></span></div></div>
+    ${rocketRow('语种', rocketSelect('languageSkillInfoDTOList_0_type', '英语'), true)}
+    ${rocketRow('等级自评', rocketSelect('languageSkillInfoDTOList_0_selfAssessmentLevel'), true)}
+    ${rocketRow('相关证书', rocketSelect('languageSkillInfoDTOList_0_relatedCertificates', '', true), true)}
+    ${rocketRow('笔译经验', rocketSelect('languageSkillInfoDTOList_0_translationExperience'), true)}
+    ${rocketRow('口译经验', rocketSelect('languageSkillInfoDTOList_0_interpretationExperience'), true)}
+    ${rocketRow('留学/生活经验', rocketSelect('languageSkillInfoDTOList_0_studyOverseaLivingExperience'), true)}
+    ${rocketRow('证书附件', upload('languageSkillInfoDTOList_0_certificateFiles'), false)}
+  </div>`
+
+const certificateForm = () => `
+  <div>
+    ${rocketRow('证书名称', '<input type="text" id="personalCertificateList_0_certificateName" class="rocket-input" maxlength="200" placeholder="请输入证书名称">', true)}
+    ${rocketRow('证书附件', upload('personalCertificateList_0_certificateFiles'), true)}
+  </div>`
+
+const accountForm = () => `
+  <div class="education-experience_wrapper__afpuf">
+    ${antRow('社交平台', textInput('socialAccountInfoDTOList_0_platform', '请输入社交平台', '', 100), true)}
+    ${antRow('用户ID/URL', textInput('socialAccountInfoDTOList_0_account', '用户ID/URL', '', 500), true)}
+  </div>`
+
+const addButton = (label, rocket) => `<button type="button" class="${rocket ? 'rocket-btn' : 'ant-btn'} wrapper-education-experience_addBtn__P_Jlh ${rocket ? 'rocket-btn-block' : 'ant-btn-block'}"><img src="/campus/static/resume/file-add.png"><span>${label}</span></button>`
+
+document.getElementById('basic').innerHTML = state === 'basic-edit' ? basicEdit() : basicDisplay()
+
+document.getElementById('certificate').innerHTML = `${divider('个人证书')}<div class="wrapper-education-experience_list__mzlEG">${state === 'cert-edit' ? recordBlock('证书1', certificateForm(), true) : ''}${addButton('添加证书', true)}</div>`
+
+document.getElementById('education').innerHTML = `${divider('教育经历')}<div class="wrapper-education-experience_list__mzlEG"><form class="ant-form ant-form-horizontal">${state === 'edu-edit' ? recordBlock('教育经历1', educationEditForm(), true) : state === 'edu-saved' ? recordBlock('教育经历1', educationDisplayForm(), false) : ''}</form>${addButton('添加教育经历', false)}</div>`
+
+document.getElementById('language').innerHTML = `${divider('语言能力')}
+  <div class="rocket-row wrapper-education-experience_hasOtherLanguage__MZ4jz"><div class="rocket-col rocket-col-12"><div class="rocket-row rocket-form-field-item"><div class="rocket-col rocket-form-field-item-label"><label title="是否掌握母语以外的其他语言能力">是否掌握母语以外的其他语言能力</label></div><div class="rocket-col rocket-form-field-item-control"><div class="rocket-form-field-item-control-input"><div class="rocket-form-field-item-control-input-content"><div class="rocket-radio-group rocket-radio-group-outline"><label class="rocket-radio-wrapper rocket-radio-wrapper-checked"><span class="rocket-radio rocket-radio-checked"><input type="radio" class="rocket-radio-input" value="true"></span><span>是</span></label><label class="rocket-radio-wrapper"><span class="rocket-radio"><input type="radio" class="rocket-radio-input" value="false"></span><span>否</span></label></div></div></div></div></div></div>
+  <div class="wrapper-education-experience_list__mzlEG">${state === 'lang-edit' ? recordBlock('语言能力1', languageForm(), true) : ''}${addButton('添加语言能力', true)}</div>`
+
+document.getElementById('selfAssessment').innerHTML = `${divider('自我评价')}<div class="wrapper-education-experience_list__mzlEG">
+  <form class="ant-form ant-form-horizontal" style="display:${state === 'self-edit' ? 'block' : 'none'}">
+    <div class="wrapper-education-experience_title__Qsvyb">自我评价</div>
+    <div class="wrapper-education-experience_context__3oLq7"><div class="wrapper-education-experience_context-form__9hImE" style="padding-left:12px">
+      ${antRow('自我评价', textarea('selfAssessment', 5, 10000), false)}
+    </div>
+    <div class="wrapper-education-experience_saveBtn__9fa_D"><span class="wrapper-education-experience_innerBtn___laNo">取消</span><span class="wrapper-education-experience_innerBtn___laNo wrapper-education-experience_save__0Da6g">保存</span></div>
+    </div>
+  </form>
+  <button type="button" class="ant-btn wrapper-education-experience_addBtn__P_Jlh ant-btn-block" style="display:${state === 'self-edit' ? 'none' : 'block'}"><img src="/campus/static/resume/file-add.png"><span>添加自我评价</span></button>
+</div>`
+
+document.getElementById('account').innerHTML = `${divider('社交账号')}<div class="wrapper-education-experience_list__mzlEG"><form class="ant-form ant-form-horizontal">${state === 'account-edit' ? recordBlock('社交账号1', accountForm(), true) : ''}</form>${addButton('添加社交账号', false)}</div>`
+</script>
+</body>
+</html>
