@@ -5,7 +5,7 @@
   --ink-soft: #374151;
   --muted: #7a8290;
   --muted-2: #a2a9b3;
-  --canvas: #f5f6f7;
+  --canvas: #fbfcfa;
   --surface: #ffffff;
   --surface-soft: #f8f9fa;
   --line: #e7e9ec;
@@ -26,7 +26,7 @@
   --radius-md: 12px;
   --radius-lg: 18px;
   --sidebar: 88px;
-  --topbar: 74px;
+  --topbar: 0px;
   color-scheme: light;
 }
 
@@ -323,6 +323,11 @@ svg {
   background: rgb(255 255 255 / 92%);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(18px);
+}
+
+/* 侧栏产品不使用顶部工作台头栏，把纵向空间留给筛选和岗位内容。 */
+.topbar {
+  display: none;
 }
 
 .topbar-heading {
@@ -2863,7 +2868,7 @@ svg {
   gap: 12px;
   height: calc(100vh - var(--topbar));
   min-height: 620px;
-  padding: 16px 20px 20px;
+  padding: 10px 14px 14px;
 }
 
 .job-filterbar {
@@ -3020,7 +3025,7 @@ svg {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: #f5f7f6;
+  background: #f9faf8;
   border-right: 1px solid var(--line);
 }
 
@@ -3070,7 +3075,7 @@ svg {
   flex-direction: column;
   gap: 10px;
   min-height: 0;
-  padding: 12px;
+  padding: 10px;
   overflow: auto;
   scrollbar-gutter: stable;
 }
@@ -3260,7 +3265,7 @@ svg {
   min-height: 0;
   padding: 14px;
   overflow: hidden;
-  background: #f5f6f7;
+  background: #f9faf8;
   scroll-margin-top: 74px;
 }
 
