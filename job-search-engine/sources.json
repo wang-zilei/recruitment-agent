@@ -1,7 +1,7 @@
 {
   "schema_version": "sources-candidates.v1",
-  "generated_at": "2026-12-07T15:46:09.210Z",
-  "count": 59,
+  "generated_at": "2026-12-08T12:40:00.000+08:00",
+  "count": 61,
   "enabled_count": 1,
   "sources": [
     {
@@ -1404,6 +1404,55 @@
         "http_status": 200,
         "source_total": 424,
         "attribution": "verified_authorized_ats"
+      }
+    },
+    {
+      "source_id": "src_0a5ed37fa2a395c488fb92d0b945b8157faa02557ee40ff85a9aa95e6e6eab3e",
+      "company_name": "三一集团",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://sany.zhiye.com/campus/jobs",
+      "enabled": false,
+      "adapter_config": {
+        "list_endpoint": "https://sany.zhiye.com/api/Jobad/GetJobAdPageList",
+        "portal_id": "b9c08fd9-dae3-49f3-ab87-a6691c2f34fc",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "北森校招候选租户；公开列表、分页和详情契约已验证，官网归属待核验。"
+      },
+      "evidence": {
+        "probe": "collection_contract_verified",
+        "http_status": 200,
+        "source_total": 166,
+        "sample_jobs": 166
+      }
+    },
+    {
+      "source_id": "src_006c618c44a4248e47b4ffb0ca1a99ee38d48217ac6c5e3cb462208caa4ad468",
+      "company_name": "SK海力士大连",
+      "adapter": "tupu360",
+      "entry_url": "https://careersite.tupu360.com/skhynix/position/index?recruitmentType=CAMPUSRECRUITMENT",
+      "enabled": false,
+      "adapter_config": {
+        "tenant_id": "skhynix",
+        "list_endpoint": "https://careersite.tupu360.com/skhynix/position/nextPageList"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "Tupu360 校招候选租户；公开列表、分页和详情契约已验证，官网归属待核验。"
+      },
+      "evidence": {
+        "probe": "collection_contract_verified",
+        "http_status": 200,
+        "source_total": 7,
+        "sample_jobs": 7
       }
     }
   ]

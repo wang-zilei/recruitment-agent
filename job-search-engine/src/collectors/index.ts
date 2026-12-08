@@ -9,6 +9,13 @@ export {
   type FeishuSourceConfig,
 } from './feishu.ts';
 export {
+  beisenSource,
+  collectBeisenSnapshot,
+  normalizeBeisenJob,
+  type BeisenCollectorOptions,
+  type BeisenSourceConfig,
+} from './beisen.ts';
+export {
   collectHotjobSnapshot,
   hotjobDetailUrl,
   hotjobSource,
@@ -16,3 +23,11 @@ export {
   type HotjobCollectorOptions,
   type HotjobSourceConfig,
 } from './hotjob.ts';
+export {
+  collectTupu360Snapshot,
+  parseTupu360DetailHtml,
+  parseTupu360ListHtml,
+  tupu360Source,
+  type Tupu360CollectorOptions,
+  type Tupu360SourceConfig,
+} from './tupu360.ts';

@@ -4,17 +4,17 @@
 
 ## 结论
 
-从已知 10,425 条招聘 URL 中可识别出多个可复用的 ATS 家族。Feishu 和 Hotjob/大易已达到实际抓取岗位的状态；北森、Moka 已识别但未取得可用列表契约；Tupu360、Ajinga、Duomian、Workday、Xinrenxinshi、Hire66、iCIMS、BambooHR 作为下一批候选。
+从已知 10,425 条招聘 URL 中可识别出多个可复用的 ATS 家族。Feishu、Hotjob/大易、北森和 Tupu360 已达到实际抓取岗位的状态；Moka 已识别但未取得可用列表契约；Ajinga、Duomian、Workday、Xinrenxinshi、Hire66、iCIMS、BambooHR 作为下一批候选。
 
 ## 已识别家族
 
 | 家族 | 已知入口数 | 识别依据 | 当前状态 |
 | --- | ---: | --- | --- |
-| 北森/zhiye | 842 | `*.zhiye.com`、`BSGlobal` 公开壳页 | 已识别，列表 API 未定位 |
+| 北森/zhiye | 842 | `*.zhiye.com`、`BSGlobal` 公开壳页 | 已接入，1 个租户完成两次刷新 |
 | Moka | 346 | `app.mokahr.com` 租户路径 | 匿名入口 302，未到终态 |
 | Hotjob/大易 | 257 | `*.hotjob.cn`、`SU...` suite key | 已接入并抓取 |
 | Feishu | 135 | `*.jobs.feishu.cn` 和 Feishu 表单 | 已接入并抓取 |
-| Tupu360 | 22 | `*.tupu360.com`、`careersite.tupu360.com` | 页面可访问，列表 API 未定位 |
+| Tupu360 | 22 | `*.tupu360.com`、`careersite.tupu360.com` | 已接入，1 个租户完成两次刷新 |
 | Ajinga | 8 | `www.ajinga.com` 招聘路径 | 壳页可访问，列表 API 未定位 |
 | Workday | 7 | `*.myworkdayjobs.com`、`*.myworkdaysite.com` | 公共 API 本次返回 429 |
 | Duomian | 7 | `www.duomian.com/project/...` | 页面有岗位信号，未验证接口 |
@@ -27,7 +27,7 @@
 
 | 平台 | HTTP | 响应判断 | 下一步 |
 | --- | ---: | --- | --- |
-| Tupu360 | 200 | 约 31KB HTML，未检出内嵌岗位数组 | 从公开 JS 找列表 API |
+| Tupu360 | 200 | PC 入口 HTML 含 `positionCount`；公开 `nextPageList` 返回 HTML | 扩租户并核验详情标题差异 |
 | Ajinga | 200 | 约 3.5KB 壳页 | 找公开列表接口 |
 | Duomian | 200 | 约 7KB，含岗位相关标记 | 检查页面结构与接口 |
 | Xinrenxinshi | 200 | 约 3.5KB 壳页 | 找公开列表接口 |
@@ -44,7 +44,7 @@
 
 ## 推荐顺序
 
-1. **Tupu360**：入口数量最多，优先定位公开岗位列表接口。
+1. **北森和 Tupu360**：各再抽 2 至 3 个租户，核验同平台差异和官网归属。
 2. **Ajinga**：多个公司共用清晰的 `/recruiting/company/{id}/job-list` 路径。
 3. **Duomian**：路径简单，适合先验证项目和岗位详情关联。
 4. **Workday**：请求受限保持观察，不绕过 429。

@@ -3,14 +3,23 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
-import { collectFeishuSnapshot, collectHotjobSnapshot, type FeishuSourceConfig, type HotjobSourceConfig } from './collectors/index.ts';
+import {
+  collectBeisenSnapshot,
+  collectFeishuSnapshot,
+  collectHotjobSnapshot,
+  collectTupu360Snapshot,
+  type BeisenSourceConfig,
+  type FeishuSourceConfig,
+  type HotjobSourceConfig,
+  type Tupu360SourceConfig,
+} from './collectors/index.ts';
 import { emptyJobIndex, ingestJobSnapshot } from './model/index.ts';
 import { loadJobIndex, saveJobIndex } from './store/json-store.ts';
 
 const registrySourceSchema = z.object({
   source_id: z.string().regex(/^src_[a-f0-9]{64}$/),
   company_name: z.string().trim().min(1),
-  adapter: z.enum(['feishu_atsx', 'hotjob_dayee']),
+  adapter: z.enum(['feishu_atsx', 'hotjob_dayee', 'beisen_zhiye', 'tupu360']),
   entry_url: z.string().url(),
   enabled: z.boolean(),
   adapter_config: z.record(z.string(), z.string().or(z.number())),
@@ -109,10 +118,51 @@ function hotjobConfig(source: RegistrySource): HotjobSourceConfig {
   };
 }
 
+function beisenConfig(source: RegistrySource): BeisenSourceConfig {
+  const listEndpoint = source.adapter_config.list_endpoint;
+  if (typeof listEndpoint !== 'string') throw new Error('beisen_config_incomplete');
+  return {
+    companyName: source.company_name,
+    entryUrl: source.entry_url,
+    tenantId: typeof source.adapter_config.tenant_id === 'string' ? source.adapter_config.tenant_id : null,
+    listEndpoint,
+    portalId: typeof source.adapter_config.portal_id === 'string' ? source.adapter_config.portal_id : null,
+    recruitmentType: source.scope.recruitment_types[0] ?? 'unknown',
+    detailPath: typeof source.adapter_config.detail_path === 'string' ? source.adapter_config.detail_path : null,
+    scope: source.scope,
+    attributionStatus: source.enabled ? 'verified_authorized_ats' : 'unverified',
+    autoRefreshEligible: source.enabled,
+    refreshReasonCodes: source.enabled ? [] : ['official_attribution_pending'],
+  };
+}
+
+function tupu360Config(source: RegistrySource): Tupu360SourceConfig {
+  const listEndpoint = source.adapter_config.list_endpoint;
+  if (typeof listEndpoint !== 'string') throw new Error('tupu360_config_incomplete');
+  return {
+    companyName: source.company_name,
+    entryUrl: source.entry_url,
+    tenantId: typeof source.adapter_config.tenant_id === 'string' ? source.adapter_config.tenant_id : null,
+    listEndpoint,
+    recruitmentType: source.scope.recruitment_types[0] ?? 'unknown',
+    scope: source.scope,
+    attributionStatus: source.enabled ? 'verified_authorized_ats' : 'unverified',
+    autoRefreshEligible: source.enabled,
+    refreshReasonCodes: source.enabled ? [] : ['official_attribution_pending'],
+  };
+}
+
 async function collect(source: RegistrySource) {
   if (source.adapter === 'feishu_atsx') return collectFeishuSnapshot(feishuConfig(source));
   if (source.adapter === 'hotjob_dayee') {
     return collectHotjobSnapshot(hotjobConfig(source), {
+      fetchDetails: options.details,
+      detailIntervalMs: options['detail-interval-ms'] ? Number(options['detail-interval-ms']) : undefined,
+    });
+  }
+  if (source.adapter === 'beisen_zhiye') return collectBeisenSnapshot(beisenConfig(source));
+  if (source.adapter === 'tupu360') {
+    return collectTupu360Snapshot(tupu360Config(source), {
       fetchDetails: options.details,
       detailIntervalMs: options['detail-interval-ms'] ? Number(options['detail-interval-ms']) : undefined,
     });
