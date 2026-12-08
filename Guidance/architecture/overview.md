@@ -60,21 +60,21 @@ recruitment-agent/
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- 四个 ATS 保持独立；`sites/` 登记阿里/字节；京东走显式 legacy 路由，最新实站验收见 `Guidance/status.md`。
+- 四个 ATS 保持独立；`sites/` 登记阿里/字节/平安；京东走显式 legacy 路由。平安支持 `add_record` 与受限 `save_record`，多记录按保存后新增状态机执行。
 - Hotjob Dayee 已通过专用运行时 Fixture；真实页面写入前必须确认 60 秒自动保存。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 
 ## 表单覆盖与 AI 边界
 1. 标准 ATS：先 Moka，再北森，后大易；优先打磨通用准确率。
 2. 大厂清单：`sites/` 登记已取证自研站点，按 origin+pathname 匹配，结构由适配器最终裁决。
-3. 三层路由：标准 ATS 优先；未命中后匹配大厂清单；仍未命中才启用通用原生层。专用路径失败不得降级。见 `docs/generic-fill-fallback.md`。
-4. 通用层是主力而非兜底：门槛为「招聘语义 + 至少 1 个唯一简历字段」，覆盖 text / textarea / select / date / month / radio / checkbox；popup 类交平台路由。
-5. AI 只在规则、字段目录和适配器覆盖不足时启用，输出结构化结果，不执行 DOM。
+3. 三层路由：标准 ATS 优先；未命中后匹配大厂清单；仍未命中才启用通用 AI 路由。专用路径失败不得降级。见 `docs/generic-fill-fallback.md`。
+4. 通用层统一使用 `PageSnapshot -> PageModel -> FillPlan -> FormExecutor -> Readback`，覆盖文本、选择、日期、自定义弹层和多记录；不再维护第二套 `generic-fill` 引擎。
+5. AI 只在本地规则、字段目录和适配器覆盖不足时启用，只返回字段 ID、标准资料路径或候选 ID，不生成个人事实、不执行 DOM。
 
 ## 关键边界
 - 插件负责 DOM 操作，模型不直接操作浏览器。
 - 服务端只接收清洗后的页面结构和最小必要资料。
 - 执行成功必须有回读证据；字段覆盖率只统计唯一页面字段，结构按钮成功不计入字段成功数。
-- 宿主自动保存的站点每次运行都需明确确认；取消时不修改页面。
-- 真实页面问题先补结构化诊断，再取局部 DOM，最后才使用 OuterHTML 或源码；全量真实 Chrome 验收尚未完成。
-- 岗位检索引擎已实现 `OfficialSource -> JobPosting -> JobVersion -> SourceObservation -> SearchDocument` 和 Feishu 极兔列表刷新；只用无状态 HTTP，`job-discovery` 提供上游 CLI，Logo 主目录仍为 `assets/company-logos/by-company/`。
+- 宿主自动保存的站点每次运行都需明确确认；平安仅允许当前记录表单的 `save_record`，最终提交、上传和条款仍禁止。
+- 大厂表单先读源码数据契约与全状态 DOM，再补诊断和 Fixture；失败作用域区分字段、记录、记录组和整页。
+- 岗位检索引擎已实现 `OfficialSource -> JobPosting -> JobVersion -> SourceObservation -> SearchDocument`、66 个候选来源和 Feishu/Hotjob/北森/Tupu360 采集器；5 个启用来源两次刷新稳定，下一步优先补 Tupu360 归属并继续扩北森租户。
