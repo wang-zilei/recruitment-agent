@@ -6,6 +6,7 @@ import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { profileSchema, type FillAction, type PageSnapshot, type Profile } from '@recruitment/contracts'
 import { meituanSiteAdapter } from '../src/sites/meituan'
+import { companySiteAdapters } from '../src/sites'
 
 const url = 'https://zhaopin.meituan.com/web/personal-center/resume-detail?type=campus&mode=edit'
 
@@ -51,6 +52,13 @@ async function fixtureBundle() {
   })
 }
 
+async function backgroundBundle() {
+  return build({
+    entryPoints: [new URL('../src/background.ts', import.meta.url).pathname],
+    bundle: true, write: false, format: 'iife', globalName: 'meituanBackground', platform: 'browser',
+  })
+}
+
 async function runFixture() {
   const html = await readFile(new URL('../../fixtures/meituan/application.html', import.meta.url), 'utf8')
   const bundle = await fixtureBundle()
@@ -75,11 +83,14 @@ test('美团只识别校招编辑态，并能采集 MTD 模块和控件', async 
       const viewDetected = site.detect(document)
       history.replaceState({}, '', editUrl.replace('type=campus', 'type=social'))
       const socialDetected = site.detect(document)
+      history.replaceState({}, '', 'https://zhaopin.meituan.com/web/delivery-confirm?jobUnionId=TEST')
+      const deliveryDetected = site.detect(document)
       history.replaceState({}, '', editUrl)
       return {
         detected: site.detect(document),
         viewDetected,
         socialDetected,
+        deliveryDetected,
         platforms: (site.capture(document).sections || []).map(section => section.sectionId),
         fieldCount: site.capture(document).fields.length,
         hasSaveButton: !!fixture.querySelector('.save_btn'),
@@ -88,6 +99,7 @@ test('美团只识别校招编辑态，并能采集 MTD 模块和控件', async 
     assert.equal(output.detected, true)
     assert.equal(output.viewDetected, false)
     assert.equal(output.socialDetected, false)
+    assert.equal(output.deliveryDetected, true)
     assert.ok(output.platforms.includes('basic'))
     assert.ok(output.platforms.includes('education'))
     assert.ok(output.fieldCount > 10)
@@ -95,6 +107,12 @@ test('美团只识别校招编辑态，并能采集 MTD 模块和控件', async 
   } finally {
     await browser.close()
   }
+})
+
+test('美团投递页注册为独立站点路由，不再进入通用层', () => {
+  const routes = companySiteAdapters.filter(entry => entry.adapter === meituanSiteAdapter).map(entry => entry.url)
+  assert.ok(routes.includes('https://zhaopin.meituan.com/web/personal-center/resume-detail'))
+  assert.ok(routes.includes('https://zhaopin.meituan.com/web/delivery-confirm'))
 })
 
 test('美团 MTD Fixture 完成增栏、写入、联动展开和逐字段回读，且不点保存', async () => {
@@ -180,6 +198,59 @@ test('美团已有值保护且不生成 save_record', async () => {
     }, testProfile())
     assert.equal(output.nameManual, 'existing_value_preserved')
     assert.equal(output.hasSaveRecord, false)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团隔离世界通过后台 MAIN world 执行 React 下拉处理器', async () => {
+  const html = await readFile(new URL('../../fixtures/meituan/application.html', import.meta.url), 'utf8')
+  const [siteBundle, workerBundle] = await Promise.all([fixtureBundle(), backgroundBundle()])
+  const browser = await chromium.launch()
+  try {
+    const target = await browser.newPage({ serviceWorkers: 'block' })
+    await target.route('**/*', route => route.request().isNavigationRequest()
+      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+      : route.abort())
+    await target.goto(url)
+    await target.addScriptTag({ content: `${siteBundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+    await target.addScriptTag({ content: `${workerBundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+    const output = await target.evaluate(async () => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      const worker = (window as unknown as { meituanBackground: { meituanPageAction: (payload: unknown) => Promise<{ handled: boolean }> } }).meituanBackground
+      const add = document.querySelector<HTMLElement>('.edu_experience_edit .list_add')!
+      add.click()
+      const record = Array.from(document.querySelectorAll<HTMLElement>('.edu_experience_edit > .model_list')).at(-1)!
+      const select = record.querySelector<HTMLElement>('.mtd-select')!
+      Object.assign(select, {
+        __reactInternalInstance$test: {
+          memoizedProps: {
+            onFetchData: async (filter: string) => [{ id: 'SCHOOL_1', name: filter }],
+            onChange: (option: { name: string }) => {
+              const label = select.querySelector<HTMLElement>('.mtd-select-filter-label')!
+              label.textContent = option.name
+              label.title = option.name
+              label.classList.remove('mtd-select-filter-hint')
+            },
+          },
+          return: null,
+        },
+      })
+      ;(globalThis as unknown as { chrome: unknown }).chrome = {
+        runtime: {
+          id: 'test',
+          sendMessage: async (message: { payload: unknown }) => ({ ok: true, data: await worker.meituanPageAction(message.payload) }),
+        },
+      }
+      const snapshot = site.capture(document)
+      const field = snapshot.fields.filter(item => item.sectionId === 'education' && item.name === 'school').at(-1)!
+      const outcome = await site.execute(document, {
+        actionId: 'bridge', fieldId: field.fieldId, type: 'select_option', value: '北京大学', source: { type: 'rule' }, confidence: 1, recordIndex: field.recordIndex,
+      }, new AbortController().signal)
+      return { outcome, selected: select.querySelector<HTMLElement>('.mtd-select-filter-label')?.getAttribute('title') }
+    })
+    assert.deepEqual(output.outcome, { status: 'filled', verified: true, reason: 'verified' })
+    assert.equal(output.selected, '北京大学')
   } finally {
     await browser.close()
   }

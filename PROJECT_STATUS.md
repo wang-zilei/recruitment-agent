@@ -53,11 +53,12 @@
 
 ## 美团校招适配
 
-1. 已实现 `zhaopin.meituan.com/web/personal-center/resume-detail?type=campus&mode=edit` 的 `meituan-mtd-v1`；预览态、社招和不符结构均停止，不降级通用层。
+1. 已实现 `zhaopin.meituan.com/web/personal-center/resume-detail?type=campus&mode=edit` 与 `/web/delivery-confirm` 的 `meituan-mtd-v1`；预览态、社招和不符结构均停止，不降级通用层。
 2. 页面为 React + MobX + MTD，实站覆盖 11 个模块、101 个初始字段、重复记录、远程下拉、年月面板、复选框和二级级联。
 3. 页面没有分记录保存；字段仅更新内存，页尾一次校验并 `POST /api/official/resume/save`。适配器只允许 `add_record`，禁止 `save_record`、隐私勾选、上传和页尾保存。
-4. Fixture 与真实 Chrome 控件级验收通过：脱敏合成资料 41/41 字段回读、9 次增栏、保存 0、隐私勾选 0、残留弹层 0；尚未使用真实确认简历完成最终验收。
-5. 运行时新增 `refreshAfterWrite`，美团每完成一个字段写入后重新采集和规划，处理学校→学院→专业和英语→考试/分数等动态门控。详见 `docs/meituan-site-evidence.md`。
+4. 真实日志曾显示投递页 27 字段仅 0–2 个写入，根因是 `/web/delivery-confirm` 未注册专用路由；现已修复，并新增 MAIN world 白名单 React 桥接。
+5. 运行时新增 `refreshAfterWrite`，美团每完成一个字段写入后重新采集和规划，处理学校→学院→专业和英语→考试/分数等动态门控。
+6. Fixture、投递路由和隔离世界桥接共 5 项测试通过；真实 Chrome 控件级结果为脱敏合成资料 41/41、9 次增栏、保存 0、隐私勾选 0、残留弹层 0。尚未使用真实确认简历完成最终验收。详见 `docs/meituan-site-evidence.md`。
 ## 京东校招当前基线
 
 1. v0.1.34 虽然注入旧京东适配器，但新路由未调用它；京东 hash 路由没有唯一 `<form>`，因此被通用层判为未识别。

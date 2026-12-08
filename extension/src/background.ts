@@ -20,6 +20,12 @@ const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'c
 const logSchema = z.object({ at: z.string(), sessionId: z.string().nullable(), hostname: z.string().max(300), status: z.string().max(100), extensionVersion: z.string().max(100), runtimeVersion: z.string().max(100), platform: z.enum(platformIds).optional(), parser: z.string().max(100), summary: summarySchema, coverage: fieldCoverageSchema.optional(), results: z.array(fieldResultSchema).max(2000), diagnostics: z.array(diagnosticLogSchema).max(500).optional() }).strict()
 const idSchema = z.string().min(1).max(200)
 const tabReference = z.object({ tabId: z.number().int().nonnegative() }).strict()
+const meituanPageActionSchema = z.object({
+  id: z.string().regex(/^mt-[a-z0-9-]+$/).max(80),
+  kind: z.enum(['activate', 'hover', 'select']),
+  value: z.string().max(2000).optional(),
+  region: z.boolean().optional(),
+}).strict()
 const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'INSPECT_PAGE', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS'])
 
 /** Prevents a wedged content runtime from leaving a side-panel action pending forever. */
@@ -33,6 +39,68 @@ async function within<T>(operation: Promise<T>, timeout: number, code: string): 
   } finally {
     if (timer) clearTimeout(timer)
   }
+}
+
+/** Runs one whitelisted MTD component action in the page world where React props are visible. */
+export async function meituanPageAction(payload: z.infer<typeof meituanPageActionSchema>): Promise<{ handled: boolean; reason?: string }> {
+  const clean = (value: unknown) => String(value || '').replace(/\s+/g, ' ').trim()
+  const normalize = (value: unknown) => clean(value).toLowerCase().replace(/[\s()（）_\-/.]+/g, '')
+  const propsChain = (element: Element): Record<string, unknown>[] => {
+    const key = Object.keys(element).find(item => item.startsWith('__reactInternalInstance$'))
+    let fiber = key ? (element as unknown as Record<string, { return?: unknown; memoizedProps?: Record<string, unknown> } | undefined>)[key] : undefined
+    const output: Record<string, unknown>[] = []
+    for (let depth = 0; depth < 12 && fiber; depth++) {
+      if (fiber.memoizedProps) output.push(fiber.memoizedProps)
+      fiber = fiber.return as typeof fiber
+    }
+    return output
+  }
+  const optionLabel = (option: Record<string, unknown>) => clean(option.name || option.label || option.value)
+  const exactOption = (target: string, options: Record<string, unknown>[], region = false) => {
+    const wanted = clean(target)
+    const exact = options.filter(option => optionLabel(option) === wanted)
+    if (exact.length === 1) return exact[0]
+    const normalized = options.filter(option => normalize(optionLabel(option)) === normalize(wanted))
+    if (normalized.length === 1) return normalized[0]
+    if (!region) return undefined
+    const suffix = /(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市|地区|盟|县|区)$/
+    const loose = options.filter(option => normalize(optionLabel(option).replace(suffix, '')) === normalize(wanted.replace(suffix, '')))
+    return loose.length === 1 ? loose[0] : undefined
+  }
+  const element = document.querySelector(`[data-recruitment-meituan-id="${payload.id}"]`)
+  if (!element) return { handled: false, reason: 'element_unavailable' }
+  if (payload.kind === 'select') {
+    const component = propsChain(element).filter(props => typeof props.onFetchData === 'function' && typeof props.onChange === 'function').at(-1)
+    if (!component) return { handled: false, reason: 'react_select_unavailable' }
+    let options: Record<string, unknown>[] = []
+    for (const filter of [payload.value || '', '']) {
+      try {
+        const result = await (component.onFetchData as (value: string) => unknown)(filter)
+        if (Array.isArray(result)) options = result.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+      } catch { /* Try the empty filter before reporting the option missing. */ }
+      if (exactOption(payload.value || '', options, payload.region)) break
+    }
+    const option = exactOption(payload.value || '', options, payload.region)
+    if (!option) return { handled: false, reason: 'page_option_not_found' }
+    await (component.onChange as (value: Record<string, unknown>) => unknown)(option)
+    return { handled: true }
+  }
+  const target = element.matches('[role="button"]')
+    ? element
+    : element.querySelector('[role="button"]') || element.closest('[role="button"]') || element
+  const names = payload.kind === 'hover' ? ['onMouseEnter', 'onMouseOver', 'onMouseMove', 'onMouseDown', 'onClick'] : ['onMouseDown', 'onClick']
+  for (const props of propsChain(target)) {
+    for (const name of names) {
+      const handler = props[name]
+      if (typeof handler !== 'function') continue
+      await handler({
+        type: name, target, currentTarget: target, button: 0, nativeEvent: {},
+        preventDefault() {}, stopPropagation() {}, isDefaultPrevented() { return false }, isPropagationStopped() { return false },
+      })
+      return { handled: true }
+    }
+  }
+  return { handled: false, reason: 'react_handler_unavailable' }
 }
 
 
@@ -203,6 +271,18 @@ export function createBackground(api: typeof chrome) {
             state.connection = input
             state.cache = { resumes: workspace.resumes, activeResumeId: workspace.activeResumeId, installId: state.installId, connected: true, offline: false }
             data = bridgeStatus(state)
+            break
+          }
+          case 'MEITUAN_PAGE_ACTION': {
+            if (panel) throw new ClientError('content_only', 403)
+            const input = meituanPageActionSchema.parse(message.payload)
+            const results = await api.scripting.executeScript({
+              target: { tabId },
+              world: 'MAIN',
+              func: meituanPageAction,
+              args: [input],
+            })
+            data = results[0]?.result || { handled: false, reason: 'page_world_unavailable' }
             break
           }
           case 'AUTO_CONNECT': {

@@ -151,8 +151,9 @@ const honorAwards = (profile: Profile) => profile.awards.filter(row => !/竞赛|
 function isResumeUrl(value: string): boolean {
   try {
     const url = new URL(value)
-    return url.origin === 'https://zhaopin.meituan.com'
-      && url.pathname === '/web/personal-center/resume-detail'
+    if (url.origin !== 'https://zhaopin.meituan.com') return false
+    if (url.pathname === '/web/delivery-confirm') return true
+    return url.pathname === '/web/personal-center/resume-detail'
       && url.searchParams.get('type') === 'campus'
       && url.searchParams.get('mode') === 'edit'
   } catch { return false }
@@ -708,7 +709,27 @@ function pointer(element: Element) {
 }
 
 /** MTD ignores untrusted pointer events for some menu portals; invoke the owning React handler first. */
-function activate(element: Element) {
+type PageAction = { handled: boolean; reason?: string }
+
+async function pageWorldAction(element: Element, kind: 'activate' | 'hover' | 'select', payload: { value?: string; region?: boolean } = {}): Promise<PageAction> {
+  if (typeof chrome === 'undefined' || !chrome.runtime?.id) return { handled: false, reason: 'extension_bridge_unavailable' }
+  const id = `mt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  element.setAttribute('data-recruitment-meituan-id', id)
+  try {
+    const response = await chrome.runtime.sendMessage({
+      source: 'recruitment-content-page-world',
+      op: 'MEITUAN_PAGE_ACTION',
+      payload: { id, kind, ...payload },
+    }) as { ok?: boolean; data?: PageAction; error?: string } | undefined
+    return response?.ok && response.data ? response.data : { handled: false, reason: response?.error || 'page_world_unavailable' }
+  } finally {
+    element.removeAttribute('data-recruitment-meituan-id')
+  }
+}
+
+async function activate(element: Element) {
+  const action = await pageWorldAction(element, 'activate')
+  if (action.handled) return
   const target = element.matches('[role="button"]')
     ? element
     : element.querySelector<HTMLElement>('[role="button"]') || element.closest<HTMLElement>('[role="button"]') || element
@@ -732,6 +753,13 @@ function hover(element: Element) {
   element.dispatchEvent(new view.MouseEvent('mouseover', { bubbles: true, cancelable: true, view }))
   element.dispatchEvent(new view.MouseEvent('mouseenter', { bubbles: false, cancelable: true, view }))
   element.dispatchEvent(new view.MouseEvent('mousemove', { bubbles: true, cancelable: true, view }))
+}
+
+async function hoverReact(element: Element): Promise<boolean> {
+  const action = await pageWorldAction(element, 'hover')
+  if (action.handled) return true
+  hover(element)
+  return false
 }
 
 function closePopups(document: Document) {
@@ -814,6 +842,9 @@ function exactRemoteOption(target: string, options: Record<string, unknown>[], r
 }
 
 async function chooseReactSelect(trigger: HTMLElement, value: string, region: boolean): Promise<boolean> {
+  const action = await pageWorldAction(trigger, 'select', { value, region })
+  if (action.handled) return true
+  if (action.reason === 'page_option_not_found') throw new Error('page_option_not_found')
   const candidates = reactPropsChain(trigger).filter(props => typeof props.onFetchData === 'function' && typeof props.onChange === 'function')
   const props = candidates.at(-1)
   if (!props) return false
@@ -838,7 +869,7 @@ async function chooseSelect(unit: Unit, value: string, signal: AbortSignal) {
     if (await until(unit.trigger, () => normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(value), 1200, signal)) return
   }
   const filter = unit.trigger.querySelector<HTMLElement>('.mtd-select-filter') || unit.trigger
-  activate(filter)
+  await activate(filter)
   const opened = await until(unit.trigger, () => !!visibleBy<HTMLElement>('.mtd-select-popup-wrapper', document), 1800, signal)
   if (!opened) throw new Error('popup_not_opened')
   const popup = () => visibleBy<HTMLElement>('.mtd-select-popup-wrapper', document)
@@ -855,7 +886,7 @@ async function chooseSelect(unit: Unit, value: string, signal: AbortSignal) {
   }
   if (!option) { closePopups(document); throw new Error('page_option_not_found') }
   option.scrollIntoView({ block: 'nearest' })
-  activate(option)
+  await activate(option)
   await until(unit.trigger, () => !popup(), 1200, signal)
   await pause(unit.element, 120, signal)
 }
@@ -874,14 +905,14 @@ async function chooseDate(unit: Unit, value: string, signal: AbortSignal) {
   const popup = () => visibleDatePopup(document)
   const yearButton = popup()?.querySelector<HTMLElement>('.mtd-month-calendar-year-btn')
   if (!yearButton) throw new Error('date_panel_missing')
-  activate(yearButton)
+  await activate(yearButton)
   if (!await until(unit.element, () => !!popup()?.querySelector('.mtd-year-panel'), 1200, signal)) throw new Error('date_panel_missing')
   for (let attempt = 0; attempt < 12; attempt++) {
     const yearNode = Array.from(popup()?.querySelectorAll<HTMLElement>('.mtd-year-panel-list-data') || [])
       .filter(visible)
       .find(node => clean(node.textContent) === year && !node.closest('.disabled-year'))
     if (yearNode) {
-      activate(yearNode)
+      await activate(yearNode)
       await pause(unit.element, 140, signal)
       break
     }
@@ -890,14 +921,14 @@ async function chooseDate(unit: Unit, value: string, signal: AbortSignal) {
     if (!from || !to) throw new Error('date_panel_missing')
     const switcher = popup()?.querySelector<HTMLElement>(Number(year) < from ? '.mtd-month-calendar-year-header .left-switcher' : '.mtd-month-calendar-year-header .right-switcher')
     if (!switcher) throw new Error('date_out_of_range')
-    activate(switcher)
+    await activate(switcher)
     await pause(unit.element, 120, signal)
   }
   const monthNode = Array.from(popup()?.querySelectorAll<HTMLElement>('.mtd-month-panel-list-data') || [])
     .filter(visible)
     .find(node => clean(node.textContent) === `${Number(month)}月` && !node.closest('.disabled-month'))
   if (!monthNode) throw new Error('date_out_of_range')
-  activate(monthNode)
+  await activate(monthNode)
   await until(unit.element, () => !popup(), 1200, signal)
   await pause(unit.element, 120, signal)
 }
@@ -906,7 +937,7 @@ async function chooseCascade(unit: Unit, values: string[], signal: AbortSignal) 
   if (!unit.trigger || !values.length) throw new Error('unsafe_or_unavailable_control')
   const document = documentOf(unit.element)
   const filter = unit.trigger.querySelector<HTMLElement>('.mtd-select-filter') || unit.trigger
-  activate(filter)
+  await activate(filter)
   if (!await until(unit.trigger, () => !!visibleBy<HTMLElement>('.mtd-cascader-popup-wrapper', document), 1800, signal)) throw new Error('popup_not_opened')
   const popup = () => visibleBy<HTMLElement>('.mtd-cascader-popup-wrapper', document)
   for (const [index, value] of values.entries()) {
@@ -918,11 +949,11 @@ async function chooseCascade(unit: Unit, values: string[], signal: AbortSignal) 
     if (!node) { closePopups(document); throw new Error('page_option_not_found') }
     node.scrollIntoView({ block: 'nearest' })
     if (index < values.length - 1) {
-      hover(node)
-      if (!await until(unit.element, () => Array.from(popup()?.querySelectorAll<HTMLElement>('.mtd-cascader-menu') || []).filter(visible).length > index + 1, 1000, signal)) activate(node)
+      await hoverReact(node)
+      if (!await until(unit.element, () => Array.from(popup()?.querySelectorAll<HTMLElement>('.mtd-cascader-menu') || []).filter(visible).length > index + 1, 1000, signal)) await activate(node)
       if (!await until(unit.element, () => Array.from(popup()?.querySelectorAll<HTMLElement>('.mtd-cascader-menu') || []).filter(visible).length > index + 1, 1000, signal)) throw new Error('cascade_menu_missing')
     } else {
-      activate(node)
+      await activate(node)
       await until(unit.element, () => !popup(), 1200, signal)
     }
     await pause(unit.element, 120, signal)
@@ -931,7 +962,7 @@ async function chooseCascade(unit: Unit, values: string[], signal: AbortSignal) 
 
 async function chooseCheckbox(unit: Unit, signal: AbortSignal) {
   const input = unit.element as HTMLInputElement
-  if (!input.checked) activate(unit.trigger || input)
+  if (!input.checked) await activate(unit.trigger || input)
   await pause(input, 140, signal)
 }
 
@@ -942,7 +973,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const before = recordNodes(module).length
   const button = addControlFor(module)
   if (!button) return { status: 'failed' as const, verified: false, reason: 'record_add_unavailable' }
-  pointer(button)
+  await activate(button)
   const grew = await until(button, () => recordNodes(module).length > before, 3000, signal)
   return grew ? { status: 'filled' as const, verified: true, reason: 'verified' } : { status: 'failed' as const, verified: false, reason: 'record_not_added' }
 }
@@ -1007,7 +1038,7 @@ export const meituanSiteAdapter: SiteAdapter = {
   detect: root => {
     const document = documentOf(root)
     return isResumeUrl(document.URL)
-      && !!document.querySelector('.page_resume_detail_mode_edit .resume_detail_edit')
+      && !!document.querySelector('.resume_detail_edit')
       && !!document.querySelector('.resume_detail_edit .base_info_edit')
       && document.querySelectorAll('.resume_detail_edit > .model_edit').length >= 4
   },

@@ -13,4 +13,5 @@ export const companySiteAdapters: readonly CompanyRouteEntry[] = [
   { url: 'https://jobs.bytedance.com/campus/resume/edit', adapter: bytedanceSiteAdapter },
   { url: 'https://talent.pingan.com/recruit/personalcenter.html', adapter: pinganSiteAdapter },
   { url: 'https://zhaopin.meituan.com/web/personal-center/resume-detail', adapter: meituanSiteAdapter },
+  { url: 'https://zhaopin.meituan.com/web/delivery-confirm', adapter: meituanSiteAdapter },
 ]
