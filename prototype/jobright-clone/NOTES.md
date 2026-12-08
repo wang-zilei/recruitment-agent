@@ -26,7 +26,7 @@ cd /Users/admin/Documents/ChatGPT/recruitment-agent
 python3 -m http.server 8123
 ```
 
-打开 `http://127.0.0.1:8123/prototype/jobright-clone/`。从仓库根目录启动才能读取公司 Logo 资产。
+打开 `http://127.0.0.1:8123/prototype/jobright-clone/`。也可以直接打开 `index.html`，页面脚本已按非模块方式加载；从仓库根目录启动 HTTP 服务时可使用同一套 Logo 相对路径。
 
 ## 改了什么（对照原版）
 - 侧栏只保留：推荐岗位、简历管理、秒投插件、设置。
