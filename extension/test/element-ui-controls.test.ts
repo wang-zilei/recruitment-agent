@@ -154,3 +154,30 @@ test('残留弹层只拦截点击动作，纯写入继续，且级联不被上�
     await browser.close()
   }
 })
+
+test('通用层按重复兄弟节点识别记录与增栏，不依赖平台专用选择器', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async () => {
+      const fixture = (window as unknown as { genericFixture: { PageCapture: new (root: Document, adapter: unknown) => { capture: () => { fields: Array<{ fieldId: string; label: string }>; repeatableGroups: Array<{ groupId: string; canonicalGroup: string | null; recordCount: number; addButtonId: string | null }> } }; genericCaptureAdapter: unknown; FormExecutor: new (capture: unknown, decision?: unknown, adapter?: unknown) => { executeAction: (action: unknown, signal?: AbortSignal) => Promise<{ status: string; reason: string; verified: boolean }> }; genericControlAdapter: unknown } }).genericFixture
+      const capture = new fixture.PageCapture(document, fixture.genericCaptureAdapter)
+      const snapshot = capture.capture()
+      const group = snapshot.repeatableGroups.find(item => item.canonicalGroup === 'education')
+      const executor = new fixture.FormExecutor(capture, undefined, fixture.genericControlAdapter)
+      const added = group ? await executor.executeAction({ actionId: 'expand', fieldId: group.addButtonId, type: 'add_record', value: '', source: { type: 'rule' }, confidence: 1, groupId: group.groupId, recordIndex: group.recordCount, waitFor: 'record_count', afterRecordIndex: -1 }) : null
+      const after = capture.capture()
+      return {
+        group: group ? { recordCount: group.recordCount, hasAdd: !!group.addButtonId } : null,
+        added,
+        afterCount: after.repeatableGroups.find(item => item.canonicalGroup === 'education')?.recordCount ?? 0,
+        recordFields: after.fields.filter(field => field.label === '毕业学校').length,
+      }
+    })
+    assert.deepEqual(output.group, { recordCount: 2, hasAdd: true })
+    assert.equal(output.added?.status, 'filled')
+    assert.equal(output.afterCount, 3)
+    assert.equal(output.recordFields, 3)
+  } finally {
+    await browser.close()
+  }
+})

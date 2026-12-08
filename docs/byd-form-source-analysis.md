@@ -365,3 +365,15 @@ cascaderValue: isMultiCode(value) ? value.split("-") : value；isMultiCode = /^\
 | 是否全日制、是否统招、语种被判 `user_only_control` | 采集时前置字段为空，这些条件字段渲染的是 disabled 分支 | 写入成功后重采集，发现新增可写字段就再规划一次（每轮最多 2 次） |
 
 仍需实站验证：弹层收起策略在真实 Element UI 动画下的成功率，以及条件字段重规划的触发次数。
+
+## 13. 0.2.6 追加：记录识别、一次性增栏与分析可见反馈
+
+本节仍然只用通用层，不引入任何站点专用适配器。
+
+| 问题 | 通用层做法 |
+| --- | --- |
+| 记录容器不在 `recordSelector` 里，记录归属和增栏失败 | `recordContainers` 增加平台无关兜底：同一父节点下结构相同、且都承载多个控件的重复兄弟节点视为记录（`.list-form-container` 这类结构无需专用选择器） |
+| 每次增栏都重新分析，页面分阶段 | `expandRecordsWithoutSave()`：没有门控动作时先把记录按目标条数全部增出来，再只分析一次；每条增栏仍进入本轮结果；一旦新增记录里出现记录级保存按钮就回到逐条流程 |
+| 点击后看不出在分析 | `sweepPage()` 采集前完整滚动一遍（同时触发懒加载），`startAnalysisSweep()` 在服务端分析期间持续滚动；不可滚动或非浏览器环境直接跳过 |
+
+回归：`extension/test/element-ui-controls.test.ts` 新增「重复兄弟节点识别记录与增栏」用例，扩展测试 123 项全绿。

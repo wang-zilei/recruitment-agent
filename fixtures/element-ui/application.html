@@ -78,6 +78,29 @@
   </div>
 </form>
 
+<div class="resume-section">
+  <div class="section-title"><span class="title">教育经历</span></div>
+  <div class="section-body">
+    <div class="list-form-container">
+      <div class="list-form-header"><div class="form-header-title">教育经历-1</div></div>
+      <form class="resume-form">
+        <div class="el-form-item"><label class="el-form-item__label">毕业学校</label><div class="el-input"><input class="el-input__inner" type="text"></div></div>
+        <div class="el-form-item"><label class="el-form-item__label">专业</label><div class="el-input"><input class="el-input__inner" type="text"></div></div>
+        <div class="el-form-item"><label class="el-form-item__label">学历</label><div class="el-input"><input class="el-input__inner" type="text"></div></div>
+      </form>
+    </div>
+    <div class="list-form-container">
+      <div class="list-form-header"><div class="form-header-title">教育经历-2</div></div>
+      <form class="resume-form">
+        <div class="el-form-item"><label class="el-form-item__label">毕业学校</label><div class="el-input"><input class="el-input__inner" type="text"></div></div>
+        <div class="el-form-item"><label class="el-form-item__label">专业</label><div class="el-input"><input class="el-input__inner" type="text"></div></div>
+        <div class="el-form-item"><label class="el-form-item__label">学历</label><div class="el-input"><input class="el-input__inner" type="text"></div></div>
+      </form>
+    </div>
+    <div><button class="section-add-button" type="button">添加教育经历</button></div>
+  </div>
+</div>
+
 <script>
 /** 脱敏仿真：只复现 Element UI 2.15.14 的弹层归属、类名和过滤行为，不含任何真实站点数据。 */
 const selectOptions = ['本科', '硕士', '博士']
@@ -202,6 +225,15 @@ stickyShell.addEventListener('click', () => {
 stickyPopup.querySelector('.el-select-dropdown__item').addEventListener('click', event => {
   event.stopPropagation()
   stickyShell.querySelector('.el-input__inner').value = '选项A'
+})
+
+document.querySelector('.section-add-button').addEventListener('click', () => {
+  const body = document.querySelector('.section-body')
+  const last = body.querySelectorAll('.list-form-container')[body.querySelectorAll('.list-form-container').length - 1]
+  const clone = last.cloneNode(true)
+  clone.querySelectorAll('input').forEach(input => { input.value = '' })
+  clone.querySelector('.form-header-title').textContent = `教育经历-${body.querySelectorAll('.list-form-container').length + 1}`
+  body.insertBefore(clone, body.lastElementChild)
 })
 </script>
 </body>

@@ -275,6 +275,7 @@ export class RecruitmentRuntime {
       this.captureAdapter = genericCaptureAdapter
       this.controlAdapter = genericControlAdapter
     }
+    await this.sweepPage(signal)
     const first = this.captureEngine.capture()
     const runtime = this.runtimeInfo()
     const sessionInput = { installId: this.workspace!.installId, extensionVersion: VERSION, runtimeVersion: runtime.runtimeVersion, platform: runtime.platform, parser: runtime.parser, hostname: first.page.hostname, pageUrl: first.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id }
@@ -303,10 +304,13 @@ export class RecruitmentRuntime {
         let next = planOffline(snapshot, resume.profile)
         if (this.state.sessionId && this.state.connected) {
           // A later analysis failure cannot switch answer sources after earlier page mutations.
-          const model = await this.transport.analyze(this.state.sessionId, snapshot)
-          if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
-          next = fillPlanSchema.parse(await this.transport.plan(this.state.sessionId, model, this.state.company, this.state.position))
-          if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
+          const stopSweep = this.startAnalysisSweep(signal)
+          try {
+            const model = await this.transport.analyze(this.state.sessionId, snapshot)
+            if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
+            next = fillPlanSchema.parse(await this.transport.plan(this.state.sessionId, model, this.state.company, this.state.position))
+            if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
+          } finally { stopSweep() }
           await this.transport.event(this.state.sessionId, { event: 'started' })
         }
         const mapped = snapshot.fields.filter(field => next.actions.some(action => action.fieldId === field.fieldId && !action.purpose)).length
@@ -333,6 +337,17 @@ export class RecruitmentRuntime {
       // 条件字段在前置字段写入后才从只读变成可写，重采集发现新增可写字段时再规划一次。
       let editableIds = new Set(snapshot.fields.filter(field => field.editable).map(field => field.fieldId))
       let refillPasses = 0
+      // 无记录级保存时先一次性增栏，再只分析一次；每条增栏仍然进入本轮结果。
+      const expansion = await this.expandRecordsWithoutSave(plan, executor, signal)
+      for (const result of expansion) {
+        structureIds.add(result.actionId)
+        append(result)
+        processed.delete(result.fieldId)
+      }
+      if (expansion.some(result => result.status === 'filled')) {
+        snapshot = this.captureEngine.capture()
+        plan = await buildPlan()
+      }
       for (let turn = 0; turn < 1000; turn++) {
         if (signal.aborted || this.disposed) return this.getState()
         if (executor.blocked) break
@@ -631,6 +646,72 @@ export class RecruitmentRuntime {
       adapter.dispose?.(this.root)
     }
   }
+
+  /** 分析期间让页面可见地滚动，避免等待被误判为卡死，同时触发懒加载区块。 */
+  private startAnalysisSweep(signal: AbortSignal): () => void {
+    let stopped = false
+    let timer = 0
+    const view = ownerWindow(this.root) as Window & { document?: Document }
+    const scrollable = typeof view.scrollTo === 'function' && typeof view.setTimeout === 'function' && !!view.document?.body
+      && Math.max(view.document.body.scrollHeight || 0, view.document.documentElement?.scrollHeight || 0) > (view.innerHeight || 0)
+    if (!scrollable) return () => {}
+    let direction = 1
+    const tick = () => {
+      if (stopped || signal.aborted || this.disposed) return
+      const max = Math.max((view.document.body?.scrollHeight || 0) - view.innerHeight, 0)
+      const step = Math.max(120, Math.round(view.innerHeight * 0.35))
+      const next = Math.min(Math.max(view.scrollY + direction * step, 0), max)
+      if (next === view.scrollY) direction = -direction
+      view.scrollTo({ top: next, behavior: 'smooth' })
+      timer = view.setTimeout(tick, 600)
+    }
+    timer = view.setTimeout(tick, 200)
+    return () => { stopped = true; if (timer) view.clearTimeout(timer) }
+  }
+
+
+  /** 采集前完整扫一遍页面，让懒加载区块进入 DOM，并给用户可见的进度。 */
+  private async sweepPage(signal: AbortSignal): Promise<void> {
+    try {
+      const view = ownerWindow(this.root) as Window & { document?: Document }
+      const document = view.document
+      if (!document?.body || typeof view.scrollTo !== 'function' || typeof view.setTimeout !== 'function') return
+      const start = view.scrollY || 0
+      const max = Math.max(document.body.scrollHeight || 0, document.documentElement?.scrollHeight || 0) - (view.innerHeight || 0)
+      if (max <= 0) return
+      const step = Math.max(160, Math.round((view.innerHeight || 0) * 0.4))
+      for (let y = start + step; y <= max; y += step) {
+        if (signal.aborted || this.disposed) return
+        view.scrollTo({ top: y, behavior: 'instant' })
+        await new Promise<void>(resolve => view.setTimeout(resolve, 80))
+      }
+      if (!signal.aborted && !this.disposed) view.scrollTo({ top: start, behavior: 'instant' })
+    } catch { /* 滚动只是可见反馈，失败不影响填写 */ }
+  }
+
+
+  /** 无记录级保存时先把记录全部增出来，再一次分析一次填完，避免每次增栏都重新分析。 */
+  private async expandRecordsWithoutSave(plan: FillPlan, executor: FormExecutor, signal: AbortSignal): Promise<FieldResult[]> {
+    const results: FieldResult[] = []
+    if (plan.actions.some(action => action.purpose === 'record_gate')) return results
+    for (const task of plan.recordTasks || []) {
+      for (let guard = 0; guard < 30; guard++) {
+        if (signal.aborted || this.disposed) return results
+        const snapshot = this.captureEngine.capture()
+        const group = snapshot.repeatableGroups.find(item => item.groupId === task.groupId)
+        if (!group?.addButtonId || group.recordCount >= task.targetCount) break
+        const result = await executor.executeAction({ actionId: `expand:${task.groupId}:${group.recordCount}`, fieldId: group.addButtonId, type: 'add_record', value: '', source: { type: 'rule' }, confidence: 1, groupId: task.groupId, recordIndex: group.recordCount, waitFor: 'record_count', afterRecordIndex: -1 }, signal)
+        results.push(result)
+        if (result.status !== 'filled') break
+        const binding = this.captureEngine.groups.get(task.groupId)
+        const record = binding?.records[group.recordCount]
+        // 出现记录级保存按钮时回到逐条流程，避免跳过当前记录必填校验。
+        if (record && Array.from(record.querySelectorAll('button,[role="button"],input[type="submit"]')).some(button => /保存|确定|save|confirm/i.test(`${button.textContent || ''} ${button.getAttribute('aria-label') || ''}`))) return results
+      }
+    }
+    return results
+  }
+
 
   /** Beisen uses the isolated Phoenix adapter until the shared PlatformAdapter migration lands. */
   private async fillBeisen(signal: AbortSignal, resume: Resume): Promise<RuntimeState> {

@@ -91,7 +91,27 @@ function recordContainers(element: HTMLElement, adapter: CaptureAdapter): HTMLEl
   const candidates = Array.from(element.querySelectorAll<HTMLElement>(adapter.recordSelector)).filter(record => isRecordContainer(record, adapter))
   const merged = [...new Set([...explicit, ...candidates])]
   if (merged.length) return merged
+  const repeated = repeatedRecordContainers(element, adapter)
+  if (repeated.length) return repeated
   return element.querySelector(adapter.controlSelector) ? [element] : []
+}
+
+
+/** 平台无关的记录识别：同一父节点下结构相同、且都承载多个控件的重复兄弟节点。 */
+function repeatedRecordContainers(section: HTMLElement, adapter: CaptureAdapter): HTMLElement[] {
+  let best: HTMLElement[] = []
+  for (const parent of [section, ...Array.from(section.children) as HTMLElement[]]) {
+    const groups = new Map<string, HTMLElement[]>()
+    for (const child of Array.from(parent.children) as HTMLElement[]) {
+      if (child.closest('[data-recruitment-ui]') || !isRecordContainer(child, adapter)) continue
+      const controls = child.querySelectorAll(adapter.controlSelector).length
+      if (!child.querySelector('form') && controls < 3) continue
+      const signature = `${child.tagName}.${child.className}`
+      groups.set(signature, [...(groups.get(signature) || []), child])
+    }
+    for (const items of groups.values()) if (items.length >= 2 && items.length > best.length) best = items
+  }
+  return best
 }
 
 /** A blank Moka conditional record is valid with only its record-gate control. */
