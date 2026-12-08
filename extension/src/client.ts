@@ -2,7 +2,7 @@
 import { diagnosticLogSchema, extensionContextSchema, fillPlanSchema, pageModelSchema, type ClientPlan, type DiagnosticLog, type ExtensionContext, type FieldCoverage, type FieldResult, type FillPlan, type FillSummary, type PageModel, type PageOption, type PageSnapshot, type PlatformId, type Resume } from '@recruitment/contracts'
 import { scrubSnapshot } from './safety'
 
-export const VERSION = '0.2.3'
+export const VERSION = '0.2.5'
 export type Connection = { serverUrl: string; token: string; workspaceId: string }
 export type WorkspaceCache = { resumes: Resume[]; activeResumeId: string | null; installId: string; connected: boolean; offline: boolean; reason?: string }
 export type SessionInput = { installId: string; extensionVersion: string; runtimeVersion?: string; platform?: PlatformId; parser?: string; hostname: string; pageUrl: string; company: string; position: string; resumeId: string }
@@ -42,7 +42,7 @@ export async function readExtensionContext(connection: Connection): Promise<Exte
 
 export async function requestJson<T>(connection: Pick<Connection, 'serverUrl' | 'token'>, path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', keepalive = false): Promise<T> {
   const abort = new AbortController()
-  const timeout = setTimeout(() => abort.abort(), 12000)
+  const timeout = setTimeout(() => abort.abort(), 45000)
   try {
     const response = await fetch(`${connection.serverUrl}${path}`, { method, headers: { Authorization: `Bearer ${connection.token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: abort.signal, keepalive })
     if (!response.ok) {

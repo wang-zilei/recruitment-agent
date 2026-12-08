@@ -88,6 +88,7 @@
 - API Key 仅服务端环境变量，禁止日志、备份或客户端泄漏。
 - 新代码文件与公开函数加简短职责注释；使用 `apply_patch` 编辑。
 - 修改后运行类型检查、相关测试、JSON 校验与浏览器字段级验收。
+- 每次更新插件代码都递增版本号：`extension/manifest.json`、`extension/src/client.ts` 的 `VERSION`、`extension/package.json` 和 `package-lock.json` 中 extension 条目保持一致；改完执行 `npm run build --workspace extension`，人工测试前在 `chrome://extensions` 重新加载，保证诊断里的 `extensionVersion` 能区分构建。
 
 ## 第一阶段目标
 
