@@ -266,7 +266,7 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
     assert.equal(output.certificateCount, 2)
     assert.equal(output.workYear, '2')
     assert.deepEqual(output.basicRequired, [
-      { label: '证件类型', value: '居民身份证' },
+      { label: '证件类型', value: '身份证' },
       { label: '民族', value: '汉族' },
       { label: '政治面貌', value: '中国共产党党员' },
     ])

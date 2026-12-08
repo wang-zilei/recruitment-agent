@@ -525,7 +525,9 @@ function mappedSelectTarget(key: string, value: string): string | undefined {
     return ({ 中共党员: '中国共产党党员', 民主党派: '其它党派', 共青团员: '共青团员', 群众: '群众' } as Record<string, string>)[value.trim()]
   }
   if (key === 'idType') {
-    return ({ 身份证: '居民身份证', 港澳通行证: '港澳居民来往内地通行证', 台湾通行证: '台湾居民来往大陆通行证' } as Record<string, string>)[value.trim()] || value
+    const text = value.trim()
+    if (['居民身份证', '中国居民身份证', '身份证'].includes(text)) return '身份证'
+    return ({ 港澳居民来往内地通行证: '港澳通行证', 台湾居民来往大陆通行证: '台湾通行证' } as Record<string, string>)[text] || text
   }
   return value
 }
