@@ -1,31 +1,31 @@
 /* 文件作用：简历小填填求职工作台原型样式，沿用 Jobright 的紧凑双栏布局并中文化。 */
 
 :root {
-  --ink: #17201c;
-  --ink-soft: #3e4b45;
-  --muted: #748079;
-  --muted-2: #9aa49e;
-  --canvas: #f7f8f3;
+  --ink: #111318;
+  --ink-soft: #374151;
+  --muted: #7a8290;
+  --muted-2: #a2a9b3;
+  --canvas: #fbfcfa;
   --surface: #ffffff;
-  --surface-soft: #fafbf7;
-  --line: #e1e5de;
-  --line-strong: #cfd7d0;
-  --mint: #28b985;
-  --mint-bright: #43d29e;
-  --mint-soft: #e9f6ef;
-  --mint-pale: #f4faf6;
-  --mint-ink: #0b6d51;
-  --dark-green: #112d26;
+  --surface-soft: #f8f9fa;
+  --line: #e7e9ec;
+  --line-strong: #d9dde2;
+  --mint: #00e69a;
+  --mint-bright: #00f0a0;
+  --mint-soft: #e8fff6;
+  --mint-pale: #f2fff9;
+  --mint-ink: #087a57;
+  --dark-green: #082d27;
   --blue: #3c96fa;
   --yellow: #fda700;
   --red: #ef5b5b;
-  --shadow-sm: 0 1px 2px rgb(23 32 28 / 4%);
-  --shadow-md: 0 12px 32px rgb(23 32 28 / 9%);
-  --shadow-lg: 0 24px 70px rgb(23 32 28 / 16%);
+  --shadow-sm: 0 1px 2px rgb(17 24 39 / 4%);
+  --shadow-md: 0 12px 32px rgb(17 24 39 / 10%);
+  --shadow-lg: 0 24px 70px rgb(17 24 39 / 18%);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;
-  --sidebar: 80px;
+  --sidebar: 88px;
   --topbar: 0px;
   color-scheme: light;
 }
@@ -45,10 +45,9 @@ body {
   min-width: 320px;
   color: var(--ink);
   background: var(--canvas);
-  font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 13px;
   line-height: 1.5;
-  font-feature-settings: "kern" 1, "tnum" 1;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -77,7 +76,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgb(40 185 133 / 24%);
+  outline: 3px solid rgb(0 230 154 / 24%);
   outline-offset: 2px;
 }
 
@@ -126,8 +125,8 @@ svg {
   width: var(--sidebar);
   height: 100vh;
   padding: 13px 9px 16px;
-  background: #fcfcf9;
-  border-right: 1px solid #e2e5df;
+  background: #ffffff;
+  border-right: 1px solid var(--line);
 }
 
 .brand-mark {
@@ -137,12 +136,12 @@ svg {
   width: 52px;
   height: 52px;
   margin: 0 auto 16px;
-  color: #113e30;
+  color: #053b2d;
   text-decoration: none;
-  background: linear-gradient(145deg, #dff7eb, #86dfb9);
-  border: 1px solid rgb(24 119 82 / 14%);
-  border-radius: 15px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 5px 14px rgb(20 120 83 / 10%);
+  background: linear-gradient(145deg, #baffdf, #33efae);
+  border: 1px solid rgb(0 154 102 / 12%);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 65%), 0 8px 20px rgb(0 192 128 / 14%);
 }
 
 .brand-mark span {
@@ -185,10 +184,10 @@ svg {
   gap: 5px;
   min-height: 68px;
   padding: 8px 4px 7px;
-  color: #4f5b55;
+  color: #262a31;
   background: transparent;
   border: 0;
-  border-radius: 12px;
+  border-radius: 13px;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.15;
@@ -197,8 +196,8 @@ svg {
 }
 
 .side-item:hover {
-  color: var(--ink);
-  background: #f1f4ef;
+  color: #000;
+  background: #f6f7f8;
 }
 
 .side-item:active {
@@ -206,7 +205,7 @@ svg {
 }
 
 .side-nav > .side-item.active {
-  color: var(--mint-ink);
+  color: #000000;
   background: transparent;
 }
 
@@ -226,9 +225,8 @@ svg {
   z-index: 0;
   width: 100%;
   height: 68px;
-  background: var(--mint-soft);
-  border: 1px solid #d7ebe0;
-  border-radius: 12px;
+  background: #f7f8f9;
+  border-radius: 13px;
   opacity: 0;
   pointer-events: none;
   transform: translateY(0);
@@ -431,7 +429,7 @@ svg {
 .search-box:focus-within {
   background: #fff;
   border-color: #bfe8d7;
-  box-shadow: 0 0 0 3px rgb(40 185 133 / 9%);
+  box-shadow: 0 0 0 3px rgb(0 230 154 / 9%);
 }
 
 .search-box svg {
@@ -569,16 +567,16 @@ svg {
 
 /* 通用控件 */
 .primary-button {
-  color: #063c2c;
+  color: #043529;
   background: var(--mint-bright);
-  border: 1px solid #2fbd88;
+  border: 1px solid #00d58f;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%);
   text-decoration: none;
 }
 
 .primary-button:hover {
-  background: #57dba9;
-  box-shadow: 0 6px 16px rgb(35 154 109 / 16%);
+  background: #14f5aa;
+  box-shadow: 0 6px 16px rgb(0 205 141 / 18%);
 }
 
 .secondary-button {
@@ -735,7 +733,7 @@ svg {
 .filter-chip.primary-filter {
   color: #04382b;
   background: var(--mint-bright);
-  border-color: #2fbd88;
+  border-color: #00d58f;
 }
 
 .filter-popover-anchor {
@@ -974,7 +972,7 @@ svg {
 }
 
 .job-card:focus-visible {
-  outline: 3px solid rgb(40 185 133 / 24%);
+  outline: 3px solid rgb(0 230 154 / 28%);
   outline-offset: 2px;
 }
 
@@ -2508,23 +2506,16 @@ svg {
 .detail-meta-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 0;
-  margin-top: 12px;
+  gap: 6px;
+  margin-top: 14px;
 }
 
 .detail-tags span {
-  padding: 0;
-  color: #5f6b64;
-  background: transparent;
-  border-radius: 0;
+  padding: 4px 8px;
+  color: #53606a;
+  background: #f5f7f8;
+  border-radius: 6px;
   font-size: 9.5px;
-  font-weight: 560;
-}
-
-.detail-tags span + span::before {
-  margin: 0 6px;
-  color: #a3aca6;
-  content: "/";
 }
 
 .detail-meta-grid {
@@ -2532,7 +2523,7 @@ svg {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   padding: 14px;
-  background: #f4f7f2;
+  background: #f9fafb;
   border-radius: 10px;
 }
 
@@ -2574,44 +2565,12 @@ svg {
 .match-summary {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   margin-top: 16px;
-  padding: 16px 18px;
+  padding: 14px;
   color: #eafff7;
-  background:
-    radial-gradient(circle at 92% 12%, rgb(67 210 158 / 15%), transparent 30%),
-    linear-gradient(150deg, #173a31, #102b25 68%, #0d241f);
-  border: 1px solid rgb(255 255 255 / 6%);
-  border-radius: 12px;
-}
-
-.match-score-block {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  min-width: 72px;
-}
-
-.match-score-block strong {
-  color: #ecfff7;
-  font-size: 31px;
-  font-weight: 720;
-  letter-spacing: -0.06em;
-  line-height: 0.95;
-}
-
-.match-score-block small {
-  margin-left: 2px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.match-score-block span {
-  margin-top: 7px;
-  color: var(--mint-bright);
-  font-size: 8.5px;
-  font-weight: 650;
+  background: linear-gradient(150deg, #10372f, #082620);
+  border-radius: 11px;
 }
 
 .mini-score-ring {
@@ -2635,7 +2594,7 @@ svg {
   font-weight: 720;
 }
 
-.match-summary-copy > strong {
+.match-summary strong {
   display: block;
   color: var(--mint-bright);
   font-size: 11px;
@@ -2714,7 +2673,7 @@ svg {
 .input-group input:focus,
 .input-group select:focus {
   border-color: #8edfbe;
-  box-shadow: 0 0 0 3px rgb(40 185 133 / 10%);
+  box-shadow: 0 0 0 3px rgb(0 230 154 / 10%);
 }
 
 .modal-actions {
@@ -2915,13 +2874,13 @@ svg {
 .job-filterbar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding: 6px 7px;
-  background: #ffffff;
+  padding: 7px;
+  background: #fff;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgb(23 32 28 / 3%);
+  border-radius: 13px;
+  box-shadow: var(--shadow-sm);
 }
 
 .job-searchbox {
@@ -2931,19 +2890,19 @@ svg {
   align-items: center;
   gap: 9px;
   min-width: 220px;
-  height: 38px;
+  height: 36px;
   margin-left: auto;
   padding: 0 12px;
   color: #838b95;
-  background: #f5f7f2;
-  border: 1px solid #eef1ea;
+  background: #f5f7f6;
+  border: 1px solid transparent;
   border-radius: 9px;
 }
 
 .job-searchbox:focus-within {
   background: #fff;
-  border-color: #add9c5;
-  box-shadow: 0 0 0 3px rgb(40 185 133 / 9%);
+  border-color: #b9e9d5;
+  box-shadow: 0 0 0 3px rgb(0 230 154 / 9%);
 }
 
 .job-searchbox svg {
@@ -2964,7 +2923,7 @@ svg {
 }
 
 .job-searchbox input::placeholder {
-  color: #737d76;
+  color: #9da4ad;
 }
 
 .job-filter-actions {
@@ -2972,61 +2931,39 @@ svg {
   order: 1;
   flex: 1;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
 
 .browser-filter-chip {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto auto;
-  grid-template-columns: auto auto;
-  gap: 0 4px;
-  height: 40px;
-  padding: 4px 25px 4px 9px;
+  height: 34px;
+  padding: 0 10px;
   color: #4f5761;
-  background: transparent;
+  background: #f5f7f6;
   border-color: transparent;
   border-radius: 8px;
   box-shadow: none;
-  text-align: left;
 }
 
 .browser-filter-chip:hover,
 .browser-filter-chip.active {
-  background: var(--mint-pale);
-  border-color: #d9ece2;
+  background: #eef8f3;
+  border-color: #ccefe0;
 }
 
 .browser-filter-chip span {
-  grid-row: 1;
-  grid-column: 1;
-  color: #6f7973;
-  font-size: 8.5px;
-  line-height: 1.2;
+  color: #8b929c;
+  font-size: 9.5px;
 }
 
 .browser-filter-chip strong {
-  grid-row: 2;
-  grid-column: 1;
   max-width: 96px;
   overflow: hidden;
-  color: #2b342f;
+  color: #252c34;
   font-size: 10.5px;
-  font-weight: 620;
-  line-height: 1.3;
+  font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.browser-filter-chip > svg {
-  position: absolute;
-  top: 50%;
-  right: 7px;
-  width: 11px;
-  height: 11px;
-  color: #8b948e;
-  transform: translateY(-50%);
 }
 
 .browser-tool-button {
@@ -3034,11 +2971,11 @@ svg {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   color: #4c545e;
-  background: transparent;
+  background: #f5f7f6;
   border: 1px solid transparent;
   border-radius: 8px;
 }
@@ -3046,8 +2983,8 @@ svg {
 .browser-tool-button:hover,
 .browser-tool-button.active {
   color: #075d42;
-  background: var(--mint-pale);
-  border-color: #d9ece2;
+  background: var(--mint-soft);
+  border-color: #bfe9d8;
 }
 
 .browser-tool-button svg {
@@ -3090,10 +3027,10 @@ svg {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #f0f3ed;
+  background: #f9faf8;
   border: 1px solid var(--line);
   border-radius: 15px;
-  box-shadow: 0 6px 20px rgb(23 32 28 / 4%);
+  box-shadow: 0 8px 24px rgb(17 24 39 / 4%);
 }
 
 .job-list-header {
@@ -3103,13 +3040,13 @@ svg {
   justify-content: space-between;
   gap: 12px;
   padding: 0 18px;
-  background: transparent;
+  background: #fff;
   border-bottom: 0;
 }
 
 .job-list-header > span {
-  color: #66736b;
-  font-size: 11px;
+  color: #818994;
+  font-size: 10.5px;
 }
 
 .job-list-header strong {
@@ -3147,24 +3084,6 @@ svg {
   scrollbar-gutter: stable;
 }
 
-.job-list-scroll::-webkit-scrollbar,
-.embedded-job-dialog-body::-webkit-scrollbar {
-  width: 8px;
-}
-
-.job-list-scroll::-webkit-scrollbar-thumb,
-.embedded-job-dialog-body::-webkit-scrollbar-thumb {
-  background: #d4dad4;
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background-clip: padding-box;
-}
-
-.job-list-scroll::-webkit-scrollbar-track,
-.embedded-job-dialog-body::-webkit-scrollbar-track {
-  background: transparent;
-}
-
 .job-list-card {
   position: relative;
   display: grid;
@@ -3174,9 +3093,9 @@ svg {
   min-height: 96px;
   padding: 13px;
   background: #fff;
-  border: 1px solid #dfe4dd;
+  border: 1px solid #e7eaec;
   border-radius: 12px;
-  box-shadow: 0 2px 7px rgb(23 32 28 / 3%);
+  box-shadow: 0 2px 8px rgb(17 24 39 / 3%);
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
@@ -3186,21 +3105,21 @@ svg {
 }
 
 .job-list-card:hover {
-  background: #fff;
-  border-color: #cfd9d1;
-  box-shadow: 0 7px 18px rgb(23 32 28 / 6%);
+  background: #fbfdfc;
+  border-color: #d7dfdc;
+  box-shadow: 0 7px 18px rgb(17 24 39 / 6%);
   transform: translateY(-1px);
 }
 
 .job-list-card.selected {
-  background: #edf7f1;
-  border-color: #add8c3;
-  box-shadow: 0 0 0 1px rgb(40 185 133 / 8%), 0 8px 20px rgb(24 122 84 / 7%);
+  background: #effdf8;
+  border-color: #8fe7c4;
+  box-shadow: 0 0 0 1px rgb(0 230 154 / 12%), 0 8px 20px rgb(0 191 125 / 8%);
 }
 
 .job-list-card:focus-visible {
   z-index: 1;
-  outline: 3px solid rgb(40 185 133 / 22%);
+  outline: 3px solid rgb(0 230 154 / 25%);
   outline-offset: -3px;
 }
 
@@ -3243,8 +3162,8 @@ svg {
 .job-list-title {
   overflow: hidden;
   margin: 0;
-  font-size: 17px;
-  font-weight: 680;
+  font-size: 16.5px;
+  font-weight: 700;
   letter-spacing: -0.022em;
   line-height: 1.28;
   text-overflow: ellipsis;
@@ -3258,7 +3177,7 @@ svg {
   min-width: 0;
   overflow: hidden;
   color: #68717b;
-  font-size: 10px;
+  font-size: 9.5px;
   white-space: nowrap;
   margin-top: 8px;
 }
@@ -3354,10 +3273,10 @@ svg {
   min-height: 0;
   padding: 14px;
   overflow: hidden;
-  background: #f0f3ed;
+  background: #f9faf8;
   border: 1px solid var(--line);
   border-radius: 15px;
-  box-shadow: 0 6px 20px rgb(23 32 28 / 4%);
+  box-shadow: 0 8px 24px rgb(17 24 39 / 4%);
   scroll-margin-top: 74px;
 }
 
@@ -3373,39 +3292,6 @@ svg {
   border: 0;
   border-radius: 0;
   box-shadow: none;
-}
-
-.detail-jumpbar {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-self: flex-start;
-  gap: 3px;
-  margin-bottom: 10px;
-  padding: 4px;
-  background: #e6ebe4;
-  border-radius: 10px;
-}
-
-.detail-jumpbar button {
-  min-height: 29px;
-  padding: 0 12px;
-  color: #68746d;
-  background: transparent;
-  border: 0;
-  border-radius: 7px;
-  font-size: 9.5px;
-  font-weight: 620;
-  transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
-}
-
-.detail-jumpbar button:hover {
-  color: var(--ink);
-}
-
-.detail-jumpbar button.active {
-  color: #193a2f;
-  background: #fff;
-  box-shadow: 0 1px 4px rgb(23 32 28 / 8%);
 }
 
 .embedded-job-dialog-header {
@@ -3444,7 +3330,6 @@ svg {
 .job-detail-stack {
   display: grid;
   gap: 12px;
-  animation: detail-reveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .job-detail-card {
@@ -3452,18 +3337,7 @@ svg {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: 0 3px 12px rgb(23 32 28 / 3%);
-}
-
-.job-jd-card {
-  background: #fbfcf9;
-  box-shadow: none;
-}
-
-.company-intro-card {
-  background: #eaf3ed;
-  border-color: #d7e5dc;
-  box-shadow: none;
+  box-shadow: 0 4px 14px rgb(17 24 39 / 3%);
 }
 
 .job-overview-head {
@@ -3475,10 +3349,9 @@ svg {
 
 .detail-card-title {
   margin: 0 0 16px;
-  color: #202923;
-  font-size: 16px;
-  font-weight: 720;
-  letter-spacing: -0.025em;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
 }
 
 .job-jd-card .detail-section,
@@ -3494,7 +3367,7 @@ svg {
 .job-jd-card .detail-section h4 {
   margin: 0 0 7px;
   color: #252c34;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -3534,8 +3407,8 @@ svg {
 
 .company-intro-copy {
   margin: 13px 0 0;
-  color: #53635a;
-  font-size: 10.5px;
+  color: #5c6570;
+  font-size: 10px;
   line-height: 1.7;
 }
 
@@ -3553,13 +3426,13 @@ svg {
   gap: 8px;
   min-height: 34px;
   padding: 0 10px;
-  background: rgb(255 255 255 / 64%);
+  background: #f7f9f8;
   border-radius: 8px;
 }
 
 .company-facts span {
-  color: #6f7a73;
-  font-size: 9px;
+  color: #9299a2;
+  font-size: 8.5px;
 }
 
 .company-facts strong {
@@ -3578,7 +3451,6 @@ svg {
 
 .match-summary-copy p {
   margin: 2px 0 0;
-  color: #aabeb7;
 }
 
 .company-credit-chip {
@@ -3586,13 +3458,12 @@ svg {
   flex: 0 0 auto;
   justify-items: end;
   min-width: 76px;
-  padding: 8px 10px;
-  background: rgb(255 255 255 / 6%);
-  border-radius: 9px;
+  padding-left: 12px;
+  border-left: 1px solid rgb(255 255 255 / 12%);
 }
 
 .company-credit-chip span {
-  color: #a8bcb5;
+  color: #a9c0b9;
   font-size: 8px;
 }
 
@@ -3942,11 +3813,6 @@ svg {
 
 @keyframes page-enter {
   from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes detail-reveal {
-  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
