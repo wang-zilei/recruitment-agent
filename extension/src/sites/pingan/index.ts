@@ -228,6 +228,15 @@ function recordNodes(module: HTMLElement): HTMLElement[] {
   return Array.from(module.querySelectorAll<HTMLElement>(':scope > .content > .experience')).filter(visible)
 }
 
+/** Element UI switches the add control from `.newAdd` to `.add` after saved records render. */
+function addControlFor(module: HTMLElement, section: SectionSpec): HTMLElement | undefined {
+  return Array.from(module.querySelectorAll<HTMLElement>('.title-wrapper .newAdd,.title-wrapper .add')).find(node => {
+    if (!visible(node)) return false
+    const text = clean(node.textContent)
+    return text === '添加' || text === clean(section.addLabel) || text.startsWith(clean(section.addLabel))
+  })
+}
+
 function formFor(module: HTMLElement, record?: HTMLElement): HTMLFormElement | undefined {
   return Array.from((record || module).querySelectorAll<HTMLFormElement>('form.el-form.resume')).find(visible)
 }
@@ -317,7 +326,7 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
     outputSections.push({ sectionId: section.key, label: section.title, canonicalGroup: section.canonicalGroup || null })
     const records = section.repeatable ? recordNodes(module) : [undefined]
     if (section.repeatable && section.canonicalGroup) {
-      const add = Array.from(module.querySelectorAll<HTMLElement>('.newAdd')).find(node => visible(node) && clean(node.textContent).startsWith(clean(section.addLabel)))
+      const add = addControlFor(module, section)
       groups.push({
         groupId: `pingan:${section.key}`,
         sectionId: section.key,
@@ -349,7 +358,7 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
           fieldId, sectionId: section.key, recordIndex, label: spec.label,
           controlType: spec.kind === 'autocomplete' ? 'text' : spec.kind === 'cascade' ? 'cascade' : spec.kind === 'checkbox' ? 'checkbox' : spec.kind === 'radio' ? 'radio' : spec.kind,
           placeholder: element.getAttribute('placeholder') || '', name: spec.key, ariaLabel: element.getAttribute('aria-label') || '',
-          required: item.classList.contains('is-required'), currentValue: '', options, editable: !atField({ element, item }, spec),
+          required: item.classList.contains('is-required'), currentValue: '', occupied: false, options, editable: !atField({ element, item }, spec),
           framePath: [], sensitive: !!spec.sensitive, adapterId: 'element', evidence: evidence(spec.label, signals, options),
         }
         units.push({ field, item, element, trigger, spec, recordIndex, recordOccupied: anyOccupied })
@@ -357,12 +366,12 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
       }
     }
     if (section.repeatable && section.canonicalGroup) {
-      const add = Array.from(module.querySelectorAll<HTMLElement>('.newAdd')).find(node => visible(node) && clean(node.textContent).startsWith(clean(section.addLabel)))
+      const add = addControlFor(module, section)
       if (add) {
         const fieldId = `${addPrefix}:${section.key}`
         fields.push({
           fieldId, sectionId: section.key, recordIndex: records.length, label: clean(add.textContent) || section.addLabel!, name: section.canonicalGroup,
-          controlType: 'text', placeholder: '', ariaLabel: '', required: false, currentValue: '', options: [], editable: true,
+          controlType: 'text', placeholder: '', ariaLabel: '', required: false, currentValue: '', occupied: false, options: [], editable: true,
           framePath: [], sensitive: false, semanticRole: 'add_record', adapterId: 'element', evidence: evidence(clean(add.textContent), ['pingan:add_record'], []),
         })
       }
@@ -760,7 +769,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const module = moduleFor(root, section)
   if (!module) return { status: 'failed' as const, verified: false, reason: 'pingan_add_precondition_failed' }
   const before = recordNodes(module).length
-  const button = Array.from(module.querySelectorAll<HTMLElement>('.newAdd')).find(node => visible(node) && clean(node.textContent).startsWith(clean(section.addLabel)))
+  const button = addControlFor(module, section)
   if (!button) return { status: 'failed' as const, verified: false, reason: 'record_add_unavailable' }
   pointer(button)
   const grew = await until(button, () => recordNodes(module).length > before, 3000, signal)

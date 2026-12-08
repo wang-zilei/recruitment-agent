@@ -14,7 +14,7 @@
     .el-select-dropdown__item, .el-cascader-node { display: block; cursor: pointer; padding: 3px 6px; }
     .el-picker-panel.el-date-picker { background: white; border: 1px solid #888; padding: 8px; position: fixed; left: 300px; top: 120px; z-index: 30; }
     .el-year-table td, .el-month-table td, .el-date-table td { cursor: pointer; padding: 2px 5px; }
-    .newAdd { cursor: pointer; color: #b00; }
+    .newAdd, .add { cursor: pointer; color: #b00; }
   </style>
 </head>
 <body>
@@ -126,6 +126,24 @@
           </form></div>
         </div>
       </div>
+    </section>
+
+    <section class="cert-modules">
+      <div class="title-wrapper"><div class="title">证书</div><div class="add right">添加</div></div>
+      <div class="content">
+        <div class="experience cert-record">
+          <div class="cert-module"><div class="display-mode"><div class="certificate">TEST_SAVED_CERT</div></div></div>
+        </div>
+      </div>
+      <template id="certificate-record-template">
+        <div class="experience cert-record">
+          <div class="cert-module"><form class="el-form resume">
+            <div class="el-form-item is-required"><label class="el-form-item__label">证书名称</label><input class="el-input__inner"></div>
+            <div class="el-form-item is-required"><label class="el-form-item__label">生效日期</label><div class="el-date-editor"><input class="el-input__inner" placeholder="请选择日期"></div></div>
+            <button type="button" class="save">保存</button>
+          </form></div>
+        </div>
+      </template>
     </section>
 
     <section class="pro-modules">
@@ -311,13 +329,13 @@
     if (!event.target.closest('.el-date-editor') && !event.target.closest('.el-picker-panel')) closeDate();
   });
 
-  document.querySelectorAll('.newAdd').forEach(button => {
+  document.querySelectorAll('.newAdd,.add').forEach(button => {
     button.addEventListener('click', () => {
       const module = button.closest('section');
-      const project = module.querySelector('#project-record-template');
-      if (!project) return;
+      const template = module.querySelector('template');
+      if (!template) return;
       window.__fixture.addClicks++;
-      module.querySelector('.content').appendChild(project.content.cloneNode(true));
+      module.querySelector('.content').appendChild(template.content.cloneNode(true));
     });
   });
 </script>

@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
-import { pageSnapshotSchema } from '@recruitment/contracts'
+import { certificateSchema, pageSnapshotSchema } from '@recruitment/contracts'
 import { emptyProfile } from '@recruitment/profile'
 import { pendingRecordSaveGroup } from '../src/runtime'
 import { pinganSiteAdapter } from '../src/sites/pingan'
@@ -34,6 +34,10 @@ function profile() {
     id: 'TEST_PROJECT', name: 'TEST_PROJECT_NAME', role: '', description: 'TEST_PROJECT_DESCRIPTION',
     responsibilities: 'TEST_PROJECT_RESPONSIBILITY', achievements: '', url: '', start: '2023-01-01', end: '2023-06-30',
   }]
+  result.certificates = [
+    certificateSchema.parse({ id: 'TEST_CERT_1', type: '职业资格', name: 'TEST_CERT_NAME_1', issuedAt: '2023-05-01' }),
+    certificateSchema.parse({ id: 'TEST_CERT_2', type: '职业资格', name: 'TEST_CERT_NAME_2', issuedAt: '2024-05-01' }),
+  ]
   result.selfEvaluation = 'TEST_SELF_EVALUATION'
   return result
 }
@@ -144,6 +148,7 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
       }
       const final = site.capture(document)
       const project = final.repeatableGroups.find(group => group.canonicalGroup === 'projects')
+      const certificates = final.repeatableGroups.find(group => group.canonicalGroup === 'certificates')
       return {
         platform: first.page.platform,
         sections: first.sections.map(section => section.sectionId),
@@ -151,6 +156,7 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
         planned,
         outcomes,
         projectCount: project?.recordCount || 0,
+        certificateCount: certificates?.recordCount || 0,
         workYear: Array.from(document.querySelectorAll<HTMLElement>('.basic-module .el-form-item'))
           .find(item => item.querySelector('.el-form-item__label')?.textContent?.trim() === '工作年限')
           ?.querySelector<HTMLInputElement>('input')?.value,
@@ -161,16 +167,18 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
             ?.querySelector<HTMLInputElement>('input')?.value,
         })),
         projectFilled: final.fields.filter(field => field.sectionId === 'projects' && field.evidence?.controlSignals.includes('pingan:existing_value')).map(field => field.label),
+        certificateFilled: final.fields.filter(field => field.sectionId === 'certificates' && field.evidence?.controlSignals.includes('pingan:existing_value')).map(field => field.label),
         fixture: (window as unknown as { __fixture: { saveClicks: number; addClicks: number } }).__fixture,
       }
     }, profile())
     assert.equal(output.platform, 'pingan')
-    assert.deepEqual(output.sections, ['basic', 'contact', 'apply', 'salary', 'work', 'education', 'projects'])
+    assert.deepEqual(output.sections, ['basic', 'contact', 'apply', 'salary', 'work', 'education', 'projects', 'certificates'])
     assert.ok(output.planned.some(action => action.type === 'set_date'))
     assert.ok(output.planned.some(action => action.type === 'select_option'))
     assert.ok(output.planned.some(action => action.path === 'derived.workYears'))
     assert.ok(output.outcomes.every(outcome => outcome.status === 'filled' && outcome.verified), JSON.stringify(output.outcomes))
     assert.equal(output.projectCount, 1)
+    assert.equal(output.certificateCount, 2)
     assert.equal(output.workYear, '2')
     assert.deepEqual(output.basicRequired, [
       { label: '证件类型', value: '居民身份证' },
@@ -178,8 +186,9 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
       { label: '政治面貌', value: '中国共产党党员' },
     ])
     assert.deepEqual(output.projectFilled.sort(), ['项目名称', '开始时间', '结束时间', '项目描述', '职责描述'].sort())
+    assert.deepEqual(output.certificateFilled.sort(), ['证书名称', '生效日期'].sort())
     assert.equal(output.fixture.saveClicks, 0)
-    assert.equal(output.fixture.addClicks, 1)
+    assert.equal(output.fixture.addClicks, 2)
   } finally {
     await browser.close()
   }
