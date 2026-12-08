@@ -4,7 +4,7 @@
 
 1. 本轮范围是「识别 → 采集 → 计划 → 写入 → 逐字段回读 → 失败标记」。不保存、不投递、不上传、不登录、不勾选条款。
 2. 快手与平安、阿里最大的差异有三点：没有记录级保存，全部记录一次性提交；学校是「字典选择 / 自由输入」双模控件；证件号码会派生出生日期和性别。
-3. 源码契约已齐，DOM 未取证。按 `docs/company-form-adaptation-playbook.md` 门禁，本文件只产出设计，不写适配器。
+3. 适配器已按本设计实现：`extension/src/sites/kuaishou/index.ts`，脱敏 Fixture 回归通过（`extension/test/kuaishou.test.ts` 3 项）。真实 Chrome 字段级验收仍未完成，不能宣称站点已支持。
 
 证据来源见 `docs/kuaishou-site-evidence.md`。
 
@@ -201,14 +201,32 @@ npm run capture:site-source -- --url "https://campus.kuaishou.cn/recruit/campus/
 3. 必须覆盖已有值保留、多记录增栏、派生冲突、弹层关闭、无来源必填字段。
 4. 最终提交、上传、保存、条款的点击次数必须为 0。
 
-## 十一、待确认决策
+## 十一、已执行决策
 
-| # | 决策 | 建议 |
+| # | 决策 | 结果 |
 | --- | --- | --- |
-| 1 | 是否执行「保存」 | 不执行。保存会写库并永久锁定证件号码，且失败无字段级反馈；本轮验收目标是填写与回读 |
-| 2 | 意向地点是否新增资料字段 | 建议新增目标城市字段；在此之前保持未覆盖，由用户选择 |
-| 3 | 成绩排名是否映射 | 仅当资料值本身是「前 5%」这类百分比桶时映射到 `scoreCode`；其他文本不映射 |
-| 4 | 是否新增字段 | 实验室 `education[].laboratory`、IT 技能 `itSkills[]`、论文链接 `papers[].url` 按需新增；未新增前保持未覆盖 |
+| 1 | 是否执行「保存」 | 不执行。保存会写库并永久锁定证件号码，且失败无字段级反馈 |
+| 2 | 意向地点资料字段 | 已新增 `basic.targetLocations`（文本，多个地点用顿号或逗号分隔），适配器按多选写入 |
+| 3 | 成绩排名 | 仅当资料值本身是「前 5%」等百分比桶时映射到 `scoreCode`，其他值不写 |
+| 4 | `select_option` 过滤输入 | 不需要扩 schema。站点适配器在自己的 `execute` 内完成「输入过滤 → 精确点选」 |
 | 5 | 竞赛与荣誉共用 `awards[]` | 按 `awards[].type` 拆分消费；缺 `type` 的记录不写入任何分组 |
-| 6 | 派生冲突取值 | 身份证推导的出生日期、性别与资料不一致时保留站点派生值并标记复核 |
-| 7 | `select_option` 是否支持过滤输入 | 编码前确认；不支持则先扩 schema，不在适配器内私自实现 |
+| 6 | 派生冲突取值 | 身份证推导的出生日期、性别与资料不一致时保留站点派生值 |
+| 7 | 无来源字段 | 招聘信息来源、具体来源、实验室、实习工作业绩、论文链接、IT 技能不生成动作，也不写人工原因 |
+
+## 十二、实现位置
+
+| 项 | 位置 |
+| --- | --- |
+| 适配器 | `extension/src/sites/kuaishou/index.ts` |
+| 路由注册 | `extension/src/sites/index.ts` |
+| 平台标识 | `packages/contracts/src/index.ts` 的 `platformIds` |
+| 脱敏 Fixture | `fixtures/kuaishou/application.html`、`fixtures/kuaishou/kuaishou-fixture.js` |
+| 回归测试 | `extension/test/kuaishou.test.ts` |
+
+实现要点：
+
+1. 字段优先按 antd 生成的 `id` 定位，学校控件无 `id`，按 label 与表单项定位。
+2. 区块按标题文本定位，避开重复的 `deliveryInfo` 与分组 id。
+3. 下拉先输入过滤词再精确点选，候选必须唯一。
+4. 日期通过输入框键入加回车提交，回读输入框值。
+5. 已有值、禁用控件、已占用记录一律保留并记录原因。
