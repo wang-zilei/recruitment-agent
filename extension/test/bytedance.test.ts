@@ -20,7 +20,7 @@ function profile() {
   result.projects = [projectSchema.parse({ id: 'TEST_PROJECT', name: 'TEST_PROJECT_NAME', role: 'TEST_PROJECT_ROLE', description: 'TEST_PROJECT_DESC', url: 'https://example.invalid/p', start: '2024-01', end: '2024-06' })]
   result.certificates = [certificateSchema.parse({ id: 'TEST_CERT', name: '教师资格证', description: 'TEST_CERT_DESC' })]
   result.languages = [languageSchema.parse({ id: 'TEST_LANG', name: '英语', proficiency: '熟练' })]
-  result.awards = [awardSchema.parse({ id: 'TEST_AWARD', type: '竞赛奖项', name: 'ICPC', description: 'TEST_AWARD_DESC' })]
+  result.awards = [awardSchema.parse({ id: 'TEST_AWARD', type: '竞赛奖项', name: 'ACM-ICPC 区域赛金奖', description: 'TEST_AWARD_DESC' })]
   result.selfEvaluation = 'TEST_EVALUATION'
   return result
 }
@@ -89,6 +89,44 @@ test('字节脱敏 DOM：采集、文本写入、下拉、日期范围、建议�
         school: ['清华大学', '北京大学'],
       }
       const rowOf = (node: Element) => node.closest('.ud-formily-item') as HTMLElement
+      const makeRow = (id: string, i18n: string, kind: 'suggest' | 'textarea') => {
+        const row = document.createElement('div')
+        row.className = 'ud-formily-item ud-formily-item-layout-vertical'
+        row.setAttribute('data-form-field-id', id)
+        row.setAttribute('data-form-field-name', id)
+        row.setAttribute('data-form-field-i18n-name', i18n)
+        const label = document.createElement('div')
+        label.className = 'ud-formily-item-label'
+        label.innerHTML = `<div class="ud-formily-item-label-content"><span><label>${i18n}</label><span class="ud-formily-item-asterisk">*</span></span></div>`
+        const control = document.createElement('div')
+        control.className = 'ud-formily-item-control'
+        const content = document.createElement('div')
+        content.className = 'ud-formily-item-control-content'
+        const component = document.createElement('div')
+        component.className = 'ud-formily-item-control-content-component'
+        component.innerHTML = kind === 'suggest'
+          ? '<div class="ud__select" style="width:100%"><div class="ud__select__selector ud__select__selector-lg ud__select__selector-border-normal ud__select__selector-hide-arrow"><div class="ud__select__selector__content"><div class="ud__select__selector__search"><input class="ud__select__selector__search__input ud__native-input" role="combobox" type="search" value=""></div></div></div></div>'
+          : '<div class="ud__textarea"><textarea></textarea></div>'
+        content.append(component)
+        control.append(content)
+        row.append(label, control)
+        return row
+      }
+      const fillCard = (module: HTMLElement, right: HTMLElement) => {
+        const title = (module.querySelector('.applyFormModuleWrapper-title')?.textContent || '').trim()
+        const card = document.createElement('div')
+        card.className = 'apply-form-array-card__3QF2H'
+        if (title.includes('竞赛') || title.includes('证书')) {
+          card.append(makeRow('name', title.includes('竞赛') ? '竞赛名称' : '证书名称', 'suggest'), makeRow('desc', '描述', 'textarea'))
+        } else {
+          const template = document.querySelector('.apply-form-array-card__3QF2H')
+          if (template) card.innerHTML = template.innerHTML
+          card.querySelectorAll('input,textarea').forEach(node => { (node as HTMLInputElement).value = '' })
+          card.querySelectorAll('.ud__select__selector__selectItem').forEach(node => node.remove())
+          card.querySelectorAll('.ud__select__selector').forEach(node => node.classList.remove('ud__select__selector-not-empty'))
+        }
+        right.append(card)
+      }
       const fieldIdOf = (node: Element) => rowOf(node)?.getAttribute('data-form-field-id') || ''
       const list = (id: string) => {
         const drop = document.createElement('div')
@@ -210,44 +248,78 @@ test('字节脱敏 DOM：采集、文本写入、下拉、日期范围、建议�
           if (searchInput && !searchInput.readOnly) searchInput.addEventListener('input', () => render(searchInput.value))
           return
         }
+        const gateLabel = target.closest('.applyFormModuleWrapper-no-experience') as HTMLElement | null
+        if (gateLabel) {
+          const input = gateLabel.querySelector('input[type="checkbox"]') as HTMLInputElement
+          input.checked = !input.checked
+          input.setAttribute('aria-checked', String(input.checked))
+          const module = gateLabel.closest('[class*="applyFormModuleWrapper__"]') as HTMLElement
+          const right = module.querySelector(':scope > .applyFormModuleWrapper-right') as HTMLElement
+          if (!input.checked) {
+            fillCard(module, right)
+            module.classList.remove('applyFormModuleWrapper-placeholder')
+          } else {
+            right.querySelectorAll('[class*="apply-form-array-card__"]').forEach(node => node.remove())
+            module.classList.add('applyFormModuleWrapper-placeholder')
+          }
+          return
+        }
         const add = target.closest('[class*="apply-form-array-card-add"], [class*="apply-form-array-card-operate"] button') as HTMLElement | null
         if (add && !add.className.includes('delete')) {
           const module = add.closest('[class*="applyFormModuleWrapper__"]') as HTMLElement
           const right = module.querySelector(':scope > .applyFormModuleWrapper-right') as HTMLElement
-          const cards = [...right.querySelectorAll('[class*="apply-form-array-card__"]')]
-          const source = cards[cards.length - 1]
-          const card = source ? source.cloneNode(true) as HTMLElement : document.createElement('div')
-          if (!source) {
-            card.className = 'apply-form-array-card__3QF2H'
-            const template = document.querySelector('.apply-form-array-card__3QF2H')
-            if (template) card.innerHTML = template.innerHTML
-            card.querySelectorAll('input,textarea').forEach(node => { (node as HTMLInputElement).value = '' })
-            card.querySelectorAll('.ud__select__selector__selectItem').forEach(node => node.remove())
-            card.querySelectorAll('.ud__select__selector').forEach(node => node.classList.remove('ud__select__selector-not-empty'))
-          }
-          right.append(card)
+          fillCard(module, right)
           return
         }
         const rangeInput = target.closest('.throne-biz-date-range-picker-input input') as HTMLInputElement | null
         if (rangeInput) { closeAll(); panelFor(rangeInput, '2026', 'month'); return }
       })
-      const snapshot = site.capture(document)
-      const plan = site.plan(snapshot, facts as Parameters<typeof site.plan>[1])
       const signal = new AbortController().signal
       const results: { fieldId: string; status: string; reason: string }[] = []
-      for (const action of plan.actions) {
+      const executed: typeof plan.actions = []
+      let snapshot = site.capture(document)
+      let plan = site.plan(snapshot, facts as Parameters<typeof site.plan>[1])
+      const attempted = new Set<string>()
+      for (let guard = 0; guard < 60; guard++) {
+        const next = plan.actions.filter(action => !attempted.has(action.actionId))
+        if (!next.length) break
+        const action = next[0]
+        attempted.add(action.actionId)
         const outcome = await site.execute(document, action, signal)
         results.push({ fieldId: action.fieldId, status: outcome.status, reason: outcome.reason })
+        executed.push(action)
+        // 增栏会改变页面结构：成功后重新采集并重新规划，与运行时一致。
+        if (outcome.status === 'filled' && action.type === 'add_record') {
+          snapshot = site.capture(document)
+          plan = site.plan(snapshot, facts as Parameters<typeof site.plan>[1])
+        }
       }
-      return { snapshot, plan, results, verify: plan.actions.map(action => site.verify(document, action)) }
+      return {
+        snapshot, plan, results,
+        verify: executed.map(action => site.verify(document, action)),
+        verifyPairs: executed.map((action, index) => `${action.type}:${action.fieldId}:${site.verify(document, action)}`),
+        gateChecked: !!document.querySelector<HTMLInputElement>('.applyFormModuleWrapper-no-experience input[type="checkbox"]')?.checked,
+        competitionName: (() => {
+          const row = [...document.querySelectorAll('.ud-formily-item[data-form-field-id="name"]')].find(item => item.getAttribute('data-form-field-i18n-name') === '竞赛名称')
+          return (row?.querySelector('input') as HTMLInputElement | null)?.value || ''
+        })(),
+        competitionDesc: (() => {
+          const row = [...document.querySelectorAll('.ud-formily-item[data-form-field-id="desc"]')].find(item => item.closest('[class*="applyFormModuleWrapper__"]')?.textContent?.includes('竞赛'))
+          return (row?.querySelector('textarea') as HTMLTextAreaElement | null)?.value || ''
+        })(),
+      }
     }, profile() as unknown as Record<string, unknown>)
     const fields = output.snapshot.fields
     assert.ok(fields.some(field => field.name === 'basic:name'))
     assert.ok(fields.some(field => field.name === 'education:label:学院'))
     assert.ok(fields.some(field => field.semanticRole === 'add_record'))
-    assert.ok(fields.some(field => field.semanticRole === 'record_gate' && field.occupied))
     const failed = output.results.filter(item => item.status !== 'filled')
     assert.deepEqual(failed, [])
+    assert.equal(output.gateChecked, false)
+    // 竞赛名称没有精确候选时退回「其他」，原始名称写进描述。
+    assert.equal(output.competitionName, '其他')
+    assert.ok(output.competitionDesc.includes('ACM-ICPC 区域赛金奖'))
+    assert.deepEqual((output as unknown as { verifyPairs: string[] }).verifyPairs.filter(item => item.endsWith('false')), [])
     assert.ok(output.verify.every(Boolean))
   } finally {
     await browser.close()

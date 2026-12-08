@@ -57,6 +57,8 @@ type Spec = {
   aliases?: Record<string, string>
   /** 页面选项与资料值无关时使用固定目标，例如社交平台固定为微信。 */
   fixed?: string
+  /** 候选里没有精确值时退回的选项，原始值改写到同记录的描述字段。 */
+  fallbackOption?: string
   source?: 'competition'
 }
 /** 页面字段到已确认简历路径的映射；未列出的字段一律不写。 */
@@ -92,9 +94,9 @@ const specs: Record<string, Spec> = {
   'projects:link': { writer: 'text', path: 'projects[].url' },
   'projects:desc': { writer: 'textarea', path: 'projects[].description' },
   'portfolio:link': { writer: 'text', path: 'portfolio[].url' },
-  'competition:name': { writer: 'search', source: 'competition', path: 'awards[].name' },
+  'competition:name': { writer: 'search', source: 'competition', path: 'awards[].name', fallbackOption: '其他' },
   'competition:desc': { writer: 'textarea', source: 'competition', path: 'awards[].description' },
-  'certificates:name': { writer: 'search', path: 'certificates[].name' },
+  'certificates:name': { writer: 'search', path: 'certificates[].name', fallbackOption: '其他' },
   'certificates:desc': { writer: 'textarea', path: 'certificates[].description' },
   'languages:language': { writer: 'select', path: 'languages[].name', aliases: { 中文: '普通话', 汉语: '普通话' } },
   'languages:proficiency': { writer: 'select', path: 'languages[].proficiency', aliases: {
@@ -290,13 +292,15 @@ function scan(form: Element, written?: WeakSet<Element>): Inventory {
         ? [...cards[cards.length - 1].querySelectorAll(`${operateSelector} button`)].find(button => !button.className.includes('delete'))
         : right.querySelector(emptyAddSelector)
       const addFieldId = `bytedance:${sectionKey}:add`
-      if (addButton && result.bindings.length < fieldLimit) {
-        result.bindings.push({ row: module, module, field: { fieldId: addFieldId, sectionId: sectionKey, recordIndex: cards.length, label: (addButton.textContent || '').trim() || '添加',
+      // 门控已勾选时没有添加按钮：取消门控会自动生成首张空白卡，所以仍登记增栏字段。
+      const gated = !!gate?.checked && !cards.length
+      if ((addButton || gated) && result.bindings.length < fieldLimit) {
+        result.bindings.push({ row: module, module, field: { fieldId: addFieldId, sectionId: sectionKey, recordIndex: cards.length, label: (addButton?.textContent || '').trim() || '添加',
           controlType: 'text', placeholder: '', name: sectionKey, ariaLabel: '', required: false, currentValue: '', occupied: false, options: [], editable: true, framePath: [], sensitive: false,
           semanticRole: 'add_record', evidence: { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: '添加' }], controlSignals: [], confidence: 1 } } })
       }
       if (section.group) {
-        result.repeatableGroups.push({ groupId: `bytedance:${sectionKey}`, sectionId: sectionKey, label: section.label, canonicalGroup: section.group, recordCount: cards.length, addButtonId: addButton ? addFieldId : null,
+        result.repeatableGroups.push({ groupId: `bytedance:${sectionKey}`, sectionId: sectionKey, label: section.label, canonicalGroup: section.group, recordCount: cards.length, addButtonId: addButton || gated ? addFieldId : null,
           records: cards.map((_, index) => ({ recordIndex: index, gateFieldId: gate ? `bytedance:${sectionKey}:gate` : null, gateState: gate ? (gate.checked ? 'yes' : 'no') : 'unset',
             detailFieldIds: result.bindings.filter(binding => binding.card === cards[index] && !binding.field.semanticRole).map(binding => binding.field.fieldId) })) })
       }
@@ -389,14 +393,18 @@ function plan(snapshot: PageSnapshot, profile: Parameters<SiteAdapter['plan']>[1
   for (const field of snapshot.fields) {
     if (field.semanticRole !== 'add_record') continue
     const group = snapshot.repeatableGroups.find(item => item.sectionId === field.sectionId)
-    const gate = snapshot.fields.find(item => item.semanticRole === 'record_gate' && item.sectionId === field.sectionId)
-    if (gate?.occupied && (wants[field.sectionId] ?? 0) > 0) { manual(gate.fieldId, 'record_gate_checked'); continue }
     if ((wants[field.sectionId] ?? 0) <= (group?.recordCount ?? 0)) continue
     actions.push({ actionId: `add:${field.sectionId}:${group?.recordCount ?? 0}`, fieldId: field.fieldId, type: 'add_record', value: '', source: { type: 'rule' }, confidence: 1,
       groupId: group?.groupId || `bytedance:${field.sectionId}`, recordIndex: group?.recordCount ?? 0, afterRecordIndex: -1 })
   }
+  // 文本先于下拉与搜索：候选缺失时原始值要追加到描述，描述必须先写完。
+  const order: Record<Writer, number> = { text: 0, textarea: 0, number: 0, type: 1, select: 1, search: 2, range: 3 }
+  const fills = actions.filter(action => action.type !== 'add_record')
+    .map((action, index) => ({ action, index, rank: order[specs[snapshot.fields.find(field => field.fieldId === action.fieldId)?.name || '']?.writer || 'text'] ?? 0 }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(item => item.action)
   const recordTasks = snapshot.repeatableGroups.map(group => ({ groupId: group.groupId, canonicalGroup: group.canonicalGroup, targetCount: wants[group.sectionId] ?? 0 }))
-  return { status: 'values_ready', modelMode: 'rules', actions, manualFields, recordTasks }
+  return { status: 'values_ready', modelMode: 'rules', actions: [...fills, ...actions.filter(action => action.type === 'add_record')], manualFields, recordTasks }
 }
 
 function pause(node: Node, milliseconds: number, signal: AbortSignal): Promise<void> {
@@ -490,16 +498,35 @@ async function writeSearch(binding: Binding, target: string, signal: AbortSignal
   setNativeValue(input, '')
   await pause(binding.row, 200, signal)
   setNativeValue(input, target)
-  if (!await until(binding.row, () => visibleItems(doc).length > 0, 2500, signal)) { await closePopup(binding, signal); return 'page_option_not_found' }
+  await until(binding.row, () => visibleItems(doc).length > 0, 1500, signal)
   try {
-    const item = exactItem(doc, target)
+    const exact = exactItem(doc, target)
+    if (exact) { (exact as HTMLElement).click(); await pause(binding.row, 300, signal); return undefined }
+    const fallback = binding.spec?.fallbackOption
+    if (!fallback) return 'page_option_not_found'
+    // 查询无匹配时候选会被过滤空：清空查询恢复完整候选，再选兜底项。
+    setNativeValue(input, '')
+    if (!await until(binding.row, () => visibleItems(doc).length > 0, 2500, signal)) return 'page_option_not_found'
+    const item = exactItem(doc, fallback)
     if (!item) return 'page_option_not_found'
     ;(item as HTMLElement).click()
     await pause(binding.row, 300, signal)
-    return undefined
+    return 'fallback_option'
   } finally {
     if (!await closePopup(binding, signal)) throw new Error('popup_not_closed')
   }
+}
+
+/** 候选缺失时把原始值写进同记录的描述字段，避免具体信息丢失。 */
+function writeFallbackDetail(binding: Binding, detail: string): void {
+  const scope = binding.card || binding.module
+  const row = scope.querySelector('.ud-formily-item[data-form-field-id="desc"]')
+  const node = row?.querySelector<HTMLTextAreaElement>('textarea') || row?.querySelector<HTMLInputElement>('input:not([type="search"])')
+  if (!node) return
+  const current = node.value.trim()
+  if (current.includes(detail)) return
+  setNativeValue(node, current ? `${current}；${detail}` : detail)
+  node.dispatchEvent(new (ownerWindow(node).Event)('change', { bubbles: true, composed: true }))
 }
 
 async function pickMonth(input: HTMLInputElement, value: string, signal: AbortSignal): Promise<string | undefined> {
@@ -550,7 +577,14 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     const button = cards.length
       ? [...cards[cards.length - 1].querySelectorAll(`${operateSelector} button`)].find(node => !node.className.includes('delete'))
       : right?.querySelector(emptyAddSelector)
-    if (!button) return failed('unsafe_or_unavailable_control')
+    if (!button) {
+      // 「没有实习经历」已勾选时没有添加按钮：取消门控会自动生成首张空白卡。
+      const gate = right?.querySelector<HTMLInputElement>(`${gateSelector} input[type="checkbox"]`)
+      if (!gate?.checked) return failed('unsafe_or_unavailable_control')
+      ;(gate.closest('label') as HTMLElement | null)?.click()
+      const opened = await until(module, () => (right ? right.querySelectorAll(cardSelector).length : 0) > cards.length, 4000, signal)
+      return opened ? filled() : failed('record_not_added')
+    }
     ;(button as HTMLElement).click()
     const grown = await until(module, () => (right ? right.querySelectorAll(cardSelector).length : 0) > cards.length, 4000, signal)
     return grown ? filled() : failed('record_not_added')
@@ -584,9 +618,14 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
       if (binding.selector) written.add(binding.selector)
     } else if (binding.writer === 'search') {
       const reason = await writeSearch(binding, String(action.value), signal)
-      if (reason) return abort(reason)
+      if (reason && reason !== 'fallback_option') return abort(reason)
       touched.forEach(node => written.add(node))
       if (binding.selector) written.add(binding.selector)
+      if (reason === 'fallback_option') {
+        writeFallbackDetail(binding, String(action.value))
+        const detail = (binding.card || binding.module).querySelector('.ud-formily-item[data-form-field-id="desc"] textarea')
+        if (detail) written.add(detail)
+      }
     } else {
       if (!binding.node) return abort('unsafe_or_unavailable_control')
       setNativeValue(binding.node, String(action.value))
@@ -612,8 +651,9 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   if (action.type === 'add_record') {
     const form = resumeForm(root)
     if (!form) return false
-    const binding = scan(form, writtenSet(root)).bindings.find(item => item.field.fieldId === action.fieldId)
-    const module = binding?.module
+    // 增栏后有些模块不再提供添加按钮，所以按区块定位模块，而不是按增栏字段。
+    const sectionKey = action.fieldId.split(':')[1] || ''
+    const module = scan(form, writtenSet(root)).bindings.find(item => item.field.sectionId === sectionKey)?.module
     const right = module?.querySelector(':scope > .applyFormModuleWrapper-right')
     return !!right && right.querySelectorAll(cardSelector).length > (action.recordIndex ?? 0)
   }
@@ -624,7 +664,13 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     const values = Array.isArray(action.value) ? action.value.map(String) : String(action.value).split(/\s*\/\s*|\s+至\s+/)
     return values.length === 2 && current === `${values[0]} / ${values[1]}`
   }
-  return current === String(action.value)
+  if (binding.writer === 'search' && binding.spec?.fallbackOption && current === binding.spec.fallbackOption) {
+    const detail = (binding.card || binding.module).querySelector<HTMLTextAreaElement>('.ud-formily-item[data-form-field-id="desc"] textarea')
+    return !!detail?.value.includes(String(action.value))
+  }
+  const expected = String(action.value)
+  // 候选缺失时会把原始值追加到描述后面，回读允许这一种由本轮写入产生的后缀。
+  return current === expected || current.startsWith(`${expected}；`)
 }
 
 /** 供公司站路由注册的字节校招适配器。 */
