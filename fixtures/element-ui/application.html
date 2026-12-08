@@ -69,6 +69,13 @@
       <div class="el-input is-disabled"><input class="el-input__inner" type="text" disabled placeholder="选择日期"></div>
     </div>
   </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">黏性下拉</label>
+    <div class="el-select" data-sticky-select>
+      <div class="el-input"><input class="el-input__inner" type="text" readonly placeholder="请选择"></div>
+    </div>
+  </div>
 </form>
 
 <script>
@@ -100,13 +107,25 @@ function mountPopup(trigger, className) {
   return popup
 }
 
+/** Element UI 用 Escape 与外部指针事件收起弹层；黏性弹层用于验证失败隔离。 */
+function closeAll() {
+  document.querySelectorAll('.el-popper').forEach(node => { if (node.dataset.sticky !== '1') node.style.display = 'none' })
+}
+
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeAll() })
+for (const type of ['pointerdown', 'mousedown', 'click']) {
+  document.addEventListener(type, event => {
+    if (!event.target.closest?.('.el-popper,[data-select],[data-cascader],[data-sticky-select]')) closeAll()
+  })
+}
+
 document.querySelectorAll('[data-select]').forEach(shell => {
   const popup = mountPopup(shell, 'el-select-dropdown')
   popup.innerHTML = selectOptions.map(label => `<li class="el-select-dropdown__item">${label}</li>`).join('')
   const input = shell.querySelector('.el-input__inner')
   shell.addEventListener('click', () => {
     const open = popup.style.display === 'block'
-    document.querySelectorAll('.el-popper').forEach(node => { node.style.display = 'none' })
+    closeAll()
     if (open) return
     place(popup, shell)
     popup.style.display = 'block'
@@ -147,7 +166,7 @@ document.querySelectorAll('[data-cascader]').forEach(shell => {
   }
   shell.addEventListener('click', () => {
     const open = popup.style.display === 'block'
-    document.querySelectorAll('.el-popper').forEach(node => { node.style.display = 'none' })
+    closeAll()
     if (open) return
     place(popup, shell)
     popup.style.display = 'block'
@@ -170,6 +189,19 @@ document.querySelectorAll('[data-cascader]').forEach(shell => {
 document.querySelectorAll('[data-date]').forEach(shell => {
   const input = shell.querySelector('.el-input__inner')
   input.addEventListener('change', () => { input.dataset.committed = input.value.trim() })
+})
+
+const stickyShell = document.querySelector('[data-sticky-select]')
+const stickyPopup = mountPopup(stickyShell, 'el-select-dropdown')
+stickyPopup.dataset.sticky = '1'
+stickyPopup.innerHTML = '<li class="el-select-dropdown__item">选项A</li>'
+stickyShell.addEventListener('click', () => {
+  place(stickyPopup, stickyShell)
+  stickyPopup.style.display = 'block'
+})
+stickyPopup.querySelector('.el-select-dropdown__item').addEventListener('click', event => {
+  event.stopPropagation()
+  stickyShell.querySelector('.el-input__inner').value = '选项A'
 })
 </script>
 </body>

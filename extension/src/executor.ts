@@ -106,6 +106,16 @@ function cascaderSearchInput(element: HTMLElement): HTMLInputElement | null {
 }
 
 
+/** A cascader dropdown is preferred over any other open layer near the trigger. */
+function isCascaderPopup(node: Element): boolean {
+  return node.matches('.el-cascader__dropdown,.ant-cascader-dropdown') || !!node.querySelector('.el-cascader-node,.el-cascader__suggestion-item,.ant-cascader-menu-item')
+}
+
+
+/** Actions that click page elements and must not run while a popup still covers the page. */
+const clickActions = new Set<FillAction['type']>(['select_option', 'open_popup', 'select_popup_option', 'choose_radio', 'choose_checkbox', 'add_record', 'save_record'])
+
+
 /** Suggestion labels carry the whole path, so a duplicated leaf must be resolved by its ancestors. */
 function pathSegments(label: string): string[] {
   return label.split(/\s*[/／]\s*/).map(part => part.trim()).filter(Boolean)
@@ -134,7 +144,34 @@ export function cascaderSuggestion(options: PageOption[], parts: string[]): Page
 
 export class FormExecutor {
   blocked = false
+  /** 弹层收不起来时不再整轮停止：只拦截需要点击的动作，纯写入动作继续。 */
+  residualPopup = false
   constructor(readonly capture: PageCapture, readonly popupDecision?: PopupDecision, readonly adapter: ControlAdapter = genericControlAdapter) {}
+
+
+  /** 关闭页面上任何残留弹层，返回是否全部收起。 */
+  private async healResidualPopups(signal?: AbortSignal): Promise<boolean> {
+    const tree = this.capture.root.nodeType === 9 ? this.capture.root as Document : this.capture.root as HTMLElement
+    const open = Array.from(tree.querySelectorAll(this.adapter.popupSelector)).filter(popupOpen)
+    if (!open.length) { this.residualPopup = false; return true }
+    const view = ownerWindow(open[0])
+    const document = open[0].ownerDocument
+    for (const popup of open) {
+      popup.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, composed: true }))
+      document.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, composed: true }))
+    }
+    if (document.activeElement instanceof view.HTMLElement) document.activeElement.blur()
+    const outside = document.body
+    if (outside) {
+      outside.dispatchEvent(new view.PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, composed: true }))
+      outside.dispatchEvent(new view.MouseEvent('mousedown', { bubbles: true, button: 0, composed: true }))
+      outside.dispatchEvent(new view.MouseEvent('mouseup', { bubbles: true, button: 0, composed: true }))
+      outside.dispatchEvent(new view.MouseEvent('click', { bubbles: true, button: 0, composed: true }))
+    }
+    const closed = await waitFor(document, () => !Array.from(tree.querySelectorAll(this.adapter.popupSelector)).some(popupOpen) || false, 800, signal)
+    this.residualPopup = !closed
+    return !!closed
+  }
 
 
   private async waitForRecordDetails(groupId: string, recordIndex: number, signal?: AbortSignal): Promise<boolean> {
@@ -168,6 +205,10 @@ export class FormExecutor {
     const result = (status: FieldResult['status'], reason: string, verified = false): FieldResult => ({ actionId: action.actionId, fieldId: action.fieldId, status, reason, verified, label: this.capture.fields.get(action.fieldId)?.field.label || '重复记录' })
     if (signal?.aborted) return result('skipped', 'operation_cancelled')
     if (this.blocked) return result('skipped', 'page_popup_blocked')
+    if (this.residualPopup) {
+      const healed = await this.healResidualPopups(signal)
+      if (!healed && clickActions.has(action.type)) return result('skipped', 'residual_popup')
+    }
     if (action.type === 'add_record') {
       if (action.waitFor !== 'record_count' || action.recordIndex === undefined || !action.groupId) return result('manual', 'record_plan_required')
       if (action.afterRecordIndex !== -1 && !completedRecords.has(`${action.groupId}:${action.afterRecordIndex}`)) return result('manual', 'record_readback_required')
@@ -320,14 +361,14 @@ export class FormExecutor {
           if (!signal?.aborted && binding.element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector)) {
             const currentPopup = ownedPopup(binding.element, new Set(), this.adapter.popupSelector)
             if (currentPopup && popupOpen(currentPopup)) {
-              try { await this.closeMenu(binding, currentPopup, signal) } catch { this.blocked = true }
+              try { await this.closeMenu(binding, currentPopup, signal) } catch { this.residualPopup = true }
             }
           }
           restored = normalized(readBinding(this.capture.resolve(action.fieldId) || binding)) === normalized(before)
         }
       } catch { restored = false }
       const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'unsafe_option', 'popup_unavailable', 'popup_not_closed', 'date_range_incomplete', 'binding_changed', 'popup_option_not_found', 'gate_details_unavailable'].includes(error.message) ? error.message : 'write_failed'
-      if (reason === 'popup_not_closed') this.blocked = true
+      if (reason === 'popup_not_closed') this.residualPopup = true
       return result('failed', `${reason}:${restored ? 'restored' : 'rollback_unverified'}`)
     }
   }
@@ -402,12 +443,15 @@ export class FormExecutor {
     const tree = element.getRootNode() as Document | ShadowRoot
     const resolvePopup = () => {
       const fresh = ownedPopup(element, beforePopups, this.adapter.popupSelector)
-      if (fresh) return fresh
+      if (fresh && isCascaderPopup(fresh)) return fresh
       const rect = element.getBoundingClientRect()
       const open = Array.from(tree.querySelectorAll(this.adapter.popupSelector)).filter(popupOpen).filter(node => {
         const box = node.getBoundingClientRect()
         return box.width > 0 && rect.width > 0 && box.right > rect.left - 8 && box.left < rect.right + 8 && Math.min(Math.abs(box.top - rect.bottom), Math.abs(box.bottom - rect.top)) <= 48
       })
+      const cascader = open.filter(isCascaderPopup)
+      if (cascader.length === 1) return cascader[0]
+      if (fresh) return fresh
       return open.length === 1 ? open[0] : undefined
     }
     if (!resolvePopup()) {
@@ -447,6 +491,9 @@ export class FormExecutor {
     if (dangerousButton.test(binding.field.label) || forbiddenControl(element, binding.field.label)) throw new Error('unsafe_option')
     const document = element.ownerDocument
     const tree = element.getRootNode() as Document | ShadowRoot
+    // 上一个字段残留的弹层会被几何兜底误认成本字段弹层，先收掉再记录基线。
+    await this.healResidualPopups(signal)
+    checkCancelled(signal)
     const beforeDialogs = new Set(Array.from(tree.querySelectorAll('dialog[open],[role="dialog"]')).filter(visible))
     const beforePopups = new Set(Array.from(tree.querySelectorAll(this.adapter.popupSelector)).filter(popupOpen))
     const parts = Array.isArray(value) ? value : binding.field.controlType === 'cascade' ? value.split(/\s*[/／]\s*/) : [value]
@@ -555,10 +602,10 @@ export class FormExecutor {
         popup ||= ownedPopup(binding.element, beforePopups, this.adapter.popupSelector)
         if (popup && popupOpen(popup)) {
           try { await this.closeMenu(binding, popup, signal) }
-          catch (error) { this.blocked = true; throw error }
+          catch (error) { this.residualPopup = true; throw error }
         }
         if (Array.from(tree.querySelectorAll(this.adapter.popupSelector)).some(layer => !beforePopups.has(layer) && popupOpen(layer))) {
-          this.blocked = true
+          this.residualPopup = true
           throw new Error('popup_not_closed')
         }
       } else if (popup && visible(popup)) popup.dispatchEvent(new (ownerWindow(element).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }))

@@ -1,6 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { calculateFieldCoverage, fillPlanSchema, pageSnapshotSchema, platformIds, type ClientPlan, type DiagnosticLog, type FieldCoverage, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
-import { PageCapture, type CaptureAdapter } from './capture'
+import { PageCapture, genericCaptureAdapter, type CaptureAdapter } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
 import { watchDetection, type Detection } from './detector'
 import { ownerWindow, type ScanRoot } from './dom'
@@ -13,9 +13,6 @@ import { createMokaCapture, mokaControlAdapter } from './platforms/moka'
 import { actionAllowed, safePageUrl } from './safety'
 import { popupOpen } from './popups'
 import { routeForm, type FormRoute } from './form-router'
-import { GenericCapture, genericStructure } from './generic-fill/capture'
-import { GenericFillSession } from './generic-fill/session'
-import { sameGenericFormScope } from './generic-fill/scope'
 import { legacyResults } from './legacy'
 import { companySiteAdapters, type CompanyRouteEntry } from './sites'
 
@@ -35,6 +32,7 @@ export type RuntimeInspection = {
   detection: Detection
   platform?: string
   parser: string
+  analysisMode?: 'server-ai'
   autoFillable?: number
   manualFields?: number
   sections: { sectionId: string; label: string; canonicalGroup: string | null }[]
@@ -141,6 +139,19 @@ export class RecruitmentRuntime {
 
   private route() { return routeForm(this.root, this.sites) }
 
+  /** Gives client-rendered application surfaces a short window to expose their controls. */
+  private async routeForInspection(): Promise<FormRoute> {
+    let route = this.route()
+    if (route.kind !== 'none' || ['excluded_route', 'generic_login_form', 'resume_edit_required'].includes(route.detection.reason)) return route
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await new Promise<void>(resolve => ownerWindow(this.root).setTimeout(resolve, 200))
+      const next = this.route()
+      if (next.kind !== 'none' || next.detection.reason !== route.detection.reason) route = next
+      if (route.kind !== 'none' || ['generic_login_form', 'resume_edit_required'].includes(route.detection.reason)) break
+    }
+    return route
+  }
+
   /** Page inspection and execution use the same route priority. */
   capture(): PageSnapshot {
     if (this.busy && this.companySnapshot) return structuredClone(this.companySnapshot)
@@ -152,7 +163,7 @@ export class RecruitmentRuntime {
       try { return route.adapter.capture(this.root) }
       finally { route.adapter.dispose?.(this.root) }
     }
-    if (route.kind === 'generic') return genericStructure(new GenericCapture(route.forms).scan().snapshot)
+    if (route.kind === 'generic') return new PageCapture(route.root, genericCaptureAdapter).capture()
     if (route.kind === 'legacy') {
       const snapshot = this.captureEngine.capture()
       return { ...snapshot, page: { ...snapshot.page, platform: 'jd' } }
@@ -163,35 +174,38 @@ export class RecruitmentRuntime {
       if (route.platform === 'dayee') return dayeePageSnapshot(this.root)
       return createMokaCapture(this.root).capture()
     }
-    if (route.snapshot) return genericStructure(route.snapshot)
+    if (route.snapshot) return route.snapshot
     const location = ownerWindow(this.root).location
     return { snapshotVersion: 1, capturedAt: new Date().toISOString(), page: { url: safePageUrl(location.href), title: '', hostname: location.hostname }, fields: [], sections: [], repeatableGroups: [], iframes: [] }
   }
 
   /** Read-only preflight: resolve the route and return field metadata before any write is allowed. */
-  inspect(confirmedResume?: Resume | null): RuntimeInspection {
-    const route = this.route()
+  async inspect(confirmedResume?: Resume | null): Promise<RuntimeInspection> {
+    const route = await this.routeForInspection()
     const runtime = this.routeRuntime(route)
-    let plannedSnapshot: PageSnapshot | undefined
-    let preview: ReturnType<GenericFillSession['preview']> | undefined
+    const snapshot = this.captureRoute(route)
+    let autoFillable: number | undefined
+    let manualFields: number | undefined
+    let previewByField = new Map<string, { status: 'ready' | 'manual'; reason?: string }>()
     if (route.kind === 'generic') {
       const resume = confirmedResume === undefined ? this.workspace?.resumes.find(item => item.id === this.state.activeResumeId) : confirmedResume
       if (resume) {
-        const session = new GenericFillSession(route.forms, resume.profile)
-        try {
-          preview = session.preview()
-          plannedSnapshot = session.registration()?.snapshot
-        } finally { session.dispose() }
+        const preview = planOffline(snapshot, resume.profile)
+        autoFillable = preview.actions.length
+        manualFields = preview.manualFields.length
+        const manual = new Map(preview.manualFields.map(item => [item.fieldId, item.reason]))
+        previewByField = new Map(snapshot.fields.map(field => [field.fieldId, preview.actions.some(action => action.fieldId === field.fieldId)
+          ? { status: 'ready' as const }
+          : manual.has(field.fieldId) ? { status: 'manual' as const, reason: manual.get(field.fieldId) } : { status: 'manual' as const, reason: 'server_ai_pending' }]))
       }
     }
-    const snapshot = plannedSnapshot ?? this.captureRoute(route)
-    const previewByField = new Map(preview?.map(row => [row.fieldId, row]) || [])
     return {
       capturedAt: snapshot.capturedAt,
       page: snapshot.page,
       detection: route.detection,
       ...runtime,
-      ...(preview ? { autoFillable: preview.filter(row => row.status === 'ready').length, manualFields: preview.filter(row => row.status === 'manual').length } : {}),
+      ...(route.kind === 'generic' ? { analysisMode: 'server-ai' as const } : {}),
+      ...(autoFillable !== undefined ? { autoFillable, manualFields } : {}),
       sections: snapshot.sections.map(section => ({ sectionId: section.sectionId, label: section.label, canonicalGroup: section.canonicalGroup })),
       fields: snapshot.fields.map(field => ({
         fieldId: field.fieldId,
@@ -247,14 +261,19 @@ export class RecruitmentRuntime {
     if (signal.aborted || this.disposed) return this.getState()
     if (route.kind === 'site') return this.fillCompany(route, signal, resume)
     if (route.kind === 'legacy') return this.fillLegacy(route, signal, resume)
-    if (route.kind === 'generic') return this.fillGeneric(route, signal, resume)
-    if (route.platform === 'beisen') return this.fillBeisen(signal, resume)
-    if (route.platform === 'feishu') return this.fillFeishu(signal, resume)
-    if (route.platform === 'dayee') return this.fillDayee(signal, resume)
-    if (this.captureAdapter.platform !== 'moka') {
-      this.captureEngine = createMokaCapture(this.root)
-      this.captureAdapter = this.captureEngine.adapter
-      this.controlAdapter = mokaControlAdapter
+    if (route.kind === 'ats') {
+      if (route.platform === 'beisen') return this.fillBeisen(signal, resume)
+      if (route.platform === 'feishu') return this.fillFeishu(signal, resume)
+      if (route.platform === 'dayee') return this.fillDayee(signal, resume)
+      if (this.captureAdapter.platform !== 'moka') {
+        this.captureEngine = createMokaCapture(this.root)
+        this.captureAdapter = this.captureEngine.adapter
+        this.controlAdapter = mokaControlAdapter
+      }
+    } else {
+      this.captureEngine = new PageCapture(route.root, genericCaptureAdapter)
+      this.captureAdapter = genericCaptureAdapter
+      this.controlAdapter = genericControlAdapter
     }
     const first = this.captureEngine.capture()
     const runtime = this.runtimeInfo()
@@ -280,7 +299,7 @@ export class RecruitmentRuntime {
       const buildPlan = async (): Promise<FillPlan> => {
         if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
         this.update({ status: 'analyzing', currentField: undefined })
-        this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已只读采集字段、记录和门控依赖', parser: 'native-v2', counts: { fields: snapshot.fields.length } })
+        this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已只读采集字段、记录和门控依赖', parser: runtime.parser, counts: { fields: snapshot.fields.length } })
         let next = planOffline(snapshot, resume.profile)
         if (this.state.sessionId && this.state.connected) {
           // A later analysis failure cannot switch answer sources after earlier page mutations.
@@ -294,12 +313,12 @@ export class RecruitmentRuntime {
         next.recordTasks ??= planOffline(snapshot, resume.profile).recordTasks
         this.update({ analysis: { fields: snapshot.fields.length, mapped, groups: snapshot.repeatableGroups.length }, mode: next.modelMode })
         const sectionLabels = new Map(snapshot.sections.map(section => [section.sectionId, section.label]))
-        this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: 'native-v2', counts: { fields: snapshot.fields.length, mapped }, details: snapshot.fields.map(field => {
+        this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: runtime.parser, counts: { fields: snapshot.fields.length, mapped }, details: snapshot.fields.map(field => {
           const manual = next.manualFields.find(item => item.fieldId === field.fieldId)
           const action = next.actions.find(item => item.fieldId === field.fieldId)
           return { field: field.label || '未识别字段', status: action ? 'mapped' : manual ? 'manual' : 'ignored', reason: manual?.reason, recordIndex: field.recordIndex, section: sectionLabels.get(field.sectionId) || field.sectionId, controlType: field.controlType, placeholder: field.placeholder || undefined, name: field.name || undefined }
         }) })
-        this.addDiagnostic({ phase: 'plan', level: 'info', code: 'fill_plan_ready', message: '已生成包含门控与增栏条件的填写计划', parser: 'native-v2', counts: { fields: next.actions.length, manual: next.manualFields.length } })
+        this.addDiagnostic({ phase: 'plan', level: 'info', code: 'fill_plan_ready', message: '已生成包含门控与增栏条件的填写计划', parser: runtime.parser, counts: { fields: next.actions.length, manual: next.manualFields.length } })
         return next
       }
       let plan = await buildPlan()
@@ -311,6 +330,9 @@ export class RecruitmentRuntime {
         processed.add(result.fieldId)
         this.update({ results: [...results], summary: summarize(results), fieldSummary: summarize(results.filter(item => !structureIds.has(item.actionId))), progress: { completed: results.length, total: results.length + plan.actions.filter(action => !processed.has(action.fieldId)).length } })
       }
+      // 条件字段在前置字段写入后才从只读变成可写，重采集发现新增可写字段时再规划一次。
+      let editableIds = new Set(snapshot.fields.filter(field => field.editable).map(field => field.fieldId))
+      let refillPasses = 0
       for (let turn = 0; turn < 1000; turn++) {
         if (signal.aborted || this.disposed) return this.getState()
         if (executor.blocked) break
@@ -349,6 +371,15 @@ export class RecruitmentRuntime {
           if (action.purpose || action.type === 'add_record') structureIds.add(action.actionId)
           const result = await executor.executeAction(action, signal, completeRecords)
           append(result)
+          if (!action.purpose && action.type !== 'add_record' && result.status === 'filled' && refillPasses < 2) {
+            const fresh = this.captureEngine.capture()
+            const grew = fresh.fields.some(field => field.editable && !editableIds.has(field.fieldId))
+            if (grew) {
+              mutatedStructure = true
+              refillPasses += 1
+              editableIds = new Set(fresh.fields.filter(field => field.editable).map(field => field.fieldId))
+            }
+          }
           if (action.purpose || action.type === 'add_record') {
             // Multiple additions share one field ID, but remain distinct planned actions.
             if (action.type === 'add_record') processed.delete(action.fieldId)
@@ -375,7 +406,7 @@ export class RecruitmentRuntime {
       const summary = summarize(results)
       const coverage = calculateFieldCoverage(snapshot.fields, results)
       this.update({ results, summary, coverage, fieldSummary: summarize(results.filter(result => !structureIds.has(result.actionId))), currentField: undefined, reason: executor.blocked ? 'page_popup_blocked' : this.state.reason })
-      this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: 'native-v2', counts: summary, details: results.map(result => {
+      this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: runtime.parser, counts: summary, details: results.map(result => {
         const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
         return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType, placeholder: field?.placeholder || undefined, name: field?.name || undefined }
       }) })
@@ -383,7 +414,7 @@ export class RecruitmentRuntime {
       let resultError: string | undefined
       if (this.state.sessionId && this.state.connected) {
         try { await this.transport.event(this.state.sessionId, { event: 'filled', results, summary, coverage }) }
-        catch (error) { resultError = error instanceof ClientError ? `result_ack_${error.code}` : 'filled_event_pending'; this.addDiagnostic({ phase: 'transport', level: 'error', code: 'filled_event_pending', message: '结果尚未被服务端确认', parser: 'native-v2' }) }
+        catch (error) { resultError = error instanceof ClientError ? `result_ack_${error.code}` : 'filled_event_pending'; this.addDiagnostic({ phase: 'transport', level: 'error', code: 'filled_event_pending', message: '结果尚未被服务端确认', parser: runtime.parser }) }
       }
       if (signal.aborted || this.disposed) return this.getState()
       if (executor.blocked) {
@@ -395,7 +426,7 @@ export class RecruitmentRuntime {
       this.update(resultError ? { status: 'failed', reason: resultError } : { status: 'closed' })
       await this.recordLog()
     } catch (error) {
-      if (!signal.aborted && !this.disposed) { this.addDiagnostic({ phase: 'transport', level: 'error', code: 'runtime_failed', message: error instanceof ClientError ? `运行失败：${error.code}` : '运行时执行异常', parser: 'native-v2' }); this.update({ status: 'failed', reason: error instanceof ClientError ? error.code : 'runtime_failed' }); if (this.state.sessionId) await this.closeSession(this.state.sessionId); await this.recordLog().catch(() => {}) }
+      if (!signal.aborted && !this.disposed) { this.addDiagnostic({ phase: 'transport', level: 'error', code: 'runtime_failed', message: error instanceof ClientError ? `运行失败：${error.code}` : '运行时执行异常', parser: runtime.parser }); this.update({ status: 'failed', reason: error instanceof ClientError ? error.code : 'runtime_failed' }); if (this.state.sessionId) await this.closeSession(this.state.sessionId); await this.recordLog().catch(() => {}) }
     } finally {
       if ((signal.aborted || this.disposed) && this.state.sessionId) await this.closeSession(this.state.sessionId)
     }
@@ -454,40 +485,6 @@ export class RecruitmentRuntime {
       await this.recordLog().catch(() => {})
     }
     return this.getState()
-  }
-
-  private async fillGeneric(route: Extract<FormRoute, { kind: 'generic' }>, signal: AbortSignal, resume: Resume) {
-    const session = new GenericFillSession(route.forms, resume.profile)
-    try {
-      const rows = session.preview()
-      const run = session.registration()
-      if (!run) return await this.localRunFailed(signal)
-      this.update({ mode: 'rules', analysis: { fields: rows.length, mapped: run.actions.length, groups: run.snapshot.repeatableGroups.length }, progress: { completed: 0, total: rows.length } })
-      this.addDiagnostic({ phase: 'plan', level: 'info', code: 'generic_plan_ready', message: '已按区块和记录生成通用填写计划', parser: route.parser,
-        counts: { fields: rows.length, mapped: run.actions.length, manual: run.manualFieldIds.length } })
-      if (run.actions.length) {
-        const names = rows.filter(row => row.status === 'ready').slice(0, 12).map(row => (row.label || '未识别字段').slice(0, 40)).join('、')
-        const approved = ownerWindow(this.root).confirm(`通用填写：将尝试填写 ${run.actions.length} 个空字段\n${names}${run.actions.length > 12 ? ' 等' : ''}\n\n此网站可能自动保存。确认后将写入当前页，不主动保存或提交。`)
-        if (!approved) {
-          this.update({ status: 'blocked', reason: 'generic_not_confirmed' })
-          await this.recordLog().catch(() => {})
-          return this.getState()
-        }
-      }
-      if (signal.aborted) return this.getState()
-      await this.registerLocalRun(run, resume, signal)
-      if (signal.aborted) return this.getState()
-      const canWrite = () => { const current = this.route(); return current.kind === 'generic' && sameGenericFormScope(current.forms, route.forms) }
-      this.update({ status: 'filling' })
-      const results = await session.execute(signal, canWrite)
-      const rollbackUnverified = results.some(item => item.reason?.endsWith(':rollback_unverified'))
-      const blocked = rollbackUnverified ? 'generic_rollback_unverified' : results.find(item => [
-        'generic_binding_changed', 'generic_plan_changed', 'generic_write_failed',
-        'generic_rollback_unverified', 'scope_changed',
-      ].includes(item.reason || ''))?.reason
-      return await this.finishLocalRun(run.snapshot, results, blocked, signal)
-    } catch { return await this.localRunFailed(signal) }
-    finally { session.dispose() }
   }
 
   private async fillLegacy(route: Extract<FormRoute, { kind: 'legacy' }>, signal: AbortSignal, resume: Resume) {
@@ -1433,6 +1430,7 @@ export class RecruitmentRuntime {
     if (route.kind === 'site') return { platform: platformIds.find(id => id === route.adapter.platform), parser: route.parser, runtimeVersion: VERSION }
     if (route.kind === 'legacy') return { platform: 'jd', parser: route.parser, runtimeVersion: VERSION }
     if (route.kind === 'generic') return { platform: 'generic', parser: route.parser, runtimeVersion: VERSION }
+    if (route.snapshot?.page.platform === 'generic') return { platform: 'generic', parser: 'generic-inspection-v1', runtimeVersion: VERSION }
     return { parser: 'unrouted', runtimeVersion: VERSION }
   }
   private runtimeInfo(): Pick<SessionInput, 'platform' | 'parser'> & { parser: string; runtimeVersion: string } {

@@ -110,3 +110,47 @@ test('通用层写入 Element UI 控件并逐字段回读，重复叶子节点�
     await browser.close()
   }
 })
+
+test('残留弹层只拦截点击动作，纯写入继续，且级联不被上一个弹层污染', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async () => {
+      const fixture = (window as unknown as { genericFixture: { PageCapture: new (root: Document, adapter: unknown) => { capture: () => { fields: Array<{ fieldId: string; label: string }> }; resolve: (id: string) => unknown }; genericCaptureAdapter: unknown; FormExecutor: new (capture: unknown, decision?: unknown, adapter?: unknown) => { executeAction: (action: unknown, signal?: AbortSignal) => Promise<{ status: string; reason: string; verified: boolean }> }; genericControlAdapter: unknown } }).genericFixture
+      const capture = new fixture.PageCapture(document, fixture.genericCaptureAdapter)
+      const snapshot = capture.capture()
+      const executor = new fixture.FormExecutor(capture, undefined, fixture.genericControlAdapter)
+      const fieldId = (label: string) => snapshot.fields.find(field => field.label === label)!.fieldId
+      const run = async (label: string, type: string, value: string | string[]) => {
+        const result = await executor.executeAction({ actionId: `t_${label}_${type}_${String(value)}`, fieldId: fieldId(label), type, value, source: { type: 'rule' }, confidence: 1 })
+        return { status: result.status, reason: result.reason }
+      }
+      // 上一个字段的弹层没收起时，级联仍然要命中自己的弹层。
+      ;(document.querySelector('[data-select]') as HTMLElement).click()
+      const staleOpen = Array.from(document.querySelectorAll('.el-popper')).filter(node => (node as HTMLElement).style.display === 'block').length
+      const nationality = await run('国籍', 'select_option', '中国')
+      // 黏性弹层收不起来：字段失败，但后续纯写入继续、点击动作跳过。
+      const sticky = await run('黏性下拉', 'select_option', '选项A')
+      const name = await run('姓名', 'set_text', '测试姓名')
+      const degree = await run('学历', 'select_option', '本科')
+      return {
+        staleOpen,
+        nationality,
+        sticky,
+        name,
+        degree,
+        nameValue: (document.querySelector('.el-form-item input[name="fullName"]') as HTMLInputElement).value,
+        nationalityValue: (Array.from(document.querySelectorAll('.el-form-item')).find(item => item.querySelector('.el-form-item__label')?.textContent?.trim() === '国籍')?.querySelector('input.el-input__inner') as HTMLInputElement).value,
+      }
+    })
+    assert.equal(output.staleOpen, 1)
+    assert.deepEqual(output.nationality, { status: 'filled', reason: 'verified' })
+    assert.equal(output.sticky.status, 'failed')
+    assert.match(output.sticky.reason, /^popup_not_closed/)
+    assert.deepEqual(output.name, { status: 'filled', reason: 'verified' })
+    assert.deepEqual(output.degree, { status: 'skipped', reason: 'residual_popup' })
+    assert.equal(output.nameValue, '测试姓名')
+    assert.equal(output.nationalityValue, '亚洲 / 中国')
+  } finally {
+    await browser.close()
+  }
+})
