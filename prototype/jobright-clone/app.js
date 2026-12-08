@@ -379,73 +379,44 @@ function renderJobPreview(job) {
   }
 
   const saved = state.savedIds.has(job.id);
-  return `<div class="job-preview-scroll">
-    <header class="job-preview-header">
+  return `<article class="embedded-job-dialog" aria-label="${escapeHTML(job.company)} · ${escapeHTML(job.title)}">
+    <header class="embedded-job-dialog-header">
       <div class="job-preview-company">
         ${renderCompanyLogo(job)}
         <div><strong>${escapeHTML(job.company)}</strong><span>${escapeHTML(job.companyDesc || job.industry || "")}</span></div>
       </div>
-      <div class="job-preview-actions">
-        <button class="preview-icon-button ${saved ? "saved" : ""}" type="button" data-bookmark="${job.id}" aria-pressed="${saved}" aria-label="${saved ? "取消收藏" : "收藏岗位"}">${icon("bookmark")}</button>
-        <a class="primary-button preview-apply" href="${escapeHTML(job.detailUrl)}" target="_blank" rel="noreferrer">${icon("external-link")} 查看官网职位</a>
-      </div>
+      <span class="embedded-posted">${escapeHTML(shortPosted(job.posted))}</span>
     </header>
 
-    <h2 class="job-preview-title">${escapeHTML(job.title)}</h2>
-    <div class="job-preview-source">${icon("shield")}<span>${escapeHTML(job.source)}</span><i></i><span>${escapeHTML(shortPosted(job.posted))}</span></div>
+    <div class="embedded-job-dialog-body">
+      <h2 class="job-detail-title embedded-job-title">${escapeHTML(job.title)}</h2>
+      <div class="job-detail-company">${escapeHTML(job.company)} · ${escapeHTML(job.companyType || "")} · ${escapeHTML(job.industry || "")} · ${escapeHTML(job.location || "")}</div>
+      <div class="detail-tags">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
 
-    <div class="job-preview-pills">
-      <span>${escapeHTML(job.recruitment || "")}</span>
-      <span>${escapeHTML(job.type || "")}</span>
-      <span>${icon("map-pin")}${escapeHTML(job.location || "")}</span>
-      <span>${icon("wallet")}${escapeHTML(job.salary || "")}</span>
-      <span>${escapeHTML(job.experience || "")}</span>
+      <div class="match-summary" style="--score:${job.score}" aria-label="岗位匹配度 ${job.score}%，公司信用分 ${job.credit}">
+        <div class="mini-score-ring"><span>${job.score}</span></div>
+        <div class="match-summary-copy"><strong>${escapeHTML(job.scoreLabel)} · ${escapeHTML(job.stage)}</strong><p>匹配分综合当前简历的技能、经验和教育背景。</p></div>
+        <div class="company-credit-chip"><span>公司信用分</span><strong>${job.credit}</strong></div>
+      </div>
+
+      <div class="detail-meta-grid">
+        <div>${icon("map-pin")} ${escapeHTML(job.location || "")}</div>
+        <div>${icon("clock")} ${escapeHTML(job.recruitment || "")} · ${escapeHTML(job.type || "")}</div>
+        <div>${icon("wallet")} ${escapeHTML(job.salary || "")}</div>
+        <div>${icon("building")} ${escapeHTML(job.experience || "")}</div>
+      </div>
+
+      <section class="detail-section"><h3>岗位简介</h3><p>${escapeHTML(job.summary)}</p></section>
+      <section class="detail-section"><h3>你会负责</h3><ul>${job.responsibilities.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>
+      <section class="detail-section"><h3>岗位要求</h3><ul>${job.requirements.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>
+      <div class="job-preview-disclaimer">${icon("info")} 公司信用分与匹配度当前为原型示意值，正式口径待定义。</div>
     </div>
 
-    <div class="job-preview-scores" aria-label="岗位匹配与公司信用">
-      <div><span>匹配度</span><strong>${job.score}%</strong><em>${escapeHTML(job.scoreLabel)}</em></div>
-      <div><span>公司信用分</span><strong>${job.credit}</strong><em>${job.credit >= 90 ? "优质来源" : "来源已核验"}</em></div>
-    </div>
-
-    <div class="job-preview-info-grid">
-      <section class="preview-info-card">
-        <h3>岗位信息</h3>
-        <dl>
-          <div><dt>招聘类型</dt><dd>${escapeHTML(job.recruitment || "")}</dd></div>
-          <div><dt>工作类型</dt><dd>${escapeHTML(job.type || "")}</dd></div>
-          <div><dt>学历要求</dt><dd>${escapeHTML(job.experience || "")}</dd></div>
-          <div><dt>薪资</dt><dd>${escapeHTML(job.salary || "")}</dd></div>
-        </dl>
-      </section>
-      <section class="preview-info-card">
-        <h3>公司信息</h3>
-        <dl>
-          <div><dt>公司</dt><dd>${escapeHTML(job.company || "")}</dd></div>
-          <div><dt>性质</dt><dd>${escapeHTML(job.companyType || "")}</dd></div>
-          <div><dt>行业</dt><dd>${escapeHTML(job.industry || "")}</dd></div>
-          <div><dt>城市</dt><dd>${escapeHTML(job.location || "")}</dd></div>
-        </dl>
-      </section>
-    </div>
-
-    <section class="job-preview-section">
-      <h3>岗位简介</h3>
-      <p>${escapeHTML(job.summary)}</p>
-    </section>
-
-    <div class="job-preview-jd-grid">
-      <section class="job-preview-section">
-        <h3>工作职责</h3>
-        <ul>${job.responsibilities.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
-      </section>
-      <section class="job-preview-section">
-        <h3>任职要求</h3>
-        <ul>${job.requirements.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
-      </section>
-    </div>
-
-    <div class="job-preview-disclaimer">${icon("info")} 公司信用分与匹配度当前为原型示意值，正式口径待定义。</div>
-  </div>`;
+    <footer class="embedded-job-dialog-footer">
+      <button class="secondary-button embedded-bookmark ${saved ? "saved" : ""}" type="button" data-bookmark="${job.id}" aria-pressed="${saved}">${icon("bookmark")} ${saved ? "已收藏" : "收藏"}</button>
+      <a class="primary-button" href="${escapeHTML(job.detailUrl)}" target="_blank" rel="noreferrer">${icon("external-link")} 打开官网职位</a>
+    </footer>
+  </article>`;
 }
 
 function renderRightRail() {
@@ -498,11 +469,6 @@ function renderJobs() {
 
   $("#app").innerHTML = `<div class="jobs-browser-page">
     <section class="job-filterbar" aria-label="岗位筛选">
-      <label class="job-searchbox">
-        ${icon("search")}
-        <span class="sr-only">搜索岗位、公司或技能</span>
-        <input id="job-search" type="search" value="${escapeHTML(state.search)}" placeholder="搜索岗位、公司或技能" autocomplete="off" />
-      </label>
       <div class="job-filter-actions">
         ${renderFilterChip("city")}
         ${renderFilterChip("type")}
@@ -512,6 +478,11 @@ function renderJobs() {
         <button class="browser-tool-button ${state.tab === "saved" ? "active" : ""}" type="button" data-action="toggle-saved-view" aria-label="${state.tab === "saved" ? "显示全部岗位" : "只看已收藏"}" aria-pressed="${state.tab === "saved"}" title="${state.tab === "saved" ? "显示全部岗位" : "只看已收藏"}">${icon("bookmark")}<span>${state.savedIds.size}</span></button>
         <button class="browser-tool-button" type="button" data-action="reset-filters" aria-label="清除筛选" title="清除筛选">${icon("x")}</button>
       </div>
+      <label class="job-searchbox">
+        ${icon("search")}
+        <span class="sr-only">搜索岗位、公司或技能</span>
+        <input id="job-search" type="search" value="${escapeHTML(state.search)}" placeholder="搜索岗位、公司或技能" autocomplete="off" />
+      </label>
     </section>
 
     <section class="job-browser" aria-label="岗位浏览">
