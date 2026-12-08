@@ -3,8 +3,10 @@ import type { FillAction, FillPlan, PageSnapshot, Profile } from '@recruitment/c
 import type { ScanRoot } from '../dom'
 
 export type SiteAdapter = {
-  platform: 'alibaba' | 'bytedance' | 'pingan'
+  platform: 'alibaba' | 'bytedance' | 'pingan' | 'meituan'
   parser: string
+  /** Re-capture after every verified write when the page reveals dependent controls or records. */
+  refreshAfterWrite?: boolean
   detect(root: ScanRoot): boolean
   capture(root: ScanRoot): PageSnapshot
   plan(snapshot: PageSnapshot, profile: Profile): FillPlan

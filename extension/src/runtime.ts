@@ -610,7 +610,7 @@ export class RecruitmentRuntime {
           results.push({ ...base, status: outcome.status !== 'blocked' && needsUser ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
         }
         if (saveBlocked && actionGroup) blockedGroups.add(actionGroup)
-        if (verifiedWrite && (action.type === 'add_record' || action.type === 'save_record')) {
+        if (verifiedWrite && (action.type === 'add_record' || action.type === 'save_record' || adapter.refreshAfterWrite)) {
           snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
           this.companySnapshot = snapshot
           fields = new Map(snapshot.fields.map(item => [item.fieldId, item]))

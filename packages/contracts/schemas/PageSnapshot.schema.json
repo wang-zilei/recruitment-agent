@@ -34,6 +34,7 @@
             "alibaba",
             "bytedance",
             "pingan",
+            "meituan",
             "jd",
             "generic"
           ]
@@ -206,7 +207,8 @@
               "sd-date",
               "ant",
               "element",
-              "next"
+              "next",
+              "mtd"
             ]
           },
           "semanticRole": {

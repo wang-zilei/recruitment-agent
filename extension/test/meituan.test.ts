@@ -1,0 +1,186 @@
+/** 验证美团校招简历的 MTD 控件采集、映射、增栏和逐字段回读。 */
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import { build } from 'esbuild'
+import { chromium } from 'playwright'
+import { profileSchema, type FillAction, type PageSnapshot, type Profile } from '@recruitment/contracts'
+import { meituanSiteAdapter } from '../src/sites/meituan'
+
+const url = 'https://zhaopin.meituan.com/web/personal-center/resume-detail?type=campus&mode=edit'
+
+function testProfile(): Profile {
+  return profileSchema.parse({
+    basic: {
+      fullName: 'TEST_NAME', gender: '男', phone: '13800000000', email: 'test@example.invalid', idType: '居民身份证',
+      idNumber: 'TEST_ID_NUMBER', currentLocation: { province: '北京市', city: '北京市', district: '' },
+      nativePlace: { province: '', city: '', district: '' },
+    },
+    education: [{
+      id: 'EDU_1', school: '测试大学', college: '测试学院', major: '测试专业', level: '本科', studyMode: '全日制统招',
+      classRanking: '前20%', tutorName: '测试导师', researchDirection: '测试方向', start: '2020-09-01', end: '2024-06-30',
+      schoolLocation: { province: '', city: '', district: '' },
+    }],
+    internships: [{
+      id: 'INT_1', organization: '测试公司A', department: '测试部门A', role: '测试实习生', description: '测试实习内容', start: '2023-01-01', end: '2023-06-30',
+    }],
+    work: [{
+      id: 'WORK_1', organization: '测试公司B', department: '测试部门B', role: '测试工程师', description: '测试工作内容', start: '2024-07-01', end: '至今',
+    }],
+    projects: [{
+      id: 'PROJECT_1', name: '测试项目', role: '项目负责人', description: '项目描述', responsibilities: '项目职责', start: '2022-01-01', end: '2022-12-31', url: 'https://example.invalid/project',
+    }],
+    campusActivities: [{
+      id: 'CAMPUS_1', name: '测试校园经历', role: '负责人', description: '校园经历描述', start: '2021-01-01', end: '2021-12-31',
+    }],
+    awards: [
+      { id: 'HONOR_1', type: '荣誉称号', name: '测试荣誉', description: '测试荣誉描述' },
+      { id: 'COMP_1', type: '竞赛奖项', name: 'ACM Final 金牌', level: '国家级' },
+    ],
+    certificates: [{ id: 'CERT_1', name: '测试证书' }],
+    papers: [{ id: 'PAPER_1', title: '测试论文', venue: 'TEST_VENUE', authorOrder: '第一作者' }],
+    languages: [{ id: 'LANG_1', name: '英语', proficiency: '熟练', certificate: 'CET-6', score: '500' }],
+    portfolio: [],
+  })
+}
+
+async function fixtureBundle() {
+  return build({
+    entryPoints: [new URL('../src/sites/meituan/index.ts', import.meta.url).pathname],
+    bundle: true, write: false, format: 'iife', globalName: 'meituanFixture', platform: 'browser',
+  })
+}
+
+async function runFixture() {
+  const html = await readFile(new URL('../../fixtures/meituan/application.html', import.meta.url), 'utf8')
+  const bundle = await fixtureBundle()
+  const browser = await chromium.launch()
+  const target = await browser.newPage({ serviceWorkers: 'block' })
+  await target.route('**/*', route => route.request().isNavigationRequest()
+    ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+    : route.abort())
+  await target.goto(url)
+  await target.addScriptTag({ content: `${bundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+  return { browser, target }
+}
+
+test('美团只识别校招编辑态，并能采集 MTD 模块和控件', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      const fixture = document.documentElement.cloneNode(true) as HTMLElement
+      const editUrl = location.href
+      history.replaceState({}, '', editUrl.replace('mode=edit', 'mode=view'))
+      const viewDetected = site.detect(document)
+      history.replaceState({}, '', editUrl.replace('type=campus', 'type=social'))
+      const socialDetected = site.detect(document)
+      history.replaceState({}, '', editUrl)
+      return {
+        detected: site.detect(document),
+        viewDetected,
+        socialDetected,
+        platforms: (site.capture(document).sections || []).map(section => section.sectionId),
+        fieldCount: site.capture(document).fields.length,
+        hasSaveButton: !!fixture.querySelector('.save_btn'),
+      }
+    })
+    assert.equal(output.detected, true)
+    assert.equal(output.viewDetected, false)
+    assert.equal(output.socialDetected, false)
+    assert.ok(output.platforms.includes('basic'))
+    assert.ok(output.platforms.includes('education'))
+    assert.ok(output.fieldCount > 10)
+    assert.equal(output.hasSaveButton, true)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团 MTD Fixture 完成增栏、写入、联动展开和逐字段回读，且不点保存', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async profile => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      const controller = new AbortController()
+      const attempted = new Set<string>()
+      const outcomes: Array<{ fieldId: string; type: string; status: string; verified: boolean; reason?: string }> = []
+      let snapshot: PageSnapshot = site.capture(document)
+      let plan = site.plan(snapshot, profile as unknown as Profile)
+      let queue: FillAction[] = plan.actions.slice()
+      for (let index = 0; index < queue.length; index++) {
+        const action = queue[index]
+        if (attempted.has(action.actionId)) continue
+        attempted.add(action.actionId)
+        const result = await site.execute(document, action, controller.signal)
+        outcomes.push({ fieldId: action.fieldId, type: action.type, ...result })
+        if (result.status !== 'filled') throw new Error(`${action.fieldId}: ${result.reason}`)
+        if (!site.verify(document, action)) throw new Error(`verify ${action.fieldId}`)
+        if (result.verified && (action.type === 'add_record' || site.refreshAfterWrite)) {
+          snapshot = site.capture(document)
+          plan = site.plan(snapshot, profile as unknown as Profile)
+          queue = plan.actions.filter(item => !attempted.has(item.actionId))
+          index = -1
+        }
+      }
+      const modules = (selector: string) => document.querySelectorAll(`${selector} > .model_list`).length
+      return {
+        sections: site.capture(document).sections.map(section => section.sectionId),
+        outcomes,
+        manual: site.plan(site.capture(document), profile as unknown as Profile).manualFields.map(item => item.reason),
+        counts: {
+          education: modules('.edu_experience_edit'),
+          language: modules('.language_standard_edit'),
+          work: modules('.work_experience_edit'),
+          projects: modules('.project_experience_edit'),
+          campus: modules('.campus_experience_edit'),
+          honor: modules('.honor_edit'),
+          certificate: modules('.certificate_edit'),
+          paper: modules('.paper_edit'),
+          competition: modules('.competition_edit'),
+        },
+        fixture: (window as unknown as { __fixture: { addClicks: number; saveClicks: number } }).__fixture,
+      }
+    }, testProfile())
+    assert.ok(output.sections.includes('education'))
+    assert.equal(output.counts.education, 1)
+    assert.equal(output.counts.language, 1)
+    assert.equal(output.counts.work, 2)
+    assert.equal(output.counts.projects, 1)
+    assert.equal(output.counts.campus, 1)
+    assert.equal(output.counts.honor, 1)
+    assert.equal(output.counts.certificate, 1)
+    assert.equal(output.counts.paper, 1)
+    assert.equal(output.counts.competition, 1)
+    assert.ok(output.outcomes.some(item => item.type === 'add_record'))
+    assert.ok(output.outcomes.some(item => item.type === 'set_date'))
+    assert.ok(output.outcomes.some(item => item.type === 'select_option'))
+    assert.ok(output.outcomes.filter(item => item.status === 'filled').length > 30)
+    assert.equal(output.fixture.saveClicks, 0)
+    assert.ok(output.manual.includes('missing_confirmed_fact'))
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团已有值保护且不生成 save_record', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(profile => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      const name = document.querySelector<HTMLInputElement>('.base_info_edit input[placeholder="请输入你的真实姓名"]')!
+      name.value = 'USER_OWNED'
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, profile as unknown as Profile)
+      return {
+        nameManual: plan.manualFields.find(item => item.fieldId.endsWith(':name'))?.reason,
+        hasSaveRecord: plan.actions.some(item => item.type === 'save_record'),
+        actions: plan.actions.length,
+      }
+    }, testProfile())
+    assert.equal(output.nameManual, 'existing_value_preserved')
+    assert.equal(output.hasSaveRecord, false)
+  } finally {
+    await browser.close()
+  }
+})

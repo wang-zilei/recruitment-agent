@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>美团校招简历 Fixture</title>
+  <style>
+    [hidden], .model_template { display: none !important; }
+    .mtd-select-filter-label { display: inline-block; min-width: 80px; }
+    .mtd-select-popup-wrapper, .mtd-datepicker-pop-wrapper, .mtd-cascader-popup-wrapper { position: fixed; z-index: 1000; background: white; border: 1px solid #ccc; }
+    .mtd-select-popup, .mtd-cascader-menu { list-style: none; margin: 0; padding: 4px; }
+    .mtd-select-item, .mtd-cascader-menu-item { padding: 6px 12px; cursor: pointer; }
+    .mtd-month-panel, .mtd-year-panel { display: none; }
+    .mtd-datepicker-pop-wrapper[data-open="year"] .mtd-year-panel,
+    .mtd-datepicker-pop-wrapper[data-open="month"] .mtd-month-panel { display: block; }
+    .mtd-month-panel-list-data, .mtd-year-panel-list-data { display: inline-block; padding: 4px 8px; cursor: pointer; }
+    .disabled-month, .disabled-year { opacity: .35; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="page_resume_detail_mode_edit">
+    <div class="resume_detail_edit">
+      <div class="upload_resume_edit model_edit"><div class="model_title">简历附件</div><input type="file"></div>
+
+      <div class="base_info_edit">
+        <div class="model_title">基础信息</div>
+        <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">姓名<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入你的真实姓名" maxlength="50"></div></div></div></div>
+        <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">性别</div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["男","女"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+        <div class="mtd-form-item form_item_phone_code"><div class="mtd-form-item-body"><div class="label">手机号码<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select mtd-select-disabled" data-options='["86"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input disabled></div><span class="mtd-select-filter-label" title="86">86</span></div></div></div></div></div></div>
+        <div class="mtd-form-item form_item_phone"><div class="mtd-form-item-body"><div class="label"></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入手机号码" disabled></div></div></div></div>
+        <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">邮箱<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="建议填写QQ邮箱"></div></div></div></div>
+        <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">证件号码<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["居民身份证","中国护照","香港身份证"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择证件类型</span></div></div></div></div></div></div>
+        <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label"></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入证件号码"></div></div></div></div>
+        <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">当前居住城市<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["北京市","上海市","南京市"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请输入</span></div></div></div></div></div></div>
+      </div>
+
+      <div class="edu_experience_edit model_edit">
+        <div class="model_title">教育经历</div>
+        <div class="model_template">
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">学校名称<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["测试大学","第二大学"]' data-gate="school"><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">学院名称<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select mtd-select-disabled" data-options='["测试学院"]' data-gate="college"><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">专业名称<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select mtd-select-disabled" data-options='["测试专业"]' data-gate="major"><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">学历<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["大学本科","硕士研究生"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item form_item_start_date_campus"><div class="mtd-form-item-body"><div class="label">在校时间<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-date-picker"><input placeholder="入学时间"></div></div></div></div>
+          <div class="mtd-form-item form_item_end_date_campus"><div class="mtd-form-item-body"><div class="label"></div><div class="mtd-form-item-wrapper"><div class="mtd-date-picker"><input placeholder="毕业时间"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">成绩排名<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["前5%","前10%","前20%","前30%","前40%","前50%","其他"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">是否全日制<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["是","否"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">实验室<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["国家级","校级","无"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label"></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入实验室"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">导师<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="如无导师可填写无" maxlength="50"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">研究方向</div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入研究方向"></div></div></div></div>
+        </div>
+        <div class="list_add">添加教育经历</div>
+      </div>
+
+      <div class="language_standard_edit model_edit">
+        <div class="model_title">语言水平</div>
+        <div class="model_template">
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">语言类型<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["英语","日语"]' data-language-gate="language"><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请输入</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">语言水平<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["母语／双语","无障碍商务沟通","商务会话","日常会话","入门"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请输入</span></div></div></div></div></div></div>
+          <div class="mtd-form-item conditional-language" hidden><div class="mtd-form-item-body"><div class="label">语言考试<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["CET-4","CET-6","TOEFL","IELTS","其他"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请输入</span></div></div></div></div></div></div>
+          <div class="mtd-form-item conditional-language" hidden><div class="mtd-form-item-body"><div class="label">考试分数<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入"></div></div></div></div>
+        </div>
+        <div class="list_add">添加语言水平</div>
+      </div>
+
+      <div class="work_experience_edit model_edit">
+        <div class="model_title">工作/实习经历</div>
+        <div class="model_template">
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">公司名称<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["测试公司A","测试公司B"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">部门名称</div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入部门名称" maxlength="100"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">职位名称<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入职位名称" maxlength="20"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">工作类型<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["正式","实习","兼职","外包"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item form_item_start_date"><div class="mtd-form-item-body"><div class="label">在职时间<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-date-picker"><input placeholder="开始时间"></div></div></div></div>
+          <div class="mtd-form-item form_item_end_date"><div class="mtd-form-item-body"><div class="label"></div><div class="mtd-form-item-wrapper"><div class="mtd-date-picker"><input placeholder="结束时间"></div></div></div></div>
+          <div class="mtd-form-item form_item_up_to_now"><div class="mtd-form-item-body"><div class="label"></div><label class="mtd-checkbox"><input type="checkbox" class="mtd-checkbox-input"><span class="mtd-checkbox-label">至今</span></label></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">工作描述</div><div class="mtd-form-item-wrapper"><div class="mtd-input mtd-input-textarea"><textarea placeholder="请输入工作描述" maxlength="2000"></textarea></div></div></div></div>
+        </div>
+        <div class="list_add">添加工作/实习经历</div>
+      </div>
+
+      <div class="project_experience_edit model_edit">
+        <div class="model_title">项目经历</div>
+        <div class="model_template">
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">项目名称<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入项目名称" maxlength="100"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">项目角色<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入项目角色" maxlength="100"></div></div></div></div>
+          <div class="mtd-form-item form_item_start_date"><div class="mtd-form-item-body"><div class="label">项目时间<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-date-picker"><input placeholder="开始时间"></div></div></div></div>
+          <div class="mtd-form-item form_item_end_date"><div class="mtd-form-item-body"><div class="label"></div><div class="mtd-form-item-wrapper"><div class="mtd-date-picker"><input placeholder="结束时间"></div></div></div></div>
+          <div class="mtd-form-item form_item_up_to_now"><div class="mtd-form-item-body"><div class="label"></div><label class="mtd-checkbox"><input type="checkbox" class="mtd-checkbox-input"><span class="mtd-checkbox-label">至今</span></label></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">项目链接</div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入项目链接" maxlength="1000"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">项目描述</div><div class="mtd-form-item-wrapper"><div class="mtd-input mtd-input-textarea"><textarea placeholder="请输入项目描述" maxlength="2000"></textarea></div></div></div></div>
+        </div>
+        <div class="list_add">添加项目经历</div>
+      </div>
+
+      <div class="campus_experience_edit model_edit">
+        <div class="model_title">校园经历</div>
+        <div class="model_template">
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">校园经历名称<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入校园经历名称" maxlength="100"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">角色<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入角色" maxlength="100"></div></div></div></div>
+          <div class="mtd-form-item form_item_start_date"><div class="mtd-form-item-body"><div class="label">校园经历时间<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-date-picker"><input placeholder="开始时间"></div></div></div></div>
+          <div class="mtd-form-item form_item_end_date"><div class="mtd-form-item-body"><div class="label"></div><div class="mtd-form-item-wrapper"><div class="mtd-date-picker"><input placeholder="结束时间"></div></div></div></div>
+          <div class="mtd-form-item form_item_up_to_now"><div class="mtd-form-item-body"><div class="label"></div><label class="mtd-checkbox"><input type="checkbox" class="mtd-checkbox-input"><span class="mtd-checkbox-label">至今</span></label></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">校园经历描述</div><div class="mtd-form-item-wrapper"><div class="mtd-input mtd-input-textarea"><textarea placeholder="请输入校园经历描述" maxlength="2000"></textarea></div></div></div></div>
+        </div>
+        <div class="list_add">添加校园经历</div>
+      </div>
+
+      <div class="honor_edit model_edit">
+        <div class="model_title">荣誉</div>
+        <div class="model_template">
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">荣誉名称<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入荣誉名称" maxlength="1000"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">荣誉描述</div><div class="mtd-form-item-wrapper"><div class="mtd-input mtd-input-textarea"><textarea placeholder="请输入荣誉描述" maxlength="2000"></textarea></div></div></div></div>
+        </div>
+        <div class="list_add">添加荣誉</div>
+      </div>
+
+      <div class="certificate_edit model_edit">
+        <div class="model_title">证书</div>
+        <div class="model_template"><div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">证书名称</div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入证书名称" maxlength="200"></div></div></div></div></div>
+        <div class="list_add">添加证书</div>
+      </div>
+
+      <div class="paper_edit model_edit">
+        <div class="model_title">论文</div>
+        <div class="model_template">
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">论文名称<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入论文名称" maxlength="1000"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">发表渠道<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["TEST_VENUE","OTHER_VENUE"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">作者顺序<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-select" data-options='["一作","二作","三作"]'><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">影响因子</div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请输入影响因子"></div></div></div></div>
+          <div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">论文链接</div><div class="mtd-form-item-wrapper"><div class="mtd-input"><input placeholder="请选择"></div></div></div></div>
+        </div>
+        <div class="list_add">添加论文</div>
+      </div>
+
+      <div class="competition_edit model_edit">
+        <div class="model_title">竞赛</div>
+        <div class="model_template"><div class="mtd-form-item"><div class="mtd-form-item-body"><div class="label">获奖大赛<span class="icon">*</span></div><div class="mtd-form-item-wrapper"><div class="mtd-cascader" data-cascade='[{"label":"ACM Final","children":["金牌","银牌","铜牌"]},{"label":"NOI","children":["金牌","银牌","铜牌"]}]'><div class="mtd-select"><div class="mtd-select-filter"><div role="button"><div class="mtd-select-filter-input"><input></div><span class="mtd-select-filter-label mtd-select-filter-hint">请选择</span></div></div></div></div></div></div></div></div>
+        <div class="list_add">添加竞赛</div>
+      </div>
+
+      <div class="upload_sample_reel_edit model_edit"><div class="model_title">作品集</div><input type="file"></div>
+    </div>
+    <div class="resume_detail-footer"><div class="footer_main"><label class="mtd-checkbox"><input type="checkbox" class="privacy"><span>我已阅读并同意</span></label><button class="save_btn">保存</button></div></div>
+  </div>
+
+  <script>
+    window.__fixture = { addClicks: 0, saveClicks: 0 };
+    const closeSelects = () => document.querySelectorAll('.mtd-select-popup-wrapper').forEach(node => node.remove());
+    const closeDates = () => document.querySelectorAll('.mtd-datepicker-pop-wrapper').forEach(node => node.remove());
+    const closeCascades = () => document.querySelectorAll('.mtd-cascader-popup-wrapper').forEach(node => node.remove());
+
+    const bindSelect = select => {
+      if (select.dataset.bound || select.closest('.mtd-cascader')) return;
+      select.dataset.bound = '1';
+      select.addEventListener('click', event => {
+        if (select.classList.contains('mtd-select-disabled')) return;
+        event.stopPropagation();
+        closeSelects();
+        const options = JSON.parse(select.dataset.options || '[]');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mtd-select-popup-wrapper';
+        wrapper.innerHTML = '<div class="mtd-select-popup"></div>';
+        const popup = wrapper.firstElementChild;
+        const render = filter => {
+          popup.innerHTML = '';
+          options.filter(value => !filter || value.includes(filter)).forEach(value => {
+            const item = document.createElement('li');
+            item.className = 'mtd-select-item';
+            item.setAttribute('role', 'tab');
+            item.textContent = value;
+            item.addEventListener('click', click => {
+              click.stopPropagation();
+              const label = select.querySelector('.mtd-select-filter-label');
+              label.textContent = value;
+              label.title = value;
+              label.classList.remove('mtd-select-filter-hint');
+              select.dataset.selected = value;
+              const record = select.closest('.model_list');
+              if (record && select.dataset.gate === 'school') record.querySelectorAll('[data-gate="college"]').forEach(node => node.classList.remove('mtd-select-disabled'));
+              if (record && select.dataset.gate === 'college') record.querySelectorAll('[data-gate="major"]').forEach(node => node.classList.remove('mtd-select-disabled'));
+              if (record && select.dataset.languageGate && value === '英语') record.querySelectorAll('.conditional-language').forEach(node => node.hidden = false);
+              wrapper.remove();
+            });
+            popup.appendChild(item);
+          });
+        };
+        render('');
+        const input = select.querySelector('.mtd-select-filter-input input');
+        input?.addEventListener('input', () => render(input.value.trim()));
+        document.body.appendChild(wrapper);
+      });
+    };
+
+    const bindDate = input => {
+      if (input.dataset.bound) return;
+      input.dataset.bound = '1';
+      input.addEventListener('click', event => {
+        event.stopPropagation();
+        closeDates();
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mtd-datepicker-pop-wrapper';
+        wrapper.dataset.open = 'month';
+        wrapper.innerHTML = `
+          <div class="mtd-month-calendar-header"><span class="mtd-month-calendar-year-btn" role="button">2026年</span></div>
+          <div class="mtd-year-panel">
+            <div class="mtd-month-calendar-year-header"><span class="mtd-month-calendar-year-switcher left-switcher" role="button"></span><span class="mtd-month-calendar-year-header-range">2020-2029</span><span class="mtd-month-calendar-year-switcher right-switcher" role="button"></span></div>
+            ${Array.from({length: 10}, (_, i) => 2020 + i).map(year => `<div class="mtd-year-panel-list"><div class="mtd-year-panel-list-data" role="button">${year}</div></div>`).join('')}
+          </div>
+          <div class="mtd-month-panel">${Array.from({length: 12}, (_, i) => `<div class="mtd-month-panel-list"><div class="mtd-month-panel-list-data" role="button">${i + 1}月</div></div>`).join('')}</div>`;
+        const yearButton = wrapper.querySelector('.mtd-month-calendar-year-btn');
+        yearButton.addEventListener('click', click => { click.stopPropagation(); wrapper.dataset.open = 'year'; });
+        wrapper.querySelectorAll('.mtd-year-panel-list').forEach(list => list.addEventListener('click', click => {
+          click.stopPropagation();
+          wrapper.querySelectorAll('.year-selected').forEach(node => node.classList.remove('year-selected'));
+          list.classList.add('year-selected');
+          yearButton.textContent = `${list.textContent.trim()}年`;
+          wrapper.dataset.open = 'month';
+        }));
+        wrapper.querySelectorAll('.mtd-month-panel-list-data').forEach(node => node.addEventListener('click', click => {
+          click.stopPropagation();
+          const month = Number(node.textContent.replace('月', ''));
+          const year = wrapper.querySelector('.year-selected')?.textContent?.trim() || '2026';
+          input.value = `${year}/${String(month).padStart(2, '0')}`;
+          wrapper.remove();
+        }));
+        document.body.appendChild(wrapper);
+      });
+    };
+
+    const bindCascade = cascade => {
+      if (cascade.dataset.bound) return;
+      cascade.dataset.bound = '1';
+      cascade.addEventListener('click', event => {
+        event.stopPropagation();
+        closeCascades();
+        const groups = JSON.parse(cascade.dataset.cascade || '[]');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mtd-cascader-popup-wrapper';
+        wrapper.innerHTML = '<div class="mtd-cascader-menu"></div>';
+        const first = wrapper.querySelector('.mtd-cascader-menu');
+        groups.forEach(group => {
+          const item = document.createElement('div');
+          item.className = 'mtd-cascader-menu-item';
+          item.textContent = group.label;
+          item.addEventListener('mouseover', () => {
+            wrapper.querySelectorAll('.mtd-cascader-menu')[1]?.remove();
+            const second = document.createElement('div');
+            second.className = 'mtd-cascader-menu';
+            group.children.forEach(child => {
+              const leaf = document.createElement('div');
+              leaf.className = 'mtd-cascader-menu-item';
+              leaf.textContent = child;
+              leaf.addEventListener('click', click => {
+                click.stopPropagation();
+                const label = cascade.querySelector('.mtd-select-filter-label');
+                label.textContent = `${group.label}/${child}`;
+                label.title = `${group.label}/${child}`;
+                label.classList.remove('mtd-select-filter-hint');
+                closeCascades();
+              });
+              second.appendChild(leaf);
+            });
+            wrapper.appendChild(second);
+          });
+          first.appendChild(item);
+        });
+        document.body.appendChild(wrapper);
+      });
+    };
+
+    const bindInteractive = root => {
+      root.querySelectorAll('.mtd-select').forEach(bindSelect);
+      root.querySelectorAll('.mtd-date-picker input').forEach(bindDate);
+      root.querySelectorAll('.mtd-cascader').forEach(bindCascade);
+    };
+    bindInteractive(document);
+
+    document.querySelectorAll('.model_edit').forEach(module => {
+      const add = module.querySelector(':scope > .list_add');
+      const template = module.querySelector(':scope > .model_template');
+      if (!add || !template) return;
+      add.addEventListener('click', () => {
+        window.__fixture.addClicks++;
+        const record = template.cloneNode(true);
+        record.className = 'model_list';
+        record.querySelectorAll('[data-bound]').forEach(node => delete node.dataset.bound);
+        module.insertBefore(record, add);
+        bindInteractive(record);
+      });
+    });
+
+    document.querySelector('.save_btn')?.addEventListener('click', () => { window.__fixture.saveClicks++; });
+  </script>
+</body>
+</html>
