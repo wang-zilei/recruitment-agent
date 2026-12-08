@@ -2,7 +2,7 @@
 import { diagnosticLogSchema, extensionContextSchema, fillPlanSchema, pageModelSchema, type ClientPlan, type DiagnosticLog, type ExtensionContext, type FieldCoverage, type FieldResult, type FillPlan, type FillSummary, type PageModel, type PageOption, type PageSnapshot, type PlatformId, type Resume } from '@recruitment/contracts'
 import { scrubSnapshot } from './safety'
 
-export const VERSION = '0.2.7'
+export const VERSION = '0.2.8'
 export type Connection = { serverUrl: string; token: string; workspaceId: string }
 export type WorkspaceCache = { resumes: Resume[]; activeResumeId: string | null; installId: string; connected: boolean; offline: boolean; reason?: string }
 export type SessionInput = { installId: string; extensionVersion: string; runtimeVersion?: string; platform?: PlatformId; parser?: string; hostname: string; pageUrl: string; company: string; position: string; resumeId: string }
@@ -11,8 +11,8 @@ export interface RuntimeTransport {
   loadWorkspace(): Promise<WorkspaceCache>
   selectResume(id: string): Promise<void>
   createSession(input: SessionInput): Promise<string>
-  analyze(sessionId: string, snapshot: PageSnapshot): Promise<PageModel>
-  plan(sessionId: string, model: PageModel, company: string, position: string): Promise<FillPlan>
+  analyze(sessionId: string, snapshot: PageSnapshot, options?: { skipModel?: boolean }): Promise<PageModel>
+  plan(sessionId: string, model: PageModel, company: string, position: string, options?: { skipModel?: boolean }): Promise<FillPlan>
   clientPlan(sessionId: string, plan: ClientPlan): Promise<void>
   event(sessionId: string, input: ClientEvent): Promise<void>
   popup(sessionId: string, fieldId: string, value: string | string[], options: PageOption[]): Promise<{ optionId: string | null; path?: string[] }>
@@ -139,8 +139,8 @@ export class DemoTransport implements RuntimeTransport {
     if (!token) throw new ClientError('session_unavailable')
     return { serverUrl: this.connection.serverUrl, token }
   }
-  async analyze(sessionId: string, snapshot: PageSnapshot): Promise<PageModel> { return pageModelSchema.parse(await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/analyze-page`, scrubSnapshot(snapshot))) }
-  async plan(sessionId: string, pageModel: PageModel, company: string, position: string): Promise<FillPlan> { return fillPlanSchema.parse(await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/build-plan`, { pageModel, company, position })) }
+  async analyze(sessionId: string, snapshot: PageSnapshot, options?: { skipModel?: boolean }): Promise<PageModel> { return pageModelSchema.parse(await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/analyze-page${options?.skipModel ? '?skipModel=1' : ''}`, scrubSnapshot(snapshot))) }
+  async plan(sessionId: string, pageModel: PageModel, company: string, position: string, options?: { skipModel?: boolean }): Promise<FillPlan> { return fillPlanSchema.parse(await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/build-plan${options?.skipModel ? '?skipModel=1' : ''}`, { pageModel, company, position })) }
   async clientPlan(sessionId: string, plan: ClientPlan): Promise<void> { await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/client-plan`, plan) }
   async event(sessionId: string, input: ClientEvent): Promise<void> { await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/client-event`, input) }
   async popup(sessionId: string, fieldId: string, value: string | string[], options: PageOption[]) { return requestJson<{ optionId: string | null; path?: string[] }>(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/popup-decision`, { fieldId, value, options }) }
@@ -163,8 +163,8 @@ export class ExtensionTransport implements RuntimeTransport {
   loadWorkspace() { return this.send<WorkspaceCache>('WORKSPACE') }
   selectResume(id: string) { return this.send<void>('SELECT_RESUME', { id }) }
   createSession(input: SessionInput) { return this.send<string>('CREATE_SESSION', input) }
-  analyze(sessionId: string, snapshot: PageSnapshot) { return this.send<PageModel>('ANALYZE', { sessionId, snapshot: scrubSnapshot(snapshot) }) }
-  plan(sessionId: string, pageModel: PageModel, company: string, position: string) { return this.send<FillPlan>('PLAN', { sessionId, pageModel, company, position }) }
+  analyze(sessionId: string, snapshot: PageSnapshot, options?: { skipModel?: boolean }) { return this.send<PageModel>('ANALYZE', { sessionId, snapshot: scrubSnapshot(snapshot), skipModel: options?.skipModel === true }) }
+  plan(sessionId: string, pageModel: PageModel, company: string, position: string, options?: { skipModel?: boolean }) { return this.send<FillPlan>('PLAN', { sessionId, pageModel, company, position, skipModel: options?.skipModel === true }) }
   clientPlan(sessionId: string, plan: ClientPlan) { return this.send<void>('CLIENT_PLAN', { sessionId, plan }) }
   event(sessionId: string, input: ClientEvent) { return this.send<void>('CLIENT_EVENT', { sessionId, input }) }
   popup(sessionId: string, fieldId: string, value: string | string[], options: PageOption[]) { return this.send<{ optionId: string | null; path?: string[] }>('POPUP', { sessionId, fieldId, value, options }) }

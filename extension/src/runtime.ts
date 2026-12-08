@@ -297,7 +297,11 @@ export class RecruitmentRuntime {
           if (signal.aborted || this.disposed) { await this.closeSession(sessionId); return this.getState() }
         } catch { this.update({ connected: false, offline: true, reason: 'offline_cached_plan' }) }
       }
+      let planCount = 0
       const buildPlan = async (): Promise<FillPlan> => {
+        // 只有首次分析走模型补充；结构变化后的重新规划只用规则，避免每轮再等一次模型超时。
+        const skipModel = planCount > 0
+        planCount += 1
         if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
         this.update({ status: 'analyzing', currentField: undefined })
         this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已只读采集字段、记录和门控依赖', parser: runtime.parser, counts: { fields: snapshot.fields.length } })
@@ -306,9 +310,9 @@ export class RecruitmentRuntime {
           // A later analysis failure cannot switch answer sources after earlier page mutations.
           const stopSweep = this.startAnalysisSweep(signal)
           try {
-            const model = await this.transport.analyze(this.state.sessionId, snapshot)
+            const model = await this.transport.analyze(this.state.sessionId, snapshot, { skipModel })
             if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
-            next = fillPlanSchema.parse(await this.transport.plan(this.state.sessionId, model, this.state.company, this.state.position))
+            next = fillPlanSchema.parse(await this.transport.plan(this.state.sessionId, model, this.state.company, this.state.position, { skipModel }))
             if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
           } finally { stopSweep() }
           await this.transport.event(this.state.sessionId, { event: 'started' })
@@ -429,7 +433,12 @@ export class RecruitmentRuntime {
       let resultError: string | undefined
       if (this.state.sessionId && this.state.connected) {
         try { await this.transport.event(this.state.sessionId, { event: 'filled', results, summary, coverage }) }
-        catch (error) { resultError = error instanceof ClientError ? `result_ack_${error.code}` : 'filled_event_pending'; this.addDiagnostic({ phase: 'transport', level: 'error', code: 'filled_event_pending', message: '结果尚未被服务端确认', parser: runtime.parser }) }
+        catch (error) {
+          resultError = error instanceof ClientError ? `result_ack_${error.code}` : 'filled_event_pending'
+          this.addDiagnostic({ phase: 'transport', level: 'error', code: 'filled_event_pending', message: '结果尚未被服务端确认', parser: runtime.parser })
+          // 结果没被确认时也要收尾，避免会话一直停在填写中。
+          await this.closeSession(this.state.sessionId).catch(() => {})
+        }
       }
       if (signal.aborted || this.disposed) return this.getState()
       if (executor.blocked) {
@@ -700,7 +709,10 @@ export class RecruitmentRuntime {
         const snapshot = this.captureEngine.capture()
         const group = snapshot.repeatableGroups.find(item => item.groupId === task.groupId)
         if (!group?.addButtonId || group.recordCount >= task.targetCount) break
-        const result = await executor.executeAction({ actionId: `expand:${task.groupId}:${group.recordCount}`, fieldId: group.addButtonId, type: 'add_record', value: '', source: { type: 'rule' }, confidence: 1, groupId: task.groupId, recordIndex: group.recordCount, waitFor: 'record_count', afterRecordIndex: -1 }, signal)
+        // 只执行计划里已登记的增栏动作，服务端结果校验要求 actionId 可追溯。
+        const add = plan.actions.find(action => action.type === 'add_record' && action.groupId === task.groupId && action.recordIndex === group.recordCount && action.afterRecordIndex === -1)
+        if (!add) break
+        const result = await executor.executeAction(add, signal)
         results.push(result)
         if (result.status !== 'filled') break
         const binding = this.captureEngine.groups.get(task.groupId)

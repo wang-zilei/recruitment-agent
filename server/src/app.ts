@@ -25,12 +25,15 @@ const diagnosticInputSchema = diagnosticLogSchema.omit({ id: true }).extend({ id
 
 
 export function buildApp(options: AppOptions = {}): FastifyInstance {
-  const app = Fastify({ logger: false, bodyLimit: 1_048_576, requestTimeout: 15_000, routerOptions: { ignoreTrailingSlash: true } })
+  const app = Fastify({ logger: false, bodyLimit: 1_048_576, requestTimeout: 60_000, routerOptions: { ignoreTrailingSlash: true } })
   const store = new JsonStore(options.dataFile ?? resolve('server/data/state.json'))
   const now = options.now ?? Date.now
+  const configuredTimeout = Number(process.env.MODEL_TIMEOUT_MS)
   const gateway = new ModelGateway(options.model ?? {
     baseUrl: process.env.MODEL_BASE_URL, key: process.env.MODEL_KEY ?? process.env.MODEL_API_KEY, name: process.env.MODEL_NAME,
+    timeoutMs: Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : undefined,
   })
+  const unknownFormFallback = options.unknownFormFallback ?? process.env.UNKNOWN_FORM_FALLBACK !== 'false'
   const origins = new Set([options.webOrigin ?? process.env.WEB_ORIGIN ?? 'http://127.0.0.1:5186', ...(options.extensionOrigins ?? (process.env.EXTENSION_ORIGINS ?? process.env.EXTENSION_ORIGIN ?? 'chrome-extension://bajnnjlmmlkddclpipnmjpempnkmible').split(',').filter(Boolean))])
   for (const origin of origins) {
     if (!/^https?:\/\/[^/]+$/.test(origin) && !/^chrome-extension:\/\/[a-p]{32}$/.test(origin)) throw new Error('invalid_origin_configuration')
@@ -174,13 +177,28 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   app.post('/v1/sessions/:id/analyze-page', request => transaction(async db => {
     const saved = task(db, request)
     requireTransition(saved.session, 'page_analyzed')
+    const skipModel = (request.query as { skipModel?: string } | undefined)?.skipModel === '1'
     const snapshot = sanitizeSnapshot(validate(pageSnapshotSchema, request.body))
     if (snapshot.page.hostname !== saved.session.hostname || snapshot.page.url !== saved.session.pageUrl) throw new ApiError(400, 'page_scope_mismatch')
     for (const field of snapshot.fields) if (!prohibited(field)) cacheOptions(db.optionCache, snapshot.page.hostname, field, field.options, now())
     try {
       const rules = analyze(snapshot)
-      const model = pageModelSchema.parse(options.unknownFormFallback === true ? await gateway.supplement(snapshot, rules) : rules)
+      const model = pageModelSchema.parse(unknownFormFallback && !skipModel ? await gateway.supplement(snapshot, rules) : rules)
       saved.snapshot = snapshot; saved.pageModel = model
+      if (gateway.configured) {
+        const mappedBefore = rules.fields.filter(field => field.canonicalPath).length
+        const mappedAfter = model.fields.filter(field => field.canonicalPath).length
+        const workspace = db.workspaces.find(item => item.workspaceId === saved.workspaceId)
+        if (workspace) workspace.diagnostics = [...workspace.diagnostics, diagnosticLogSchema.parse({
+          id: randomUUID(), at: iso(), sessionId: saved.session.sessionId, hostname: saved.session.hostname,
+          pageUrl: saved.session.pageUrl, pageTitle: snapshot.page.title, phase: 'analyze',
+          level: gateway.lastStatus === 'success' ? 'info' : 'warning',
+          code: gateway.lastStatus === 'success' ? 'model_supplement_applied' : 'model_supplement_fallback',
+          message: gateway.lastStatus === 'success' ? '模型补充字段映射已应用' : `模型补充失败，已退回规则映射：${gateway.lastStatus}`,
+          parser: saved.session.parser || 'ark-server-v1', counts: { fields: snapshot.fields.length, mapped: mappedAfter, manual: snapshot.fields.length - mappedAfter },
+          details: [{ field: `mapped_before=${mappedBefore};mapped_after=${mappedAfter}`, status: gateway.lastStatus }],
+        })].slice(-500)
+      }
       transition(saved.session, 'page_analyzed', iso())
       return model
     } catch (error) {
@@ -191,6 +209,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   app.post('/v1/sessions/:id/build-plan', request => transaction(async db => {
     const saved = task(db, request)
     requireTransition(saved.session, 'values_ready')
+    const skipModel = (request.query as { skipModel?: string } | undefined)?.skipModel === '1'
     const input = validate(buildSchema, request.body)
     if (!saved.snapshot || !saved.pageModel) throw new ApiError(409, 'analysis_required')
     if (JSON.stringify(input.pageModel) !== JSON.stringify(saved.pageModel)) throw new ApiError(409, 'page_model_mismatch')
@@ -201,7 +220,12 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     if (!resume) throw new ApiError(404, 'resume_not_found')
     try {
       const first = plan(saved.snapshot, saved.pageModel, resume.profile, input.position ?? saved.session.position, gateway.configured ? 'configured' : 'mock')
-      const result = fillPlanSchema.parse(first)
+      let expanded = first
+      if (unknownFormFallback && !skipModel) {
+        expanded = await gateway.supplementAnswers(saved.snapshot, saved.pageModel, resume.profile, expanded)
+        expanded = await gateway.supplementChoices(saved.snapshot, saved.pageModel, resume.profile, expanded)
+      }
+      const result = fillPlanSchema.parse(expanded)
       const ledger = new Map(saved.actions.map(action => [action.actionId, action]))
       for (const { actionId, fieldId, type } of result.actions) ledger.set(actionId, { actionId, fieldId, type })
       if (ledger.size > 2000) throw new ApiError(409, 'action_limit')
@@ -282,7 +306,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     if (next === 'closed') { delete saved.snapshot; delete saved.pageModel; saved.actions = [] }
     return saved.session
   }))
-  app.post('/v1/sessions/:id/popup-decision', request => transaction(db => {
+  app.post('/v1/sessions/:id/popup-decision', request => transaction(async db => {
     const saved = task(db, request), input = validate(popupSchema, request.body)
     if (!['values_ready', 'client_filling'].includes(saved.session.status)) throw new ApiError(409, 'invalid_session_state')
     const field = saved.snapshot?.fields.find(item => item.fieldId === input.fieldId), mapping = saved.pageModel?.fields.find(item => item.fieldId === input.fieldId)
@@ -295,7 +319,12 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     if (!value) return { optionId: null }
     if (typeof value === 'object') value = Object.values(value).filter(Boolean)
     const offered = chooseOption(input.options, value as string | string[])
-    return offered ? { optionId: offered.id, ...(Array.isArray(value) ? { path: value } : offered.path ? { path: offered.path } : {}) } : { optionId: null }
+    if (offered) return { optionId: offered.id, ...(Array.isArray(value) ? { path: value } : offered.path ? { path: offered.path } : {}) }
+    if (unknownFormFallback) {
+      const optionId = await gateway.choosePopupOption(field, value as string | string[], input.options)
+      if (optionId) return { optionId, ...(Array.isArray(value) ? { path: value } : {}) }
+    }
+    return { optionId: null }
   }))
   return app
 }

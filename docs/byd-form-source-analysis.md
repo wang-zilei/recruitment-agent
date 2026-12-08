@@ -377,3 +377,13 @@ cascaderValue: isMultiCode(value) ? value.split("-") : value；isMultiCode = /^\
 | 点击后看不出在分析 | `sweepPage()` 采集前完整滚动一遍（同时触发懒加载），`startAnalysisSweep()` 在服务端分析期间持续滚动；不可滚动或非浏览器环境直接跳过 |
 
 回归：`extension/test/element-ui-controls.test.ts` 新增「重复兄弟节点识别记录与增栏」用例，扩展测试 123 项全绿。
+
+## 14. 0.2.7 实站复盘与结果确认修复
+
+会话 `1570ca9d-3d91-496a-b360-9faa9ec48abc`（扩展 0.2.7，17:32）：采集从 34 字段涨到 98–103，回读 `35 filled / 3 failed / 62 manual / 14 skipped`，11 次增栏成功，没有再出现 `page_popup_blocked`。但会话停在 `client_filling`，面板看不到结果。
+
+| 问题 | 根因 | 修正 |
+| --- | --- | --- |
+| 结果没被服务端确认（`filled_event_pending`） | 一次性增栏用了自造 `expand:...` actionId，服务端 `client-event` 校验要求每个结果都能追溯到已登记动作，报 `unknown_result_action` | 增栏只执行计划里已登记的 `add_record` 动作 |
+| 4 轮分析、每轮等模型超时（timeout / exception） | 每次重新规划都走 `analyze-page` + `build-plan` 的模型补充 | 只有首次分析走模型，结构变化后的重新规划加 `skipModel=1`，只用规则 |
+| 会话卡在填写中 | 结果确认失败后没有收尾 | 确认失败时补发关闭事件，插件本地仍保留本轮结果 |

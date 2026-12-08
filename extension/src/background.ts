@@ -252,16 +252,16 @@ export function createBackground(api: typeof chrome) {
             data = created.sessionId; break
           }
           case 'ANALYZE': {
-            const input = z.object({ sessionId: idSchema, snapshot: pageSnapshotSchema }).strict().parse(message.payload)
+            const input = z.object({ sessionId: idSchema, snapshot: pageSnapshotSchema, skipModel: z.boolean().optional() }).strict().parse(message.payload)
             const task = state.tasks[input.sessionId]
             if (!task || safePageUrl(input.snapshot.page.url) !== task.pageUrl || safePageUrl(sender.tab!.url || sender.url!) !== task.pageUrl) throw new ClientError('page_scope_forbidden', 403)
-            data = pageModelSchema.parse(await requestJson(scoped(state, input.sessionId, tabId), `/v1/sessions/${encodeURIComponent(input.sessionId)}/analyze-page`, scrubSnapshot(input.snapshot)))
+            data = pageModelSchema.parse(await requestJson(scoped(state, input.sessionId, tabId), `/v1/sessions/${encodeURIComponent(input.sessionId)}/analyze-page${input.skipModel ? '?skipModel=1' : ''}`, scrubSnapshot(input.snapshot)))
             task.status = 'page_analyzed'; break
           }
           case 'PLAN': {
-            const input = z.object({ sessionId: idSchema, pageModel: pageModelSchema, company: z.string().max(300), position: z.string().max(300) }).strict().parse(message.payload)
+            const input = z.object({ sessionId: idSchema, pageModel: pageModelSchema, company: z.string().max(300), position: z.string().max(300), skipModel: z.boolean().optional() }).strict().parse(message.payload)
             const { sessionId, ...body } = input
-            data = fillPlanSchema.parse(await requestJson(scoped(state, sessionId, tabId), `/v1/sessions/${encodeURIComponent(sessionId)}/build-plan`, body))
+            data = fillPlanSchema.parse(await requestJson(scoped(state, sessionId, tabId), `/v1/sessions/${encodeURIComponent(sessionId)}/build-plan${input.skipModel ? '?skipModel=1' : ''}`, body))
             state.tasks[sessionId].status = 'values_ready'; break
           }
           case 'CLIENT_PLAN': {
