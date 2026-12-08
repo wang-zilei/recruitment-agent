@@ -9,6 +9,7 @@ const occupied = 'meituan:existing_value'
 const occupiedRecord = 'meituan:existing_record'
 const addPrefix = 'meituan:add'
 const blankRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
+const selectedMatchesByRoot = new WeakMap<ScanRoot, Map<string, SelectMatch>>()
 
 type ControlKind = 'text' | 'textarea' | 'select' | 'date' | 'checkbox' | 'cascade'
 type ItemSpec = {
@@ -44,7 +45,14 @@ type RecordSource = {
   kind?: 'work' | 'internship'
   order: number
 }
-type Fact = { value: string | string[]; source: FillAction['source'] } | { reason: string }
+type SelectMatch = {
+  label: string
+  mappingTier: 'exact' | 'normalized' | 'fuzzy'
+  matchScore: number
+  matchMargin: number
+  runnerUpLabel?: string
+}
+type Fact = { value: string | string[]; source: FillAction['source']; mappingTier?: FillAction['mappingTier']; matchScore?: number; matchMargin?: number; runnerUpLabel?: string } | { reason: string }
 
 const sections: SectionSpec[] = [
   {
@@ -466,7 +474,13 @@ function fullTimeTarget(value: string): string | undefined {
 function rankingTarget(value: string): string | undefined {
   const accepted = new Set(['前5%', '前10%', '前20%', '前30%', '前40%', '前50%', '其他'])
   const target = value.trim()
-  return accepted.has(target) ? target : undefined
+  if (accepted.has(target)) return target
+  const numeric = /^前\s*(\d+(?:\.\d+)?)\s*%$/.exec(target)?.[1]
+  if (!numeric) return undefined
+  const rank = Number(numeric)
+  if (!Number.isFinite(rank) || rank <= 0) return undefined
+  const bucket = [5, 10, 20, 30, 40, 50].find(limit => rank <= limit)
+  return bucket ? `前${bucket}%` : '其他'
 }
 
 function languageTarget(value: string): string | undefined {
@@ -542,7 +556,9 @@ function factFor(section: SectionSpec, spec: ItemSpec, profile: Profile, recordI
     return ongoing ? { value: 'true', source: sourceFor(record, 'end') } : { reason: 'not_applicable' }
   }
   if (section.key === 'education') {
-    if (['school', 'collegeName', 'major', 'mentor', 'researchDirection'].includes(spec.key)) return factText(record, spec.key)
+    if (spec.key === 'collegeName') return factText(record, 'college')
+    if (spec.key === 'mentor') return factText(record, 'tutorName')
+    if (['school', 'major', 'researchDirection'].includes(spec.key)) return factText(record, spec.key)
     if (spec.key === 'degreeName') {
       const value = text(record, 'level') || text(record, 'degree')
       const target = educationLevelTarget(value)
@@ -551,7 +567,14 @@ function factFor(section: SectionSpec, spec: ItemSpec, profile: Profile, recordI
     if (spec.key === 'scoreRankingName') {
       const value = text(record, 'classRanking') || text(record, 'ranking')
       const target = rankingTarget(value)
-      return target ? { value: target, source: sourceFor(record, 'classRanking', ['classRanking', 'ranking']) } : { reason: 'page_option_not_found' }
+      if (!target) return { reason: 'page_option_not_found' }
+      return {
+        value: target,
+        source: sourceFor(record, 'classRanking', ['classRanking', 'ranking']),
+        mappingTier: target === value ? 'exact' : 'normalized',
+        matchScore: 1,
+        matchMargin: 1,
+      }
     }
     if (spec.key === 'fullTimeStatus') {
       const target = fullTimeTarget(text(record, 'studyMode'))
@@ -581,7 +604,9 @@ function factFor(section: SectionSpec, spec: ItemSpec, profile: Profile, recordI
     if (spec.key === 'score') return factText(record, 'score')
   }
   if (section.key === 'work') {
-    if (['companyName', 'department', 'position'].includes(spec.key)) return factText(record, spec.key === 'companyName' ? 'organization' : spec.key)
+    if (spec.key === 'companyName') return factText(record, 'organization')
+    if (spec.key === 'position') return factText(record, 'role')
+    if (spec.key === 'department') return factText(record, 'department')
     if (spec.key === 'workTypeName') return { value: record.kind === 'internship' ? '实习' : '正式', source: sourceFor(record, 'organization') }
     if (spec.key === 'startDate' || spec.key === 'endDate') {
       const key = spec.key === 'startDate' ? 'start' : 'end'
@@ -649,7 +674,11 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     if (spec.manualReason) { manual(field, spec.manualReason); continue }
     const fact = factFor(section, spec, profile, field.recordIndex)
     if ('reason' in fact) { manual(field, fact.reason); continue }
-    const base = { actionId: `fill:${field.fieldId}`, fieldId: field.fieldId, source: fact.source, confidence: 1, groupId: section.repeatable ? `meituan:${section.key}` : undefined, recordIndex: field.recordIndex }
+    const base = {
+      actionId: `fill:${field.fieldId}`, fieldId: field.fieldId, source: fact.source, confidence: 1,
+      mappingTier: fact.mappingTier, matchScore: fact.matchScore, matchMargin: fact.matchMargin, runnerUpLabel: fact.runnerUpLabel,
+      groupId: section.repeatable ? `meituan:${section.key}` : undefined, recordIndex: field.recordIndex,
+    }
     if (spec.kind === 'text' || spec.kind === 'textarea') {
       const value = String(fact.value)
       if (spec.maxLength && value.length > spec.maxLength) { manual(field, 'source_exceeds_field_max'); continue }
@@ -709,9 +738,17 @@ function pointer(element: Element) {
 }
 
 /** MTD ignores untrusted pointer events for some menu portals; invoke the owning React handler first. */
-type PageAction = { handled: boolean; reason?: string }
+type PageAction = {
+  handled: boolean
+  reason?: string
+  selectedLabel?: string
+  mappingTier?: SelectMatch['mappingTier']
+  matchScore?: number
+  matchMargin?: number
+  runnerUpLabel?: string
+}
 
-async function pageWorldAction(element: Element, kind: 'activate' | 'hover' | 'select', payload: { value?: string; region?: boolean } = {}): Promise<PageAction> {
+async function pageWorldAction(element: Element, kind: 'activate' | 'hover' | 'select', payload: { value?: string; region?: boolean; match?: 'college' } = {}): Promise<PageAction> {
   if (typeof chrome === 'undefined' || !chrome.runtime?.id) return { handled: false, reason: 'extension_bridge_unavailable' }
   const id = `mt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
   element.setAttribute('data-recruitment-meituan-id', id)
@@ -829,44 +866,86 @@ function remoteOptionLabel(option: Record<string, unknown>): string {
   return clean(String(option.name || option.label || option.value || ''))
 }
 
-function exactRemoteOption(target: string, options: Record<string, unknown>[], region = false): Record<string, unknown> | undefined {
-  const wanted = clean(target)
-  const exact = options.filter(option => remoteOptionLabel(option) === wanted)
-  if (exact.length === 1) return exact[0]
-  const normalized = options.filter(option => normalizeOptionText(remoteOptionLabel(option)) === normalizeOptionText(wanted))
-  if (normalized.length === 1) return normalized[0]
-  if (!region) return undefined
-  const suffix = /(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市|地区|盟|县|区)$/
-  const loose = options.filter(option => normalizeOptionText(remoteOptionLabel(option).replace(suffix, '')) === normalizeOptionText(wanted.replace(suffix, '')))
-  return loose.length === 1 ? loose[0] : undefined
+function bigramDice(left: string, right: string): number {
+  if (left === right) return 1
+  if (left.length < 2 || right.length < 2) return 0
+  const counts = new Map<string, number>()
+  for (let index = 0; index < left.length - 1; index++) counts.set(left.slice(index, index + 2), (counts.get(left.slice(index, index + 2)) || 0) + 1)
+  let shared = 0
+  for (let index = 0; index < right.length - 1; index++) {
+    const bigram = right.slice(index, index + 2)
+    const remaining = counts.get(bigram) || 0
+    if (remaining > 0) { shared++; counts.set(bigram, remaining - 1) }
+  }
+  return (2 * shared) / (left.length - 1 + right.length - 1)
 }
 
-async function chooseReactSelect(trigger: HTMLElement, value: string, region: boolean): Promise<boolean> {
-  const action = await pageWorldAction(trigger, 'select', { value, region })
-  if (action.handled) return true
+function collegeStem(value: string): string {
+  return normalizeOptionText(value).replace(/(学院|系|院|学部|研究院|中心|实验室)$/, '')
+}
+
+function selectMatchFor(target: string, options: Array<{ label: string; option?: Record<string, unknown>; node?: HTMLElement }>, mode?: 'city' | 'college'): (SelectMatch & { option?: Record<string, unknown>; node?: HTMLElement }) | undefined {
+  const wanted = clean(target)
+  const exact = options.filter(option => option.label === wanted)
+  if (exact.length === 1) return { ...exact[0], mappingTier: 'exact', matchScore: 1, matchMargin: 1 }
+  const normalized = options.filter(option => normalizeOptionText(option.label) === normalizeOptionText(wanted))
+  if (normalized.length === 1) return { ...normalized[0], mappingTier: 'normalized', matchScore: 0.98, matchMargin: 0.98 }
+  if (mode === 'city') {
+    const suffix = /(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市|地区|盟|县|区)$/
+    const loose = options.filter(option => normalizeOptionText(option.label.replace(suffix, '')) === normalizeOptionText(wanted.replace(suffix, '')))
+    if (loose.length === 1) return { ...loose[0], mappingTier: 'normalized', matchScore: 0.96, matchMargin: 0.96 }
+    return undefined
+  }
+  if (mode !== 'college') return undefined
+  const wantedStem = collegeStem(wanted)
+  const scored = options.map(option => {
+    const candidateStem = collegeStem(option.label)
+    let score = bigramDice(wantedStem, candidateStem)
+    if (wantedStem === candidateStem) score = 0.96
+    else if (wantedStem.length >= 4 && candidateStem.length >= 4 && (wantedStem.includes(candidateStem) || candidateStem.includes(wantedStem))) score = Math.max(score, 0.9)
+    return { option, score }
+  }).filter(entry => entry.score > 0).sort((left, right) => right.score - left.score || left.option.label.localeCompare(right.option.label))
+  const [winner, runnerUp] = scored
+  if (!winner || winner.score < 0.8) return undefined
+  const margin = runnerUp ? winner.score - runnerUp.score : winner.score
+  if (runnerUp && margin < 0.08) return undefined
+  return { ...winner.option, mappingTier: 'fuzzy', matchScore: winner.score, matchMargin: margin, runnerUpLabel: runnerUp?.option.label }
+}
+
+function remoteOptions(options: Record<string, unknown>[]) {
+  return options.map(option => ({ option, label: remoteOptionLabel(option) })).filter(option => !!option.label)
+}
+
+async function chooseReactSelect(trigger: HTMLElement, value: string, mode?: 'city' | 'college'): Promise<SelectMatch | undefined> {
+  const action = await pageWorldAction(trigger, 'select', { value, region: mode === 'city', match: mode === 'college' ? 'college' : undefined })
+  if (action.handled && action.selectedLabel && action.mappingTier && action.matchScore !== undefined && action.matchMargin !== undefined) {
+    return { label: action.selectedLabel, mappingTier: action.mappingTier, matchScore: action.matchScore, matchMargin: action.matchMargin, runnerUpLabel: action.runnerUpLabel }
+  }
   if (action.reason === 'page_option_not_found') throw new Error('page_option_not_found')
   const candidates = reactPropsChain(trigger).filter(props => typeof props.onFetchData === 'function' && typeof props.onChange === 'function')
   const props = candidates.at(-1)
-  if (!props) return false
+  if (!props) return undefined
   let options: Record<string, unknown>[] = []
   for (const filter of [value, '']) {
     try {
       const result = await (props.onFetchData as (filter: string) => unknown)(filter)
       if (Array.isArray(result)) options = result.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
     } catch { /* Try the next filter or fall back to the rendered popup. */ }
-    if (exactRemoteOption(value, options, region)) break
+    if (selectMatchFor(value, remoteOptions(options), mode)) break
   }
-  const option = exactRemoteOption(value, options, region)
-  if (!option) return false
-  await (props.onChange as (option: Record<string, unknown>) => unknown)(option)
-  return true
+  const match = selectMatchFor(value, remoteOptions(options), mode)
+  if (!match?.option) return undefined
+  await (props.onChange as (option: Record<string, unknown>) => unknown)(match.option)
+  return { label: match.label, mappingTier: match.mappingTier, matchScore: match.matchScore, matchMargin: match.matchMargin, runnerUpLabel: match.runnerUpLabel }
 }
 
-async function chooseSelect(unit: Unit, value: string, signal: AbortSignal) {
+async function chooseSelect(unit: Unit, value: string, signal: AbortSignal): Promise<SelectMatch> {
   if (!unit.trigger) throw new Error('unsafe_or_unavailable_control')
   const document = documentOf(unit.element)
-  if (await chooseReactSelect(unit.trigger, value, unit.spec.key === 'cityName')) {
-    if (await until(unit.trigger, () => normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(value), 1200, signal)) return
+  const mode = unit.spec.key === 'cityName' ? 'city' : unit.spec.key === 'collegeName' ? 'college' : undefined
+  const reactMatch = await chooseReactSelect(unit.trigger, value, mode)
+  if (reactMatch) {
+    if (await until(unit.trigger, () => normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(reactMatch.label), 1200, signal)) return reactMatch
   }
   const filter = unit.trigger.querySelector<HTMLElement>('.mtd-select-filter') || unit.trigger
   await activate(filter)
@@ -874,21 +953,22 @@ async function chooseSelect(unit: Unit, value: string, signal: AbortSignal) {
   if (!opened) throw new Error('popup_not_opened')
   const popup = () => visibleBy<HTMLElement>('.mtd-select-popup-wrapper', document)
   const nodes = () => Array.from(popup()?.querySelectorAll<HTMLElement>('.mtd-select-item') || []).filter(visible)
-  let option = optionMatchFor(value, nodes(), unit.spec.key === 'cityName')
-  if (!option) {
+  let match = selectMatchFor(value, nodes().map(node => ({ node, label: clean(node.textContent) })), mode)
+  if (!match) {
     const input = unit.trigger.querySelector<HTMLInputElement>('input') || (document.activeElement instanceof HTMLInputElement ? document.activeElement : undefined)
     if (input) {
       setQueryValue(input, '')
       setQueryValue(input, value)
     }
-    await until(unit.trigger, () => !!optionMatchFor(value, nodes(), unit.spec.key === 'cityName'), 2600, signal)
-    option = optionMatchFor(value, nodes(), unit.spec.key === 'cityName')
+    await until(unit.trigger, () => !!selectMatchFor(value, nodes().map(node => ({ node, label: clean(node.textContent) })), mode), 2600, signal)
+    match = selectMatchFor(value, nodes().map(node => ({ node, label: clean(node.textContent) })), mode)
   }
-  if (!option) { closePopups(document); throw new Error('page_option_not_found') }
-  option.scrollIntoView({ block: 'nearest' })
-  await activate(option)
+  if (!match?.node) { closePopups(document); throw new Error('page_option_not_found') }
+  match.node.scrollIntoView({ block: 'nearest' })
+  await activate(match.node)
   await until(unit.trigger, () => !popup(), 1200, signal)
   await pause(unit.element, 120, signal)
+  return { label: match.label, mappingTier: match.mappingTier, matchScore: match.matchScore, matchMargin: match.matchMargin, runnerUpLabel: match.runnerUpLabel }
 }
 
 function visibleDatePopup(document: Document): HTMLElement | undefined {
@@ -987,12 +1067,16 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
   if (controlValue(unit.element, unit.trigger, unit.spec)) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
   const value = Array.isArray(action.value) ? action.value.map(String) : String(action.value)
   const document = documentOf(unit.element)
+  let selectMatch: SelectMatch | undefined
   try {
     if (action.type === 'set_text' && (unit.spec.kind === 'text' || unit.spec.kind === 'textarea')) {
       if (unit.spec.maxLength && String(value).length > unit.spec.maxLength) throw new Error('source_exceeds_field_max')
       nativeWrite(unit.element, String(value))
     } else if (action.type === 'select_option' && unit.spec.kind === 'select') {
-      await chooseSelect(unit, String(value), signal)
+      selectMatch = await chooseSelect(unit, String(value), signal)
+      const matches = selectedMatchesByRoot.get(root) || new Map<string, SelectMatch>()
+      matches.set(action.fieldId, selectMatch)
+      selectedMatchesByRoot.set(root, matches)
     } else if (action.type === 'select_option' && unit.spec.kind === 'cascade' && Array.isArray(action.value)) {
       await chooseCascade(unit, action.value.map(String), signal)
     } else if (action.type === 'set_date' && unit.spec.kind === 'date') {
@@ -1001,7 +1085,15 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
       await chooseCheckbox(unit, signal)
     } else throw new Error('unsupported_action')
     await pause(unit.element, 120, signal)
-    if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified' }
+    if (verify(root, action)) {
+      return {
+        status: 'filled' as const, verified: true, reason: 'verified',
+        mappingTier: selectMatch?.mappingTier || action.mappingTier,
+        matchScore: selectMatch?.matchScore ?? action.matchScore,
+        matchMargin: selectMatch?.matchMargin ?? action.matchMargin,
+        runnerUpLabel: selectMatch?.runnerUpLabel ?? action.runnerUpLabel,
+      }
+    }
     closePopups(document)
     return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
   } catch (error) {
@@ -1024,7 +1116,10 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     const parts = parseCalendarDate(String(value))
     return !!parts?.month && unit.element.value.replace(/-/g, '/') === `${parts.year}/${parts.month}`
   }
-  if (unit.spec.kind === 'select') return normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(String(value))
+  if (unit.spec.kind === 'select') {
+    const match = selectedMatchesByRoot.get(root)?.get(action.fieldId)
+    return normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(match?.label || String(value))
+  }
   if (unit.spec.kind === 'cascade') return Array.isArray(value) && normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(value.join('/'))
   if (unit.spec.kind === 'checkbox') return (unit.element as HTMLInputElement).checked === (String(value) === 'true')
   return false
@@ -1048,5 +1143,6 @@ export const meituanSiteAdapter: SiteAdapter = {
   verify,
   dispose: root => {
     blankRecordsByRoot.delete(root)
+    selectedMatchesByRoot.delete(root)
   },
 }

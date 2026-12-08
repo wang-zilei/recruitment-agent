@@ -25,6 +25,7 @@ const meituanPageActionSchema = z.object({
   kind: z.enum(['activate', 'hover', 'select']),
   value: z.string().max(2000).optional(),
   region: z.boolean().optional(),
+  match: z.enum(['college']).optional(),
 }).strict()
 const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'INSPECT_PAGE', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS'])
 
@@ -42,7 +43,7 @@ async function within<T>(operation: Promise<T>, timeout: number, code: string): 
 }
 
 /** Runs one whitelisted MTD component action in the page world where React props are visible. */
-export async function meituanPageAction(payload: z.infer<typeof meituanPageActionSchema>): Promise<{ handled: boolean; reason?: string }> {
+export async function meituanPageAction(payload: z.infer<typeof meituanPageActionSchema>): Promise<{ handled: boolean; reason?: string; selectedLabel?: string; mappingTier?: 'exact' | 'normalized' | 'fuzzy'; matchScore?: number; matchMargin?: number; runnerUpLabel?: string }> {
   const clean = (value: unknown) => String(value || '').replace(/\s+/g, ' ').trim()
   const normalize = (value: unknown) => clean(value).toLowerCase().replace(/[\s()（）_\-/.]+/g, '')
   const propsChain = (element: Element): Record<string, unknown>[] => {
@@ -56,16 +57,45 @@ export async function meituanPageAction(payload: z.infer<typeof meituanPageActio
     return output
   }
   const optionLabel = (option: Record<string, unknown>) => clean(option.name || option.label || option.value)
-  const exactOption = (target: string, options: Record<string, unknown>[], region = false) => {
+  const bigramDice = (left: string, right: string) => {
+    if (left === right) return 1
+    if (left.length < 2 || right.length < 2) return 0
+    const counts = new Map<string, number>()
+    for (let index = 0; index < left.length - 1; index++) counts.set(left.slice(index, index + 2), (counts.get(left.slice(index, index + 2)) || 0) + 1)
+    let shared = 0
+    for (let index = 0; index < right.length - 1; index++) {
+      const bigram = right.slice(index, index + 2)
+      const remaining = counts.get(bigram) || 0
+      if (remaining > 0) { shared++; counts.set(bigram, remaining - 1) }
+    }
+    return (2 * shared) / (left.length - 1 + right.length - 1)
+  }
+  const collegeStem = (value: string) => normalize(value).replace(/(学院|系|院|学部|研究院|中心|实验室)$/, '')
+  const exactOption = (target: string, options: Record<string, unknown>[], region = false, college = false) => {
     const wanted = clean(target)
     const exact = options.filter(option => optionLabel(option) === wanted)
-    if (exact.length === 1) return exact[0]
+    if (exact.length === 1) return { option: exact[0], mappingTier: 'exact' as const, matchScore: 1, matchMargin: 1 }
     const normalized = options.filter(option => normalize(optionLabel(option)) === normalize(wanted))
-    if (normalized.length === 1) return normalized[0]
-    if (!region) return undefined
-    const suffix = /(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市|地区|盟|县|区)$/
-    const loose = options.filter(option => normalize(optionLabel(option).replace(suffix, '')) === normalize(wanted.replace(suffix, '')))
-    return loose.length === 1 ? loose[0] : undefined
+    if (normalized.length === 1) return { option: normalized[0], mappingTier: 'normalized' as const, matchScore: 0.98, matchMargin: 0.98 }
+    if (region) {
+      const suffix = /(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市|地区|盟|县|区)$/
+      const loose = options.filter(option => normalize(optionLabel(option).replace(suffix, '')) === normalize(wanted.replace(suffix, '')))
+      if (loose.length === 1) return { option: loose[0], mappingTier: 'normalized' as const, matchScore: 0.96, matchMargin: 0.96 }
+    }
+    if (!college) return undefined
+    const wantedStem = collegeStem(wanted)
+    const scored = options.map(option => {
+      const candidateStem = collegeStem(optionLabel(option))
+      let score = bigramDice(wantedStem, candidateStem)
+      if (wantedStem === candidateStem) score = 0.96
+      else if (wantedStem.length >= 4 && candidateStem.length >= 4 && (wantedStem.includes(candidateStem) || candidateStem.includes(wantedStem))) score = Math.max(score, 0.9)
+      return { option, score }
+    }).filter(entry => entry.score > 0).sort((left, right) => right.score - left.score || optionLabel(left.option).localeCompare(optionLabel(right.option)))
+    const [winner, runnerUp] = scored
+    if (!winner || winner.score < 0.8) return undefined
+    const margin = runnerUp ? winner.score - runnerUp.score : winner.score
+    if (runnerUp && margin < 0.08) return undefined
+    return { option: winner.option, mappingTier: 'fuzzy' as const, matchScore: winner.score, matchMargin: margin, runnerUpLabel: runnerUp ? optionLabel(runnerUp.option) : undefined }
   }
   const element = document.querySelector(`[data-recruitment-meituan-id="${payload.id}"]`)
   if (!element) return { handled: false, reason: 'element_unavailable' }
@@ -78,12 +108,12 @@ export async function meituanPageAction(payload: z.infer<typeof meituanPageActio
         const result = await (component.onFetchData as (value: string) => unknown)(filter)
         if (Array.isArray(result)) options = result.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
       } catch { /* Try the empty filter before reporting the option missing. */ }
-      if (exactOption(payload.value || '', options, payload.region)) break
+      if (exactOption(payload.value || '', options, payload.region, payload.match === 'college')) break
     }
-    const option = exactOption(payload.value || '', options, payload.region)
-    if (!option) return { handled: false, reason: 'page_option_not_found' }
-    await (component.onChange as (value: Record<string, unknown>) => unknown)(option)
-    return { handled: true }
+    const match = exactOption(payload.value || '', options, payload.region, payload.match === 'college')
+    if (!match) return { handled: false, reason: 'page_option_not_found' }
+    await (component.onChange as (value: Record<string, unknown>) => unknown)(match.option)
+    return { handled: true, selectedLabel: optionLabel(match.option), mappingTier: match.mappingTier, matchScore: match.matchScore, matchMargin: match.matchMargin, runnerUpLabel: match.runnerUpLabel }
   }
   const target = element.matches('[role="button"]')
     ? element
@@ -99,6 +129,10 @@ export async function meituanPageAction(payload: z.infer<typeof meituanPageActio
       })
       return { handled: true }
     }
+  }
+  if (payload.kind === 'activate' && target instanceof HTMLElement) {
+    target.click()
+    return { handled: true }
   }
   return { handled: false, reason: 'react_handler_unavailable' }
 }

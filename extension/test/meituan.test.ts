@@ -174,8 +174,28 @@ test('美团 MTD Fixture 完成增栏、写入、联动展开和逐字段回读�
     assert.ok(output.outcomes.some(item => item.type === 'set_date'))
     assert.ok(output.outcomes.some(item => item.type === 'select_option'))
     assert.ok(output.outcomes.filter(item => item.status === 'filled').length > 30)
+    for (const suffix of ['education:0:collegeName', 'education:0:mentor', 'education:0:scoreRankingName', 'work:0:position', 'work:1:position']) {
+      assert.equal(output.outcomes.find(item => item.fieldId.endsWith(suffix))?.status, 'filled', suffix)
+    }
     assert.equal(output.fixture.saveClicks, 0)
     assert.ok(output.manual.includes('missing_confirmed_fact'))
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团成绩排名按页面档位向上归并，不猜测原始百分比', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(profile => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      document.querySelector<HTMLElement>('.edu_experience_edit .list_add')!.click()
+      profile.education[0].classRanking = '前15%'
+      const plan = site.plan(site.capture(document), profile as unknown as Profile)
+      return plan.actions.find(action => action.fieldId.endsWith('education:0:scoreRankingName'))
+    }, testProfile())
+    assert.equal(output?.value, '前20%')
+    assert.equal(output?.mappingTier, 'normalized')
   } finally {
     await browser.close()
   }
@@ -249,8 +269,64 @@ test('美团隔离世界通过后台 MAIN world 执行 React 下拉处理器', a
       }, new AbortController().signal)
       return { outcome, selected: select.querySelector<HTMLElement>('.mtd-select-filter-label')?.getAttribute('title') }
     })
-    assert.deepEqual(output.outcome, { status: 'filled', verified: true, reason: 'verified' })
+    assert.equal(output.outcome.status, 'filled')
+    assert.equal(output.outcome.mappingTier, 'exact')
     assert.equal(output.selected, '北京大学')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团学院允许唯一候选的受控模糊匹配并记录映射证据', async () => {
+  const html = await readFile(new URL('../../fixtures/meituan/application.html', import.meta.url), 'utf8')
+  const [siteBundle, workerBundle] = await Promise.all([fixtureBundle(), backgroundBundle()])
+  const browser = await chromium.launch()
+  try {
+    const target = await browser.newPage({ serviceWorkers: 'block' })
+    await target.route('**/*', route => route.request().isNavigationRequest()
+      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+      : route.abort())
+    await target.goto(url)
+    await target.addScriptTag({ content: `${siteBundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+    await target.addScriptTag({ content: `${workerBundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+    const output = await target.evaluate(async () => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      const worker = (window as unknown as { meituanBackground: { meituanPageAction: (payload: unknown) => Promise<unknown> } }).meituanBackground
+      document.querySelector<HTMLElement>('.edu_experience_edit .list_add')!.click()
+      const record = Array.from(document.querySelectorAll<HTMLElement>('.edu_experience_edit > .model_list')).at(-1)!
+      const item = Array.from(record.querySelectorAll<HTMLElement>('.mtd-form-item')).find(node => node.querySelector('.label')?.textContent?.includes('学院名称'))!
+      const select = item.querySelector<HTMLElement>('.mtd-select')!
+      select.classList.remove('mtd-select-disabled')
+      Object.assign(select, {
+        __reactInternalInstance$test: {
+          memoizedProps: {
+            onFetchData: async () => [{ id: 'COLLEGE_1', name: '计算机科学与技术学院' }, { id: 'COLLEGE_2', name: '软件学院' }],
+            onChange: (option: { name: string }) => {
+              const label = select.querySelector<HTMLElement>('.mtd-select-filter-label')!
+              label.textContent = option.name
+              label.title = option.name
+              label.classList.remove('mtd-select-filter-hint')
+            },
+          },
+          return: null,
+        },
+      })
+      ;(globalThis as unknown as { chrome: unknown }).chrome = {
+        runtime: {
+          id: 'test',
+          sendMessage: async (message: { payload: unknown }) => ({ ok: true, data: await worker.meituanPageAction(message.payload) }),
+        },
+      }
+      const field = site.capture(document).fields.find(item => item.sectionId === 'education' && item.name === 'collegeName' && item.recordIndex === 0)!
+      const outcome = await site.execute(document, {
+        actionId: 'college-fuzzy', fieldId: field.fieldId, type: 'select_option', value: '计算机科学与技术系', source: { type: 'profile', path: 'education[].college' }, confidence: 1, recordIndex: 0,
+      }, new AbortController().signal)
+      return { outcome, selected: select.querySelector<HTMLElement>('.mtd-select-filter-label')?.getAttribute('title') }
+    })
+    assert.equal(output.outcome.status, 'filled')
+    assert.equal(output.outcome.mappingTier, 'fuzzy')
+    assert.ok((output.outcome.matchScore || 0) >= 0.8)
+    assert.equal(output.selected, '计算机科学与技术学院')
   } finally {
     await browser.close()
   }

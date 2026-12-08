@@ -622,9 +622,9 @@ export class RecruitmentRuntime {
         if (!verifiedWrite && !needsUser) blocked ??= outcome.status === 'blocked' ? 'site_write_blocked' : 'site_write_failed'
         if (verifiedWrite) {
           verified.set(action.actionId, action)
-          results.push({ ...base, status: 'filled', verified: true, reason: 'verified' })
+          results.push({ ...base, status: 'filled', verified: true, reason: 'verified', mappingTier: outcome.mappingTier, matchScore: outcome.matchScore, matchMargin: outcome.matchMargin, runnerUpLabel: outcome.runnerUpLabel })
         } else {
-          results.push({ ...base, status: outcome.status !== 'blocked' && needsUser ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason })
+          results.push({ ...base, status: outcome.status !== 'blocked' && needsUser ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason, mappingTier: outcome.mappingTier, matchScore: outcome.matchScore, matchMargin: outcome.matchMargin, runnerUpLabel: outcome.runnerUpLabel })
         }
         if (saveBlocked && actionGroup) blockedGroups.add(actionGroup)
         if (verifiedWrite && (action.type === 'add_record' || action.type === 'save_record' || adapter.refreshAfterWrite)) {
