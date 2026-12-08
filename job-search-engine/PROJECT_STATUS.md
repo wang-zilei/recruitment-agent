@@ -22,12 +22,13 @@ M2.0/M2.1 已完成：岗位索引、版本、扫描观测、生命周期和搜�
 10. 生成 59 条本地候选来源：44 个 Feishu、15 个 Hotjob；仅极兔通过官方归属验证并启用。
 11. 实现 `sources.json` 和 `refresh --all`；真实运行 1 个启用来源成功，424/424 对账且 424 条未变。
 12. 59 个候选来源完成实际抓取：56 个有岗位，3 个为零；5,478 个唯一岗位，JD 完整 4,780、部分 656、缺失 42。
+13. 从 10,425 条已知入口识别出 Tupu360、Ajinga、Duomian、Workday、Xinrenxinshi、Hire66、iCIMS、BambooHR 等后续 ATS 家族。
 
 ## 后续顺序
 
 1. 核验 58 条禁用候选来源的公司官网归属；通过后再把对应项设为 `enabled=true`。
 2. 用脱敏 Fixture 覆盖 `refresh --all` 的来源失败继续、partial 和来源级汇总。
-3. 将完成归属核验的 Feishu/Hotjob 来源逐步启用，再接入百度、拼多多和其他 adapter。
+3. 将完成归属核验的 Feishu/Hotjob 来源逐步启用，再优先验证 Tupu360、Ajinga、Duomian 和百度/拼多多 adapter。
 4. 达到 5,000-10,000 条在招岗位，完成字段完整率和二次刷新验收。
 5. 实现岗位列表、筛选、详情和最小推荐。
 6. ATS 适配器稳定后再扩到 500 家公司；届时再评估 PostgreSQL/OpenSearch。
