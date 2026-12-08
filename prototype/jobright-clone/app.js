@@ -379,9 +379,14 @@ function renderJobPreview(job) {
 
   const saved = state.savedIds.has(job.id);
   return `<article class="embedded-job-dialog" aria-label="${escapeHTML(job.company)} · ${escapeHTML(job.title)}">
+    <nav class="detail-jumpbar" aria-label="岗位详情导航">
+      <button class="active" type="button" data-detail-jump="detail-overview">岗位信息</button>
+      <button type="button" data-detail-jump="detail-jd">岗位 JD</button>
+      <button type="button" data-detail-jump="detail-company">公司介绍</button>
+    </nav>
     <div class="embedded-job-dialog-body">
       <div class="job-detail-stack">
-        <section class="job-detail-card job-overview-card">
+        <section class="job-detail-card job-overview-card" id="detail-overview">
           <h3 class="detail-card-title">岗位信息</h3>
           <div class="job-overview-head">
             <div class="job-preview-company">
@@ -394,8 +399,8 @@ function renderJobPreview(job) {
           <div class="job-detail-company">${escapeHTML(job.company)} · ${escapeHTML(job.companyType || "")} · ${escapeHTML(job.industry || "")} · ${escapeHTML(job.location || "")}</div>
           <div class="detail-tags">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
           <div class="match-summary" style="--score:${job.score}" aria-label="岗位匹配度 ${job.score}%，公司信用分 ${job.credit}">
-            <div class="mini-score-ring"><span>${job.score}</span></div>
-            <div class="match-summary-copy"><strong>${escapeHTML(job.scoreLabel)} · ${escapeHTML(job.stage)}</strong><p>匹配分综合当前简历的技能、经验和教育背景。</p></div>
+            <div class="match-score-block"><strong>${job.score}<small>%</small></strong><span>${escapeHTML(job.scoreLabel)}</span></div>
+            <div class="match-summary-copy"><strong>${escapeHTML(job.stage)}</strong><p>综合当前简历的技能、经验和教育背景。</p></div>
             <div class="company-credit-chip"><span>公司信用分</span><strong>${job.credit}</strong></div>
           </div>
           <div class="detail-meta-grid">
@@ -406,14 +411,14 @@ function renderJobPreview(job) {
           </div>
         </section>
 
-        <section class="job-detail-card job-jd-card">
+        <section class="job-detail-card job-jd-card" id="detail-jd">
           <h3 class="detail-card-title">岗位 JD</h3>
           <div class="detail-section"><h4>岗位简介</h4><p>${escapeHTML(job.summary)}</p></div>
           <div class="detail-section"><h4>你会负责</h4><ul>${job.responsibilities.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></div>
           <div class="detail-section"><h4>岗位要求</h4><ul>${job.requirements.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></div>
         </section>
 
-        <section class="job-detail-card company-intro-card">
+        <section class="job-detail-card company-intro-card" id="detail-company">
           <h3 class="detail-card-title">公司介绍</h3>
           <div class="company-intro-head">
             ${renderCompanyLogo(job)}
@@ -893,6 +898,17 @@ document.addEventListener("click", (event) => {
   if (sort) {
     state.sort = state.sort === "match" ? "newest" : "match";
     renderAppOnly();
+    return;
+  }
+
+  const detailJump = event.target.closest("[data-detail-jump]");
+  if (detailJump) {
+    const target = document.getElementById(detailJump.dataset.detailJump);
+    const body = $(".embedded-job-dialog-body");
+    if (target && body) {
+      $$(".detail-jumpbar button").forEach((button) => button.classList.toggle("active", button === detailJump));
+      body.scrollTo({ top: target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8, behavior: "smooth" });
+    }
     return;
   }
 
