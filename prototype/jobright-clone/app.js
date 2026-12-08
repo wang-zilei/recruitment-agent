@@ -5,135 +5,198 @@ const icon = (name, className = "") =>
 
 const jobs = [
   {
-    id: "bd-agent-pm",
-    title: "AI 产品经理（智能体方向）",
-    company: "字节跳动",
-    companyDesc: "内容与 AI 产品平台",
-    logo: "BD",
-    logoClass: "byte",
-    posted: "2 小时前发布",
-    postedHours: 2,
-    freshLabel: "优先投递",
-    location: "北京 · 海淀区",
-    workMode: "现场办公",
+    id: "sany-ai-evaluator",
+    title: "AI评测分析师—人工智能研究院",
+    company: "三一集团",
+    companyType: "民营",
+    industry: "工程机械",
+    companyDesc: "工程机械与智能制造",
+    logo: "../../assets/company-logos/by-company/sany.svg",
+    logoClass: "sany",
+    posted: "2026-12-01 发布",
+    postedHours: 168,
+    freshLabel: "7 天内",
+    location: "北京",
+    workMode: "官网直招",
     type: "全职",
-    experience: "3-5 年",
-    salary: "30K-50K · 15 薪",
-    skills: ["Agent 产品", "大模型应用", "B 端产品"],
-    families: ["ai", "agent"],
-    score: 92,
+    experience: "本科及以上",
+    salary: "薪资待确认",
+    recruitment: "实习生招聘",
+    credit: 96,
+    skills: ["模型评估", "Agent", "Vibe Coding"],
+    families: ["ai", "agent", "intern"],
+    score: 94,
     scoreLabel: "高度匹配",
-    stage: "优先考虑",
-    applicants: "24 人近期申请",
-    summary: "负责企业级智能体产品的需求定义与落地，协同算法、设计和研发完成从场景验证到规模化上线。",
+    stage: "技能吻合",
+    applicants: "三一集团官网 · JD 完整",
+    source: "官网来源",
+    detailUrl: "https://sanycampus.zhiye.com/campus/detail?jobAdId=711d92e6-9902-415b-a218-336db93e3663",
+    summary: "围绕模型评估、策略分析和行业研究，参与三一集团人工智能研究院的评估体系建设。",
     responsibilities: [
-      "梳理企业知识问答、流程自动化等 Agent 场景，定义产品边界和成功指标。",
-      "与算法团队共同完成模型能力评估、提示词策略和评测集设计。",
-      "推动设计、研发和交付团队完成版本迭代，并跟踪真实使用效果。",
+      "基于真实业务场景和数据定义评估集、评估标准，参与自动化评估工具建设。",
+      "分析评估结果、用户反馈和业务数据，支持模型选型与效果优化。",
+      "跟踪 AI 在通用办公和工业领域的最新实践与新业务机会。",
     ],
     requirements: [
-      "3 年以上产品经验，至少 1 年 AI 产品或企业服务产品经验。",
-      "理解大模型、RAG、Agent 的基本能力和限制。",
-      "能把模糊业务问题拆成可验证的产品方案。",
+      "本科及以上学历，具备智能体或模型评估相关实习经验。",
+      "动手能力强，拥有 Vibe Coding 项目经验。",
+      "具备复杂问题结构化能力和跨团队协作能力。",
     ],
   },
   {
-    id: "ali-llm-pm",
-    title: "大模型产品经理（企业服务）",
-    company: "阿里巴巴",
-    companyDesc: "企业智能与云服务",
-    logo: "A",
-    logoClass: "ali",
-    posted: "8 小时前发布",
-    postedHours: 8,
-    freshLabel: "新发布",
-    location: "杭州 · 余杭区",
-    workMode: "混合办公",
+    id: "sany-agent-engineer",
+    title: "Agent 开发工程师—人工智能研究院",
+    company: "三一集团",
+    companyType: "民营",
+    industry: "工程机械",
+    companyDesc: "工程机械与智能制造",
+    logo: "../../assets/company-logos/by-company/sany.svg",
+    logoClass: "sany",
+    posted: "2026-12-01 发布",
+    postedHours: 168,
+    freshLabel: "7 天内",
+    location: "北京",
+    workMode: "官网直招",
     type: "全职",
-    experience: "5-10 年",
-    salary: "35K-55K · 16 薪",
-    skills: ["大模型平台", "企业服务", "商业化"],
+    experience: "本科及以上",
+    salary: "薪资待确认",
+    recruitment: "实习生招聘",
+    credit: 96,
+    skills: ["Agent Runtime", "RAG", "评测体系"],
+    families: ["ai", "agent", "intern"],
+    score: 91,
+    scoreLabel: "高度匹配",
+    stage: "经历吻合",
+    applicants: "三一集团官网 · JD 完整",
+    source: "官网来源",
+    detailUrl: "https://sanycampus.zhiye.com/campus/detail?jobAdId=1d877a9b-a1ab-4043-9803-7032ec731857",
+    summary: "研发 Agent 核心能力并推动工业与办公场景落地，覆盖任务规划、工具调用、知识检索和效果评估。",
+    responsibilities: [
+      "参与 Agent 核心链路、运行时、上下文和记忆管理建设。",
+      "参与企业知识库、文档解析与检索链路优化。",
+      "设计任务级评测集和量化指标，定位失效案例。",
+    ],
+    requirements: [
+      "本科及以上应届毕业生，计算机、软件工程、人工智能等相关专业。",
+      "掌握 Python、TypeScript、Go、Java 中至少一门语言。",
+      "具备 Agent、RAG、Function Calling 或评测相关实践经验。",
+    ],
+  },
+  {
+    id: "arcvideo-agent-engineer",
+    title: "Agent开发工程师(J10768)",
+    company: "当虹科技",
+    companyType: "上市企业",
+    industry: "视频 AI",
+    companyDesc: "视频 AI 与智能视觉",
+    logo: "当虹",
+    logoClass: "arcvideo",
+    posted: "2026-12-01 发布",
+    postedHours: 168,
+    freshLabel: "7 天内",
+    location: "上海 / 广州",
+    workMode: "官网直招",
+    type: "全职",
+    experience: "3-5 年",
+    salary: "薪资待确认",
+    recruitment: "社会招聘",
+    credit: 89,
+    skills: ["LLM 应用", "Agent", "RAG"],
     families: ["ai", "agent"],
     score: 88,
     scoreLabel: "强匹配",
-    stage: "经验匹配",
-    applicants: "18 人近期申请",
-    summary: "面向企业客户规划大模型应用平台，负责产品路线、行业方案和商业化验证。",
+    stage: "技能吻合",
+    applicants: "当虹科技官网 · JD 完整",
+    source: "官网来源",
+    detailUrl: "https://arcvideo.zhiye.com/campus/detail?jobAdId=2ba09193-bc99-472d-8425-8d9f94c71cc7",
+    summary: "负责基于大语言模型的 AI 应用开发，包括 RAG 知识库问答、Agent 智能体和业务系统集成。",
     responsibilities: [
-      "定义企业大模型平台的能力地图和版本节奏。",
-      "联合行业团队打磨可复制的客户方案。",
-      "建立产品使用、留存和商业转化指标。",
+      "负责 LLM 应用方案设计、功能开发、接口集成和上线维护。",
+      "对接业务系统、数据库和外部工具。",
+      "优化回答效果、响应性能和系统稳定性。",
     ],
     requirements: [
-      "具备复杂 B 端产品的完整生命周期经验。",
-      "熟悉企业软件采购、交付和客户成功流程。",
-      "对大模型应用有持续实践。",
+      "3-5 年开发经验，具备独立后端开发能力。",
+      "有 Agent、RAG、Function Calling 或多轮对话落地经验。",
+      "熟悉至少一门后端语言和主流 Agent 框架。",
     ],
   },
   {
-    id: "red-ai-intern",
-    title: "AI 产品实习生（内容生成）",
-    company: "小红书",
-    companyDesc: "内容社区与创作工具",
-    logo: "RED",
-    logoClass: "red",
-    posted: "20 小时前发布",
-    postedHours: 20,
-    freshLabel: "急招",
-    location: "上海 · 黄浦区",
-    workMode: "现场办公",
-    type: "实习",
-    experience: "在校生",
-    salary: "250-350 元/天",
-    skills: ["内容生成", "用户研究", "A/B 实验"],
-    families: ["ai", "intern"],
-    score: 84,
-    scoreLabel: "较高匹配",
-    stage: "成长阶段",
-    applicants: "36 人近期申请",
-    summary: "参与内容创作类 AI 功能的用户研究、需求拆解和效果评估，支持产品从概念验证到灰度发布。",
-    responsibilities: [
-      "访谈创作者，整理内容生成场景中的真实需求。",
-      "协助设计评测标准和 A/B 实验。",
-      "跟进模型效果、用户反馈和产品数据。",
-    ],
-    requirements: [
-      "2027 届及以后本科或研究生在读。",
-      "对内容产品和大模型应用有强烈兴趣。",
-      "每周至少到岗 4 天，持续 3 个月以上。",
-    ],
-  },
-  {
-    id: "meituan-search-pm",
-    title: "AI 产品经理（推荐与搜索）",
-    company: "美团",
-    companyDesc: "本地生活服务平台",
-    logo: "M",
-    logoClass: "meituan",
-    posted: "3 天前发布",
-    postedHours: 72,
-    freshLabel: "",
-    location: "北京 · 朝阳区",
-    workMode: "现场办公",
+    id: "mengniu-ai-star",
+    title: "数智化未来星（AI方向）",
+    company: "蒙牛",
+    companyType: "国资控股",
+    industry: "乳制品",
+    companyDesc: "乳制品与营养健康",
+    logo: "蒙",
+    logoClass: "mengniu",
+    posted: "2026-08-27 发布",
+    postedHours: 2472,
+    freshLabel: "校招",
+    location: "北京",
+    workMode: "官网直招",
     type: "全职",
-    experience: "3-5 年",
-    salary: "28K-45K · 15.5 薪",
-    skills: ["推荐策略", "搜索体验", "数据分析"],
+    experience: "本科及以上",
+    salary: "薪资待确认",
+    recruitment: "校园招聘",
+    credit: 93,
+    skills: ["AI Agent", "业务落地", "PoC"],
+    families: ["ai", "agent"],
+    score: 86,
+    scoreLabel: "较高匹配",
+    stage: "方向吻合",
+    applicants: "蒙牛招聘官网 · JD 完整",
+    source: "官网来源",
+    detailUrl: "https://mengniu.zhiye.com/campus/detail?jobAdId=6d903d32-d040-4e4a-889a-f1008101ded8",
+    summary: "参与蒙牛数智化转型中的 AI 场景设计、PoC 验证与集团 AI 底座建设。",
+    responsibilities: [
+      "探索核心业务场景中的 AI 应用，推动 Agent 规模化落地。",
+      "参与场景方案、PoC 验证和价值评估。",
+      "协助建设和运营集团统一 AI 底座。",
+    ],
+    requirements: [
+      "本科及以上学历，计算机、人工智能、软件工程等相关专业优先。",
+      "具备编程基础，了解机器学习和深度学习基础概念。",
+      "有 LLM、Agent、向量数据库或算法竞赛经验者优先。",
+    ],
+  },
+  {
+    id: "svolt-big-data-algorithm",
+    title: "大数据算法开发岗",
+    company: "蜂巢能源",
+    companyType: "民营",
+    industry: "动力电池",
+    companyDesc: "动力电池与新能源",
+    logo: "蜂",
+    logoClass: "svolt",
+    posted: "2026-09-16 发布",
+    postedHours: 1992,
+    freshLabel: "校招",
+    location: "保定",
+    workMode: "官网直招",
+    type: "全职",
+    experience: "硕士",
+    salary: "面议",
+    recruitment: "应届生招聘",
+    credit: 87,
+    skills: ["电池大数据", "故障诊断", "寿命预测"],
     families: ["ai", "data"],
     score: 79,
     scoreLabel: "可投递",
-    stage: "继续完善",
-    applicants: "40+ 人近期申请",
-    summary: "负责本地生活场景中的搜索与推荐体验，围绕用户意图理解、结果排序和供给匹配推进产品优化。",
+    stage: "技能部分吻合",
+    applicants: "蜂巢能源官网 · JD 完整",
+    source: "官网来源",
+    detailUrl: "https://svolt.zhiye.com/campus/detail?jobAdId=e91c8c63-e5ca-4e9b-aef0-ddc81ab3ab38",
+    summary: "通过电池大数据分析开发安全预警、故障诊断、残值评估和寿命预测算法。",
     responsibilities: [
-      "分析搜索无结果、点击偏差和转化流失问题。",
-      "设计意图识别、召回和排序相关的产品策略。",
-      "与算法团队共同评估线上实验效果。",
+      "分析电池运行数据并识别风险车辆。",
+      "开发电池安全预警、故障诊断、残值评估和寿命预测算法。",
+      "提升电池产品安全性和可靠性。",
     ],
     requirements: [
-      "具备搜索、推荐或策略产品经验。",
-      "熟练使用 SQL 和常见分析工具。",
-      "能清晰表达策略假设和实验结论。",
+      "硕士研究生学历。",
+      "英语 CET-6。",
+      "算法、人工智能、计算机软件等相关专业优先。",
     ],
   },
 ];
@@ -157,6 +220,7 @@ const filterOptions = {
     ["实习", "实习"],
   ],
   date: [
+    ["8760", "一年内发布"],
     ["168", "7 天内发布"],
     ["24", "24 小时内"],
     ["72", "3 天内"],
@@ -171,8 +235,8 @@ const state = {
   openFilter: null,
   connected: true,
   hiddenIds: new Set(),
-  savedIds: new Set(["ali-llm-pm"]),
-  filters: { city: "all", role: "ai", type: "all", date: "168" },
+  savedIds: new Set(["sany-ai-evaluator"]),
+  filters: { city: "all", role: "ai", type: "all", date: "8760" },
   resumes: [
     {
       id: "resume-cn-pm",
@@ -215,8 +279,6 @@ function renderTopbar() {
     const tabItems = [
       ["recommended", "推荐", jobs.filter((job) => !state.hiddenIds.has(job.id)).length],
       ["saved", "已收藏", state.savedIds.size],
-      ["applied", "已投递", 0],
-      ["external", "外部岗位", 2],
     ];
     topbar.innerHTML = `${heading}
       <nav class="top-tabs" aria-label="岗位视图">
@@ -270,8 +332,6 @@ function currentJobs() {
   let list = jobs.filter((job) => !state.hiddenIds.has(job.id));
 
   if (state.tab === "saved") list = list.filter((job) => state.savedIds.has(job.id));
-  if (state.tab === "applied") list = [];
-  if (state.tab === "external") list = list.filter((job) => job.id === "red-ai-intern" || job.id === "meituan-search-pm");
 
   const query = state.search.trim().toLowerCase();
   if (query) {
@@ -279,11 +339,7 @@ function currentJobs() {
   }
 
   if (state.filters.city !== "all") list = list.filter((job) => job.location.includes(state.filters.city));
-  if (state.filters.role !== "ai" || state.tab === "recommended") {
-    if (!(state.filters.role === "ai" && state.tab === "recommended")) {
-      list = list.filter((job) => job.families.includes(state.filters.role));
-    }
-  }
+  if (state.filters.role !== "all") list = list.filter((job) => job.families.includes(state.filters.role));
   if (state.filters.type !== "all") list = list.filter((job) => job.type === state.filters.type);
   list = list.filter((job) => job.postedHours <= Number(state.filters.date));
 
@@ -293,50 +349,44 @@ function currentJobs() {
 }
 
 function renderScorePanel(job) {
-  const factors = [
-    ["经验", Math.min(99, job.score + 2)],
-    ["技能", Math.max(58, job.score - 1)],
-    ["学历", Math.max(55, job.score - 7)],
-  ];
-  return `<aside class="score-panel" style="--score:${job.score}" aria-label="岗位匹配度 ${job.score}%">
-    <div class="score-ring"><div class="score-value">${job.score}<small>%</small></div></div>
-    <div class="score-label">${job.scoreLabel}</div>
-    <div class="score-stage">${job.stage}</div>
-    <div class="score-breakdown">
-      ${factors.map(([label, value]) => `<div class="score-factor"><span>${label}</span><div class="score-bar"><i style="width:${value}%"></i></div><strong>${value}%</strong></div>`).join("")}
+  return `<aside class="match-panel" aria-label="岗位匹配度 ${job.score}%，公司信用分 ${job.credit}">
+    <div class="match-panel-top">
+      <span class="match-kicker">匹配度</span>
+      <strong class="match-number">${job.score}<small>%</small></strong>
+      <span class="match-label">${job.scoreLabel}</span>
     </div>
+    <div class="credit-line"><span>公司信用分</span><strong>${job.credit}</strong><span class="credit-grade">${job.credit >= 90 ? "优" : "良"}</span></div>
+    <span class="match-open">查看详情${icon("arrow-right")}</span>
   </aside>`;
 }
 
 function renderJobCard(job) {
-  const saved = state.savedIds.has(job.id);
-  return `<article class="job-card" aria-labelledby="title-${job.id}">
+  const logo = job.logo.endsWith(".svg")
+    ? `<img src="${escapeHTML(job.logo)}" alt="" />`
+    : `<span>${escapeHTML(job.logo)}</span>`;
+  return `<article class="job-card" data-job="${job.id}" tabindex="0" role="button" aria-labelledby="title-${job.id}">
     <div class="job-main">
       <div class="job-header">
-        <div class="company-logo ${job.logoClass}" aria-hidden="true">${job.logo}</div>
-        <div>
+        <div class="company-logo ${job.logoClass}" aria-hidden="true">${logo}</div>
+        <div class="job-head-copy">
           <div class="job-status-line">
             <span class="job-time">${job.posted}</span>
-            ${job.freshLabel ? pill(job.freshLabel, "green") : ""}
+            <span class="source-chip">${escapeHTML(job.source)}</span>
           </div>
-          <h2 class="job-title" id="title-${job.id}"><button type="button" data-job="${job.id}">${escapeHTML(job.title)}</button></h2>
-          <div class="company-line"><strong>${escapeHTML(job.company)}</strong><span>/ ${escapeHTML(job.companyDesc)}</span></div>
+          <h2 class="job-title" id="title-${job.id}">${escapeHTML(job.title)}</h2>
+          <div class="company-line">
+            <strong>${escapeHTML(job.company)}</strong>
+            <span>${escapeHTML(job.companyType)}</span><i></i>
+            <span>${escapeHTML(job.industry)}</span><i></i>
+            <span>${escapeHTML(job.location)}</span>
+          </div>
         </div>
-        <button class="icon-button" type="button" data-job="${job.id}" aria-label="查看岗位详情">${icon("more")}</button>
       </div>
-      <div class="job-meta">
-        <div class="job-meta-item">${icon("map-pin")}<span>${escapeHTML(job.location)} · ${escapeHTML(job.workMode)}</span></div>
-        <div class="job-meta-item">${icon("clock")}<span>${escapeHTML(job.type)} · ${escapeHTML(job.experience)}</span></div>
-        <div class="job-meta-item">${icon("wallet")}<span>${escapeHTML(job.salary)}</span></div>
-        <div class="job-meta-item">${icon("building")}<span>${escapeHTML(job.companyDesc)}</span></div>
-      </div>
-      <div class="job-skills">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
-      <div class="job-footer">
-        <span class="applicant-note">${escapeHTML(job.applicants)}</span>
-        <button class="card-action icon-only" type="button" data-hide="${job.id}" aria-label="隐藏岗位">${icon("eye-off")}</button>
-        <button class="card-action icon-only" type="button" data-bookmark="${job.id}" aria-pressed="${saved}" aria-label="${saved ? "取消收藏" : "收藏岗位"}">${icon("bookmark")}</button>
-        <button class="card-action ask" type="button" data-action="ask" data-job-id="${job.id}">${icon("sparkles")}<span>问 AI</span></button>
-        <button class="card-action apply" type="button" data-autofill="${job.id}">${icon("zap")} 秒投此岗位</button>
+      <div class="job-facts">
+        <span class="fact-main">${escapeHTML(job.recruitment)} · ${escapeHTML(job.type)}</span>
+        <span>${escapeHTML(job.experience)}</span>
+        <span>${escapeHTML(job.salary)}</span>
+        <span class="job-tags">${job.skills.map((skill) => `<em>${escapeHTML(skill)}</em>`).join("")}</span>
       </div>
     </div>
     ${renderScorePanel(job)}
@@ -399,17 +449,13 @@ function renderJobs() {
         <button class="filter-chip primary-filter" type="button" data-action="all-filters">${icon("sliders")} 全部筛选</button>
       </div>
       <div class="filter-result-head">
-        <div class="result-count"><strong>${list.length}</strong><span>个岗位符合当前偏好</span></div>
+        <div class="result-summary">
+          <div class="result-count"><strong>${list.length}</strong><span>个岗位符合当前偏好</span></div>
+          <span class="prototype-note">信用分与匹配度为原型示意</span>
+        </div>
         <button class="sort-button" type="button" data-sort>${state.sort === "match" ? "匹配优先" : "最新发布"}${icon("chevron-down")}</button>
       </div>
-      <div class="minimal-list-placeholder" role="status">
-        <span class="placeholder-badge">最小化复刻</span>
-        <h2>岗位列表区域</h2>
-        <p>本轮只保留页面骨架、筛选、导航和三端入口，岗位卡片与详情暂不复刻。</p>
-        <div class="placeholder-skeleton" aria-hidden="true">
-          <span></span><span></span><span></span>
-        </div>
-      </div>
+      ${list.length ? `<div class="job-list">${list.map(renderJobCard).join("")}</div>` : `<div class="empty-state"><span class="empty-icon">${icon("search")}</span><h2>当前条件下没有岗位</h2><p>调整城市、岗位方向或发布时间后再查看。</p><button class="secondary-button" type="button" data-action="reset-filters">清除筛选</button></div>`}
     </section>
   </div>`;
 }
@@ -622,12 +668,15 @@ function openJobDrawer(id) {
   const job = jobById(id);
   if (!job) return;
   const saved = state.savedIds.has(job.id);
+  const logo = job.logo.endsWith(".svg")
+    ? `<img src="${escapeHTML(job.logo)}" alt="" />`
+    : `<span>${escapeHTML(job.logo)}</span>`;
   showOverlay(`<aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="job-drawer-title">
     <header class="modal-header"><h2 id="job-drawer-title">岗位详情</h2><button class="close-button" type="button" data-close-overlay aria-label="关闭">${icon("x")}</button></header>
     <div class="drawer-content">
       <div class="job-detail-header">
-        <div class="company-logo ${job.logoClass}">${job.logo}</div>
-        <div><h3 class="job-detail-title">${escapeHTML(job.title)}</h3><div class="job-detail-company">${escapeHTML(job.company)} · ${escapeHTML(job.companyDesc)}</div><div class="detail-tags">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div></div>
+        <div class="company-logo ${job.logoClass}">${logo}</div>
+        <div><h3 class="job-detail-title">${escapeHTML(job.title)}</h3><div class="job-detail-company">${escapeHTML(job.company)} · ${escapeHTML(job.companyType)} · ${escapeHTML(job.industry)} · ${escapeHTML(job.location)}</div><div class="detail-tags">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div></div>
       </div>
       <div class="match-summary" style="--score:${job.score}"><div class="mini-score-ring"><span>${job.score}</span></div><div><strong>${job.scoreLabel} · ${job.stage}</strong><p>匹配分综合当前简历的技能、经验、教育背景和岗位要求。</p></div></div>
       <div class="detail-meta-grid">
@@ -638,7 +687,7 @@ function openJobDrawer(id) {
       <section class="detail-section"><h3>你会负责</h3><ul>${job.responsibilities.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>
       <section class="detail-section"><h3>岗位要求</h3><ul>${job.requirements.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></section>
     </div>
-    <footer class="drawer-footer"><button class="secondary-button" type="button" data-bookmark="${job.id}">${icon("bookmark")} ${saved ? "已收藏" : "收藏"}</button><button class="primary-button" type="button" data-autofill="${job.id}">${icon("zap")} 秒投此岗位</button></footer>
+    <footer class="drawer-footer"><button class="secondary-button" type="button" data-bookmark="${job.id}">${icon("bookmark")} ${saved ? "已收藏" : "收藏"}</button><a class="primary-button" href="${escapeHTML(job.detailUrl)}" target="_blank" rel="noreferrer">${icon("external-link")} 打开官网职位</a></footer>
   </aside>`, true);
 }
 
@@ -723,7 +772,7 @@ function openDeleteResumeModal(id) {
 }
 
 function resetFilters() {
-  state.filters = { city: "all", role: "ai", type: "all", date: "168" };
+  state.filters = { city: "all", role: "ai", type: "all", date: "8760" };
   state.search = "";
   state.openFilter = null;
   state.tab = "recommended";
@@ -962,6 +1011,13 @@ document.addEventListener("submit", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
+  const jobCard = event.target.closest(".job-card[data-job]");
+  if (jobCard && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    openJobDrawer(jobCard.dataset.job);
+    return;
+  }
+
   if (event.key === "Escape") {
     if ($("#overlay-root").children.length) closeOverlay();
     else if (state.openFilter) {
