@@ -10,6 +10,7 @@ export {
 } from './feishu.ts';
 export {
   collectHotjobSnapshot,
+  hotjobDetailUrl,
   hotjobSource,
   normalizeHotjobJob,
   type HotjobCollectorOptions,

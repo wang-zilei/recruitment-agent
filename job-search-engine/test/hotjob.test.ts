@@ -1,7 +1,7 @@
 /** Hotjob/大易分页响应的脱敏契约测试。 */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { collectHotjobSnapshot, normalizeHotjobJob, type HotjobSourceConfig } from '../src/collectors';
+import { collectHotjobSnapshot, hotjobDetailUrl, normalizeHotjobJob, type HotjobSourceConfig } from '../src/collectors';
 
 const config: HotjobSourceConfig = {
   companyName: '示例公司',
@@ -38,7 +38,18 @@ test('Hotjob 岗位字段规范化并保留租户详情路由', () => {
   assert.equal(normalized.recruitment_type, 'campus');
   assert.deepEqual(normalized.locations, ['上海市', '北京市']);
   assert.equal(normalized.expires_at, null);
-  assert.match(normalized.detail_url ?? '', /listPositionDetail\/SU62302d64bef57c4972f79a87/);
+  assert.equal(normalized.detail_url, 'https://wecruit.hotjob.cn/SU62302d64bef57c4972f79a87/pb/posDetail.html?postId=post-1&postType=1');
+});
+
+test('Hotjob mc 入口生成用户可打开的详情页', () => {
+  const mcConfig: HotjobSourceConfig = {
+    ...config,
+    entryUrl: 'https://wecruit.hotjob.cn/SU62302d64bef57c4972f79a87/mc/index',
+  };
+  assert.equal(
+    hotjobDetailUrl(mcConfig, 'post-2', '2'),
+    'https://wecruit.hotjob.cn/SU62302d64bef57c4972f79a87/mc/detail?postId=post-2&recruitType=2',
+  );
 });
 
 test('Hotjob 多页列表按 dataCount 对账为 complete', async () => {

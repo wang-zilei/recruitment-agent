@@ -46,6 +46,14 @@ Hotjob 同时抓取 `recruitType=1` 校招和 `recruitType=2` 社招，并按 `p
 4. 候选索引与正式索引分开保存；未核验来源不能进入正式自动刷新。
 5. 原始响应和完整 URL 清单只保留在 Git 忽略目录。
 
+## 用户职位链接
+
+1. 内部列表/详情 API 只用于采集，不写入 `detail_url` 或 `apply_url`。
+2. Hotjob `pb` 入口生成 `/pb/posDetail.html?postId=...&postType=...`。
+3. Hotjob `mc` 入口生成 `/mc/detail?postId=...&recruitType=...`。
+4. 当前 2,324 条 Hotjob 链接中，内部 API 链接 0 条；PB 详情页 1,977 条，MC 详情页 347 条。
+5. PB 校招、PB 社招和 MC 校招各抽 1 条验证，均返回 HTTP 200 职位页面。
+
 ## 本地产物
 
 - `.local/job-index/candidate-index.json`

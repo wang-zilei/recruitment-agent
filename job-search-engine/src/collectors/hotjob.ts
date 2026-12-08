@@ -99,6 +99,17 @@ function recruitmentType(item: z.infer<typeof HotjobItemSchema>): JobFact['recru
   return 'unknown';
 }
 
+/** 生成用户可打开的 Hotjob 职位页；内部详情 API 只用于采集，不写入岗位链接。 */
+export function hotjobDetailUrl(config: HotjobSourceConfig, sourceJobId: string, recruitType: string): string {
+  const entry = new URL(config.entryUrl);
+  const suitePath = config.suiteKey.startsWith('SU') ? config.suiteKey : `SU${config.suiteKey}`;
+  if (entry.pathname.includes('/pb/')) {
+    const postType = recruitType === '2' ? '2' : '1';
+    return `${entry.origin}/${suitePath}/pb/posDetail.html?postId=${encodeURIComponent(sourceJobId)}&postType=${postType}`;
+  }
+  return `${entry.origin}/${suitePath}/mc/detail?postId=${encodeURIComponent(sourceJobId)}&recruitType=${encodeURIComponent(recruitType)}`;
+}
+
 export function normalizeHotjobJob(itemValue: unknown, config: HotjobSourceConfig, recruitType = '1'): JobFact | null {
   const parsed = HotjobItemSchema.safeParse(itemValue);
   if (!parsed.success) return null;
@@ -106,7 +117,7 @@ export function normalizeHotjobJob(itemValue: unknown, config: HotjobSourceConfi
   const sourceJobId = item.postId.trim();
   const title = text(item.postName);
   if (!sourceJobId || !title) return null;
-  const detailUrl = `${new URL(config.entryUrl).origin}/wecruit/positionInfo/listPositionDetail/${config.suiteKey}?iSaJAx=isAjax&request_locale=zh_CN&postId=${encodeURIComponent(sourceJobId)}&recruitType=${encodeURIComponent(recruitType)}`;
+  const detailUrl = hotjobDetailUrl(config, sourceJobId, recruitType);
   return {
     source_job_id: sourceJobId,
     title,
