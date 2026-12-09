@@ -10,6 +10,11 @@ const occupiedRecord = 'pdd:existing_record'
 const addPrefix = 'pdd:add'
 /** 适配器自己新增或写过、仍停在编辑态的记录，允许在后续重采集中继续写。 */
 const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
+/** 本轮写过的记录范围；重规划时字段已全部占用，保存动作必须靠它保留。 */
+const pendingSaveRecords = new Set<string>()
+
+/** antd 月面板用中文月份名，真实页面没有「9月」这种写法。 */
+const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
 
 type ControlKind = 'text' | 'textarea' | 'ant_select' | 'rocket_select' | 'rocket_multi' | 'cascader' | 'month' | 'radio' | 'file'
 type Transform = 'gender' | 'ethnicity' | 'idType' | 'educationLevel' | 'scoreRank' | 'studyMode' | 'languageLevel' | 'address'
@@ -278,9 +283,12 @@ function entryControl(root: ScanRoot, section: SectionSpec): HTMLElement | undef
   const container = sectionRoot(root, section)
   if (!container || !section.entryLabel) return undefined
   const wanted = section.entryLabel
-  return Array.from(container.querySelectorAll<HTMLElement>('button, span, div'))
-    .find(node => visible(node) && clean(node.textContent) === wanted && !node.querySelector('button, span'))
-    || Array.from(container.querySelectorAll<HTMLElement>('button')).find(node => visible(node) && clean(node.textContent).includes(wanted))
+  const button = Array.from(container.querySelectorAll<HTMLElement>('button')).find(node => visible(node) && clean(node.textContent).includes(wanted))
+  if (button) return button
+  // 文案相同的包裹层和叶子节点并存时，取后代最少的那个，避免点在外层容器上。
+  return Array.from(container.querySelectorAll<HTMLElement>('span, div'))
+    .filter(node => visible(node) && clean(node.textContent) === wanted)
+    .sort((left, right) => left.querySelectorAll('*').length - right.querySelectorAll('*').length)[0]
 }
 
 function saveControl(scope: HTMLElement, section: SectionSpec): HTMLElement | undefined {
@@ -450,8 +458,13 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
     return value ? { value, source: { type: 'derived', path: 'derived.highestCollege', inputPaths: ['education[].college', 'education[].isHighestDegree'] } } : { value: '', source: sourceOf('derived.highestCollege', ['education[].college']), reason: 'missing_confirmed_fact' }
   }
   if (spec.transform === 'address') {
-    const parts = [basicFact(profile, 'basic.currentLocation.province'), basicFact(profile, 'basic.currentLocation.city'), basicFact(profile, 'basic.currentLocation.district')].filter(Boolean)
-    if (!parts.length) return { value: '', source: sourceOf('basic.currentLocation'), reason: 'missing_confirmed_fact' }
+    // 页面级联只有「省 -> 市或区」两级：直辖市的城市等于省份时改用区县。
+    const province = basicFact(profile, 'basic.currentLocation.province')
+    const city = basicFact(profile, 'basic.currentLocation.city')
+    const district = basicFact(profile, 'basic.currentLocation.district')
+    const second = city && city !== province ? city : district
+    const parts = [province, second].filter(Boolean)
+    if (parts.length < 2) return { value: '', source: sourceOf('basic.currentLocation'), reason: 'missing_confirmed_fact' }
     return { value: parts, source: { type: 'derived', path: 'basic.currentLocation', inputPaths: ['basic.currentLocation.province', 'basic.currentLocation.city', 'basic.currentLocation.district'] } }
   }
   if (spec.path && section.mode === 'single') {
@@ -520,12 +533,13 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     else if (spec.kind === 'cascader') push(actions, field, 'select_option', mapped.value, mapped.source, Array.isArray(mapped.value) ? mapped.value.join('/') : text)
     else push(actions, field, 'select_option', mapped.value, mapped.source, text)
     plannedScopes.add(scopeKey)
+    pendingSaveRecords.add(scopeKey)
   }
   for (const field of snapshot.fields) {
     if (field.semanticRole !== 'save_record') continue
     const scopeKey = `${field.sectionId}:${field.recordIndex}`
-    // 只有本轮确实写过、且必填全部可解时才保存；否则保持编辑态交给用户补填。
-    if (!plannedScopes.has(scopeKey) || blockedScopes.has(scopeKey)) continue
+    // 只要本轮写过且必填全部可解就保存；字段写完后重规划不再产出写入动作，必须靠 pendingSaveRecords 保留。
+    if (!pendingSaveRecords.has(scopeKey) || blockedScopes.has(scopeKey)) continue
     actions.push({
       actionId: `save:${field.fieldId}`, fieldId: field.fieldId, type: 'save_record', value: '',
       source: { type: 'rule' }, confidence: 1, recordIndex: field.recordIndex, groupId: `pdd:${field.sectionId}`,
@@ -662,8 +676,8 @@ async function chooseRocketSelect(unit: Unit, values: string[], signal: AbortSig
     await activate(target, () => {
       const now = fresh()
       if (!now) return false
-      const current = rocketSelectValues(now.element)
-      return values.every(wanted => current.some(item => same(item, wanted)))
+      // 多选逐个写入：每次只确认刚点击的这一项，全部写完由 verify 统一回读。
+      return rocketSelectValues(now.element).some(item => same(item, value))
     }, signal)
     await pause(shell, 120, signal)
   }
@@ -689,6 +703,23 @@ async function chooseCascader(unit: Unit, path: string[], signal: AbortSignal, f
   closePopups(documentOf(shell))
 }
 
+/** 年面板一次只显示一个年代，必须按年代箭头逐步逼近目标年份。 */
+async function selectPanelYear(container: HTMLElement, year: string, signal: AbortSignal): Promise<boolean> {
+  const cells = () => Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-year-panel-cell'))
+  const titles = () => cells().map(cell => cell.getAttribute('title') || '')
+  if (titles().includes(year)) return true
+  for (let step = 0; step < 12; step++) {
+    const numbers = titles().map(Number).filter(Number.isFinite)
+    if (!numbers.length) return false
+    const nav = container.querySelector<HTMLElement>(Number(year) < Math.min(...numbers) ? '.ant-calendar-year-panel-prev-decade-btn' : '.ant-calendar-year-panel-next-decade-btn')
+    if (!nav) return false
+    const before = titles().join(',')
+    await activate(nav, () => titles().join(',') !== before, signal)
+    if (titles().includes(year)) return true
+  }
+  return false
+}
+
 async function chooseMonth(unit: Unit, value: string, signal: AbortSignal, fresh: Live) {
   const [year, month] = value.split('-')
   const shell = unit.element
@@ -703,13 +734,12 @@ async function chooseMonth(unit: Unit, value: string, signal: AbortSignal, fresh
   const yearTrigger = container.querySelector<HTMLElement>('.ant-calendar-year-select')
   if (yearTrigger) {
     await activate(yearTrigger, () => !!container.querySelector('.ant-calendar-year-panel'), signal)
-    const cells = Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-year-panel-cell'))
-    const target = cells.find(cell => cell.getAttribute('title') === year)
-    if (!target) { closePopups(documentOf(shell)); throw new Error('date_out_of_range') }
-    await activate(target, () => !container.querySelector('.ant-calendar-year-panel'), signal)
+    if (!await selectPanelYear(container, year, signal)) { closePopups(documentOf(shell)); throw new Error('date_out_of_range') }
+    const target = Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-year-panel-cell')).find(cell => cell.getAttribute('title') === year)
+    if (target) await activate(target, () => !container.querySelector('.ant-calendar-year-panel'), signal)
   }
   const monthCells = Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-month-panel-cell'))
-  const monthCell = monthCells.find(cell => clean(cell.getAttribute('title')) === `${Number(month)}月`)
+  const monthCell = monthCells.find(cell => clean(cell.getAttribute('title')) === monthNames[Number(month) - 1])
   if (!monthCell) { closePopups(documentOf(shell)); throw new Error('page_option_not_found') }
   const monthTarget = monthCell.querySelector<HTMLElement>('.ant-calendar-month-panel-month') || monthCell
   await activate(monthTarget, () => { const now = fresh(); return !!now && same(currentValue(now.element, 'month'), value) }, signal)
@@ -776,6 +806,7 @@ async function saveRecord(root: ScanRoot, action: FillAction, signal: AbortSigna
     return !saveControl(container, section)
   }, 4500, signal)
   if (!saved) return { status: 'failed' as const, verified: false, reason: 'record_not_saved' }
+  pendingSaveRecords.delete(`${sectionKey}:${recordIndex}`)
   await pause(button, 280, signal)
   return { status: 'filled' as const, verified: true, reason: 'verified' }
 }
@@ -787,7 +818,9 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
   const unit = resolved(root, action.fieldId)
   if (!unit || !unit.field.editable) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
   if (unit.recordOccupied) return { status: 'failed' as const, verified: false, reason: 'existing_record_preserved' }
-  if (currentValue(unit.element, unit.spec.kind)) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
+  const existing = currentValue(unit.element, unit.spec.kind)
+  const isPageDefault = !!unit.spec.createDefault && same(existing, unit.spec.createDefault) && (unit.section.mode === 'single' || writableRecords(root).has(`${unit.section.key}:${unit.recordIndex}`))
+  if (existing && !isPageDefault) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
   const fresh: Live = () => resolved(root, action.fieldId)
   const document = documentOf(unit.element)
@@ -840,6 +873,8 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     const current = rocketSelectValues(unit.element)
     return values.every(value => current.some(item => same(item, value)))
   }
+  // 级联回读的是「省/市」全路径，不能只比第一段。
+  if (unit.spec.kind === 'cascader') return same(currentValue(unit.element, 'cascader'), values.join('/'))
   return same(currentValue(unit.element, unit.spec.kind), values[0])
 }
 
@@ -860,5 +895,5 @@ export const pddSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => { writableRecordsByRoot.delete(root) },
+  dispose: root => { writableRecordsByRoot.delete(root); pendingSaveRecords.clear() },
 }

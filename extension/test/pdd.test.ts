@@ -12,10 +12,10 @@ const url = 'https://careers.pddglobalhr.com/campus/personal-center/resume-detai
 function profile(): Profile {
   return profileSchema.parse({
     basic: {
-      fullName: 'TEST_NAME', gender: '男', phone: '13800000000', email: 'test@example.invalid', idType: '居民身份证',
-      idNumber: 'TEST_ID_NUMBER', birthDate: '1999-01-01', ethnicity: '汉', wechat: 'TEST_WECHAT',
+      fullName: 'TEST_NAME', gender: '女', phone: '13800000000', email: 'test@example.invalid', idType: '居民身份证',
+      idNumber: 'TEST_ID_NUMBER', birthDate: '1999-01-01', ethnicity: '回', wechat: 'TEST_WECHAT',
       nativePlace: { province: '', city: '', district: '' },
-      currentLocation: { province: '北京市', city: '北京市', district: '海淀区' },
+      currentLocation: { province: '上海市', city: '上海市', district: '浦东新区' },
     },
     education: [{
       id: 'EDU_1', school: 'FIXTURE_SCHOOL', college: 'FIXTURE_COLLEGE', major: 'FIXTURE_MAJOR', level: '本科',
@@ -117,7 +117,7 @@ test('拼多多基本信息编辑态映射必填字段并规划区块保存', as
 })
 
 test('拼多多教育记录存在无来源必填时不保存且不再新增', async () => {
-  const { browser, target } = await runFixture('?state=edu-edit')
+  const { browser, target } = await runFixture('?state=edu-edit&expand=1')
   try {
     await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, profile())
     const output = await target.evaluate(() => {
@@ -233,4 +233,99 @@ test('拼多多记录必填全部可解时才规划保存', () => {
   const blockedPlan = pddSiteAdapter.plan(blocked, facts)
   assert.equal(blockedPlan.actions.some(action => action.type === 'save_record'), false)
   assert.ok(blockedPlan.manualFields.some(item => item.fieldId === 'pdd:education:0:hasPostgraduateRecommendation' && item.reason === 'missing_confirmed_fact'))
+})
+
+test('拼多多 Fixture 完成基本信息写入、逐控件回读与区块保存', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, profile())
+    const output = await target.evaluate(async () => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      const signal = new AbortController().signal
+      const results: Record<string, string> = {}
+      // 与运行时一致：每次写入后重新采集并重新规划，条件字段出现后保存动作会自动消失。
+      const attempted = new Set<string>()
+      for (let guard = 0; guard < 60; guard++) {
+        const plan = site.plan(site.capture(document), facts)
+        const action = plan.actions.find(item => !attempted.has(item.actionId) && (item.fieldId === 'pdd:add:basic' || item.fieldId.includes(':basic:')))
+        if (!action) break
+        attempted.add(action.actionId)
+        const outcome = await site.execute(document, action, signal)
+        results[`${action.type}:${action.fieldId}`] = `${outcome.status}/${outcome.reason}`
+      }
+      // 保存后区块回到展示态，回读必须走 displaycontent，而不是编辑态控件。
+      const display = new Map(Array.from(document.querySelectorAll('#basic .ant-row.ant-form-item[displaycontent]')).map(row => [row.querySelector('.ant-form-item-label')?.textContent?.trim() || '', row.getAttribute('displaycontent') || '']))
+      return {
+        results,
+        readback: {
+          name: display.get('姓名'), gender: display.get('性别'), nation: display.get('民族'), birth: display.get('出生年月'),
+          cardType: display.get('证件类型'), cardNo: display.get('证件号码'), graduateSchool: display.get('毕业学校'),
+          graduateCollege: display.get('毕业学院'), speciality: display.get('毕业学校专业'), educationBackground: display.get('最高学历'),
+          email: display.get('邮箱'), webChat: display.get('微信号'), currentAddress: display.get('现家庭住址'),
+        },
+        editing: !!document.querySelector('#basic [class*="index_save"]'),
+      }
+    })
+    assert.equal(output.results['add_record:pdd:add:basic'], 'filled/verified')
+    for (const [action, result] of Object.entries(output.results)) {
+      assert.equal(result, 'filled/verified', `${action} -> ${result}`)
+    }
+    assert.deepEqual(output.readback, {
+      name: 'TEST_NAME', cardNo: 'TEST_ID_NUMBER', graduateCollege: 'FIXTURE_COLLEGE', speciality: 'FIXTURE_MAJOR',
+      email: 'test@example.invalid', webChat: 'TEST_WECHAT', gender: '女', nation: '回族', cardType: '身份证',
+      educationBackground: '本科', birth: '1999-01', graduateSchool: 'FIXTURE_SCHOOL', currentAddress: '上海市/浦东新区',
+    })
+    // 保存成功后区块回到展示态，保存入口消失。
+    assert.equal(output.editing, false)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多 Fixture 完成教育记录写入、保存与展示态回读', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const facts = profile()
+    await target.evaluate(value => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = value }, {
+      ...facts,
+      education: [{ ...facts.education[0], level: '大专', isHighestDegree: '是' }],
+    })
+    const output = await target.evaluate(async () => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const profileFacts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      const signal = new AbortController().signal
+      const results: Record<string, string> = {}
+      const attempted = new Set<string>()
+      for (let guard = 0; guard < 60; guard++) {
+        const plan = site.plan(site.capture(document), profileFacts)
+        const action = plan.actions.find(item => !attempted.has(item.actionId) && (item.fieldId === 'pdd:add:education' || item.fieldId.startsWith('pdd:education:')))
+        if (!action) break
+        attempted.add(action.actionId)
+        const outcome = await site.execute(document, action, signal)
+        results[`${action.type}:${action.fieldId}`] = `${outcome.status}/${outcome.reason}`
+      }
+      const record = document.querySelector('#education form.ant-form > div')
+      return {
+        results,
+        saved: !!record?.querySelector('[class*="wrapper-education-experience_editBtn"]'),
+        guid: record?.querySelector('span[id$="_guid"]')?.getAttribute('value') || '',
+        displayValues: Array.from(record?.querySelectorAll('.ant-row.ant-form-item[displaycontent]') || []).map(row => `${row.getAttribute('displaycontent')}`),
+      }
+    })
+    assert.equal(output.results['add_record:pdd:add:education'], 'filled/verified')
+    for (const [action, result] of Object.entries(output.results)) {
+      assert.equal(result, 'filled/verified', `${action} -> ${result}`)
+    }
+    assert.equal(output.saved, true)
+    assert.ok(output.guid.startsWith('FIXTURE_GUID'))
+    assert.ok(output.displayValues.includes('2020-09'))
+    assert.ok(output.displayValues.includes('2024-06'))
+    assert.ok(output.displayValues.includes('FIXTURE_SCHOOL'))
+    assert.ok(output.displayValues.includes('大专'))
+    assert.ok(output.displayValues.includes('top30%'))
+    assert.ok(output.displayValues.includes('统招全日制'))
+  } finally {
+    await browser.close()
+  }
 })
