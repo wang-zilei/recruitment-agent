@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>百度校园招聘</title>
+<style>
+  body { margin: 0; font-family: -apple-system, "PingFang SC", sans-serif; }
+  .resume-page__gedN6 { display: flex; }
+  .resume-item__d8ts2 { display: flex; padding: 12px; }
+  .resume-label__fEoV- { width: 160px; }
+  .brick-field { margin-bottom: 12px; }
+  .brick-field-label { font-size: 14px; }
+  .brick-input { border: 1px solid #d9d9d9; padding: 4px 8px; }
+  .brick-input input, .brick-textarea textarea { width: 100%; box-sizing: border-box; border: 0; outline: 0; }
+  .brick-select-selection { border: 1px solid #d9d9d9; padding: 4px 8px; cursor: pointer; }
+  .brick-radio, .brick-checkbox { margin-right: 12px; cursor: pointer; }
+  .brick-popup { position: absolute; z-index: 1000; background: #fff; border: 1px solid #e5e5e5; }
+  .brick-menu { list-style: none; margin: 0; padding: 4px 0; max-height: 300px; overflow-y: auto; }
+  .brick-menu-item { padding: 4px 12px; cursor: pointer; }
+  .ant-select-dropdown { position: absolute; z-index: 1000; background: #fff; border: 1px solid #e5e5e5; }
+  .ant-select-item-option { padding: 4px 12px; cursor: pointer; }
+  .brick-date-picker-panel-wrapper { padding: 8px; }
+  .item-cell { display: inline-block; width: 60px; padding: 4px; }
+  .brick-aside-item { display: inline-block; padding: 2px 6px; cursor: pointer; }
+  .brick-field-has-error .brick-input { border-color: #f5222d; }
+  .brick-field-hint { color: #f5222d; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* 百度简历页脱敏 Fixture：复现 brick/antd 控件、弹层、增栏、门控与校验行为，不含任何真实资料。 */
+const flags = new URLSearchParams(location.search)
+const clicks = { save: 0, cancel: 0, consent: 0, upload: 0 }
+window.__baiduClicks = clicks
+
+const OPTIONS = {
+  country: ['中国', '中国香港', '中国澳门', '中国台湾', '美国', '日本'],
+  targetCity: ['北京', '上海', '深圳', '广州', '成都', '阳泉', '大连'],
+  targetPositionType: ['技术', '产品', '政企', '销售', '综合'],
+  interviewOnlineType: ['国内远程', '海外远程', '线下面试'],
+  academic: ['博士研究生', '硕士研究生', 'MBA', '本科', '大专', '中技（中专/技校/职高）', '高中', '初中', '小学'],
+  industryType: ['互联网/电子商务', '计算机软件', '通信/电信/网络设备', '基金/证券/期货/投资', '其他'],
+  postPay: ['<20,000', '20,000-50,000', '50,000-100,000'],
+  workIn: ['北京市', '上海市', '广东省', '浙江省', '海外', '其他'],
+}
+const SCHOOLS = [
+  { key: '10001', name: '北京大学' },
+  { key: '10013', name: '北京邮电大学' },
+  { key: '13901', name: '北京邮电大学世纪学院' },
+  { key: '10003', name: '清华大学' },
+]
+const MAJORS = ['计算机科学与技术', '软件工程', '人工智能', '电子信息工程']
+const YEARS = ['2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026', '2027', '2028']
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+const blankEdu = () => ({ school: '', start: '', end: '', academic: '', major: '' })
+const blankWork = () => ({ companyName: '', industryType: '', start: '', end: '', department: '', positionName: '', postPay: '', workIn: '', workDesc: '' })
+const blankProject = () => ({ subjectName: '', position: '', start: '', end: '', subjectDesc: '', positionDesc: '' })
+
+const state = {
+  base: { name: '', sex: '男', country: '中国', mobile: '', email: '', targetCity: '', targetPositionType: '', interviewOnlineType: '' },
+  edu: [blankEdu()],
+  work: [blankWork()],
+  project: [blankProject()],
+  gate: { work: false },
+  portfolio: { portfolioDesc: '', portfolioAddress: '' },
+}
+let activePopup = null
+
+const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
+const pad = value => String(value).padStart(2, '0')
+
+function getModel(path) {
+  return path.split('.').reduce((node, key) => (node == null ? node : node[key]), state)
+}
+function setModel(path, value) {
+  const keys = path.split('.')
+  const last = keys.pop()
+  const node = keys.reduce((node, key) => node[key], state)
+  node[last] = value
+}
+
+function fieldHtml(label, control, required = true) {
+  return `<div class="brick-field"><div class="brick-field-label-wrap"><div class="brick-field-label">${required ? '<span class="brick-field-label-required-mark"></span>' : ''}<span>${label}</span></div></div><div class="brick-field-control-wrap"><div class="brick-field-control" style="width:100%">${control}</div></div></div>`
+}
+function textHtml(model, name, placeholder, value, validate = '', maxlength = 100) {
+  return `<div class="brick-input brick-input-size-lg brick-input-status-normal brick-input-has-maxlength"><div class="brick-input-wrap"><input name="${name}" data-model="${model}" data-validate="${validate}" placeholder="${placeholder}" maxlength="${maxlength}" autocomplete="off" value="${esc(value)}"></div></div>`
+}
+function textareaHtml(model, name, value) {
+  return `<div class="brick-textarea"><textarea name="${name}" data-model="${model}" placeholder="请输入" maxlength="2000" rows="4">${esc(value)}</textarea></div>`
+}
+function brickSelectHtml(model, options, value) {
+  const list = flags.get('duplicate') === model ? [...options, options[0]] : options
+  return `<div class="brick-select brick-select-mode-single" data-model="${model}"><div class="brick-select-selection brick-select-selection-size-lg brick-select-selection-status-normal brick-select-selection-with-clear" tabindex="0"><div class="brick-select-selection-selected-wrap">${value ? '' : '<div class="brick-select-selection-placeholder">请选择</div>'}<div class="brick-select-selection-selected" title="${esc(value)}">${esc(value)}</div></div><div class="brick-select-selection-suffix"><i class="brick-icon brick-select-selection-suffix-arrow"></i><button class="brick-button brick-select-selection-clear-button" type="button"><span class="brick-button-inner"><i class="brick-icon"></i></span></button></div></div></div>`
+}
+function antSelectHtml(model, name, value) {
+  return `<div class="ant-select ant-select-lg ant-select-single ant-select-allow-clear ant-select-show-search" name="${name}" data-model="${model}" data-kind="school"><div class="ant-select-selector"><span class="ant-select-selection-search"><input type="search" autocomplete="off" class="ant-select-selection-search-input" role="combobox" value=""></span>${value ? `<span class="ant-select-selection-item" title="${esc(value)}">${esc(value)}</span>` : '<span class="ant-select-selection-placeholder">请选择</span>'}</div></div>`
+}
+function autoCompleteHtml(model, value) {
+  return `<div class="auto-complete__G0Iwi"><div class="ant-select ant-select-lg ant-select-auto-complete ant-select-single ant-select-allow-clear ant-select-show-search" data-model="${model}" data-kind="autocomplete"><div class="ant-select-selector"><span class="ant-select-selection-search"><input type="search" autocomplete="off" class="ant-select-selection-search-input" role="combobox" value="${esc(value)}"></span>${value ? '' : '<span class="ant-select-selection-placeholder">请输入</span>'}</div></div></div>`
+}
+function radioHtml(model, options, value) {
+  return `<div class="brick-radio-group brick-radio-group-layout-horizontal" data-model="${model}">${options.map(option => `<label class="brick-radio brick-radio-size-md brick-radio-type-normal${option === value ? ' brick-radio-checked' : ''}"><div class="brick-radio-wrap"><input class="brick-radio-input" type="radio"${option === value ? ' checked' : ''}><div class="brick-radio-mark"><div class="brick-radio-mark-inner"></div></div></div><span class="brick-radio-label" title="${esc(option)}">${esc(option)}</span></label>`).join('')}</div>`
+}
+function checkboxHtml(model, label, checked) {
+  return `<label class="brick-checkbox no-work-experience__LvU9V brick-checkbox-size-md brick-checkbox-type-normal${checked ? ' brick-checkbox-checked' : ''}" data-model="${model}"><div class="brick-checkbox-wrap"><input class="brick-checkbox-input" type="checkbox"${checked ? ' checked' : ''}><div class="brick-checkbox-mark"><div class="brick-checkbox-mark-inner"></div></div></div><span class="brick-checkbox-label" title="${esc(label)}">${esc(label)}</span></label>`
+}
+function pickerHtml(model, side, placeholder, value) {
+  return `<div class="brick-date-picker"><div class="brick-input brick-input-size-md brick-input-status-normal"><div class="brick-input-wrap"><input placeholder="${placeholder}" autocomplete="off" value="${esc(value)}" data-model="${model}" data-side="${side}" style="padding-right:12px"><div class="brick-input-suffix"><i class="brick-icon brick-calender-icon"></i></div></div></div></div>`
+}
+function rangeHtml(model, start, end) {
+  return `<div class="range-picker__Kn7FU">${pickerHtml(`${model}.start`, 'start', '请选择开始时间', start)}<span class="gap__Vjae-">~</span>${pickerHtml(`${model}.end`, 'end', '请选择结束时间', end)}</div>`
+}
+function recordHtml(title, fields, canDelete, divider) {
+  return `<div><div class="form-title__3jtv-"><div class="title__WEyUU">${title}</div>${canDelete ? '<div class="icon__bOGGL"></div>' : ''}</div><div class="ant-row">${fields}</div>${divider ? '<div class="divide-line__ovh0D"></div>' : ''}</div>`
+}
+function sectionHtml(id, title, content) {
+  return `<div class="resume-item__d8ts2"><div class="resume-label__fEoV-"><div class="common-title__CPGfm"><span>${title}</span><div class="circle1__P-dg0"></div></div></div><div class="resume-item-content__zm15G"><div id="${id}" class="education__mwPyl">${content}</div></div></div>`
+}
+function addButtonHtml(section, label) {
+  return flags.get('noadd') === section ? '' : `<div class="add-one__afqKP" data-section="${section}"><i class="brick-icon add-icon__P4V6n"></i> ${label}</div>`
+}
+
+function render() {
+  const base = state.base
+  const baseHtml = [
+    fieldHtml('姓名', textHtml('base.name', 'name', '请输入真实姓名', base.name, 'name')),
+    fieldHtml('性别', radioHtml('base.sex', ['男', '女', '保密'], base.sex)),
+    fieldHtml('国籍/地区', brickSelectHtml('base.country', OPTIONS.country, base.country)),
+    fieldHtml('移动电话', textHtml('base.mobile', 'mobile', '请输入大陆11位手机号码', base.mobile, 'mobile')),
+    fieldHtml('电子邮箱', `<div class="email-label-wrap">${textHtml('base.email', 'email', '请填写常用个人邮箱，避免使用校内邮箱', base.email, 'email')}</div>`),
+    fieldHtml('目标工作城市', brickSelectHtml('base.targetCity', OPTIONS.targetCity, base.targetCity)),
+    fieldHtml('目标职位类别', brickSelectHtml('base.targetPositionType', OPTIONS.targetPositionType, base.targetPositionType)),
+    fieldHtml('可面试方式', brickSelectHtml('base.interviewOnlineType', OPTIONS.interviewOnlineType, base.interviewOnlineType)),
+    fieldHtml('个人照片', '<input type="file" accept=".png,.jpg,.jpeg" data-upload="photo">', false),
+  ].join('')
+
+  const eduHtml = `<div class="title__WEyUU">教育经历请按照实际情况填写，请填写高等教育全部教育经历</div>${state.edu.map((row, index) => recordHtml(`教育经历-${index + 1}`, [
+    fieldHtml('学校', antSelectHtml(`edu.${index}.school`, `school${index}`, row.school)),
+    fieldHtml('起止时间', rangeHtml(`edu.${index}`, row.start, row.end)),
+    fieldHtml('学历', brickSelectHtml(`edu.${index}.academic`, OPTIONS.academic, row.academic)),
+    fieldHtml('专业', autoCompleteHtml(`edu.${index}.major`, row.major)),
+  ].join(''), index > 0, index !== state.edu.length - 1)).join('')}${state.edu.length < 5 ? addButtonHtml('edu', '添加教育经历') : ''}`
+
+  const workRecords = state.gate.work ? '' : state.work.map((row, index) => recordHtml(`工作经历-${index + 1}`, [
+    fieldHtml('企业名称', textHtml(`work.${index}.companyName`, `companyName${index}`, '请输入', row.companyName)),
+    fieldHtml('行业类别', brickSelectHtml(`work.${index}.industryType`, OPTIONS.industryType, row.industryType)),
+    fieldHtml('起止时间', rangeHtml(`work.${index}`, row.start, row.end)),
+    fieldHtml('所在部门', textHtml(`work.${index}.department`, `department${index}`, '请输入', row.department)),
+    fieldHtml('职位名称', textHtml(`work.${index}.positionName`, `positionName${index}`, '请输入', row.positionName)),
+    fieldHtml('职位年薪', brickSelectHtml(`work.${index}.postPay`, OPTIONS.postPay, row.postPay), false),
+    fieldHtml('工作地点', brickSelectHtml(`work.${index}.workIn`, OPTIONS.workIn, row.workIn), false),
+    fieldHtml('工作描述', textareaHtml(`work.${index}.workDesc`, `workDesc${index}`, row.workDesc)),
+  ].join(''), index > 0, index !== state.work.length - 1)).join('') + (state.work.length < 5 ? addButtonHtml('work', '添加工作经历') : '')
+  const workHtml = `${checkboxHtml('gate.work', '无工作经历', state.gate.work)}${workRecords}`
+
+  const projectHtml = state.project.map((row, index) => recordHtml(`项目-${index + 1}（可填写科研、课程、实习、实践等项目）`, [
+    fieldHtml('项目名称', textHtml(`project.${index}.subjectName`, `subjectName${index}`, '请输入', row.subjectName)),
+    fieldHtml('项目职务', textHtml(`project.${index}.position`, `position${index}`, '请输入', row.position)),
+    fieldHtml('起止时间', rangeHtml(`project.${index}`, row.start, row.end)),
+    fieldHtml('项目描述', textareaHtml(`project.${index}.subjectDesc`, `subjectDesc${index}`, row.subjectDesc)),
+    fieldHtml('项目职责', textareaHtml(`project.${index}.positionDesc`, `positionDesc${index}`, row.positionDesc), false),
+  ].join(''), index > 0, index !== state.project.length - 1)).join('') + (state.project.length < 5 ? addButtonHtml('project', '添加项目经验') : '')
+
+  const portfolioHtml = `<div class="title__WEyUU">可上传相关作品集展示</div><div class="ant-row">${fieldHtml('作品描述', textHtml('portfolio.portfolioDesc', 'portfolioDesc', '请输入', state.portfolio.portfolioDesc), false)}${fieldHtml('作品链接', textHtml('portfolio.portfolioAddress', 'portfolioAddress', '请输入', state.portfolio.portfolioAddress), false)}${fieldHtml('', '<input type="file" data-upload="portfolio">', false)}</div>`
+
+  document.getElementById('app').innerHTML = `<div class="resume-page__gedN6"><div class="resume-page-in__4Ygsu"><div class="resume-content__vhx-U">
+    ${sectionHtml('resume-upload-info', '附件简历', '<div class="description__YYmfj">拖拽/点击上传您的简历</div><button class="brick-button button__lSfxm" type="button">上传简历</button><input type="file" data-upload="resume">')}
+    ${sectionHtml('resume-base-info', '基础信息', `<div class="form-content-layout-wrap"><div class="ant-row">${baseHtml}</div></div>`)}
+    ${sectionHtml('resume-edu-info', '教育经历', eduHtml)}
+    ${sectionHtml('resume-work-info', '工作经历', workHtml)}
+    ${sectionHtml('resume-project-info', '项目经验', projectHtml)}
+    ${sectionHtml('resume-portfolio-info', '作品集', portfolioHtml)}
+  </div><div class="resume-page-footer__vBtjx"><div class="resume-page-footer-in__kkeSj">
+    <div class="brick-field brick-field-control-type-checkbox sign-private-field__MzFrN"><div class="brick-field-label-wrap"><div class="brick-field-label"><span class="brick-field-label-required-mark"></span><span></span></div></div><div class="brick-field-control-wrap"><div class="brick-field-control"><label class="brick-checkbox brick-checkbox-size-md brick-checkbox-type-normal" name="signPrivate"><div class="brick-checkbox-wrap"><input class="brick-checkbox-input" type="checkbox" data-action="consent"><div class="brick-checkbox-mark"><div class="brick-checkbox-mark-inner"></div></div></div><span class="brick-checkbox-label" title=""><div class="checkbox-label__JT43P">我已阅读并同意</div></span></label></div></div></div>
+    <div class="brick-form-actions form-actions__5Gqnv"><span class="apply-should-know__4rtwY">申请须知</span><button class="brick-button footer-btn__OBd3O" type="button" data-action="save"><span class="brick-button-inner"><span class="brick-button-content">保存</span></span></button><button class="brick-button footer-btn__OBd3O cancel-btn__tUxdu" type="button" data-action="cancel"><span class="brick-button-inner"><span class="brick-button-content">取消</span></span></button></div>
+  </div></div></div><div class="resume-nav__eNnn5"><div class="nav-item__eVEKU required__BQXoU"><a>附件简历</a></div><div class="nav-item__eVEKU required__BQXoU"><a>基础信息</a></div><div class="nav-item__eVEKU required__BQXoU"><a>教育经历</a></div><div class="nav-item__eVEKU required__BQXoU"><a>工作经历</a></div><div class="nav-item__eVEKU required__BQXoU"><a>项目经验</a></div><div class="nav-item__eVEKU"><a>作品集</a></div></div></div>`
+}
+
+function closePopups() {
+  if (!activePopup) return
+  if (activePopup.kind === 'ant') {
+    activePopup.node.classList.add('ant-select-dropdown-hidden')
+    activePopup.node.style.display = 'none'
+  } else {
+    activePopup.node.remove()
+  }
+  activePopup = null
+}
+
+function openBrickPopup(select) {
+  closePopups()
+  if (flags.get('nopopup') === 'brick') return
+  const model = select.dataset.model
+  const base = OPTIONS[model.split('.').pop()] || []
+  const options = flags.get('duplicate') === model ? base.flatMap(option => [option, option]) : base
+  const popup = document.createElement('div')
+  popup.className = 'brick-popup brick-popup-visible brick-popup-portal-container-body brick-popper brick-popper-placement-bottom-start brick-menu-popper brick-select-options-popper'
+  popup.innerHTML = `<div class="brick-popper-wrap" style="position:absolute;min-width:286px"><div class="brick-popper-inner"><ul class="brick-menu brick-menu-size-md brick-menu-layout-vertical brick-menu-type-common">${options.map(option => `<li class="brick-menu-item brick-menu-item-type-checkbox brick-select-option" type="normal"><div class="brick-menu-item-content" title="${esc(option)}"><div class="brick-menu-item-content-inner">${esc(option)}</div></div></li>`).join('')}</ul></div></div>`
+  document.body.appendChild(popup)
+  activePopup = { kind: 'brick', node: popup, model }
+}
+
+function openAntDropdown(select) {
+  closePopups()
+  if (flags.get('nopopup') === 'ant') return
+  const dropdown = document.createElement('div')
+  dropdown.className = 'ant-select-dropdown ant-select-dropdown-placement-bottomLeft'
+  document.body.appendChild(dropdown)
+  activePopup = { kind: 'ant', node: dropdown, model: select.dataset.model, mode: select.dataset.kind }
+  renderAntOptions('')
+}
+
+function subsequence(query, target) {
+  let index = 0
+  for (const char of query) {
+    index = target.indexOf(char, index)
+    if (index === -1) return false
+    index += 1
+  }
+  return true
+}
+
+function renderAntOptions(query) {
+  if (!activePopup || activePopup.kind !== 'ant') return
+  const lower = String(query || '').toLowerCase()
+  const list = activePopup.mode === 'school'
+    ? SCHOOLS.filter(school => subsequence(lower, school.name.toLowerCase()))
+    : MAJORS.filter(major => major.toLowerCase().includes(lower)).map(major => ({ key: major, name: major }))
+  activePopup.node.innerHTML = `<div><div role="listbox" id="rc_select_0_list" style="height:0;width:0;overflow:hidden">${list.map((item, index) => `<div aria-label="${esc(item.name)}" role="option" id="rc_select_0_list_${index}" aria-selected="false">${esc(item.key)}</div>`).join('')}</div><div class="rc-virtual-list"><div class="rc-virtual-list-holder" style="max-height:256px"><div><div class="rc-virtual-list-holder-inner" style="display:flex;flex-direction:column">${list.map(item => `<div class="ant-select-item ant-select-item-option" title="${esc(item.name)}"><div class="ant-select-item-option-content">${esc(item.name)}</div></div>`).join('')}</div></div></div></div></div>`
+}
+
+function openPicker(input) {
+  closePopups()
+  if (flags.get('nopopup') === 'picker') return
+  const model = input.dataset.model
+  const current = input.value
+  const year = current ? current.slice(0, 4) : '2026'
+  const popup = document.createElement('div')
+  popup.className = 'brick-popup brick-popup-visible brick-popup-portal-container-body brick-popper brick-popper-placement-bottom-start'
+  popup.innerHTML = `<div class="brick-popper-wrap" style="position:absolute"><div class="brick-popper-inner"><div class="brick-date-picker-panel-wrapper" data-content-type="month"><div class="brick-date-picker-title-wrapper"><div class="brick-date-picker-title"><div class="brick-nav-back"></div><span class="panel-year">${year}年</span><div class="brick-nav-forward"></div></div></div><div class="brick-date-picker-content-wrapper"><div class="brick-date-picker-aside">${YEARS.map(item => `<div class="brick-aside-item" data-key="${item}" data-state="${item === year ? 'selected' : ''}">${item}</div>`).join('')}</div><div class="brick-date-picker-item-layout-wrapper">${MONTHS.map(month => `<span class="item-cell"><div class="brick-content-item" data-action-status="default" data-disabled="false" data-selected="false" data-month="${month}"><span>${month}月</span></div></span>`).join('')}</div></div></div></div></div>`
+  document.body.appendChild(popup)
+  activePopup = { kind: 'picker', node: popup, model, year }
+}
+
+function applyError(input, message) {
+  const field = input.closest('.brick-field')
+  if (!field) return
+  field.classList.toggle('brick-field-has-error', !!message)
+  const wrap = input.closest('.brick-input')
+  if (wrap) {
+    wrap.classList.toggle('brick-input-status-error', !!message)
+    wrap.classList.toggle('brick-input-status-normal', !message)
+  }
+  const holder = field.querySelector('.brick-field-control-wrap')
+  let hint = field.querySelector('.brick-field-hint')
+  if (message) {
+    if (!hint) {
+      hint = document.createElement('div')
+      hint.className = 'brick-field-hint'
+      holder.appendChild(hint)
+    }
+    hint.title = message
+    hint.textContent = message
+  } else if (hint) hint.remove()
+}
+
+function validate(input) {
+  const rule = input.dataset.validate
+  if (!rule) return
+  const value = input.value
+  if (rule === 'mobile') applyError(input, /^1[3-9]\d{9}$/.test(value) ? '' : '请输入正确格式的手机号')
+  else if (rule === 'email') applyError(input, /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,15}$/.test(value) ? '' : '请输入正确格式的邮箱')
+  else if (rule === 'name') applyError(input, value ? (/^[\w\u4e00-\u9fa5,./?;:'"!@#$%()\-\x20]+$/.test(value) ? '' : '姓名中存在非法字符，请重新输入') : '请输入姓名')
+}
+
+document.addEventListener('mousedown', event => {
+  const target = event.target
+  if (activePopup && !activePopup.node.contains(target) && !(target.closest && target.closest('.brick-select, .ant-select, .brick-date-picker, .add-one__afqKP, .brick-radio, .brick-checkbox'))) closePopups()
+}, true)
+
+document.addEventListener('mousedown', event => {
+  const target = event.target
+  if (!target.closest) return
+  const selection = target.closest('.brick-select-selection')
+  if (selection) { openBrickPopup(selection.closest('.brick-select')); return }
+  const selector = target.closest('.ant-select-selector')
+  if (selector) {
+    const select = selector.closest('.ant-select')
+    if (select.dataset.kind === 'school') openAntDropdown(select)
+    return
+  }
+  const pickerInput = target.closest('.brick-date-picker input')
+  if (pickerInput) openPicker(pickerInput)
+}, true)
+
+document.addEventListener('click', event => {
+  const target = event.target
+  if (!target.closest) return
+  const brickOption = target.closest('.brick-menu-item')
+  if (brickOption && activePopup && activePopup.kind === 'brick') {
+    const value = brickOption.querySelector('.brick-menu-item-content').getAttribute('title')
+    setModel(activePopup.model, value)
+    closePopups()
+    render()
+    return
+  }
+  const antOption = target.closest('.ant-select-item-option')
+  if (antOption && activePopup && activePopup.kind === 'ant') {
+    setModel(activePopup.model, antOption.getAttribute('title'))
+    closePopups()
+    render()
+    return
+  }
+  const aside = target.closest('.brick-aside-item')
+  if (aside && activePopup && activePopup.kind === 'picker') {
+    activePopup.year = aside.dataset.key
+    activePopup.node.querySelector('.panel-year').textContent = `${aside.dataset.key}年`
+    Array.from(activePopup.node.querySelectorAll('.brick-aside-item')).forEach(item => { item.dataset.state = item.dataset.key === aside.dataset.key ? 'selected' : '' })
+    return
+  }
+  const cell = target.closest('.brick-content-item')
+  if (cell && activePopup && activePopup.kind === 'picker') {
+    setModel(activePopup.model, `${activePopup.year}-${pad(cell.dataset.month)}`)
+    closePopups()
+    render()
+    return
+  }
+  const add = target.closest('.add-one__afqKP')
+  if (add) {
+    const section = add.dataset.section
+    const blank = section === 'edu' ? blankEdu() : section === 'work' ? blankWork() : blankProject()
+    if (state[section].length < 5) state[section].push(blank)
+    render()
+    return
+  }
+  const radio = target.closest('.brick-radio-wrap')
+  if (radio) {
+    const group = radio.closest('.brick-radio-group')
+    const label = radio.closest('.brick-radio').querySelector('.brick-radio-label').getAttribute('title')
+    setModel(group.dataset.model, label)
+    render()
+    return
+  }
+  const checkbox = target.closest('.brick-checkbox-wrap')
+  if (checkbox) {
+    const holder = checkbox.closest('.brick-checkbox')
+    if (holder.dataset.model) {
+      const model = holder.dataset.model
+      setModel(model, !getModel(model))
+      render()
+    } else {
+      clicks.consent += 1
+    }
+    return
+  }
+  const icon = target.closest('.brick-calender-icon')
+  if (icon) {
+    openPicker(icon.closest('.brick-date-picker').querySelector('input'))
+    return
+  }
+  const clear = target.closest('.brick-select-selection-clear-button')
+  if (clear) {
+    const select = clear.closest('.brick-select')
+    setModel(select.dataset.model, '')
+    render()
+    return
+  }
+  const action = target.closest('[data-action]')
+  if (action && action.dataset.action !== 'consent') clicks[action.dataset.action] += 1
+})
+
+document.addEventListener('input', event => {
+  const target = event.target
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return
+  if (target.type === 'file') { clicks.upload += 1; return }
+  if (target.dataset.side && flags.get('notypedate') === '1') return
+  const holder = target.closest('[data-model]')
+  if (!holder) return
+  if (target.classList.contains('ant-select-selection-search-input')) {
+    if (holder.dataset.kind === 'school') {
+      if (!activePopup || activePopup.kind !== 'ant') openAntDropdown(holder)
+      renderAntOptions(target.value)
+    } else {
+      setModel(holder.dataset.model, target.value)
+      openAntDropdown(holder)
+      renderAntOptions(target.value)
+    }
+    return
+  }
+  setModel(holder.dataset.model, target.value)
+})
+
+document.addEventListener('blur', event => {
+  const target = event.target
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) validate(target)
+}, true)
+
+render()
+</script>
+</body>
+</html>
