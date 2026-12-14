@@ -1,5 +1,5 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
-import { calculateFieldCoverage, fillPlanSchema, pageSnapshotSchema, platformIds, type ClientPlan, type DiagnosticLog, type FieldCoverage, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
+import { calculateFieldCoverage, classifyFailure, fillPlanSchema, pageSnapshotSchema, platformIds, type ClientPlan, type DiagnosticLog, type FieldCoverage, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
 import { PageCapture, genericCaptureAdapter, type CaptureAdapter } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
 import { watchDetection, type Detection } from './detector'
@@ -330,7 +330,7 @@ export class RecruitmentRuntime {
       if (this.captureAdapter.blocksOnResidualPopup && Array.from(document.querySelectorAll(this.captureAdapter.popupSelector)).some(popupOpen)) executor.blocked = true
       const groupFor = (action: FillAction) => action.groupId || snapshot.repeatableGroups.find(group => group.sectionId === snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId)?.groupId
       const append = (result: FieldResult) => {
-        results.push(result)
+        results.push(this.annotateResult(result))
         processed.add(result.fieldId)
         this.update({ results: [...results], summary: summarize(results), fieldSummary: summarize(results.filter(item => !structureIds.has(item.actionId))), progress: { completed: results.length, total: results.length + plan.actions.filter(action => !processed.has(action.fieldId)).length } })
       }
@@ -418,12 +418,16 @@ export class RecruitmentRuntime {
         results.push({ actionId: `manual:${manual.fieldId}`, fieldId: manual.fieldId, status: 'manual', reason: manual.reason, verified: false, label: this.captureEngine.fields.get(manual.fieldId)?.field.label })
         actionFields.add(manual.fieldId)
       }
+      const annotatedResults = results.map(result => this.annotateResult(result))
+      results.splice(0, results.length, ...annotatedResults)
       const summary = summarize(results)
       const coverage = calculateFieldCoverage(snapshot.fields, results)
       this.update({ results, summary, coverage, fieldSummary: summarize(results.filter(result => !structureIds.has(result.actionId))), currentField: undefined, reason: executor.blocked ? 'page_popup_blocked' : this.state.reason })
       this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: runtime.parser, counts: summary, details: results.map(result => {
         const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
-        return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType, placeholder: field?.placeholder || undefined, name: field?.name || undefined }
+        const action = plan.actions.find(item => item.actionId === result.actionId)
+        const profileFact = result.reason === 'missing_confirmed_fact' || result.reason === 'date_precision_or_format' || result.reason === 'date_range_incomplete' ? 'missing' : action?.source.path ? 'confirmed' : 'unknown'
+        return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, failureLayer: result.failureLayer, reasonCode: result.reasonCode, sourcePath: action?.source.path, profileFact, attemptedStrategies: action ? [action.type, action.mappingTier || action.source.type] : undefined, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType, placeholder: field?.placeholder || undefined, name: field?.name || undefined, optionCount: field?.options.length, optionLabels: field?.options.slice(0, 20).map(option => option.label) }
       }) })
       if (signal.aborted || this.disposed) return this.getState()
       let resultError: string | undefined
@@ -1492,6 +1496,11 @@ export class RecruitmentRuntime {
   private addDiagnostic(input: Omit<DiagnosticLog, 'id' | 'at' | 'sessionId' | 'hostname' | 'pageUrl' | 'pageTitle' | 'counts' | 'details'> & Partial<Pick<DiagnosticLog, 'counts' | 'details'>>) {
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
     this.diagnostics.push({ ...input, counts: input.counts || {}, details: input.details || [], id: crypto.randomUUID(), at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, pageUrl: safePageUrl(ownerWindow(this.root).location.href), pageTitle: document.title })
+  }
+  /** Attach a stable failure bucket while preserving the original user-facing reason. */
+  private annotateResult(result: FieldResult): FieldResult {
+    const failure = classifyFailure(result.reason, result.status)
+    return failure ? { ...result, ...failure } : result
   }
   private update(patch: Partial<RuntimeState>) {
     this.state = { ...this.state, ...patch, ...(this.disposed ? { status: 'closed' as const } : {}) }

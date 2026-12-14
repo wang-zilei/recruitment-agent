@@ -87,6 +87,29 @@
             "minimum": 0,
             "maximum": 1
           },
+          "mappingTier": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "normalized",
+              "fuzzy",
+              "model"
+            ]
+          },
+          "matchScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "matchMargin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "runnerUpLabel": {
+            "type": "string",
+            "maxLength": 300
+          },
           "expected": {
             "type": "object",
             "properties": {

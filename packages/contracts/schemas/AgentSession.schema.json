@@ -52,10 +52,15 @@
         "moka",
         "dayee",
         "alibaba",
+        "baidu",
         "bytedance",
         "pingan",
         "meituan",
+        "kuaishou",
+        "tencent",
+        "netease",
         "jd",
+        "pdd",
         "generic"
       ]
     },
@@ -196,6 +201,44 @@
           },
           "reason": {
             "type": "string"
+          },
+          "failureLayer": {
+            "type": "string",
+            "enum": [
+              "mapping",
+              "value_domain",
+              "control",
+              "orchestration",
+              "data_gap",
+              "policy"
+            ]
+          },
+          "reasonCode": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "mappingTier": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "normalized",
+              "fuzzy",
+              "model"
+            ]
+          },
+          "matchScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "matchMargin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "runnerUpLabel": {
+            "type": "string",
+            "maxLength": 300
           },
           "verified": {
             "type": "boolean"

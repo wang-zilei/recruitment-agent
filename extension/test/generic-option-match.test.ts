@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fieldSnapshotSchema, pageSnapshotSchema, type FieldSnapshot, type PageOption } from '@recruitment/contracts'
 import { CONFIDENCE_THRESHOLD, RUNNER_UP_MARGIN, emptyProfile, isOptionMatch, isOpaqueTarget, isPlaceholderOption, matchOption, resolveRequiredness, scoreOptionText } from '@recruitment/profile'
+import { classifyFailure } from '@recruitment/contracts'
 import { buildGenericPlan, type GenericEvidence } from '../src/generic-fill/plan'
 
 function profile() {
@@ -35,6 +36,24 @@ test('normalized match tolerates decoration but still records its tier', () => {
   assert.ok(isOptionMatch(matched))
   assert.equal(matched.tier, 'normalized')
   assert.equal(matched.score, 0.98)
+})
+
+test('bounded aliases resolve common value-domain variants without inventing a fact', () => {
+  const idType = matchOption('居民身份证', [option('id', '身份证', 'ID_CARD'), option('passport', '护照', 'PASSPORT')])
+  assert.ok(isOptionMatch(idType))
+  assert.equal(idType.option.value, 'ID_CARD')
+  assert.equal(idType.tier, 'exact')
+  const nationality = matchOption('中国大陆', [option('cn', '中国', 'CN'), option('us', '美国', 'US')])
+  assert.ok(isOptionMatch(nationality))
+  assert.equal(nationality.option.value, 'CN')
+})
+
+test('failure results expose stable layers and reason codes', () => {
+  assert.deepEqual(classifyFailure('option_not_found', 'manual'), { failureLayer: 'value_domain', reasonCode: 'option_not_found' })
+  assert.deepEqual(classifyFailure('readback_mismatch:rollback_unverified', 'failed'), { failureLayer: 'control', reasonCode: 'readback_mismatch' })
+  assert.deepEqual(classifyFailure('record_dependency_unresolved', 'skipped'), { failureLayer: 'orchestration', reasonCode: 'record_dependency_unresolved' })
+  assert.deepEqual(classifyFailure('missing_confirmed_fact', 'manual'), { failureLayer: 'data_gap', reasonCode: 'missing_confirmed_fact' })
+  assert.deepEqual(classifyFailure('existing_value_preserved', 'manual'), { failureLayer: 'policy', reasonCode: 'existing_value_preserved' })
 })
 
 test('fuzzy match refuses a weak winner and a close runner-up', () => {

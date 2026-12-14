@@ -37,6 +37,18 @@ test('open introduction answers accept exact supplied facts only; invented exper
   assert.equal(rejected.manualFields.length, 1)
 })
 
+test('generic plan records bounded option-match evidence for aliased values', () => {
+  const profile = testProfile()
+  profile.basic.nationality = '中国大陆'
+  const page = snapshot([field('nationality', '国籍', { controlType: 'select', options: [{ id: 'cn', label: '中国', value: 'CN' }, { id: 'us', label: '美国', value: 'US' }] })])
+  const model = analyze(page)
+  const output = plan(page, model, profile, '', 'rules')
+  assert.equal(output.manualFields.length, 0)
+  assert.equal(output.actions[0]?.value, 'CN')
+  assert.equal(output.actions[0]?.mappingTier, 'exact')
+  assert.equal(output.actions[0]?.matchScore, 1)
+})
+
 test('missing key makes no provider request; malformed JSON, HTTP errors and transport exceptions safely fall back', async () => {
   const page = snapshot([field('unknown', '未知内容')])
   let calls = 0

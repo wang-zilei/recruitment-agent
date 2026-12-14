@@ -4,7 +4,7 @@ import type { FillPlan, PageModel, PageSnapshot, Profile } from '@recruitment/co
 import { catalogMetadata, modelFields, projectFacts, safeMapping } from './planner.js'
 
 export type ModelOptions = { baseUrl?: string; key?: string; name?: string; timeoutMs?: number; fetch?: typeof fetch }
-const mappings = z.object({ fields: z.array(z.object({ fieldId: z.string(), canonicalPath: z.string().nullable() }).strict()).max(1000) }).strict()
+const mappings = z.object({ fields: z.array(z.object({ fieldId: z.string(), canonicalPath: z.string().nullable(), confidence: z.number().min(0).max(1).optional() }).strict()).max(1000) }).strict()
 const answers = z.object({ answers: z.array(z.object({ fieldId: z.string(), value: z.string().max(12000), sourcePath: z.string() }).strict()).max(1000) }).strict()
 
 export class ModelGateway {
@@ -60,7 +60,7 @@ export class ModelGateway {
       const field = snapshot.fields.find(item => item.fieldId === proposed.fieldId)
       const mapping = model.fields.find(item => item.fieldId === proposed.fieldId)
       if (!field || !mapping || !ids.has(proposed.fieldId) || !proposed.canonicalPath || !safeMapping(snapshot, field, proposed.canonicalPath)) continue
-      mapping.canonicalPath = proposed.canonicalPath; mapping.confidence = 0.85; mapping.reason = 'constrained_model_alias'
+      mapping.canonicalPath = proposed.canonicalPath; mapping.confidence = proposed.confidence ?? 0.85; mapping.mappingTier = 'model'; mapping.mappingEvidence = ['constrained_model_alias']; mapping.reason = 'constrained_model_alias'
     }
     return model
   }
@@ -78,7 +78,7 @@ export class ModelGateway {
     if (!result || new Set(result.answers.map(answer => answer.fieldId)).size !== result.answers.length) return plan
     for (const answer of result.answers) {
       if (!ids.has(answer.fieldId) || answer.sourcePath !== 'selfEvaluation' || answer.value !== profile.selfEvaluation) continue
-      plan.actions.push({ actionId: crypto.randomUUID(), fieldId: answer.fieldId, type: 'set_text', value: answer.value, source: { type: 'model', path: 'selfEvaluation' }, confidence: 0.85, expected: { text: answer.value } })
+      plan.actions.push({ actionId: crypto.randomUUID(), fieldId: answer.fieldId, type: 'set_text', value: answer.value, source: { type: 'model', path: 'selfEvaluation' }, confidence: 0.85, mappingTier: 'model', expected: { text: answer.value } })
       plan.manualFields = plan.manualFields.filter(field => field.fieldId !== answer.fieldId)
     }
     return plan

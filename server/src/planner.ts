@@ -1,5 +1,5 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
-import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, isOptionMatch, matchOption, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate } from '@recruitment/profile'
 import { pageModelSchema, repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
@@ -96,7 +96,8 @@ export function chooseOption(options: PageOption[], value: string | string[]): P
       if (candidates.length === 1) return candidates[0]
     }
   }
-  return undefined
+  const match = matchOption(parts.at(-1) || '', options)
+  return isOptionMatch(match) ? match.option : undefined
 }
 
 export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile, _position: string, mode: FillPlan['modelMode'] = 'mock'): FillPlan {
@@ -141,7 +142,8 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
       type = field.controlType === 'radio' ? 'choose_radio' : field.controlType === 'checkbox' ? 'choose_checkbox' : 'select_option'
     } else if (Array.isArray(value)) value = value.join(' / ')
     const educationLevel = path && /^education\[\]\.(school|major)$/.test(path) ? formatValue(fact(profile, 'education[].level', mapping.recordIndex)) : ''
-    actions.push({ actionId: `field:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 0.98, recordIndex: mapping.recordIndex, ...(educationLevel ? { selectionContext: { educationLevel } } : {}), expected: { text: Array.isArray(value) ? value.join(' / ') : value } })
+    const match = ['select', 'search_select', 'radio', 'checkbox'].includes(field.controlType) ? matchOption(Array.isArray(value) ? value[0] : String(value), field.options) : null
+    actions.push({ actionId: `field:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 0.98, ...(match && isOptionMatch(match) ? { mappingTier: match.tier, matchScore: match.score, matchMargin: match.margin, ...(match.runnerUpLabel ? { runnerUpLabel: match.runnerUpLabel } : {}) } : {}), recordIndex: mapping.recordIndex, ...(educationLevel ? { selectionContext: { educationLevel } } : {}), expected: { text: Array.isArray(value) ? value.join(' / ') : value } })
   }
   return { status: 'values_ready', actions, manualFields, modelMode: mode, recordTasks: structure.recordTasks }
 }

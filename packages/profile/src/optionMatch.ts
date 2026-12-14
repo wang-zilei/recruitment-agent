@@ -13,6 +13,16 @@ export const MIN_FUZZY_TARGET_LENGTH = 4
 
 const OPAQUE_TARGET = /(?:^|[^0-9a-f])(?:[0-9a-f]{24}|[0-9a-f]{32})(?=$|[^0-9a-f])|^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$|(?:^|\D)\d{12,}(?:$|\D)|^(?:question|applicant|application|answer|option|select|choice|field)[_:-]/i
 const PLACEHOLDER_OPTION = /^(?:请选择|请选择一项|选择|select|pleaseselect|choose|chooseone|--+|—+)$/i
+const VALUE_ALIASES: Record<string, string[]> = {
+  居民身份证: ['身份证', '身份证件'],
+  身份证: ['居民身份证', '身份证件'],
+  中国大陆: ['中国', '中国内地', '中华人民共和国'],
+  中国: ['中国大陆', '中国内地', '中华人民共和国'],
+  本科: ['大学本科', '本科生'],
+  大学本科: ['本科', '本科生'],
+  硕士研究生: ['硕士', '研究生'],
+  硕士: ['硕士研究生', '研究生'],
+}
 
 /** Removes decoration that never distinguishes one business fact from another. */
 export function normalizeOptionText(value: string): string {
@@ -39,6 +49,10 @@ export function isOpaqueTarget(value: string): boolean {
 /** A placeholder option carries no answer, so selecting it would silently discard the fact. */
 export function isPlaceholderOption(option: PageOption): boolean {
   return !option.value.trim() || PLACEHOLDER_OPTION.test(normalizeOptionText(option.label))
+}
+
+function aliasedTargets(value: string): string[] {
+  return [value, ...(VALUE_ALIASES[value.trim()] || [])]
 }
 
 function bigramDice(left: string, right: string): number {
@@ -100,11 +114,12 @@ export function matchOption(target: string, options: readonly PageOption[], opti
   if (!trimmed || !candidates.length) return { reason: 'option_not_found', candidates: [] }
   if (isOpaqueTarget(trimmed)) return { reason: 'opaque_target', candidates: [] }
 
-  const exact = candidates.filter(option => option.label.trim() === trimmed || option.value.trim() === trimmed)
+  const targets = aliasedTargets(trimmed)
+  const exact = candidates.filter(option => targets.some(target => option.label.trim() === target || option.value.trim() === target))
   if (exact.length === 1) return { option: exact[0], tier: 'exact', score: 1, margin: 1, runnerUpLabel: null }
   if (exact.length > 1) return { reason: 'ambiguous_option', candidates: exact.map(option => ({ label: option.label, score: 1 })) }
 
-  const normalized = candidates.filter(option => normalizeOptionText(option.label) === normalizeOptionText(trimmed) || normalizeOptionText(option.value) === normalizeOptionText(trimmed))
+  const normalized = candidates.filter(option => targets.some(target => normalizeOptionText(option.label) === normalizeOptionText(target) || normalizeOptionText(option.value) === normalizeOptionText(target)))
   if (normalized.length === 1) return { option: normalized[0], tier: 'normalized', score: 0.98, margin: 0.98, runnerUpLabel: null }
   if (normalized.length > 1) return { reason: 'ambiguous_option', candidates: normalized.map(option => ({ label: option.label, score: 0.98 })) }
 

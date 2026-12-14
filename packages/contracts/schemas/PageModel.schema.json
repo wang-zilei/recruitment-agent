@@ -75,6 +75,7 @@
               "tenant_exact",
               "platform_exact",
               "global_exact",
+              "fuzzy",
               "model",
               "manual"
             ]
@@ -98,6 +99,20 @@
               "unsupported_control",
               "low_confidence"
             ]
+          },
+          "matchScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "matchMargin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "runnerUpLabel": {
+            "type": "string",
+            "maxLength": 300
           }
         },
         "required": [

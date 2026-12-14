@@ -25,6 +25,7 @@ export function fullCoverageProfile(): Profile {
     ethnicity: '汉族',
     politicalStatus: '共青团员',
     targetPosition: 'AI 产品经理',
+    targetLocations: '上海市、杭州市',
     currentAddress: '上海市浦东新区测试路 1 号',
     idType: '居民身份证',
     nationality: '中国',
