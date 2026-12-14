@@ -37,6 +37,28 @@ test('open introduction answers accept exact supplied facts only; invented exper
   assert.equal(rejected.manualFields.length, 1)
 })
 
+test('popup model choice accepts only one offered option id', async () => {
+  const target = field('city', '现居城市', { controlType: 'popup' })
+  const options = [{ id: 'sh', label: '上海市', value: '上海市' }, { id: 'bj', label: '北京市', value: '北京市' }]
+  const gateway = new ModelGateway({ baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ optionId: 'bj' }) } }] })) })
+  assert.equal(await gateway.choosePopupOption(target, '北京市', options), 'bj')
+  const invalid = new ModelGateway({ baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ optionId: 'forged' }) } }] })) })
+  assert.equal(await invalid.choosePopupOption(target, '北京市', options), null)
+})
+
+test('static choice fallback can resolve only an offered option id', async () => {
+  const page = snapshot([field('politics', '政治面貌', { controlType: 'radio', options: [{ id: 'cpc', label: '中国共产党党员', value: 'cpc' }, { id: 'masses', label: '群众', value: 'masses' }] })])
+  const model = analyze(page), profile = testProfile()
+  profile.basic.politicalStatus = '中共党员'
+  const initial = plan(page, model, profile, '', 'configured')
+  assert.deepEqual(initial.manualFields.map(item => item.reason), ['option_not_found'])
+  const gateway = new ModelGateway({ baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ choices: [{ fieldId: 'politics', optionIds: ['cpc'] }] }) } }] })) })
+  const expanded = await gateway.supplementChoices(page, model, profile, initial)
+  assert.equal(expanded.actions[0].type, 'choose_radio')
+  assert.equal(expanded.actions[0].value, '中国共产党党员')
+  assert.equal(expanded.manualFields.length, 0)
+})
+
 test('generic plan records bounded option-match evidence for aliased values', () => {
   const profile = testProfile()
   profile.basic.nationality = '中国大陆'

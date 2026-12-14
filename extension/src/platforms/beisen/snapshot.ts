@@ -87,7 +87,7 @@ export function beisenPageSnapshot(root: ScanRoot): PageSnapshot {
         name: '',
         ariaLabel: '',
         required: field.required,
-        currentValue: '',
+        currentValue: '', occupied: false,
         options,
         editable: field.controlType !== 'file',
         framePath: [],

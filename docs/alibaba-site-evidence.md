@@ -1,111 +1,90 @@
-# Alibaba 校招简历页取证
+# Alibaba 校招简历页取证与验收
 
-## 证据与边界
+## 结论
 
-2026-12-04 使用 `ego-browser` 在已授权的 [阿里巴巴校招简历页](https://campus-talent.alibaba.com/personal/resume) 核对运行态 DOM。Alibaba 专用 TaskSpace `15` 无登录或验证阻塞，进入后已是编辑态。仅打开与关闭下拉、年月面板；未输入、选中选项、上传、勾选、增删、保存或提交。未保存原始 HTML、答案、候选项文本或截图。关闭空间前复核展开控件和可见弹层均为 0；空间已结束。
+2026-12-07 重写 `extension/src/sites/alibaba/index.ts`（parser `alibaba-atlantis-v2`），并在已授权的真实页面完成字段级验收：**39 个字段中 24 个自动填写并逐字段回读通过，15 个转人工，0 个弹层残留，未点击保存或提交**。旧版只填 3 个字段，且用 `input.value` 判断下拉占用与回读，对 Next.js Select 永远为假。
 
-1. 站点识别要求精确来源和路径、唯一 `.resume-form`，以及三个直属区块 `#personalInfo`、`#educationInfo`、`#experienceInfo`；每个区块须有 `form.next-form` 和字段控件。未验证其他路径或租户。
-2. 本轮编辑态没有可见 `.next-form-item.next-form-preview`。旧附件是混合态：个人、经历、其他信息可见预览节点 `.next-form-preview` / `.next-input-textarea.next-form-preview`，教育仍有编辑控件。旧附件中的两张教育卡和四张经历卡，本轮分别仅挂载一张；另有一张论文卡和一张语言卡。两份证据的卡片 ID 不能按编号或顺序对应。
-3. 本轮挂载 44 个 `input` / `textarea`，41 个有可见布局。合并手机号两成员与两组双端年月后是 38 个可见逻辑字段，包含两处上传代理和两项声明；这不是插件填写成功数。
+## 真实页面证据（TaskSpace 23，2026-12-07）
 
-## 字段处理清单
+原始取证文件在 `.local/alibaba-live-evidence/2026-12-07/`：`resume-form.html`、`inventory.json`、`select-evidence.json`、`date-edu-panel-full.json`、`portal.js`。脱敏 Fixture 在 `fixtures/alibaba/`。
 
-首版只允许三个独立原生文本框使用已确认简历。其余控件即使存在可编辑的 `input`，也不代表可用文本写入。
+### 结构
 
-| 区块 | 页面字段 | 处理 |
-| --- | --- | --- |
-| 个人信息 | 姓名、邮箱 | `#name`、`#email` → `basic.fullName`、`basic.email`。要求唯一 ID、原生标签匹配、Next 文本容器和空值。 |
-| 其他 | 自我评价或其它补充信息 | `textarea#otherInformation` → `selfEvaluation`。原标签为“其它”并含提示链接，以标签、固定占位和控件类型共同核验。 |
-| 个人信息 | 国家/地区、家庭所在城市、学校所在城市、手机、身份证号 | Next 下拉或搜索、手机复合控件和禁用身份证号均人工处理。 |
-| 教育信息 | 学历、时间、学校全称、所在院系、专业类别、专业、实验室、导师、GPA成绩、奖学金、交换生、毕业时间、研究方向、Github、会议/期刊、等级、作者身份、是否为主会论文、语言能力及等级 | 人工处理。院系、导师等虽是原生文本，但页面记录与已确认简历记录的对应关系未核验。GPA 要求实际分数与满分，不补造分母。若某标签当前无可采集控件，仅作取证记录。 |
-| 经历信息 | 公司或组织名称、时间、至今、职位或职责、工作描述、大赛经历、奖励与荣誉 | 人工处理。未核验工作、实习等记录的归属，也未核验结构化资料到叙述文本的无损转换。 |
-| 其他 | 附件、声明/同意、招聘信息来源、页内结构按钮 | 附件和声明/同意由本人处理；来源不猜；增删、保存和提交按钮不进入填写计划。 |
+- `.resume-form` 直接子级固定为 `#resumeUpload, #personalInfo, #educationInfo, #experienceInfo, #attachmentUpload, #otherInfo, .resume-footer`。
+- 记录卡是嵌套的：外层 `.next-form-item.deep-table-form-field` → `.next-form-item-control` → 内层 `.deep-table-form-field` → `.table-field-items` → `.table-field-layout-tiled` → **每个记录一个 `.table-field-tiled-item`** → `.tiled-item-form` → `div.next-form[role=form]`。
+- 字段 ID 前缀 `tfitem_N.` 是**全局计数器**，不是记录序号（教育=1、语言=2、经历=3、论文=4，新增教育卡=5）。记录序号必须按 `.table-field-tiled-item` 的 DOM 顺序计算。
+- 增栏按钮在 `.table-field-buttons` 内，文案区分：`添加教育情况` / `添加论文发表信息` / `添加语言能力` / `添加更多项目经历`；新增卡片带 `删除这段经历`。
 
-## 逐字段证据矩阵
+### 下拉与真实值位置
 
-本轮只覆盖当前挂载状态。下表「只读」指实际 DOM 属性；下拉的 `readonly` 不表示不能打开。`S/T/P/D` 对应下节实测事件目标及节点。未操作的字段不推断事件处理器，选项数量也只是打开后观察到的 DOM 节点数。
+- 弹层是 `body > div.next-overlay-wrapper`，打开时 `style.display` 非 `none`；单选为 `.next-select-single-menu`，tag 为 `.next-select-tag-menu`，手机区号为 `.next-select-popup-wrap`；选项是 `li[role="option"][title]`。
+- **真实值不在 `input.value`**：单选在 `.next-select-values em[title]`，tag 在 `.next-tag-body`，删除用 `.next-tag-close-btn`。`input.value` 选中后仍为 `""`，搜索型在键入期间等于搜索词。
+- 单选菜单 class 为 `next-menu-selectable-single`，tag 菜单为 `next-menu-selectable-multiple` 且 `aria-multiselectable=true`；但 `school` 选中第二个候选会**替换**第一个，行为上是单值；`researchField` 会累积。
+- 合成 `click()` 可以打开下拉（无需真实指针事件）；合成 `Escape` **不能**关闭，`document.body.click()` 可以可靠关闭所有弹层。
+- 远程搜索型（`next-has-search`）：`school` / `major` / `laboratory` / `paper` / `familyCity` / `schoolCity` / `majorCategory`。键入后候选才出现；候选首项可能是**原样输入的回显**（如键入 `清华` 得到 `清华 / 清华大学 / 国立清华大学`）。
+- 联动：`major` 依赖 `majorCategory`（未选类别时候选为 0）；`level` 在选中 `paper` 后由页面自动带入并置 `aria-disabled="true"`；`languageRank` 不依赖 `language`。
 
-| 区块 | 原始控件：挂载 / 可见 | 可见逻辑字段 | 与旧附件的区别 |
-| --- | --- | --- | --- |
-| 上传简历 `#resumeUpload` | 2 / 1 | 1 | 文件输入隐藏，代理可见；未打开文件选择器。 |
-| 个人信息 `#personalInfo` | 8 / 8 | 7 | 旧附件为预览；本轮有真实输入，手机由两成员组成。 |
-| 教育情况 `#educationInfo` | 20 / 19 | 18 | 本轮教育、论文、语言卡各 1 张。旧附件另有第 2 张教育卡和「毕业时间」标签。 |
-| 实习/项目经历 `#experienceInfo` | 8 / 8 | 7 | 本轮 1 张编辑卡；旧附件有 4 张预览卡。 |
-| 附件上传 `#attachmentUpload` | 2 / 1 | 1 | 文件输入隐藏，代理可见；未打开文件选择器。 |
-| 其他信息 `#otherInfo` | 2 / 2 | 2 | 旧附件为预览；本轮有文本框和来源下拉。 |
-| 页脚 `.resume-footer` | 2 / 2 | 2 | 两项声明复选框见于两份证据；未点击。 |
+### 日期（Next Range Picker，YYYY-MM）
 
-| 区块 | 字段 | 本轮挂载 / 只读 | 观察到事件目标 / 关闭 | 映射或人工原因 |
-| --- | --- | --- | --- | --- |
-| 上传简历 | 简历文件 | 隐藏 `file` + 可见代理 | 未操作 | 人工上传 |
-| 个人 | 姓名 | 可见原生文本 | 未操作 | `basic.fullName`，只填空；未实站试写 |
-| 个人 | 国家/地区 | 可见只读下拉输入 | S，5 项，关闭 | 人工：未验证选择与回读 |
-| 个人 | 身份证号 | 可见，`disabled` | 未操作 | 不可写 |
-| 个人 | 手机 | 可见区号下拉 + 号码组件 | P，251 项，关闭 | 人工：号码及区号联动未验证 |
-| 个人 | 邮箱 | 可见原生文本 | 未操作 | `basic.email`，只填空；未实站试写 |
-| 个人 | 家庭所在城市 | 可见搜索下拉 | S，0 项，关闭 | 人工：搜索和选中未验证 |
-| 个人 | 学校所在城市 | 可见搜索下拉 | S，0 项，关闭 | 人工：搜索和选中未验证 |
-| 教育卡 | 学历 | 可见只读下拉输入 | S，8 项，关闭 | 人工：未绑定 Profile 记录或验证选中 |
-| 教育卡 | 时间 | 可见双端只读输入 | D，两端分别打开、关闭 | 人工：未验证月份提交、回读或记录映射 |
-| 教育卡 | 学校全称 | 可见搜索下拉 | T，0 项，关闭 | 人工：搜索、选中及记录映射未验证 |
-| 教育卡 | 所在院系 | 可见原生文本 | 未操作 | 人工：无唯一确认教育记录关联 |
-| 教育卡 | 专业类别 | 可见搜索下拉 | S，94 项，关闭 | 人工：未验证选中或记录映射 |
-| 教育卡 | 专业 | 可见搜索下拉 | T，0 项，关闭 | 人工：搜索、选中及记录映射未验证 |
-| 教育卡 | 实验室 | 可见搜索下拉 | T，0 项，关闭 | 人工：搜索、选中及记录映射未验证 |
-| 教育卡 | 导师 | 可见原生文本 | 未操作 | 人工：无唯一确认教育记录关联 |
-| 教育卡 | GPA成绩 | 可见原生文本 | 未操作 | 人工：不得补造绩点满分 |
-| 教育卡 | 是否获得国家奖学金 | 可见只读下拉输入 | S，2 项，关闭 | 人工：不得推断否定答案；记录未绑定 |
-| 教育卡 | 该学历是否为交换生 | 可见只读下拉输入 | S，2 项，关闭 | 人工：不得推断否定答案；记录未绑定 |
-| 教育附加区 | 毕业时间 | 本轮未挂载；旧附件有标签 | 不可操作 | 人工：当前无控件，精度及出现条件未验证 |
-| 教育附加区 | 研究方向 | 可见搜索下拉 | T，13 项，关闭 | 人工：附加区资料归属与选中未验证 |
-| 教育附加区 | Github | 可见原生文本 | 未操作 | 人工：无精确资料绑定 |
-| 论文卡 | 会议/期刊 | 可见搜索下拉 | T，644 项，关闭 | 人工：候选选择与记录映射未验证 |
-| 论文卡 | 等级 | 可见只读下拉输入 | S，10 项，关闭 | 人工：自动带入和独立改值规则未验证 |
-| 论文卡 | 是否第一、二或通讯作者 | 可见只读下拉输入 | S，4 项，关闭 | 人工：选项语义、选中和记录映射未验证 |
-| 论文卡 | 是否为主会论文 | 挂载但隐藏，`behavior="HIDDEN"` | 不可操作 | 人工：不改变前置条件来展开 |
-| 语言卡 | 语言能力 | 可见只读下拉输入 | S，16 项，关闭 | 人工：与等级联动及记录映射未验证 |
-| 语言卡 | 语言等级 | 可见只读下拉输入，按 `.languageRank` 识别 | S，4 项，关闭 | 人工：与语言联动及记录映射未验证 |
-| 经历卡 | 公司或组织名称 | 可见原生文本 | 未操作 | 人工：未确定工作、实习或项目的记录归属 |
-| 经历卡 | 时间 | 可见双端只读输入 | D，两端分别打开、关闭 | 人工：未验证日期写入及记录归属 |
-| 经历卡 | 至今 | 可见复选框 | 未操作 | 人工：未验证对结束时间的影响 |
-| 经历卡 | 职位或职责 | 可见原生文本 | 未操作 | 人工：记录归属未确定 |
-| 经历卡 | 工作描述 | 可见多行文本 | 未操作 | 人工：记录归属未确定 |
-| 经历附加区 | 大赛经历 | 可见多行文本 | 未操作 | 人工：结构化记录到叙述的规则未确认 |
-| 经历附加区 | 奖励与荣誉 | 可见多行文本 | 未操作 | 人工：结构化记录到叙述的规则未确认 |
-| 附件上传 | 补充附件 | 隐藏 `file` + 可见代理 | 未操作 | 人工上传 |
-| 其他 | 自我评价或其它补充信息 | 可见原生多行文本 | 未操作 | `selfEvaluation`，只填空；未实站试写 |
-| 其他 | 招聘信息来源 | 可见只读下拉输入 | S，20 项，关闭 | 人工：不推断来源 |
-| 页脚 | 真实性承诺 | 可见复选框 | 未操作 | 本人确认 |
-| 页脚 | 申请工作需知同意 | 可见复选框 | 未操作 | 本人阅读及同意 |
+- 触发：点击 `.next-range-picker-trigger input[placeholder="起始日期"]`。
+- 面板：`.next-range-picker-panel-body > div.next-calendar-panel:nth-child(1|2)`，左=起始、右=结束。
+- 年份：点 `.next-calendar-panel-header-full button` 进入年份面板（`div.next-calendar-year[title=YYYY]`，表头显示 `2020-2029`，跨十年用 `.next-calendar-btn-prev-decade` / `.next-calendar-btn-next-decade`），选年后回到月面板。
+- 月份：`td.next-calendar-cell[title="M月"]`，点击后对应 trigger 立即写入 `YYYY-MM`，**无需点「确定」**。
+- `document.body.click()` 关闭后两端值保留。
 
-### 教育文本字段结论
+### 已取证的静态候选
 
-本轮确认 `所在院系` 和 `导师` 在同一张当前教育卡内，均为原生文本。旧附件有不同的卡片 ID 和不同数量；`tfitem_*` 是页面结构标识，不是 Profile 记录 ID。不能因当前只挂一张卡就映射到 `education[0]`，两字段保持人工。
+`nationality`(5)、`tfitem_1.topDegree`(8)、`hasNationalScholarship`(2)、`isExchangeStudent`(2)、`tfitem_4.level`(10)、`isMainAuthor`(4)、`isMainPaper`(2)、`tfitem_2.language`(16)、`tfitem_2.languageRank`(4)、`informationSource`(20)、`tfitem_1.majorCategory`(94)。
 
-## 弹层开关证据
+### 地区搜索
 
-逐一操作 18 个可见下拉及教育/经历年月组的 4 个端点；每次确认关闭再继续。用捕获阶段 DOM 监听记录可信点击的 `event.target`，不依据内联处理器推断。已观察到打开与关闭，不包含选项点击、查询输入、保存行为或写入回读。
+`familyCity` / `schoolCity` 按路径段匹配：键入 `北京` 得到 `中国-北京-北京`，键入 `北京市` 得到 0 项。因此适配器先按原值搜，无候选时去掉行政后缀再搜，并按路径段唯一命中。
 
-| 类型 | 打开方法与实际点击目标 | 弹层及选项节点 |
-| --- | --- | --- |
-| S：单选/单选搜索 | 点击所属 `.next-select-trigger .next-select-arrow`，目标是 `i.next-icon-arrow-down.next-select-symbol-fold` | `body > div.next-overlay-wrapper > div.next-overlay-inner.next-select-single-menu`；`ul.next-select-menu[role="listbox"]` → `li.next-menu-item.next-select-menu-item[role="option"] > div.next-menu-item-inner`。空菜单显示 `.next-select-menu-empty` 和 `span.next-select-menu-empty-content`。 |
-| T：标签型搜索 | 同 S，真实目标为箭头图标 | `body > div.next-overlay-wrapper > div.next-overlay-inner.next-select-tag-menu`；`ul.next-menu-selectable-multiple.next-select-menu[role="listbox"]`；已出现的选项节点同 S。 |
-| P：手机区号 | 箭头无可见布局；点击 `input#mobile[role="combobox"]`，事件目标就是该输入 | `body > div.next-overlay-wrapper > div.next-overlay-inner.next-select-popup-wrap`；`ul.next-menu-embeddable[role="listbox"]` → `li.next-menu-item[role="option"] > div.next-menu-item-inner`。不触碰同一行的 `.next-number-picker`。 |
-| D：双端年月 | 点击 `.next-range-picker-trigger` 内对应「起始日期」或「结束日期」的 `input[readonly][role="combobox"]`；目标是该输入 | `body > div.next-overlay-wrapper > div.next-overlay-inner.next-range-picker-body`；`div.next-calendar.next-calendar-panel`，内有 `table.next-calendar-table[role="grid"]` → `td.next-calendar-cell[role="gridcell"] > div.next-calendar-month`。经历面板实测 24 个月节点。 |
+## 适配器设计
 
-1. S、T、P：点击非交互的个人信息卡标题关闭。信号为触发输入 `aria-expanded=false` 且 `body` 下无可见 `.next-overlay-wrapper`。
-2. D：打开后外层和两个输入均变成 `aria-expanded=true`，不能用任一输入的 ARIA 判断当前端。教育用个人信息卡标题关闭；经历用本区卡标题，远处标题未能完成点击。经历尝试 `Escape` 后仍使用区块标题，不将 `Escape` 视为已证实的单独关闭方式。关闭判定必须同时等外层和两端 `aria-expanded=false`、可见弹层归零；经历结束端观察到 ARIA 先变、退出中的弹层后消失。
-3. 邮箱提示图标不是下拉字段，未操作。旧附件的额外记录、未挂载的毕业时间及隐藏的主会论文没有交互证据；未改变任何条件来使它们出现。现有三项文本映射不变，不能据此宣称完整站点支持。
+| 主题 | 决定 |
+| --- | --- |
+| 字段 ID | `alibaba:<sectionId>:<DOM id 或 label[for]>`；手机号码输入无 id，固定为 `phone`；日期与复选框用 `label[for]`。 |
+| 记录序号 | 按 `.table-field-tiled-item` 的 DOM 顺序，不使用 `tfitem_N`。 |
+| 占用与回读 | 文本看 `value`；下拉看 `.next-select-values em` 与 `.next-tag-body`；日期看两个 trigger；复选框看 `checked`。已有值一律保留。 |
+| 选项匹配 | 静态下拉在 `plan()` 用已取证候选做**精确或规范化**匹配；远程下拉在 `execute()` 只接受精确或规范化命中。**不使用模糊匹配**（见下）。 |
+| 派生字段 | `tfitem_4.level` 标记为 `derived_from_venue`，永不写入。 |
+| 用户专属 | 上传、页脚两项声明、禁用身份证号、手机区号一律人工。 |
+| 增栏 | `fillCompany` 会用初始快照校验全部 action，`add_record` 也过不了 `actionAllowed`，因此**不自动增栏**；超出页面卡片数的简历记录保持人工。 |
+| 弹层关闭 | 统一用 `document.body.click()`，最多 3 次，仍未关闭则 `popup_not_closed`；写入失败或被取消时由 `try/finally` 强制关闭，不跟随 signal。 |
+| 候选缺失 | 远程下拉找不到候选时抛 `page_option_not_found`，发生在任何点击之前，字段保持原状；运行时记为 `manual` 并继续，不中止整轮。 |
+| 失败回滚 | 文本写入监听 `beforeinput/input/change` 的真实用户编辑并优先保留；回读失败时写回空值并复核，无法确认时返回 `blocked`。下拉与复选框尽力撤销，无法撤销时停在 `blocked`。 |
+| 重复 ID | 表单内同一 `id` 出现多次时该行降级为只读，`execute` 返回 `unsafe_or_unavailable_control`。 |
+| 预览态 | 保留 `previewFields`：无控件的预览行只登记标签与控件类型，标记 `preview_readonly` 且不读取预览内容。 |
 
-## 本地验收
+### 为什么不用模糊匹配
 
-脱敏 Chromium Fixture 共采集 13 个字段，3 项逐字段写入并回读一致，10 项保留人工，点击与提交计数为 0。覆盖手机号和双端年月去重、手填保护、重复 ID 拒绝、写入被拒及取消恢复；恢复状态无法确认时返回 `blocked`。
+`fillActionSchema` 没有 `mappingTier` 字段，且 `fillCompany` 在成功时把原因统一写成 `verified`，模糊命中无法与精确命中分开统计。为满足「模糊命中不得并入精确成功率」，本站适配器直接拒绝模糊命中，原因记为 `fuzzy_match_rejected`。代价是 `大学本科 → 本科`、`第一作者 → 一作/共一` 这类同义写法转人工。
 
-混合态回归：个人和经历为预览，教育同时含原生控件与预览行。15 个逻辑字段全部计入，均为人工项；同一行的原生年月组与预览副本只计一次。快照不含预览值或未知标签文本，附件和声明只用固定文案。未扩大三项原生文本写入范围。
+## 实站验收（2026-12-07）
 
-```bash
-node --import tsx --test extension/test/alibaba.test.ts
-ego-browser nodejs < fixtures/alibaba/smoke.mjs
-```
+用 esbuild 打包适配器后注入真实页面，`capture → plan → execute → verify` 全链路跑通：
 
-烟测仅打开本地合成 `data:` 页面。执行完成后，按 `ego-browser` 规范用脚本输出的空间 ID 收尾，不操作已有生产页或用户标签。
+- 识别：39 字段（另有 2 个上传占位与 2 个声明行），4 个重复组（education / papers / languages / internships，各 1 条）。
+- 计划：24 个 action，15 个 manual。
+- 执行：**24/24 `filled` 且 `verify()` 通过**，0 个弹层残留。
+- 回读抽样：姓名 `TEST_NAME`、国家/地区 `中国大陆`、手机 `13800000000`、学校所在城市 `中国-北京-北京`、学历 `本科`、学校 `清华大学`、专业类别 `计算机类`、专业 `计算机科学与技术`、研究方向 `机器学习`、会议/期刊 `CVPR（IEEE/CVF…）`、等级 `CCF-A`（页面派生且 `aria-disabled=true`）、语言 `英语`、语言等级 `熟练`、教育时间 `2022-09 / 2026-06`、经历时间 `2025-07 / 空` + `至今` 勾选。
+- 页脚两项声明保持未勾选；未上传、未保存、未提交。验收后 `page.reload()` 复核：全部值清空、标签清空、仅保留默认 `+86` 区号、4 张原始卡片、0 个弹层。
+
+## 回归测试
+
+`extension/test/alibaba.test.ts` 5 个用例全部通过，其中 DOM 用例基于 `fixtures/alibaba/`（由真实 outerHTML 结论生成的脱敏 Fixture，含弹层、tag、日期面板和派生字段的行为模拟）。另有手动回归脚本 `fixtures/alibaba/smoke.mjs`（ego-browser 隔离空间），断言 maxlength 保护、逐字段回读、占用保留、手填保护、失败回滚、取消回滚、重复 ID 拒绝、预览态不泄漏页面值，以及 0 次不安全点击与 0 次提交：
+
+1. 计划只映射已确认资料，保留占用、派生与用户专属控件。
+2. 拒绝错站点、缺资料、候选缺失与非法日期区间。
+3. 静态下拉只接受精确与规范化命中，模糊命中不写入。
+4. 脱敏 DOM：识别记录卡、24 个字段写入回读、二次执行返回 `existing_value_preserved`。
+5. 只认精确 origin 与路径。
+
+## 已知限制
+
+1. 不自动增栏；页面只有 1 张教育卡时，第 2 条教育经历保持人工。
+2. `家庭所在城市`、`实验室`、`是否获得国家奖学金`、`该学历是否为交换生`、`Github`、`大赛经历`、`奖励与荣誉`、`招聘信息来源`、`是否为主会论文` 在 Web 简历中没有对应事实，一律 `missing_confirmed_fact`。
+3. 手机区号固定保留页面默认 `+86`；非 `+86` 号码整体转人工。
+4. 「实习/项目经历」区块按标签（公司或组织名称 / 职位或职责 / 工作描述）映射到 `internships[]`；只有项目经历、没有实习经历时该区块保持人工。
+5. 远程搜索型下拉会把「原样输入的回显」当作合法候选（它与资料值完全一致），写入的是用户自己的值，不是页面规范名。

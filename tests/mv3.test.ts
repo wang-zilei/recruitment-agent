@@ -74,8 +74,8 @@ function snapshot(value = 'synthetic-baseline'): PageSnapshot {
     snapshotVersion: 1, capturedAt: '2026-10-11T00:00:00.000Z', page: { url: `${webOrigin}/fixture?secret=synthetic#fragment`, title: 'Synthetic application', hostname: '127.0.0.1' },
     sections: [{ sectionId: 'basic', label: 'Basic', canonicalGroup: 'basic' }], repeatableGroups: [], iframes: [],
     fields: [
-      { fieldId: 'name', sectionId: 'basic', recordIndex: 0, label: 'Full name', controlType: 'text', placeholder: '', name: 'fullName', ariaLabel: '', required: false, currentValue: value, options: [], editable: true, framePath: [], sensitive: false, domPath: '#local-only' },
-      { fieldId: 'captcha', sectionId: 'basic', recordIndex: 0, label: 'Captcha', controlType: 'captcha', placeholder: '', name: 'captcha', ariaLabel: '', required: false, currentValue: 'synthetic-protected', options: [], editable: false, framePath: [], sensitive: true },
+      { fieldId: 'name', sectionId: 'basic', recordIndex: 0, label: 'Full name', controlType: 'text', placeholder: '', name: 'fullName', ariaLabel: '', required: false, currentValue: value, occupied: true, options: [], editable: true, framePath: [], sensitive: false, domPath: '#local-only' },
+      { fieldId: 'captcha', sectionId: 'basic', recordIndex: 0, label: 'Captcha', controlType: 'captcha', placeholder: '', name: 'captcha', ariaLabel: '', required: false, currentValue: 'synthetic-protected', occupied: true, options: [], editable: false, framePath: [], sensitive: true },
     ],
   }
 }

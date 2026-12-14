@@ -10,9 +10,9 @@
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
 5. Moka 已迁入独立适配器；四个平台共享编排、结果和诊断，不共享平台 DOM 细节。
 6. 自研站点必须先登记精确 URL 和结构探针；URL 命中但结构不符时停止，不落入通用层。
-7. 通用层只在前两层均未命中且页面满足唯一表单、招聘语义和至少 3 个确定字段映射时启用。
+7. 通用层只在前两层均未命中、页面具备招聘语义且至少采集到 3 个可见字段时启用；未知标签由服务端受限模型补充映射。
 
-## 当前边界（2026-12-05）
+## 当前边界（2026-12-08）
 
 | 文件 | 当前职责 | 边界 |
 | --- | --- | --- |
@@ -22,7 +22,7 @@
 | `extension/src/executor.ts` | 通用字段事务、弹层和回读 | Sugar Design 事件节点由 `mokaControlAdapter` 提供 |
 | `extension/src/form-router.ts` | 三层路由裁决 | ATS 优先，自研站点次之，通用表单最后；京东只走精确 hash 路由 |
 | `extension/src/sites/` | 已取证自研站点适配器 | 精确 URL、结构探针、本地计划、执行和回读 |
-| `extension/src/generic-fill/` | 未知招聘表单采集和保守填写 | 只处理原生控件，不接管 ATS 或已登记站点 |
+| `extension/src/form-router.ts` + `capture.ts` | 未知招聘表单发现、PageCapture 采集和通用执行入口 | 通用层只在前两层未命中时启用；不接管 ATS 或已登记站点 |
 | `extension/src/runtime.ts` | 共享编排、Session、结果汇总 | 路由只选一次，专用路径失败不得降级 |
 | `extension/src/content.ts` | 页面根选择 | Moka 检测来自 `detectMokaPage` |
 | `extension/src/popups.ts` | 通用弹层归属和候选消歧 | 默认选择器不含 Sugar Design |
@@ -57,7 +57,8 @@ extension/src/platforms/
 └── ...
 
 extension/src/sites/         # 精确 URL + 结构探针的已取证公司适配器
-extension/src/generic-fill/  # 前两层未命中后的原生控件通用层
+extension/src/form-router.ts  # 前两层未命中后的通用 AI 路由探测
+extension/src/capture.ts      # 通用 PageSnapshot 与自定义控件采集
 ```
 
 ## 适配器契约
@@ -105,11 +106,11 @@ export type ControlAdapter = {
 
 ## 通用层启用条件
 
-1. 页面只有一个逻辑表单面：可以是单个可见 `<form>`，也可以是同容器、同稳定 class 签名、互不嵌套的多个分模块 `<form>`。
+1. 页面选择一个逻辑表单面：单表单直接扫描；多个分模块表单优先在共同容器内合并，否则扫描字段最完整的表单。
 2. 标题、区块标题或路径包含招聘、应聘、简历、career、resume 或 application 语义。
 3. 表单不是登录表单，不超过 200 个候选控件。
-4. 至少 3 个字段能通过强标签证据唯一映射到当前确认资料目录。
-5. 多个表单只有在全部满足同构分模块条件时合并；否则停止。多个 ATS 或多个自研站点同时命中时始终停止，不能选择“最像”的一个。
+4. 至少采集到 3 个可见字段；本地规则先映射，未知标签再由服务端受限模型映射到资料目录。
+5. 通用执行统一使用 `PageSnapshot -> PageModel -> FillPlan -> FormExecutor -> Readback`，不再维护第二套本地填写引擎。多个 ATS 或多个自研站点同时命中时始终停止，不能选择“最像”的一个。
 
 ## Dayee / Hotjob 当前状态
 

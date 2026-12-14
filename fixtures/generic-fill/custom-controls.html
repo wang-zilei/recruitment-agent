@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>招聘申请 · 通用自定义控件回归</title>
+<style>
+  :root { color-scheme: light dark; font: 15px system-ui, sans-serif; }
+  body { max-width: 720px; margin: 32px auto; padding: 0 16px; }
+  form { display: grid; gap: 14px; margin-top: 18px; }
+  .form-item { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; align-items: center; }
+  .ant-select { position: relative; min-height: 34px; border: 1px solid GrayText; border-radius: 4px; padding: 7px 9px; cursor: pointer; }
+  .ant-select-dropdown { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; border: 1px solid GrayText; background: Canvas; list-style: none; }
+  .ant-select-dropdown[hidden] { display: none; }
+  .ant-select-item-option { padding: 6px; cursor: pointer; }
+  .ant-select-item-option:hover { background: Highlight; color: HighlightText; }
+  input { min-height: 34px; padding: 6px 8px; }
+</style>
+<main>
+  <h1>招聘申请 · 通用自定义控件回归</h1>
+  <form class="ant-form" autocomplete="off">
+    <div class="form-item">
+      <label for="fullName">姓名</label>
+      <input id="fullName" name="fullName" placeholder="请输入姓名">
+    </div>
+    <div class="form-item">
+      <label for="phone">手机号</label>
+      <input id="phone" name="phone" type="tel" placeholder="请输入手机号" value="EXISTING_PHONE">
+    </div>
+    <div class="form-item">
+      <label id="politicalLabel">政治面貌</label>
+      <div class="ant-select" role="combobox" aria-labelledby="politicalLabel" aria-haspopup="listbox" tabindex="0">
+        <span class="ant-select-selection-item" data-selected-label=""></span>
+        <ul class="ant-select-dropdown" role="listbox" hidden>
+          <li class="ant-select-item-option" role="option" data-value="cpc">中国共产党党员</li>
+          <li class="ant-select-item-option" role="option" data-value="masses">群众</li>
+        </ul>
+      </div>
+    </div>
+  </form>
+</main>
+<script>
+  const select = document.querySelector('.ant-select')
+  const dropdown = select.querySelector('.ant-select-dropdown')
+  const selected = select.querySelector('.ant-select-selection-item')
+  select.addEventListener('click', event => {
+    if (event.target.closest('.ant-select-item-option')) return
+    dropdown.hidden = !dropdown.hidden
+  })
+  for (const option of dropdown.querySelectorAll('.ant-select-item-option')) {
+    option.addEventListener('click', () => {
+      selected.textContent = option.textContent
+      selected.dataset.selectedLabel = option.textContent
+      select.dataset.value = option.dataset.value || option.textContent
+      dropdown.hidden = true
+    })
+  }
+</script>
+</html>

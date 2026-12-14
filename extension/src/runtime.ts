@@ -79,6 +79,11 @@ export function groupLocalSaveFailure(type: FillAction['type'], reason: string |
   return type === 'save_record' && (reason === 'record_required_fields_unresolved' || reason === 'record_not_saved')
 }
 
+/** A field-level site failure is reportable while the page route remains writable. */
+export function siteFieldFailureContinues(routeWritable: boolean, actionType: FillAction['type']): boolean {
+  return routeWritable && actionType !== 'add_record'
+}
+
 
 export class RecruitmentRuntime {
   captureEngine: PageCapture
@@ -457,7 +462,7 @@ export class RecruitmentRuntime {
     return this.getState()
   }
 
-  private async registerLocalRun(run: LocalRun, resume: Resume, signal: AbortSignal) {
+  private async registerLocalRun(run: LocalRun, resume: Resume, signal: AbortSignal, options?: { skipModel?: boolean }) {
     if (!this.workspace || !this.state.connected || signal.aborted) return
     const { snapshot, actions, manualFieldIds } = run
     const { platform, parser, runtimeVersion } = this.runtimeInfo()
@@ -467,7 +472,8 @@ export class RecruitmentRuntime {
       sessionId = await this.transport.createSession({ installId: this.workspace.installId, extensionVersion: VERSION, runtimeVersion, platform, parser, hostname: snapshot.page.hostname, pageUrl: snapshot.page.url, company: this.state.company, position: this.state.position, resumeId: resume.id })
       if (signal.aborted) { await this.closeSession(sessionId); return }
       this.update({ sessionId })
-      await this.transport.analyze(sessionId, snapshot)
+      // 专用适配器已在本地给出完整计划，服务端模型补充只会拖慢首屏，这里显式跳过。
+      await this.transport.analyze(sessionId, snapshot, { skipModel: options?.skipModel === true })
       if (signal.aborted) return
       await this.transport.clientPlan(sessionId, { platform, parser, runtimeVersion, actions, manualFieldIds })
       if (signal.aborted) return
@@ -589,7 +595,7 @@ export class RecruitmentRuntime {
         await this.recordLog().catch(() => {})
         return this.getState()
       }
-      await this.registerLocalRun(run, resume, signal)
+      await this.registerLocalRun(run, resume, signal, { skipModel: true })
       let blocked: string | undefined
       const blockedGroups = new Set<string>()
       const verified = new Map<string, FillAction>()
@@ -618,17 +624,21 @@ export class RecruitmentRuntime {
         const outcome = await adapter.execute(this.root, action, signal)
         if (signal.aborted) return this.getState()
         const userOwned = ['existing_value_preserved', 'existing_record_preserved', 'trusted_user_edit_before_write'].includes(outcome.reason)
-        // 页面没有与已确认资料对应的候选时字段未被写入，属于「交由本人处理」，不是写入失败；
-        // 其余任何未通过回读的写入仍然整轮停止，保持 fail-closed。
+        // 单字段写入或回读失败只影响当前字段。只有页面路由/适配器身份变化才阻断整轮，
+        // 记录级结构动作失败时阻断当前记录组，避免一个日期字段失败扩散成整页停止。
         const saveBlocked = groupLocalSaveFailure(action.type, outcome.reason)
         const needsUser = userOwned || outcome.reason === 'page_option_not_found' || saveBlocked
-        const verifiedWrite = outcome.status === 'filled' && outcome.verified && canWrite() && adapter.verify(this.root, action)
-        if (!verifiedWrite && !needsUser) blocked ??= outcome.status === 'blocked' ? 'site_write_blocked' : 'site_write_failed'
+        const routeWritable = canWrite()
+        const fieldFailureContinues = siteFieldFailureContinues(routeWritable, action.type)
+        const verifiedWrite = outcome.status === 'filled' && outcome.verified && routeWritable && adapter.verify(this.root, action)
+        if (!routeWritable) blocked ??= 'form_route_changed'
+        if (!fieldFailureContinues && action.type === 'add_record' && !verifiedWrite && actionGroup) blockedGroups.add(actionGroup)
+        const matchEvidence = outcome.mappingTier ? { mappingTier: outcome.mappingTier, ...(outcome.matchScore === undefined ? {} : { matchScore: outcome.matchScore }), ...(outcome.matchMargin === undefined ? {} : { matchMargin: outcome.matchMargin }), ...(outcome.runnerUpLabel ? { runnerUpLabel: outcome.runnerUpLabel } : {}) } : {}
         if (verifiedWrite) {
           verified.set(action.actionId, action)
-          results.push({ ...base, status: 'filled', verified: true, reason: 'verified', mappingTier: outcome.mappingTier, matchScore: outcome.matchScore, matchMargin: outcome.matchMargin, runnerUpLabel: outcome.runnerUpLabel })
+          results.push({ ...base, status: 'filled', verified: true, reason: 'verified', ...matchEvidence })
         } else {
-          results.push({ ...base, status: outcome.status !== 'blocked' && needsUser ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason, mappingTier: outcome.mappingTier, matchScore: outcome.matchScore, matchMargin: outcome.matchMargin, runnerUpLabel: outcome.runnerUpLabel })
+          results.push({ ...base, status: outcome.status !== 'blocked' && needsUser ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason, ...matchEvidence })
         }
         if (saveBlocked && actionGroup) blockedGroups.add(actionGroup)
         if (verifiedWrite && (action.type === 'add_record' || action.type === 'save_record' || adapter.refreshAfterWrite)) {

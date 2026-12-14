@@ -27,6 +27,8 @@ node server/dist/index.js
 | `MODEL_BASE_URL` | OpenAI compatible base URL，通常以 `/v1` 结束 |
 | `MODEL_KEY` / `MODEL_API_KEY` | 只供服务端读取，前者优先；缺失则 Mock/规则模式 |
 | `MODEL_NAME` | 模型名；URL、Key、Name 三者齐备才开启模型 |
+| `MODEL_TIMEOUT_MS` | 单次模型请求超时，默认 `30000` 毫秒 |
+| `UNKNOWN_FORM_FALLBACK` | 默认启用；设为 `false` 时关闭未知字段的受限模型映射 |
 
 根 `npm run dev` 会加载 `.env`；单独启动服务端时可从终端导出变量。当前 manifest 已固定 Demo 插件 ID 并在默认 CORS 白名单中，发布或变更公钥时才需重新配置来源：
 

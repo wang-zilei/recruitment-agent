@@ -44,7 +44,7 @@ class FakeElement {
 class FakeInput extends FakeElement {
   readonly writes: string[] = []
   checked = false
-  private current = 'prefilled'
+  private current = ''
   get value() { return this.current }
   set value(value: string) { this.current = value; this.writes.push(value) }
   click() { this.checked = !this.checked; super.click() }
@@ -222,7 +222,7 @@ test('execute cancellation after the first clear rolls back that field without w
   assert.equal(results.length, 1)
   assert.equal(results[0].verified, false)
   assert.equal(results[0].reason, 'operation_cancelled:restored')
-  assert.deepEqual(fixture.inputs[0].writes, ['', 'prefilled'])
+  assert.deepEqual(fixture.inputs[0].writes, [''])
   assert.equal(fixture.inputs.slice(1).every(input => input.writes.length === 0), true)
   fixture.clean()
 })
@@ -239,7 +239,7 @@ test('execute cancellation during readback releases its wait and never advances 
   const results = await executing
   assert.equal(results.length, 1)
   assert.equal(results[0].reason, 'operation_cancelled:restored')
-  assert.equal(fixture.inputs[0].value, 'prefilled')
+  assert.equal(fixture.inputs[0].value, '')
   assert.equal(fixture.inputs.slice(1).every(input => input.writes.length === 0), true)
   fixture.clean()
 })
@@ -266,7 +266,7 @@ test('cancelled date range restores only the changed member without starting its
   fixture.inputs[0].onEvent = type => { if (type === 'input') abort.abort() }
   const results = await new FormExecutor(capture).execute(plan([action('first', 'set_date_range', ['2020-01', '2024-01']), action('next')]), undefined, abort.signal)
   assert.equal(results[0].reason, 'operation_cancelled:restored')
-  assert.deepEqual(fixture.inputs[0].writes, ['', 'prefilled'])
+  assert.deepEqual(fixture.inputs[0].writes, [''])
   assert.equal(fixture.inputs[1].writes.length, 0)
   assert.equal(results.length, 1)
   fixture.clean()
@@ -465,7 +465,7 @@ test('runtime destroy during field readback preserves partial progress and never
   await waiting.promise
   await runtime.destroy()
   await filling
-  assert.equal(fixture.inputs[0].value, 'prefilled')
+  assert.equal(fixture.inputs[0].value, '')
   assert.equal(fixture.inputs.slice(1).every(input => input.writes.length === 0), true)
   assert.deepEqual(transport.events.map(event => event.event), ['started', 'closed'])
   const state = runtime.getState()

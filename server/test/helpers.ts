@@ -13,7 +13,7 @@ export function field(fieldId: string, label: string, patch: Partial<FieldSnapsh
 }
 
 
-export function snapshot(fields: FieldSnapshot[] = [field('name', '姓名', { name: 'fullName', currentValue: 'TEST_PREFILLED_NAME' })]): PageSnapshot {
+export function snapshot(fields: FieldSnapshot[] = [field('name', '姓名', { name: 'fullName' })]): PageSnapshot {
   return { snapshotVersion: 1, capturedAt: '2026-10-11T00:00:00.000Z', page: { hostname: 'example.com', url: 'https://example.com/apply?discard=yes#fragment', title: '脱敏申请表' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], repeatableGroups: [], iframes: [], fields }
 }
 

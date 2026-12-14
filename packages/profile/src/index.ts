@@ -37,6 +37,7 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'basic.politicalStatus', label: '政治面貌', aliases: ['政治面貌', 'political status'], sensitive: true },
   // Selected field names/aliases adapted from OpenJobAutofill (MIT); see THIRD_PARTY_NOTICES.md.
   { path: 'basic.targetPosition', label: '意向岗位', aliases: ['意向岗位', '目标岗位', '应聘岗位', '应聘职位', '申请职位', '申请岗位', 'desired position', 'target position'] },
+  { path: 'basic.targetLocations', label: '意向地点', aliases: ['意向地点', '意向城市', '目标城市', '期望工作地点', '期望城市', '工作地点', 'target location', 'target city'] },
   { path: 'basic.currentAddress', label: '现居住详细地址', aliases: ['现居住详细地址', '现居详细地址'], sensitive: true },
   { path: 'basic.idType', label: '证件类型', aliases: ['证件类型', '证件号码类型', '身份证件类型'], sensitive: true },
   { path: 'basic.nationality', label: '国籍', aliases: ['国籍', '国籍/地区', '国家或地区', '国籍（国家或地区）'], sensitive: true },

@@ -79,6 +79,40 @@ test('快手计划只写有来源字段，保留已有值并按记录增栏', { 
   })
 })
 
+test('快手在回车不提交日期时改用面板点选，并保持回读一致', { skip }, async () => {
+  await withFixture(async target => {
+    const output = await target.evaluate(async facts => {
+      const { kuaishouSiteAdapter: site } = (window as unknown as { kuaishouFixture: { kuaishouSiteAdapter: typeof kuaishouSiteAdapter } }).kuaishouFixture
+      const signal = new AbortController().signal
+      for (const input of document.querySelectorAll<HTMLInputElement>('.ant-picker-input input')) input.dataset.noEnter = 'true'
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, facts)
+      const results: Record<string, string> = {}
+      for (const action of plan.actions) {
+        const outcome = await site.execute(document, action, signal)
+        results[`${action.type}:${action.fieldId}`] = `${outcome.status}/${outcome.reason}`
+      }
+      const value = (id: string) => document.querySelector<HTMLInputElement>(`#${id}`)?.value || ''
+      return {
+        results,
+        birthdate: value('candidateBase_birthdate'),
+        graduateDate: value('candidateBase_graduateDate'),
+        educationStart: value('educations_0_date'),
+        educationEnd: value('educations_0_date_end'),
+        openPanels: document.querySelectorAll('.ant-picker-dropdown').length,
+      }
+    }, profile())
+    for (const [key, outcome] of Object.entries(output.results)) {
+      assert.equal(outcome, 'filled/verified', `${key} 应通过面板兜底写入并回读成功`)
+    }
+    assert.equal(output.birthdate, '1990-01-01')
+    assert.equal(output.graduateDate, '2026-06-30')
+    assert.equal(output.educationStart, '2022-09-01')
+    assert.equal(output.educationEnd, '2026-06-30')
+    assert.equal(output.openPanels, 0, '写入结束后不得残留日期面板')
+  })
+})
+
 test('快手执行写入、逐字段回读并按记录增栏后继续填写', { skip }, async () => {
   await withFixture(async target => {
     const output = await target.evaluate(async facts => {

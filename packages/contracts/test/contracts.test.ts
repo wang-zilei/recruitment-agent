@@ -32,9 +32,9 @@ test('legacy profiles receive defaults for newly added profile fields', () => {
 
 test('field coverage counts unique fields and separates auto failures from user-only work', () => {
   const fields: FieldSnapshot[] = [
-    { fieldId: 'name', sectionId: 'basic', recordIndex: 0, label: '姓名', controlType: 'text', placeholder: '', name: '', ariaLabel: '', required: true, currentValue: '', options: [], editable: true, framePath: [], sensitive: false },
-    { fieldId: 'date', sectionId: 'education', recordIndex: 0, label: '入学时间', controlType: 'month', placeholder: '', name: '', ariaLabel: '', required: true, currentValue: '', options: [], editable: true, framePath: [], sensitive: false },
-    { fieldId: 'file', sectionId: 'portfolio', recordIndex: 0, label: '简历附件', controlType: 'file', placeholder: '', name: '', ariaLabel: '', required: false, currentValue: '', options: [], editable: false, framePath: [], sensitive: false },
+    { fieldId: 'name', sectionId: 'basic', recordIndex: 0, label: '姓名', controlType: 'text', placeholder: '', name: '', ariaLabel: '', required: true, currentValue: '', occupied: false, options: [], editable: true, framePath: [], sensitive: false },
+    { fieldId: 'date', sectionId: 'education', recordIndex: 0, label: '入学时间', controlType: 'month', placeholder: '', name: '', ariaLabel: '', required: true, currentValue: '', occupied: false, options: [], editable: true, framePath: [], sensitive: false },
+    { fieldId: 'file', sectionId: 'portfolio', recordIndex: 0, label: '简历附件', controlType: 'file', placeholder: '', name: '', ariaLabel: '', required: false, currentValue: '', occupied: false, options: [], editable: false, framePath: [], sensitive: false },
   ]
   const results: FieldResult[] = [
     { actionId: 'a', fieldId: 'name', status: 'filled', verified: true },

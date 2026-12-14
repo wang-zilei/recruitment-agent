@@ -35,7 +35,7 @@ npm run build
 
 ## 模型配置
 
-服务端可保留 `MODEL_BASE_URL`、`MODEL_API_KEY`、`MODEL_NAME` 配置，Key 不进入网页、插件、日志或备份。当前按“先打磨已知平台，再覆盖独立站点”的顺序实施，未知字段模型补充默认关闭。仅配置模型并不会自动调用兜底；已确认 Web 简历仍是填写值的唯一来源。字段管理和平台范围见 `docs/field-mapping.md`。
+服务端可保留 `MODEL_BASE_URL`、`MODEL_API_KEY`、`MODEL_NAME` 配置，Key 不进入网页、插件、日志或备份。未知招聘页先使用本地规则映射，剩余字段再由受限模型补充；设置 `UNKNOWN_FORM_FALLBACK=false` 可关闭模型补充。已确认 Web 简历仍是填写值的唯一来源。字段管理和平台范围见 `docs/field-mapping.md`。
 
 ## 验证
 

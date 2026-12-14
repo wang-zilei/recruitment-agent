@@ -94,7 +94,7 @@ export function sanitizeSnapshot(snapshot: PageSnapshot): PageSnapshot {
   return {
     ...snapshot,
     page: { ...snapshot.page, url: cleanUrl(snapshot.page.url, snapshot.page.hostname) },
-    fields: snapshot.fields.map(({ domPath: _reference, ...field }) => ({ ...field, currentValue: '' })),
+    fields: snapshot.fields.map(({ domPath: _reference, ...field }) => ({ ...field, occupied: field.occupied || !!field.currentValue, currentValue: '' })),
     iframes: snapshot.iframes.map(({ framePath, accessible }) => ({ framePath, accessible })),
   }
 }

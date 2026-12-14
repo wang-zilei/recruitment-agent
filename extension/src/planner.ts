@@ -24,6 +24,7 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
     const mapped = model.fields.find(item => item.fieldId === field.fieldId)
     const path = mapped?.canonicalPath
     if (!safeField(field)) { manualFields.push({ fieldId: field.fieldId, reason: 'user_only_control' }); continue }
+    if (field.occupied) { manualFields.push({ fieldId: field.fieldId, reason: 'existing_value_preserved' }); continue }
     const fact = path ? resolveProfileFact(profile, path, field.recordIndex) : undefined
     let raw = fact?.value
     if (field.controlType === 'date_range') {

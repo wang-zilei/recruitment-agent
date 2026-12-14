@@ -82,7 +82,7 @@ export function feishuPageSnapshot(root: ScanRoot): PageSnapshot {
         name: field.dataCy,
         ariaLabel: '',
         required: field.required,
-        currentValue: '',
+        currentValue: '', occupied: false,
         options: field.options.map((label, index) => ({ id: `${field.fieldKey}_o${index}`, label, value: label })),
         editable: !['file', 'readonly'].includes(type),
         framePath: [],

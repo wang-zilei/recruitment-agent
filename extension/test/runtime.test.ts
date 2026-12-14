@@ -7,7 +7,7 @@ import { actionAllowed, forbiddenControl, safeAddButton, scrubSnapshot } from '.
 import { excludedPage } from '../src/detector.js'
 import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
-import { feishuRecordCanAdvance, recordTaskCanAdvance, summarize } from '../src/runtime.js'
+import { feishuRecordCanAdvance, recordTaskCanAdvance, siteFieldFailureContinues, summarize } from '../src/runtime.js'
 import { isRecordGateLabel, isRecordContainer, compoundDateType, readBinding } from '../src/capture.js'
 import { mokaCaptureAdapter, mokaDateGroupKind } from '../src/platforms/moka/index.js'
 
@@ -92,6 +92,13 @@ test('ambiguous options stay manual and summaries retain partial results', () =>
   assert.equal(localOption([{ id: 'one', label: '河海大学成人教育学院', value: '' }], '河海大学'), undefined)
   assert.equal(localOption([{ id: 'id', label: '居民身份证', value: '居民身份证' }], '身份证')?.label, '居民身份证')
   assert.deepEqual(summarize([{ actionId: 'a', fieldId: 'f', status: 'filled', verified: true }, { actionId: 'b', fieldId: 'g', status: 'failed', verified: false }, { actionId: 'c', fieldId: 'h', status: 'manual', verified: false }]), { filled: 1, failed: 1, manual: 1, skipped: 0 })
+})
+
+test('a site field readback failure does not block later independent fields', () => {
+  assert.equal(siteFieldFailureContinues(true, 'set_date'), true)
+  assert.equal(siteFieldFailureContinues(true, 'set_text'), true)
+  assert.equal(siteFieldFailureContinues(true, 'add_record'), false)
+  assert.equal(siteFieldFailureContinues(false, 'set_date'), false)
 })
 
 test('a record advances on verified actions even when required manual fields remain', () => {

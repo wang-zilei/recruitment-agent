@@ -9,6 +9,8 @@ const occupied = 'kuaishou:existing_value'
 const occupiedRecord = 'kuaishou:existing_record'
 const addPrefix = 'kuaishou:add'
 const blankRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
+/** Inputs this run committed; a later verify must not fail them because another panel is open. */
+const committedDates = new WeakSet<HTMLInputElement>()
 
 type ControlKind = 'text' | 'textarea' | 'select' | 'multiselect' | 'school' | 'radio' | 'date' | 'date_range'
 type AliasKey = 'educationLevel' | 'gender' | 'idType' | 'nationality' | 'score' | 'author' | 'language' | 'ability'
@@ -564,13 +566,19 @@ async function chooseSelect(select: HTMLElement, value: string, signal: AbortSig
   const search = select.querySelector<HTMLInputElement>('.ant-select-selection-search-input')
   pointer(search || select.querySelector<HTMLElement>('.ant-select-selector') || select)
   if (!await until(select, () => !!dropdownFor(select), 1600, signal)) throw new Error('popup_not_opened')
-  if (search) {
-    typeInto(search, value)
-    await pause(select, 220, signal)
+  const wanted = normalizeOptionText(value)
+  const matchesNow = () => {
+    const dropdown = dropdownFor(select)
+    return dropdown ? optionNodes(dropdown).filter(node => normalizeOptionText(optionText(node)) === wanted) : []
   }
-  const dropdown = dropdownFor(select)
-  if (!dropdown) throw new Error('popup_not_opened')
-  const matches = optionNodes(dropdown).filter(node => normalizeOptionText(optionText(node)) === normalizeOptionText(value))
+  // A small dictionary renders every option, and a select without label filtering matches nothing once typed.
+  await until(select, () => !!dropdownFor(select) && optionNodes(dropdownFor(select)!).length > 0, 900, signal)
+  let matches = matchesNow()
+  if (matches.length !== 1 && search) {
+    typeInto(search, value)
+    await pause(select, 260, signal)
+    matches = matchesNow()
+  }
   if (matches.length !== 1) {
     closePopups(documentOf(select))
     throw new Error(matches.length ? 'ambiguous_option' : 'page_option_not_found')
@@ -637,12 +645,99 @@ function pickerInputs(element: HTMLElement): HTMLInputElement[] {
   return Array.from(picker.querySelectorAll<HTMLInputElement>('.ant-picker-input input'))
 }
 
-/** The picker input accepts a typed value and commits it on Enter, so no panel walk is needed. */
-async function writeDateInput(input: HTMLInputElement, value: string, signal: AbortSignal) {
-  typeInto(input, value)
-  await pause(input, 120, signal)
-  pressEnter(input)
+function pickerDropdownFor(input: HTMLElement): HTMLElement | undefined {
+  const document = documentOf(input)
+  const rect = input.getBoundingClientRect()
+  return Array.from(document.querySelectorAll<HTMLElement>('.ant-picker-dropdown'))
+    .filter(visible)
+    .sort((left, right) => Math.abs(left.getBoundingClientRect().top - rect.bottom) - Math.abs(right.getBoundingClientRect().top - rect.bottom))[0]
+}
+
+/** A range picker renders two panels, so every step must stay inside the panel that owns the active input. */
+function activePanel(input: HTMLInputElement): HTMLElement | undefined {
+  const dropdown = pickerDropdownFor(input)
+  if (!dropdown) return undefined
+  const focused = dropdown.querySelector<HTMLElement>('.ant-picker-panel-focused')
+  if (focused) return focused
+  const panels = Array.from(dropdown.querySelectorAll<HTMLElement>('.ant-picker-panel'))
+  if (panels.length <= 1) return panels[0]
+  const index = pickerInputs(input).indexOf(input)
+  return panels[Math.min(Math.max(index, 0), panels.length - 1)]
+}
+
+function panelCells(panel: HTMLElement): HTMLElement[] {
+  const inView = Array.from(panel.querySelectorAll<HTMLElement>('.ant-picker-cell-in-view .ant-picker-cell-inner')).filter(visible)
+  return inView.length ? inView : Array.from(panel.querySelectorAll<HTMLElement>('.ant-picker-cell-inner')).filter(visible)
+}
+
+function monthNumber(text: string): number {
+  const digits = /(\d{1,2})/.exec(text)
+  if (digits) return Number(digits[1])
+  return ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'].indexOf(text.replace(/月$/, '')) + 1
+}
+
+/** Clicking the input both opens the panel and makes it the active end of a range. */
+async function openPicker(input: HTMLInputElement, signal: AbortSignal, preserve = false): Promise<boolean> {
+  if (pickerDropdownFor(input) && !preserve) {
+    closePopups(documentOf(input))
+    await pause(input, 140, signal)
+  }
+  if (!pickerDropdownFor(input)) pointer(input)
+  return await until(input, () => !!pickerDropdownFor(input), 1600, signal)
+}
+
+async function pickDateInPanel(input: HTMLInputElement, value: string, signal: AbortSignal, preserve = false) {
+  const [year, month, day] = value.split('-').map(Number)
+  if (!year || !month || !day) throw new Error('date_precision_insufficient')
+  const panel = () => activePanel(input)
+  const cells = () => { const scope = panel(); return scope ? panelCells(scope) : [] }
+  const find = (wanted: (text: string) => boolean) => cells().filter(node => wanted(clean(node.textContent)))
+  if (!await openPicker(input, signal, preserve)) throw new Error('date_panel_missing')
+  const yearButton = panel()?.querySelector<HTMLElement>('.ant-picker-year-btn')
+  if (!yearButton) throw new Error('date_year_button_missing')
+  pointer(yearButton)
   await pause(input, 260, signal)
+  for (let step = 0; step < 40; step++) {
+    const years = cells().map(node => Number(clean(node.textContent))).filter(number => Number.isFinite(number))
+    if (!years.length) throw new Error('date_year_cells_missing')
+    const lowest = Math.min(...years)
+    const highest = Math.max(...years)
+    if (year >= lowest && year <= highest) break
+    const button = panel()?.querySelector<HTMLElement>(year < lowest ? '.ant-picker-header-super-prev-btn' : '.ant-picker-header-super-next-btn')
+    if (!button) throw new Error('date_decade_navigation_missing')
+    pointer(button)
+    await pause(input, 180, signal)
+    if (step === 39) throw new Error('date_out_of_range')
+  }
+  const yearCells = find(text => text === String(year))
+  if (yearCells.length !== 1) throw new Error('date_year_cell_missing')
+  pointer(yearCells[0])
+  await pause(input, 260, signal)
+  if (!await openPicker(input, signal, true)) throw new Error('date_panel_missing')
+  const monthCells = find(text => monthNumber(text) === month)
+  if (monthCells.length !== 1) throw new Error('date_month_cell_missing')
+  pointer(monthCells[0])
+  await pause(input, 260, signal)
+  if (!await openPicker(input, signal, true)) throw new Error('date_panel_missing')
+  const dayCells = find(text => text === String(day))
+  if (dayCells.length !== 1) throw new Error('date_day_cell_missing')
+  pointer(dayCells[0])
+  await pause(input, 340, signal)
+  committedDates.add(input)
+}
+
+/** A single date may commit from typed text, but only a closed panel proves the value was accepted. */
+async function writeDateInput(input: HTMLInputElement, value: string, signal: AbortSignal) {
+  if (!await openPicker(input, signal)) throw new Error('date_panel_missing')
+  typeInto(input, value)
+  await pause(input, 160, signal)
+  pressEnter(input)
+  await pause(input, 320, signal)
+  if (input.value.trim() === value && !pickerDropdownFor(input)) {
+    committedDates.add(input)
+    return
+  }
+  await pickDateInPanel(input, value, signal)
 }
 
 async function chooseDate(unit: Unit, value: string, signal: AbortSignal) {
@@ -654,9 +749,16 @@ async function chooseDate(unit: Unit, value: string, signal: AbortSignal) {
 async function chooseDateRange(unit: Unit, values: string[], signal: AbortSignal) {
   const inputs = pickerInputs(unit.element)
   if (inputs.length < 2) throw new Error('date_control_not_found')
-  await writeDateInput(inputs[0], values[0] || '', signal)
-  if (values[1]) await writeDateInput(inputs[1], values[1], signal)
-  await until(unit.element, () => !documentOf(unit.element).querySelector('.ant-picker-dropdown') || !visible(documentOf(unit.element).querySelector('.ant-picker-dropdown')!), 900, signal)
+  // A range keeps its panel open after the first value, so typed text can never prove a commit.
+  for (const [index, value] of values.entries()) {
+    if (!value) continue
+    if (!await openPicker(inputs[index], signal, index > 0)) throw new Error('date_panel_missing')
+    await pickDateInPanel(inputs[index], value, signal, index > 0)
+  }
+  if (pickerDropdownFor(unit.element)) {
+    closePopups(documentOf(unit.element))
+    await until(unit.element, () => !pickerDropdownFor(unit.element), 900, signal)
+  }
 }
 
 async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal) {
@@ -725,7 +827,14 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   const current = currentValue(unit.element, unit.spec)
   if (unit.spec.kind === 'date_range') {
     const inputs = pickerInputs(unit.element)
-    return inputs.length >= 2 && inputs[0].value.trim() === values[0] && inputs[1].value.trim() === (values[1] || '')
+    const committed = inputs.every(input => committedDates.has(input))
+    return inputs.length >= 2 && (committed || !pickerDropdownFor(unit.element))
+      && inputs[0].value.trim() === values[0] && inputs[1].value.trim() === (values[1] || '')
+  }
+  // An open panel means the typed text never committed, so the value must not count as written.
+  if (unit.spec.kind === 'date') {
+    const input = unit.element instanceof HTMLInputElement ? unit.element : pickerInputs(unit.element)[0]
+    return !!input && current === value && (committedDates.has(input) || !pickerDropdownFor(input))
   }
   if (unit.spec.kind === 'multiselect') return values.every(part => normalizeOptionText(current).includes(normalizeOptionText(part)))
   if (unit.spec.kind === 'radio' || unit.spec.kind === 'select' || unit.spec.kind === 'school') return normalizeOptionText(current) === normalizeOptionText(value)

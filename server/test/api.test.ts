@@ -29,7 +29,7 @@ test('workspace CRUD, active selection, backup readback and validated anonymous 
   assert.equal((await h.request('/v1/workspace', h.auth.token)).activeResumeId, null)
 })
 
-test('rules overwrite confirmed prefills but never use task position instead of resume facts', async t => {
+test('existing page values stay occupied and task position never replaces resume facts', async t => {
   const h = await harness(t)
   const page = snapshot([
     field('name', '姓名', { name: 'fullName', currentValue: '网站预填姓名' }),
@@ -39,12 +39,13 @@ test('rules overwrite confirmed prefills but never use task position instead of 
   ])
   const ready = await h.ready(page), plan = fillPlanSchema.parse(ready.plan)
   assert.equal(plan.modelMode, 'mock')
-  assert.equal(plan.actions.find(action => action.fieldId === 'name')?.value, h.resume.profile.basic.fullName)
+  assert.equal(plan.actions.find(action => action.fieldId === 'name'), undefined)
   assert.equal(plan.actions.find(action => action.fieldId === 'job'), undefined)
-  for (const id of ['authorization', 'id', 'job', 'file', 'captcha', 'password', 'consent']) {
+  for (const id of ['name', 'authorization', 'id', 'job', 'file', 'captcha', 'password', 'consent']) {
     assert.ok(plan.manualFields.some(item => item.fieldId === id))
     assert.ok(!plan.actions.some(action => action.fieldId === id))
   }
+  assert.equal(plan.manualFields.find(item => item.fieldId === 'name')?.reason, 'existing_value_preserved')
   const disk = await readFile(h.dataFile, 'utf8')
   assert.ok(!disk.includes('TEST_PREFILLED_NAME') && !disk.includes('TEST_EXISTING_VALUE'))
   assert.ok(!disk.includes('discarded') && !disk.includes('#token'))

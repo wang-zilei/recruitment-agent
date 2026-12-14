@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>腾讯校招简历脱敏样本</title>
+  <style>
+    body { font: 14px sans-serif; margin: 20px; }
+    .send_box { border-top: 1px solid #ddd; padding: 12px 0; }
+    .info_box { margin: 8px 0; }
+    .subtitle { display: inline-block; width: 160px; }
+    .subtitle.must::after { content: " *"; color: #f00; }
+    .el-select, .el-cascader, .el-date-editor, .el-dropdown { display: inline-block; position: relative; }
+    .el-select-dropdown, .el-cascader__dropdown, .el-dropdown-menu, .el-picker-panel { background: #fff; border: 1px solid #888; padding: 4px; position: absolute; z-index: 20; }
+    .el-select-dropdown__item, .el-cascader-node, .el-dropdown-menu__item { display: block; cursor: pointer; padding: 3px 6px; }
+    .el-year-table td, .el-month-table td, .el-date-table td { cursor: pointer; padding: 2px 5px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<ul class="send_list">
+  <li class="send_box" id="page-resume-sections2">
+    <div class="send_title"><span>基础信息</span></div>
+    <div class="send_content"><div class="info_list">
+      <div class="info_box person-name"><div class="subtitle must">姓名</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="25" placeholder="请输入姓名"></div></div></div>
+      <div class="info_box sex-scroll"><div class="subtitle must">性别</div><div class="input_box">
+        <label class="el-radio"><span class="el-radio__input"><input type="radio" name="sex"><span class="el-radio__inner"></span></span><span class="el-radio__label">男</span></label>
+        <label class="el-radio"><span class="el-radio__input"><input type="radio" name="sex"><span class="el-radio__inner"></span></span><span class="el-radio__label">女</span></label>
+      </div></div>
+      <div class="info_box nationality"><div class="subtitleBold">证件信息</div><div class="subtitle must">国家/地区</div><div class="input_box"><div class="el-select">
+        <div class="el-input"><input class="el-input__inner" placeholder="请选择您的国家/地区"></div>
+        <div class="el-select-dropdown el-popper" style="display:none"><ul>
+          <li class="el-select-dropdown__item">中国</li><li class="el-select-dropdown__item">美国</li>
+        </ul></div>
+      </div></div></div>
+      <div class="info_box identity"><div class="subtitle must">个人证件</div><div class="input_box">
+        <div class="el-dropdown"><span class="el-dropdown-link"><span class="place-select">请选择</span><i class="el-icon-arrow-down"></i></span>
+          <ul class="el-dropdown-menu el-popper" style="display:none">
+            <li class="el-dropdown-menu__item">中国-居民身份证</li><li class="el-dropdown-menu__item">护照</li><li class="el-dropdown-menu__item">其他</li>
+          </ul>
+        </div>
+        <div class="el-input"><input class="el-input__inner" maxlength="20" placeholder="请填写您的证件号码"></div>
+      </div></div>
+      <div class="info_box phone"><div class="subtitle must">手机号码</div><div class="input_box">
+        <div class="el-select my-selent-phone"><div class="el-input"><input class="el-input__inner"></div>
+          <div class="el-select-dropdown el-popper" style="display:none"><ul><li class="el-select-dropdown__item">+86</li></ul></div>
+        </div>
+        <div class="el-input"><input class="el-input__inner" maxlength="13" placeholder="请填写您的手机号码"></div>
+      </div></div>
+      <div class="info_box email"><div class="subtitle must">邮箱</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="50" placeholder="请输入邮箱地址"></div></div></div>
+      <div class="info_box currentLocation"><div class="subtitle must">当前所处地</div><div class="input_box"><div class="el-cascader">
+        <div class="el-input"><input class="el-input__inner" placeholder="请选择当前所处地"></div>
+        <div class="el-cascader__dropdown el-popper" style="display:none">
+          <ul class="el-cascader-menu"><li class="el-cascader-node"><span class="el-cascader-node__label">中国大陆</span></li><li class="el-cascader-node"><span class="el-cascader-node__label">亚太</span></li></ul>
+          <ul class="el-cascader-menu"></ul>
+          <ul class="el-cascader-menu"></ul>
+        </div>
+      </div></div></div>
+      <div class="info_box wechat"><div class="subtitle">微信号</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="40" placeholder="请输入微信号"></div></div></div>
+      <div class="info_box qq"><div class="subtitle">QQ号</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="15" placeholder="请输入QQ号"></div></div></div>
+      <div class="info_box linkman"><div class="subtitle">紧急联系人</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="15" placeholder="请输入紧急联系人姓名"></div></div></div>
+      <div class="info_box linkmanPhone"><div class="subtitle">紧急联系人电话</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="13" placeholder="请输入紧急联系人电话"></div></div></div>
+    </div></div>
+  </li>
+
+  <li class="send_box" id="page-resume-sections3">
+    <div class="send_title"><span>意向信息</span></div>
+    <div class="send_content"><div class="info_list">
+      <div class="info_box jobCity"><div class="subtitle must">期望工作城市</div><div class="input_box"><div class="el-select">
+        <div class="el-input"><input class="el-input__inner" placeholder="请选择期望工作城市（至多三个）"></div>
+        <div class="el-select-dropdown el-popper" style="display:none"><ul><li class="el-select-dropdown__item">广州</li><li class="el-select-dropdown__item">深圳</li></ul></div>
+      </div></div></div>
+      <div class="info_box applicantGroup"><div class="subtitle must">感兴趣的事业群</div><div class="input_box"><div class="el-select">
+        <div class="el-input"><input class="el-input__inner" placeholder="请选择感兴趣的事业群"></div>
+        <div class="el-select-dropdown el-popper" style="display:none"><ul><li class="el-select-dropdown__item">CSIG</li></ul></div>
+      </div></div></div>
+    </div></div>
+  </li>
+
+  <li class="send_box" id="page-resume-sections4">
+    <div class="send_title"><span>教育经历</span></div>
+    <div class="send_content">
+      <div class="experience_box">
+        <div class="experience_title"><span>当前教育经历</span></div>
+        <div class="info_list">
+          <div class="info_box"><div class="subtitle must">学历</div><div class="input_box"><div class="el-select">
+            <div class="el-input"><input class="el-input__inner" placeholder="请选择学历"></div>
+            <div class="el-select-dropdown el-popper" style="display:none"><ul>
+              <li class="el-select-dropdown__item">本科</li><li class="el-select-dropdown__item">硕士研究生</li><li class="el-select-dropdown__item">博士研究生</li><li class="el-select-dropdown__item">高中</li><li class="el-select-dropdown__item">大专</li>
+            </ul></div>
+          </div></div></div>
+          <div class="info_box"><div class="subtitle must">学校名称</div><div class="input_box"><div class="select"><input class="inp el-input__inner" maxlength="100" placeholder="请输入学校名称"><ul class="content_my" style="display:none"></ul></div></div></div>
+          <div class="info_box"><div class="subtitle must">目前就读地</div><div class="input_box"><div class="el-cascader">
+            <div class="el-input"><input class="el-input__inner" placeholder="请选择目前就读地"></div>
+            <div class="el-cascader__dropdown el-popper" style="display:none">
+              <ul class="el-cascader-menu"><li class="el-cascader-node"><span class="el-cascader-node__label">中国大陆</span></li><li class="el-cascader-node"><span class="el-cascader-node__label">亚太</span></li></ul>
+              <ul class="el-cascader-menu"></ul><ul class="el-cascader-menu"></ul>
+            </div>
+          </div></div></div>
+          <div class="info_box"><div class="subtitle must">起止时间</div><div class="input_box">
+            <div class="el-date-editor el-input el-date-editor--date"><div class="el-input__inner-wrap"><input class="el-input__inner" placeholder="选择日期"></div></div>
+            <span class="time-center-line"> - </span>
+            <div class="el-date-editor el-input el-date-editor--date"><div class="el-input__inner-wrap"><input class="el-input__inner" placeholder="选择日期"></div></div>
+          </div></div>
+          <div class="info_box edu-college"><div class="subtitle must">院系</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="100" placeholder="请输入院系"></div></div></div>
+          <div class="info_box edu-major"><div class="subtitle must">专业</div><div class="input_box"><div class="select"><input class="inp el-input__inner" maxlength="100" placeholder="请输入专业"><ul class="content_my" style="display:none"></ul></div></div></div>
+          <div class="info_box"><div class="subtitle">成绩排名</div><div class="input_box"><div class="el-select">
+            <div class="el-input"><input class="el-input__inner" placeholder="请选择成绩排名"></div>
+            <div class="el-select-dropdown el-popper" style="display:none"><ul><li class="el-select-dropdown__item">前5%</li><li class="el-select-dropdown__item">前10%</li><li class="el-select-dropdown__item">前20%</li><li class="el-select-dropdown__item">其他</li></ul></div>
+          </div></div></div>
+          <div class="info_box"><div class="subtitle">GPA-GPA</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="50" placeholder="请输入你的绩点"></div></div></div>
+          <div class="info_box"><div class="subtitle">GPA-BASE</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="50" placeholder="请输入你所在院校的满绩绩点"></div></div></div>
+          <div class="education_more" style="display:none">
+            <div class="info_box"><div class="subtitle">导师</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="50" placeholder="请输入导师"></div></div></div>
+            <div class="info_box"><div class="subtitle">实验室</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="50" placeholder="请输入实验室"></div></div></div>
+            <div class="info_box"><div class="subtitle">研究方向</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="50" placeholder="请输入研究方向"></div></div></div>
+            <div class="info_box"><div class="subtitle">论文</div><div class="input_box"><div class="el-textarea"><textarea class="el-textarea__inner" maxlength="1000" placeholder="请输入已发表论文"></textarea></div></div></div>
+          </div>
+          <div class="info_box"><button class="el-button el-button--text" type="button" data-role="more">更多</button></div>
+          <div class="info_box"><button class="el-button el-button--text" id="add_btn" type="button" data-role="add">添加学历</button></div>
+        </div>
+      </div>
+    </div>
+  </li>
+
+  <li class="send_box" id="page-resume-sections5">
+    <div class="send_title"><span>实习经历</span></div>
+    <div class="send_content">
+      <div class="experience_box">
+        <div class="info_list">
+          <div class="experience_title"><span>实习经历-1</span></div>
+          <div class="info_box"><div class="subtitle must">公司</div><div class="input_box"><div class="select"><input class="inp el-input__inner" maxlength="100" placeholder="请输入实习公司"><ul class="content_my" style="display:none"></ul></div></div></div>
+          <div class="info_box"><div class="subtitle must">职位</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="100" placeholder="请输入职位"></div></div></div>
+          <div class="info_box"><div class="subtitle must">起止时间</div><div class="input_box">
+            <div class="el-date-editor el-input el-date-editor--date"><div class="el-input__inner-wrap"><input class="el-input__inner" placeholder="选择日期"></div></div>
+            <span class="time-center-line"> - </span>
+            <div class="el-date-editor el-input el-date-editor--date"><div class="el-input__inner-wrap"><input class="el-input__inner" placeholder="选择日期"></div></div>
+            <label class="el-checkbox sofar_check"><span class="el-checkbox__input"><input type="checkbox"><span class="el-checkbox__inner"></span></span><span class="el-checkbox__label">至今</span></label>
+          </div></div>
+          <div class="info_box"><div class="subtitle">描述</div><div class="input_box"><div class="el-textarea"><textarea class="el-textarea__inner" maxlength="1000" placeholder="请输入描述内容"></textarea></div></div></div>
+        </div>
+        <div class="info_box"><button class="el-button el-button--text" id="add_btn" type="button" data-role="add">添加实习经历</button></div>
+      </div>
+    </div>
+  </li>
+
+  <li class="send_box" id="page-resume-sections8">
+    <div class="send_title"><span>获奖信息</span></div>
+    <div class="send_content">
+      <div class="experience_box">
+        <div class="info_list">
+          <div class="experience_title"><span>获奖信息-1</span></div>
+          <div class="info_box"><div class="subtitle must">获奖类型</div><div class="input_box"><div class="el-select">
+            <div class="el-input"><input class="el-input__inner" placeholder="请选择"></div>
+            <div class="el-select-dropdown el-popper" style="display:none"><ul><li class="el-select-dropdown__item">奖学金</li><li class="el-select-dropdown__item">竞赛获奖</li><li class="el-select-dropdown__item">其他</li></ul></div>
+          </div></div></div>
+          <div class="info_box prize-name"><div class="subtitle must">奖项名称</div><div class="input_box" data-role="prize-name">
+            <div class="el-input"><input class="el-input__inner" maxlength="100" placeholder="请输入奖项名称"></div>
+          </div></div>
+          <div class="info_box"><div class="subtitle must">获奖时间</div><div class="input_box">
+            <div class="el-date-editor el-input el-date-editor--year"><div class="el-input__inner-wrap"><input class="el-input__inner" placeholder="请选择获奖时间"></div></div>
+          </div></div>
+          <div class="info_box"><div class="subtitle">奖项说明</div><div class="input_box"><div class="el-textarea"><textarea class="el-textarea__inner" maxlength="500" placeholder="请输入奖项说明"></textarea></div></div></div>
+        </div>
+        <div class="info_box"><button class="el-button el-button--text" id="add_btn" type="button" data-role="add">添加获奖信息</button></div>
+      </div>
+    </div>
+  </li>
+
+  <li class="send_box" id="page-resume-sections10">
+    <div class="send_title"><span>语言能力</span></div>
+    <div class="send_content"><div class="info_list">
+      <div class="info_box"><div class="subtitle">外语考试/等级</div><div class="input_box">
+        <div class="el-dropdown"><span class="el-dropdown-link"><span class="place-select">请选择</span><i class="el-icon-arrow-down"></i></span>
+          <ul class="el-dropdown-menu el-popper" style="display:none">
+            <li class="el-dropdown-menu__item">请选择</li><li class="el-dropdown-menu__item">CET-4</li><li class="el-dropdown-menu__item">CET-6</li><li class="el-dropdown-menu__item">TOEFL</li><li class="el-dropdown-menu__item">IELTS</li>
+          </ul>
+        </div>
+        <div class="el-input"><input class="el-input__inner" maxlength="20" placeholder="请填写分数"></div>
+      </div></div>
+      <div class="info_box"><div class="subtitle">开发语言</div><div class="input_box"><div class="el-select">
+        <div class="el-input"><input class="el-input__inner" placeholder="请输入你擅长的开发语言"></div>
+        <div class="el-select-dropdown el-popper" style="display:none"><ul><li class="el-select-dropdown__item">Python</li><li class="el-select-dropdown__item">Java</li></ul></div>
+      </div></div></div>
+    </div></div>
+  </li>
+
+  <li class="send_box" id="page-resume-sections11">
+    <div class="send_title"><span>作品或个人主页</span></div>
+    <div class="send_content">
+      <div class="experience_box">
+        <div class="info_list">
+          <div class="portfolio-template" data-template="portfolio" style="display:none">
+            <div class="experience_title"><span>作品链接-1</span></div>
+            <div class="info_box accessory_link_0"><div class="subtitle must">作品名称</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="100" placeholder="请输入作品名称"></div></div></div>
+            <div class="info_box"><div class="subtitle must">作品链接</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="100" placeholder="请输入作品链接"></div></div></div>
+            <div class="info_box"><div class="subtitle">密码或提取码</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="100" placeholder="请输入密码或提取码"></div></div></div>
+          </div>
+          <div class="info_box"><button class="el-button el-button--text" id="add_btn" type="button" data-role="add">添加作品链接</button></div>
+          <div class="info_box"><div class="subtitle">个人主页链接</div><div class="input_box"><div class="el-input"><input class="el-input__inner" maxlength="100" placeholder="请输入个人主页超链接"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </li>
+
+  <li class="send_box" id="page-resume-sections13">
+    <div class="send_title"><span>其他关键信息</span></div>
+    <div class="send_content"><div class="info_list">
+      <div class="info_box"><div class="subtitle">补充信息</div><div class="input_box"><div class="el-textarea"><textarea class="el-textarea__inner" maxlength="500" placeholder="请输入其他相关信息"></textarea></div></div></div>
+    </div></div>
+  </li>
+</ul>
+
+<div class="send_bottom isFixed">
+  <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox"><span class="el-checkbox__inner"></span></span><span class="el-checkbox__label">我已阅读并同意</span></label>
+  <button class="el-button el-button--primary" type="button" data-role="submit">提交简历</button>
+  <button class="el-button cancle el-button--default" type="button" data-role="cancel">取消</button>
+</div>
+
+<script>
+(function () {
+  const qa = (selector, root) => Array.from((root || document).querySelectorAll(selector));
+  const show = node => { if (node) node.style.display = 'block'; };
+  const hide = node => { if (node) node.style.display = 'none'; };
+  const fire = (node, type) => node.dispatchEvent(new Event(type, { bubbles: true }));
+  const months = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+  const cascadeData = {
+    '中国大陆': { '北京市': { '北京市': null }, '上海市': { '上海市': null }, '广东省': { '广州市': null, '深圳市': null } },
+    '亚太': { '日本': { '东京': null }, '新加坡': { '新加坡': null } },
+  };
+  const awardNames = ['美国大学生数学建模竞赛', '全国大学生数学建模竞赛', '蓝桥杯大赛', '其他'];
+  let submitted = false;
+  window.__tencentFixture = { submitted: () => submitted };
+
+  function panelFor(editor) {
+    let panel = editor.querySelector('.el-picker-panel');
+    if (panel) return panel;
+    const isYear = editor.classList.contains('el-date-editor--year');
+    const years = [];
+    for (let year = 2010; year <= 2030; year++) years.push('<td class="available"><a class="cell">' + year + '</a></td>');
+    const monthCells = months.map(month => '<td><a class="cell">' + month + '</a></td>').join('');
+    const dayCells = [];
+    for (let day = 1; day <= 31; day++) dayCells.push('<td class="available"><div><span class="cell">' + day + '</span></div></td>');
+    panel = document.createElement('div');
+    panel.className = 'el-picker-panel el-date-picker el-popper';
+    panel.style.display = 'none';
+    panel.dataset.role = 'panel';
+    panel.innerHTML =
+      '<div class="el-picker-panel__header">' +
+      '<button class="el-picker-panel__icon-btn el-date-picker__prev-btn el-icon-d-arrow-left" type="button"></button>' +
+      '<span class="el-date-picker__header-label">2024 年</span>' +
+      '<span class="el-date-picker__header-label">6 月</span>' +
+      '<button class="el-picker-panel__icon-btn el-date-picker__next-btn el-icon-d-arrow-right" type="button"></button>' +
+      '</div>' +
+      '<table class="el-year-table"><tbody><tr>' + years.join('') + '</tr></tbody></table>' +
+      '<table class="el-month-table" style="display:none"><tbody><tr>' + monthCells + '</tr></tbody></table>' +
+      '<table class="el-date-table" style="display:none"><tbody><tr>' + dayCells.join('') + '</tr></tbody></table>';
+    editor.appendChild(panel);
+    if (isYear) { show(panel.querySelector('.el-year-table')); hide(panel.querySelector('.el-month-table')); hide(panel.querySelector('.el-date-table')); }
+    return panel;
+  }
+
+  function setInput(input, value) {
+    input.value = value;
+    fire(input, 'input');
+    fire(input, 'change');
+  }
+
+  function onLevelChange(section, value, record) {
+    record = record || section.querySelector('.experience_box');
+    const college = record.querySelector('.edu-college');
+    const major = record.querySelector('.edu-major');
+    const more = record.querySelector('.education_more');
+    const toggle = record.querySelector('[data-role="more"]');
+    const hidden = value === '高中';
+    if (college) college.style.display = hidden ? 'none' : '';
+    if (major) major.style.display = hidden ? 'none' : '';
+    if (value === '硕士研究生' || value === '博士研究生') { show(more); if (toggle) toggle.textContent = '收起'; }
+  }
+
+  function onPrizeTypeChange(record, value) {
+    const box = record.querySelector('[data-role="prize-name"]');
+    if (!box) return;
+    if (value === '竞赛获奖') {
+      box.innerHTML = '<div class="el-select"><div class="el-input"><input class="el-input__inner" placeholder="请输入奖项名称"></div>' +
+        '<div class="el-select-dropdown el-popper" style="display:none"><ul>' +
+        awardNames.map(name => '<li class="el-select-dropdown__item">' + name + '</li>').join('') +
+        '</ul></div></div>';
+    } else {
+      box.innerHTML = '<div class="el-input"><input class="el-input__inner" maxlength="100" placeholder="请输入奖项名称"></div>';
+    }
+  }
+
+  document.addEventListener('focus', event => {
+    const input = event.target.closest && event.target.closest('.el-date-editor input.el-input__inner');
+    if (!input) return;
+    const editor = input.closest('.el-date-editor');
+    qa('.el-picker-panel').forEach(hide);
+    const panel = panelFor(editor);
+    show(panel);
+    panel.dataset.mode = editor.classList.contains('el-date-editor--year') ? 'year' : 'date';
+    if (panel.dataset.mode === 'date') { hide(panel.querySelector('.el-year-table')); show(panel.querySelector('.el-date-table')); }
+  }, true);
+
+  document.addEventListener('click', event => {
+    const target = event.target;
+    if (target.closest('[data-role="submit"]')) { submitted = true; return; }
+    const addButton = target.closest('[data-role="add"]');
+    if (addButton) {
+      const section = addButton.closest('.send_box');
+      const template = section.querySelector('[data-template]');
+      if (template) {
+        const clone = template.cloneNode(true);
+        clone.removeAttribute('data-template');
+        clone.classList.add('box-continer');
+        clone.style.display = '';
+        qa('input, textarea', clone).forEach(node => { node.value = ''; });
+        section.querySelector('.info_list').insertBefore(clone, addButton.closest('.info_box'));
+        return;
+      }
+      const recordSelector = section.id === 'page-resume-sections4' ? '.experience_box' : '.experience_box > .info_list';
+      const records = qa(recordSelector, section);
+      const source = records[records.length - 1];
+      const clone = source.cloneNode(true);
+      qa('.el-select-dropdown, .el-cascader__dropdown, .el-dropdown-menu, .el-picker-panel', clone).forEach(node => { node.style.display = 'none'; });
+      qa('input, textarea', clone).forEach(node => { node.value = ''; if (node.type === 'checkbox' || node.type === 'radio') node.checked = false; });
+      qa('.el-radio, .el-checkbox', clone).forEach(node => node.classList.remove('is-checked'));
+      if (section.id === 'page-resume-sections4') source.parentElement.appendChild(clone);
+      else source.parentElement.insertBefore(clone, addButton.closest('.info_box'));
+      return;
+    }
+    const moreButton = target.closest('[data-role="more"]');
+    if (moreButton) {
+      const more = moreButton.closest('.info_list').querySelector('.education_more');
+      if (more.style.display === 'none') { show(more); moreButton.textContent = '收起'; }
+      else { hide(more); moreButton.textContent = '更多'; }
+      return;
+    }
+    const selectInput = target.closest('.el-select input.el-input__inner');
+    if (selectInput) {
+      const select = selectInput.closest('.el-select');
+      qa('.el-select-dropdown').forEach(hide);
+      show(select.querySelector('.el-select-dropdown'));
+      return;
+    }
+    const option = target.closest('.el-select-dropdown__item');
+    if (option) {
+      const select = option.closest('.el-select');
+      const input = select.querySelector('input.el-input__inner');
+      setInput(input, option.textContent.trim());
+      hide(select.querySelector('.el-select-dropdown'));
+      const section = select.closest('.send_box');
+      if (section && section.id === 'page-resume-sections4' && select.closest('.info_box').querySelector('.subtitle').textContent.trim() === '学历') onLevelChange(section, input.value, select.closest('.experience_box'));
+      if (section && section.id === 'page-resume-sections8') {
+        const box = select.closest('.info_box');
+        if (box.querySelector('.subtitle').textContent.trim() === '获奖类型') onPrizeTypeChange(select.closest('.info_list'), input.value);
+      }
+      return;
+    }
+    const dropdownLink = target.closest('.el-dropdown-link');
+    if (dropdownLink) {
+      qa('.el-dropdown-menu').forEach(hide);
+      show(dropdownLink.closest('.el-dropdown').querySelector('.el-dropdown-menu'));
+      return;
+    }
+    const dropdownItem = target.closest('.el-dropdown-menu__item');
+    if (dropdownItem) {
+      const dropdown = dropdownItem.closest('.el-dropdown');
+      const link = dropdown.querySelector('.el-dropdown-link');
+      const text = dropdownItem.textContent.trim();
+      link.innerHTML = (text === '请选择' ? '<span class="place-select">请选择</span>' : text) + '<i class="el-icon-arrow-down"></i>';
+      hide(dropdown.querySelector('.el-dropdown-menu'));
+      return;
+    }
+    const cascaderInput = target.closest('.el-cascader input.el-input__inner');
+    if (cascaderInput) {
+      const cascader = cascaderInput.closest('.el-cascader');
+      qa('.el-cascader__dropdown').forEach(hide);
+      show(cascader.querySelector('.el-cascader__dropdown'));
+      return;
+    }
+    const node = target.closest('.el-cascader-node');
+    if (node) {
+      const dropdown = node.closest('.el-cascader__dropdown');
+      const menus = qa('.el-cascader-menu', dropdown);
+      const index = menus.findIndex(menu => menu.contains(node));
+      const label = node.textContent.trim();
+      const path = (dropdown.dataset.path || '').split('|').filter(Boolean);
+      path.length = index;
+      path.push(label);
+      dropdown.dataset.path = path.join('|');
+      const resolved = path.reduce((acc, part) => (acc && acc[part] !== undefined ? acc[part] : null), cascadeData);
+      if (resolved && typeof resolved === 'object') {
+        const next = menus[index + 1];
+        if (next) next.innerHTML = Object.keys(resolved).map(child => '<li class="el-cascader-node"><span class="el-cascader-node__label">' + child + '</span></li>').join('');
+        for (let rest = index + 2; rest < menus.length; rest++) menus[rest].innerHTML = '';
+      } else {
+        const input = dropdown.closest('.el-cascader').querySelector('input.el-input__inner');
+        setInput(input, path.join(' / '));
+        hide(dropdown);
+      }
+      return;
+    }
+    const headerLabel = target.closest('.el-date-picker__header-label');
+    if (headerLabel) {
+      const panel = headerLabel.closest('.el-picker-panel');
+      show(panel.querySelector('.el-year-table'));
+      hide(panel.querySelector('.el-month-table'));
+      hide(panel.querySelector('.el-date-table'));
+      return;
+    }
+    const yearCell = target.closest('.el-year-table td');
+    if (yearCell) {
+      const panel = yearCell.closest('.el-picker-panel');
+      const year = yearCell.textContent.trim();
+      panel.dataset.year = year;
+      if (panel.dataset.mode === 'year') {
+        const input = panel.closest('.el-date-editor').querySelector('input.el-input__inner');
+        setInput(input, year);
+        hide(panel);
+      } else {
+        hide(panel.querySelector('.el-year-table'));
+        show(panel.querySelector('.el-month-table'));
+        hide(panel.querySelector('.el-date-table'));
+      }
+      return;
+    }
+    const monthCell = target.closest('.el-month-table td');
+    if (monthCell) {
+      const panel = monthCell.closest('.el-picker-panel');
+      panel.dataset.month = String(months.indexOf(monthCell.textContent.trim()) + 1).padStart(2, '0');
+      hide(panel.querySelector('.el-month-table'));
+      show(panel.querySelector('.el-date-table'));
+      return;
+    }
+    const dayCell = target.closest('.el-date-table td');
+    if (dayCell) {
+      const panel = dayCell.closest('.el-picker-panel');
+      const day = String(Number(dayCell.textContent.trim())).padStart(2, '0');
+      const input = panel.closest('.el-date-editor').querySelector('input.el-input__inner');
+      setInput(input, (panel.dataset.year || '2024') + '-' + (panel.dataset.month || '06') + '-' + day);
+      hide(panel);
+      return;
+    }
+    const radio = target.closest('.el-radio');
+    if (radio) {
+      const group = radio.closest('.input_box');
+      qa('.el-radio', group).forEach(item => item.classList.remove('is-checked'));
+      radio.classList.add('is-checked');
+      const input = radio.querySelector('input[type="radio"]');
+      if (input) input.checked = true;
+      return;
+    }
+    const checkbox = target.closest('.el-checkbox');
+    if (checkbox) {
+      // label 默认会把点击转发给内部 input，导致同一次点击触发两次切换。
+      event.preventDefault();
+      const input = checkbox.querySelector('input[type="checkbox"]');
+      const next = !checkbox.classList.contains('is-checked');
+      checkbox.classList.toggle('is-checked', next);
+      if (input) input.checked = next;
+      const box = checkbox.closest('.info_box');
+      if (box && checkbox.classList.contains('sofar_check')) {
+        const editors = qa('.el-date-editor input.el-input__inner', box);
+        if (editors[1]) { editors[1].disabled = next; editors[1].value = ''; }
+      }
+      return;
+    }
+  });
+})();
+</script>
+</body>
+</html>

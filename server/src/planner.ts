@@ -110,6 +110,7 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     if (field.semanticRole === 'record_gate') continue
     const manual = (reason: string) => { manualFields.push({ fieldId: field.fieldId, reason }) }
     if (prohibited(field) || !field.editable) { manual('user_only_control'); continue }
+    if (field.occupied) { manual('existing_value_preserved'); continue }
     const path = mapping.canonicalPath
 
     if (path?.startsWith('portfolio[].file')) { manual('file_metadata_local_only'); continue }
@@ -163,7 +164,20 @@ export function safeMapping(snapshot: PageSnapshot, field: FieldSnapshot, path: 
 
 
 export function modelFields(snapshot: PageSnapshot, ids: Set<string>) {
-  return snapshot.fields.filter(field => ids.has(field.fieldId) && !prohibited(field) && field.editable).map(field => ({ fieldId: field.fieldId, label: field.label, section: canonicalGroup(snapshot, field), recordIndex: field.recordIndex, controlType: field.controlType, options: field.options }))
+  const sections = new Map(snapshot.sections.map(section => [section.sectionId, section.label]))
+  return snapshot.fields.filter(field => ids.has(field.fieldId) && !prohibited(field) && field.editable).map(field => ({
+    fieldId: field.fieldId,
+    label: field.label,
+    placeholder: field.placeholder,
+    ariaLabel: field.ariaLabel,
+    name: field.name,
+    section: canonicalGroup(snapshot, field),
+    sectionLabel: sections.get(field.sectionId),
+    neighborLabels: snapshot.fields.filter(item => item.sectionId === field.sectionId && item.recordIndex === field.recordIndex && item.fieldId !== field.fieldId && item.editable).slice(0, 20).map(item => item.label).filter(Boolean),
+    recordIndex: field.recordIndex,
+    controlType: field.controlType,
+    options: field.options,
+  }))
 }
 
 export const catalogMetadata = [...fieldCatalog.filter(field => !field.legacy && !field.sensitive && !field.path.startsWith('portfolio[].file')), ...derivedFields].map(({ path, label }) => ({ path, label, group: path.startsWith('derived.') ? '基本信息' : groupLabels[path.split(/[.[]/)[0] as keyof typeof groupLabels] }))

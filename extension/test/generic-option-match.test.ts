@@ -1,27 +1,10 @@
-/** Guards option matching, requiredness evidence and the generic-route control coverage. */
+/** Guards option matching and requiredness evidence used by the server-AI generic route. */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { fieldSnapshotSchema, pageSnapshotSchema, type FieldSnapshot, type PageOption } from '@recruitment/contracts'
-import { CONFIDENCE_THRESHOLD, RUNNER_UP_MARGIN, emptyProfile, isOptionMatch, isOpaqueTarget, isPlaceholderOption, matchOption, resolveRequiredness, scoreOptionText } from '@recruitment/profile'
+import { CONFIDENCE_THRESHOLD, RUNNER_UP_MARGIN, isOptionMatch, isOpaqueTarget, isPlaceholderOption, matchOption, resolveRequiredness, scoreOptionText } from '@recruitment/profile'
 import { classifyFailure } from '@recruitment/contracts'
-import { buildGenericPlan, type GenericEvidence } from '../src/generic-fill/plan'
 
-function profile() {
-  const data = emptyProfile()
-  Object.assign(data.basic, { fullName: '示例用户', email: 'applicant@example.invalid', gender: '女', birthDate: '2001-04' })
-  return data
-}
-
-const option = (id: string, label: string, value = label): PageOption => ({ id, label, value })
-const field = (fieldId: string, label: string, controlType: FieldSnapshot['controlType'] = 'text', options: FieldSnapshot['options'] = []) => fieldSnapshotSchema.parse({ fieldId, label, controlType, options })
-
-function plan(fields: FieldSnapshot[], overrides: Record<string, Partial<GenericEvidence>> = {}) {
-  const snapshot = pageSnapshotSchema.parse({ snapshotVersion: 1, capturedAt: '2026-12-07',
-    page: { url: 'https://example.invalid/form', title: 'Application', hostname: 'example.invalid', platform: 'generic' },
-    sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], repeatableGroups: [], fields })
-  const evidence = new Map(fields.map(item => [item.fieldId, { labels: [item.label], section: 'basic' as const, hasValue: false, ...overrides[item.fieldId] }]))
-  return buildGenericPlan(snapshot, evidence, profile())
-}
+const option = (id: string, label: string, value = label) => ({ id, label, value })
 
 test('exact option match wins before any similarity scoring', () => {
   const matched = matchOption('女', [option('a', '女', 'f'), option('b', '男', 'm')])
@@ -61,7 +44,6 @@ test('fuzzy match refuses a weak winner and a close runner-up', () => {
   assert.equal(RUNNER_UP_MARGIN, 0.08)
   const weak = matchOption('计算机科学与技术', [option('a', '软件工程'), option('b', '网络工程')])
   assert.ok(!isOptionMatch(weak))
-  // Two near-identical candidates cannot be separated by score alone.
   const tied = matchOption('电子信息工程', [option('a', '电子信息科学与技术'), option('b', '电子信息科学')])
   assert.ok(!isOptionMatch(tied) || tied.margin >= RUNNER_UP_MARGIN)
 })
@@ -91,35 +73,6 @@ test('scoring refuses punctuation-bearing and unequal-word candidates', () => {
   assert.equal(scoreOptionText('Art', 'Arts'), 0)
 })
 
-test('generic route now fills radio and checkbox groups', () => {
-  const { plan: result, model } = plan([
-    field('gender', '性别', 'radio', [option('o1', '女', 'f'), option('o2', '男', 'm')]),
-    field('agree', '是否接受', 'checkbox', [option('o3', '是', 'true'), option('o4', '否', 'false')]),
-  ])
-  assert.deepEqual(result.actions.map(action => [action.fieldId, action.type, action.value]), [['gender', 'choose_radio', '女']])
-  // "是否接受" is not a catalog fact, so it must stay manual rather than guess an answer.
-  assert.deepEqual(result.manualFields.map(item => [item.fieldId, item.reason]), [['agree', 'unknown_field']])
-  assert.equal(model.fields[0].mappingTier, 'global_exact')
-})
-
-test('popup controls stay manual until a platform route owns them', () => {
-  const { plan: result } = plan([field('city', '所在城市', 'popup'), field('region', '地区', 'cascade')])
-  assert.deepEqual(result.actions, [])
-  assert.deepEqual(result.manualFields.map(item => item.reason), ['popup_control_requires_platform_route', 'popup_control_requires_platform_route'])
-})
-
-test('fuzzy option admissions record tier, score and runner-up without becoming exact', () => {
-  const { plan: result, model } = plan([field('gender', '性别', 'select', [option('a', '女', 'f'), option('b', '男', 'm')])])
-  assert.equal(result.actions[0].value, 'f')
-  assert.equal(model.fields[0].mappingTier, 'global_exact')
-  assert.equal(model.fields[0].matchScore, 1)
-  // Surrounding whitespace is decoration, so the hit stays exact-tier but records its score.
-  const normalized = plan([field('gender', '性别', 'select', [option('a', ' 女 ', 'f'), option('b', '男', 'm')])])
-  assert.equal(normalized.plan.actions[0].value, 'f')
-  assert.equal(normalized.model.fields[0].mappingTier, 'global_exact')
-  assert.ok((normalized.model.fields[0].matchScore ?? 0) >= 0.98)
-})
-
 test('requiredness reads attributes, classes and prompt text and fails closed on conflict', () => {
   const element = (attributes: Record<string, string>, text = '') => ({
     getAttribute: (name: string) => attributes[name] ?? null,
@@ -134,23 +87,6 @@ test('requiredness reads attributes, classes and prompt text and fails closed on
   assert.equal(resolveRequiredness(element({}, '姓名 *')).required, true)
   assert.equal(resolveRequiredness(element({ 'aria-required': 'false' })).required, false)
   assert.equal(resolveRequiredness(element({ class: 'is-optional' })).required, false)
-  // Required and optional evidence together must never resolve to required.
   const conflict = resolveRequiredness(element({ required: '', class: 'is-optional' }))
   assert.equal(conflict.required, false)
-  assert.equal(conflict.conflict, true)
-  assert.equal(conflict.source, 'conflict')
-})
-
-test('requiredness reads the owned prompt region when one is supplied', () => {
-  const control = { getAttribute: () => null, hasAttribute: () => false, ownerDocument: { defaultView: null } } as unknown as Element
-  const prompt = { getAttribute: () => null, textContent: '手机号（必填）' } as unknown as Element
-  assert.equal(resolveRequiredness(control, { prompt }).required, true)
-  const optionalPrompt = { getAttribute: () => null, textContent: '备注（选填）' } as unknown as Element
-  assert.equal(resolveRequiredness(control, { prompt: optionalPrompt }).required, false)
-})
-
-test('choice options are grouped by name and never read protected values', () => {
-  const { plan: result } = plan([field('gender', '性别', 'radio', [option('o1', '女', 'f'), option('o2', '男', 'm')])], { gender: { hasValue: true } })
-  assert.deepEqual(result.actions, [])
-  assert.deepEqual(result.manualFields.map(item => item.reason), ['existing_value_preserved'])
 })

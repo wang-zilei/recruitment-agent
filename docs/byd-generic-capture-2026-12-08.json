@@ -1,0 +1,1282 @@
+{
+  "sessionId": "7da71402-1ac2-44bb-b0d4-5d4887a2f13c",
+  "capturedAt": "2026-12-08T05:09:47.658Z",
+  "session": {
+    "company": "",
+    "position": "比亚迪",
+    "hostname": "job.byd.com",
+    "pageUrl": "https://job.byd.com/portal/pc/",
+    "status": "closed",
+    "platform": "generic",
+    "parser": "ark-server-v1",
+    "extensionVersion": "0.2.2",
+    "runtimeVersion": "0.2.2"
+  },
+  "captureCounts": [
+    {
+      "at": "2026-12-08T05:09:34.385Z",
+      "fields": 34
+    },
+    {
+      "at": "2026-12-08T05:09:41.464Z",
+      "fields": 43
+    },
+    {
+      "at": "2026-12-08T05:09:44.207Z",
+      "fields": 51
+    },
+    {
+      "at": "2026-12-08T05:09:47.393Z",
+      "fields": 63
+    }
+  ],
+  "analyze": {
+    "at": "2026-12-08T05:09:47.658Z",
+    "counts": {
+      "fields": 63,
+      "mapped": 11
+    },
+    "fields": [
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "姓名",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "性别",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "国籍",
+        "controlType": "search_select",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "籍贯",
+        "controlType": "cascade",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "民族",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "政治面貌",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "证件类别",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "证件号码",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "出生日期",
+        "controlType": "search_select",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "年龄",
+        "controlType": "readonly",
+        "status": "manual",
+        "reason": "user_only_control",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "电话所在区域",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "移动电话",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "电子邮箱",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "微信号",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "家庭住址",
+        "controlType": "textarea",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "学历",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "是否全日制",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "毕业学校",
+        "controlType": "search_select",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": "请输入或者选择学校",
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "分校区",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "校区所在地址",
+        "controlType": "cascade",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "是否境外教育",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "是否统招",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "专业",
+        "controlType": "search_select",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": "请下拉选择学籍验证报告上的专业，无则选‘其他’",
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "专业类别",
+        "controlType": "text",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "标准学制",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "特殊情况说明",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "项目名称",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "项目内容",
+        "controlType": "textarea",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "项目名称",
+        "controlType": "text",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "项目内容",
+        "controlType": "textarea",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "公司/单位名称",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "是否有境外工作经验",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "工作地点",
+        "controlType": "search_select",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "部门",
+        "controlType": "text",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "岗位（职务）名称",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "工作描述",
+        "controlType": "textarea",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "语言能力",
+        "recordIndex": 0,
+        "field": "语种",
+        "controlType": "readonly",
+        "status": "manual",
+        "reason": "user_only_control",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "语言能力",
+        "recordIndex": 0,
+        "field": "语言等级",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "语言能力",
+        "recordIndex": 0,
+        "field": "成绩",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "语言能力",
+        "recordIndex": 0,
+        "field": "获得时间",
+        "controlType": "search_select",
+        "status": "mapped",
+        "reason": null,
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "宣讲城市",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "意向工作地点一",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "user_application_answer_required",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "意向工作地点二",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "user_application_answer_required",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "是否在比亚迪工作过",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "公司内是否有亲属",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "获知渠道",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "内推码",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "最低期望年薪（元）",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "最高期望年薪（元）",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "应届生届别",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "学习成绩（绩点）",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "成绩排名",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "最高学历的挂科门数",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "existing_value_preserved",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "是否受过处分",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "特长爱好",
+        "controlType": "textarea",
+        "status": "manual",
+        "reason": "unknown_field",
+        "placeholder": null,
+        "name": null
+      }
+    ]
+  },
+  "plan": {
+    "at": "2026-12-08T05:09:47.658Z",
+    "counts": {
+      "fields": 19,
+      "manual": 52
+    }
+  },
+  "readback": {
+    "at": "2026-12-08T05:09:51.304Z",
+    "counts": {
+      "manual": 42,
+      "filled": 14,
+      "failed": 7,
+      "skipped": 11
+    },
+    "details": [
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "姓名",
+        "controlType": "text",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "性别",
+        "controlType": "search_select",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "国籍",
+        "controlType": "search_select",
+        "status": "failed",
+        "reason": "popup_unavailable:restored"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "籍贯",
+        "controlType": "cascade",
+        "status": "failed",
+        "reason": "popup_unavailable:restored"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "民族",
+        "controlType": "search_select",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "政治面貌",
+        "controlType": "search_select",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "证件号码",
+        "controlType": "text",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "出生日期",
+        "controlType": "search_select",
+        "status": "failed",
+        "reason": "popup_unavailable:restored"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "电子邮箱",
+        "controlType": "text",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "微信号",
+        "controlType": "text",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "重复记录",
+        "controlType": null,
+        "status": "filled",
+        "reason": "record_count_increased"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "学历",
+        "controlType": "search_select",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "毕业学校",
+        "controlType": "search_select",
+        "status": "failed",
+        "reason": "popup_unavailable:restored"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "重复记录",
+        "controlType": null,
+        "status": "filled",
+        "reason": "record_count_increased"
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "项目名称",
+        "controlType": "text",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "项目内容",
+        "controlType": "textarea",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "重复记录",
+        "controlType": null,
+        "status": "failed",
+        "reason": "record_count_unchanged"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "重复记录",
+        "controlType": null,
+        "status": "filled",
+        "reason": "record_count_increased"
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "工作地点",
+        "controlType": "search_select",
+        "status": "failed",
+        "reason": "popup_unavailable:restored"
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "部门",
+        "controlType": "text",
+        "status": "filled",
+        "reason": "verified"
+      },
+      {
+        "section": "语言能力",
+        "recordIndex": 0,
+        "field": "获得时间",
+        "controlType": "search_select",
+        "status": "failed",
+        "reason": "popup_unavailable:restored"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "新增经历",
+        "controlType": null,
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "新增经历",
+        "controlType": null,
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "新增经历",
+        "controlType": null,
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "新增经历",
+        "controlType": null,
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "新增经历",
+        "controlType": null,
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "新增经历",
+        "controlType": null,
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": null,
+        "recordIndex": null,
+        "field": "新增经历",
+        "controlType": null,
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "专业",
+        "controlType": "search_select",
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "专业类别",
+        "controlType": "text",
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "项目名称",
+        "controlType": "text",
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "项目内容",
+        "controlType": "textarea",
+        "status": "skipped",
+        "reason": "record_dependency_unresolved"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "证件类别",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "年龄",
+        "controlType": "readonly",
+        "status": "manual",
+        "reason": "user_only_control"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "电话所在区域",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "移动电话",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "家庭住址",
+        "controlType": "textarea",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "是否全日制",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "分校区",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "校区所在地址",
+        "controlType": "cascade",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "是否境外教育",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "是否统招",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "标准学制",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "教育经历",
+        "recordIndex": 0,
+        "field": "特殊情况说明",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "项目经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "公司/单位名称",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "起止时间",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "是否有境外工作经验",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "existing_value_preserved"
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "岗位（职务）名称",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "实习经历",
+        "recordIndex": 0,
+        "field": "工作描述",
+        "controlType": "textarea",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "语言能力",
+        "recordIndex": 0,
+        "field": "语种",
+        "controlType": "readonly",
+        "status": "manual",
+        "reason": "user_only_control"
+      },
+      {
+        "section": "语言能力",
+        "recordIndex": 0,
+        "field": "语言等级",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "语言能力",
+        "recordIndex": 0,
+        "field": "成绩",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "宣讲城市",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "意向工作地点一",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "user_application_answer_required"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "意向工作地点二",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "user_application_answer_required"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "是否在比亚迪工作过",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "公司内是否有亲属",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "获知渠道",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "内推码",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "最低期望年薪（元）",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "最高期望年薪（元）",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "应届生届别",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "学习成绩（绩点）",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "成绩排名",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "最高学历的挂科门数",
+        "controlType": "text",
+        "status": "manual",
+        "reason": "existing_value_preserved"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "是否受过处分",
+        "controlType": "search_select",
+        "status": "manual",
+        "reason": "unknown_field"
+      },
+      {
+        "section": "基本信息",
+        "recordIndex": 0,
+        "field": "特长爱好",
+        "controlType": "textarea",
+        "status": "manual",
+        "reason": "unknown_field"
+      }
+    ]
+  }
+}

@@ -47,7 +47,7 @@
 
 旧插件资产保留在 `extension/legacy/`，但其整页直填入口已关闭，避免绕过新 FillPlan。当前统一使用 PageCapture/FillPlan/FormExecutor，平台结构与控件能力逐步迁入新链路。历史站点能力不等于已在新链路验收。
 
-填写值只来自所选已确认简历及其确定性派生值。任务岗位和历史答案不再替代缺值；派生值带 `inputPaths/recordIds`，不回写简历。学历/学位与排名的旧值兼容和字段目录版本见 `docs/field-mapping.md`。未知表单模型补充默认关闭，构造 `buildApp` 时显式启用 `unknownFormFallback` 才调用旧模型映射层。
+填写值只来自所选已确认简历及其确定性派生值。任务岗位和历史答案不再替代缺值；派生值带 `inputPaths/recordIds`，不回写简历。学历/学位与排名的旧值兼容和字段目录版本见 `docs/field-mapping.md`。未知表单的剩余字段可使用受限模型补充到资料目录；`UNKNOWN_FORM_FALLBACK=false` 可关闭，模型不生成个人事实。
 
 手动测试建议按“页面识别 -> 页面读取 -> 开始填写 -> 回读 -> 用户补填或复制兜底”的顺序执行。失败后先在网页端查看 `code`、`phase`、`parser` 和字段详情，再判断是页面兼容、字段映射、控件执行还是服务连接问题。日志不保存答案值，不能仅凭“页面打开”或“API 返回成功”判断填写成功。
 

@@ -80,7 +80,7 @@ export function dayeePageSnapshot(root: ScanRoot): PageSnapshot {
         name: field.elementId,
         ariaLabel: '',
         required: field.required,
-        currentValue: '',
+        currentValue: '', occupied: false,
         options: field.options.map((label, index) => ({ id: `${field.fieldKey}_o${index}`, label, value: label })),
         editable: !['file', 'readonly'].includes(type),
         framePath: [],

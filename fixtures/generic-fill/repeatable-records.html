@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>招聘申请 · 通用重复记录回归</title>
+<style>
+  :root { color-scheme: light dark; font: 15px system-ui, sans-serif; }
+  body { max-width: 760px; margin: 32px auto; padding: 0 16px; }
+  form { display: grid; gap: 18px; }
+  .form-item, .record { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .record { margin: 10px 0; padding: 12px; border: 1px solid GrayText; }
+  input, button { font: inherit; min-height: 34px; padding: 6px 8px; }
+</style>
+<main>
+  <h1>招聘申请 · 通用重复记录回归</h1>
+  <form class="resume-form" autocomplete="off">
+    <div class="form-section" data-section="basic">
+      <h2>基本信息</h2>
+      <div class="form-item"><label for="fullName">姓名</label><input id="fullName" name="fullName"></div>
+      <div class="form-item"><label for="phone">手机号</label><input id="phone" name="phone" type="tel"></div>
+    </div>
+    <div class="form-section resume-module" data-repeat-group="education">
+      <h2>教育经历</h2>
+      <div class="records"></div>
+      <button type="button" id="addEducation">添加教育经历</button>
+    </div>
+  </form>
+</main>
+<template id="educationTemplate">
+  <div class="record" data-record-index="0">
+    <label>毕业院校 <input name="school"></label>
+    <label>专业 <input name="major"></label>
+    <label>开始时间 <input type="month" name="start"></label>
+    <label>结束时间 <input type="month" name="end"></label>
+  </div>
+</template>
+<script>
+  const records = document.querySelector('.records')
+  const template = document.querySelector('#educationTemplate')
+  const add = document.querySelector('#addEducation')
+  function appendRecord() {
+    const fragment = template.content.cloneNode(true)
+    const record = fragment.querySelector('.record')
+    record.dataset.recordIndex = String(records.children.length)
+    records.append(fragment)
+  }
+  add.addEventListener('click', appendRecord)
+  appendRecord()
+</script>
+</html>

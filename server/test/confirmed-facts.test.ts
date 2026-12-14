@@ -36,10 +36,14 @@ test('phone country code derives from the confirmed phone without echoing the ph
   assert.ok(!JSON.stringify(ready.plan).includes(resume.profile.basic.phone))
 })
 
-test('unknown-form model fallback is disabled even when a provider is configured', async t => {
+test('unknown-form model fallback maps only to an allowlisted profile path when configured', async t => {
   let calls = 0
-  const h = await harness(t, { model: { baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: async () => { calls++; throw new Error('unexpected') } } })
+  const h = await harness(t, { model: { baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: async () => {
+    calls++
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ fields: [{ fieldId: 'unknown', canonicalPath: 'selfEvaluation' }] }) } }] }))
+  } } })
   const ready = await h.ready(snapshot([field('unknown', '未适配说明字段')]))
-  assert.equal(calls, 0)
-  assert.equal(ready.plan.actions.length, 0)
+  assert.equal(calls, 1)
+  assert.equal(ready.model.fields[0].canonicalPath, 'selfEvaluation')
+  assert.equal(ready.plan.actions[0].value, h.resume.profile.selfEvaluation)
 })

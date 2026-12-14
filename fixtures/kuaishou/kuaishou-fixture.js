@@ -116,14 +116,143 @@
   document.addEventListener('keydown', event => {
     const input = event.target.closest?.('.ant-picker-input input')
     if (!input || (event.which !== 13 && event.keyCode !== 13 && event.key !== 'Enter')) return
+    if (input.dataset.noEnter === 'true') return
     input.dataset.committed = input.value
     input.dispatchEvent(new Event('change', { bubbles: true }))
+    closePicker()
   })
 
   document.addEventListener('blur', event => {
     const input = event.target.closest?.('.ant-picker-input input')
     if (input && input.dataset.committed !== input.value) input.value = input.dataset.committed || ''
   }, true)
+
+  /* A real picker keeps its panel open until a cell is clicked, so the panel path must be exercised. */
+  const pickerState = new Map()
+
+  function pickerInputsOf(input) {
+    const picker = input.closest('.ant-picker')
+    return Array.from(picker.querySelectorAll('.ant-picker-input input'))
+  }
+
+  function openPicker(input) {
+    const inputs = pickerInputsOf(input)
+    const existing = [...pickerState.values()][0]
+    // A real picker keeps its panel state when another end of the same range is focused.
+    if (existing && existing.inputs.length === inputs.length && existing.inputs.every((node, index) => node === inputs[index])) {
+      existing.input = input
+      markActive(input)
+      renderPicker(existing)
+      return
+    }
+    closePicker()
+    const state = { input, inputs, view: 'date', year: 2026, month: 6 }
+    pickerState.set(input, state)
+    markActive(input)
+    renderPicker(state)
+  }
+
+  function markActive(input) {
+    const picker = input.closest('.ant-picker')
+    for (const wrapper of picker.querySelectorAll('.ant-picker-input')) wrapper.classList.remove('ant-picker-input-active')
+    input.closest('.ant-picker-input')?.classList.add('ant-picker-input-active')
+  }
+
+  function closePicker() {
+    for (const node of document.querySelectorAll('.ant-picker-dropdown')) node.remove()
+    pickerState.clear()
+  }
+
+  function renderPicker(state) {
+    for (const node of document.querySelectorAll('.ant-picker-dropdown')) node.remove()
+    const dropdown = document.createElement('div')
+    dropdown.className = 'ant-picker-dropdown'
+    const panel = document.createElement('div')
+    panel.className = 'ant-picker-panel ant-picker-panel-focused'
+    const header = document.createElement('div')
+    header.className = 'ant-picker-header'
+    header.innerHTML = `<button type="button" class="ant-picker-header-super-prev-btn">«</button><div class="ant-picker-header-view"><button type="button" class="ant-picker-year-btn">${state.year}年</button><button type="button" class="ant-picker-month-btn">${state.month}月</button></div><button type="button" class="ant-picker-header-super-next-btn">»</button>`
+    const body = document.createElement('div')
+    body.className = 'ant-picker-body'
+    const table = document.createElement('table')
+    table.className = 'ant-picker-content'
+    const tbody = document.createElement('tbody')
+    const decade = Math.floor(state.year / 10) * 10
+    const cells = state.view === 'year'
+      ? Array.from({ length: 10 }, (_, index) => String(decade + index))
+      : state.view === 'month'
+        ? Array.from({ length: 12 }, (_, index) => `${index + 1}月`)
+        : Array.from({ length: new Date(state.year, state.month, 0).getDate() }, (_, index) => String(index + 1))
+    for (const text of cells) {
+      const row = document.createElement('tr')
+      const cell = document.createElement('td')
+      cell.className = 'ant-picker-cell ant-picker-cell-in-view'
+      const inner = document.createElement('div')
+      inner.className = 'ant-picker-cell-inner'
+      inner.textContent = text
+      cell.append(inner)
+      row.append(cell)
+      tbody.append(row)
+    }
+    table.append(tbody)
+    body.append(table)
+    panel.append(header, body)
+    dropdown.append(panel)
+    document.body.append(dropdown)
+  }
+
+  function pickCell(state, text) {
+    if (state.view === 'year') {
+      state.year = Number(text)
+      state.view = 'month'
+      renderPicker(state)
+      return
+    }
+    if (state.view === 'month') {
+      state.month = Number(text.replace(/月$/, ''))
+      state.view = 'date'
+      renderPicker(state)
+      return
+    }
+    const value = `${state.year}-${String(state.month).padStart(2, '0')}-${String(Number(text)).padStart(2, '0')}`
+    const range = state.inputs.length > 1
+    const target = range && state.inputs[0].value ? state.inputs[1] : state.inputs[0]
+    target.value = value
+    target.dataset.committed = value
+    if (range && target === state.inputs[0]) {
+      state.input = state.inputs[1]
+      renderPicker(state)
+      return
+    }
+    closePicker()
+  }
+
+  document.addEventListener('mousedown', event => {
+    const input = event.target.closest?.('.ant-picker-input input')
+    if (input) { openPicker(input); return }
+    const cell = event.target.closest?.('.ant-picker-cell-inner')
+    if (cell) {
+      const state = [...pickerState.values()][0]
+      if (state) pickCell(state, cell.textContent.trim())
+      return
+    }
+    const yearButton = event.target.closest?.('.ant-picker-year-btn')
+    if (yearButton) {
+      const state = [...pickerState.values()][0]
+      if (state) { state.view = 'year'; renderPicker(state) }
+      return
+    }
+    const superButton = event.target.closest?.('.ant-picker-header-super-prev-btn,.ant-picker-header-super-next-btn')
+    if (superButton) {
+      const state = [...pickerState.values()][0]
+      if (state) {
+        state.year += superButton.classList.contains('ant-picker-header-super-prev-btn') ? -10 : 10
+        renderPicker(state)
+      }
+      return
+    }
+    if (!event.target.closest?.('.ant-picker-dropdown')) closePicker()
+  })
 
   function addRecord(button) {
     const module = button.closest('.edit-resume-form-item')
