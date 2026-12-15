@@ -2,9 +2,9 @@
 import { diagnosticLogSchema, extensionContextSchema, fillPlanSchema, pageModelSchema, type ClientPlan, type DiagnosticLog, type ExtensionContext, type FieldCoverage, type FieldResult, type FillPlan, type FillSummary, type PageModel, type PageOption, type PageSnapshot, type PlatformId, type Resume } from '@recruitment/contracts'
 import { scrubSnapshot } from './safety'
 
-export const VERSION = '0.2.18'
+export const VERSION = '0.2.19'
 export type Connection = { serverUrl: string; token: string; workspaceId: string }
-export type WorkspaceCache = { resumes: Resume[]; activeResumeId: string | null; installId: string; connected: boolean; offline: boolean; reason?: string }
+export type WorkspaceCache = { resumes: Resume[]; activeResumeId: string | null; installId: string; connected: boolean; offline: boolean; reason?: string; overwriteExisting?: boolean }
 export type SessionInput = { installId: string; extensionVersion: string; runtimeVersion?: string; platform?: PlatformId; parser?: string; hostname: string; pageUrl: string; company: string; position: string; resumeId: string }
 export type ClientEvent = { event: 'started' | 'filled' | 'timeout' | 'closed'; summary?: FillSummary; coverage?: FieldCoverage; results?: FieldResult[] }
 export interface RuntimeTransport {

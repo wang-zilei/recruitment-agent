@@ -9,7 +9,7 @@ export const WEB_ORIGINS = new Set(['http://127.0.0.1:5186', 'http://localhost:5
 export const WEB_TAB_PATTERNS = ['http://127.0.0.1:5186/*', 'http://localhost:5186/*']
 export const LEGACY_CONTENT_FILES = ['legacy/profile.js', 'legacy/mapping.js', 'legacy/antd.js', 'legacy/form-executor.js', 'legacy/jd-adapter.js', 'legacy/site-adapters.js', 'legacy/audited-adapters.js', 'legacy/companies/bytedance.js', 'legacy/companies/alibaba.js', 'legacy/companies/pdd.js', 'legacy/companies/tencent.js', 'legacy/companies/meituan.js', 'legacy/companies/baidu.js', 'legacy/companies/antgroup.js', 'legacy/companies/xiaohongshu.js', 'legacy/form-engine.js', 'content.js']
 type SavedTask = { sessionId: string; sessionToken: string; tabId: number; pageUrl: string; workspaceId: string; status: string }
-type SavedState = { installId: string; connection?: Connection; cache: WorkspaceCache; tasks: Record<string, SavedTask>; logs: RuntimeLog[]; drafts: Record<string, string> }
+type SavedState = { installId: string; connection?: Connection; cache: WorkspaceCache; tasks: Record<string, SavedTask>; logs: RuntimeLog[]; drafts: Record<string, string>; overwriteExisting?: boolean }
 export type BackgroundMessage = { source?: string; op: string; payload?: unknown }
 export type BackgroundResponse = { ok: true; data: unknown } | { ok: false; error: string; status?: number }
 
@@ -27,7 +27,7 @@ const meituanPageActionSchema = z.object({
   region: z.boolean().optional(),
   match: z.enum(['college']).optional(),
 }).strict()
-const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'INSPECT_PAGE', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS'])
+const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'INSPECT_PAGE', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS', 'SET_OVERWRITE'])
 
 /** Prevents a wedged content runtime from leaving a side-panel action pending forever. */
 async function within<T>(operation: Promise<T>, timeout: number, code: string): Promise<T> {
@@ -169,7 +169,7 @@ export function createBackground(api: typeof chrome) {
     if (!task || task.tabId !== tabId || task.workspaceId !== state.connection?.workspaceId) throw new ClientError('session_scope_forbidden', 403)
     return { serverUrl: connected(state).serverUrl, token: task.sessionToken }
   }
-  function publicCache(state: SavedState): WorkspaceCache { return { ...state.cache, installId: state.installId, connected: !!state.connection && state.cache.connected, offline: !state.cache.connected && state.cache.resumes.length > 0 } }
+  function publicCache(state: SavedState): WorkspaceCache { return { ...state.cache, installId: state.installId, connected: !!state.connection && state.cache.connected, offline: !state.cache.connected && state.cache.resumes.length > 0, overwriteExisting: state.overwriteExisting === true } }
   function bridgeStatus(state: SavedState) { return { ...publicCache(state), workspaceId: state.connection?.workspaceId ?? null, version: VERSION } }
   async function sync(state: SavedState): Promise<WorkspaceCache> {
     try {
@@ -375,7 +375,7 @@ export function createBackground(api: typeof chrome) {
           case 'PLAN': {
             const input = z.object({ sessionId: idSchema, pageModel: pageModelSchema, company: z.string().max(300), position: z.string().max(300), skipModel: z.boolean().optional() }).strict().parse(message.payload)
             // 只转发服务端 schema 认识的字段，避免严格校验报 unknown_property。
-            data = fillPlanSchema.parse(await requestJson(scoped(state, input.sessionId, tabId), `/v1/sessions/${encodeURIComponent(input.sessionId)}/build-plan${input.skipModel ? '?skipModel=1' : ''}`, { pageModel: input.pageModel, company: input.company, position: input.position }))
+            data = fillPlanSchema.parse(await requestJson(scoped(state, input.sessionId, tabId), `/v1/sessions/${encodeURIComponent(input.sessionId)}/build-plan${input.skipModel ? '?skipModel=1' : ''}`, { pageModel: input.pageModel, company: input.company, position: input.position, overwriteExisting: state.overwriteExisting === true }))
             state.tasks[input.sessionId].status = 'values_ready'; break
           }
           case 'CLIENT_PLAN': {
@@ -405,6 +405,12 @@ export function createBackground(api: typeof chrome) {
             state.logs = state.logs.slice(-200); data = { stored: true }; break
           }
           case 'PANEL_STATE': data = { ...publicCache(state), version: VERSION, logs: state.logs, drafts: state.drafts }; break
+          case 'SET_OVERWRITE': {
+            const input = z.object({ enabled: z.boolean() }).strict().parse(message.payload)
+            state.overwriteExisting = input.enabled
+            data = { ...publicCache(state), version: VERSION, logs: state.logs, drafts: state.drafts }
+            break
+          }
           case 'CLEAR_LOGS': state.logs = []; data = { cleared: true }; break
           case 'DRAFT': {
             const { resumeId, text } = z.object({ resumeId: idSchema, text: z.string().max(50000) }).strict().parse(message.payload)

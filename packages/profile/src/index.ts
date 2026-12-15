@@ -8,6 +8,7 @@ export { resolveRequiredness } from './requiredness'
 export type { Requiredness, RequirednessEvidence } from './requiredness'
 export type { Profile, Resume, RepeatableKey } from '@recruitment/contracts'
 import { presenceFieldKeys, resolvePresenceFact } from './presence'
+import { scoreOptionText } from './optionMatch'
 
 export { parseCalendarDate, projectCalendarDate } from './calendarDate'
 
@@ -22,7 +23,7 @@ export const groupLabels: Record<RepeatableKey | 'basic' | 'selfEvaluation', str
 export type CatalogField = { path: string; label: string; aliases: string[]; sensitive?: boolean; legacy?: boolean; kind?: 'text' | 'date' | 'textarea' | 'url' | 'number'; options?: string[] }
 export const fieldCatalog: CatalogField[] = [
   { path: 'basic.fullName', label: '姓名', aliases: ['姓名', '真实姓名', '中文姓名', 'full name', 'fullname'] },
-  { path: 'basic.phone', label: '手机号', aliases: ['手机', '手机号', '手机号码', '联系电话', 'phone', 'mobile'], sensitive: true },
+  { path: 'basic.phone', label: '手机号', aliases: ['手机', '手机号', '手机号码', '移动电话', '联系电话', 'phone', 'mobile'], sensitive: true },
   { path: 'basic.email', label: '邮箱', aliases: ['邮箱', '电子邮箱', 'email', 'email address'], sensitive: true },
   { path: 'basic.gender', label: '性别', aliases: ['性别', 'gender'], options: ['男', '女', '其他', '不愿透露'], sensitive: true },
   { path: 'basic.idNumber', label: '身份证号', aliases: ['身份证号', '证件号码', 'national id'], sensitive: true },
@@ -38,26 +39,26 @@ export const fieldCatalog: CatalogField[] = [
   // Selected field names/aliases adapted from OpenJobAutofill (MIT); see THIRD_PARTY_NOTICES.md.
   { path: 'basic.targetPosition', label: '意向岗位', aliases: ['意向岗位', '目标岗位', '应聘岗位', '应聘职位', '申请职位', '申请岗位', 'desired position', 'target position'] },
   { path: 'basic.targetLocations', label: '意向地点', aliases: ['意向地点', '意向城市', '目标城市', '期望工作地点', '期望城市', '工作地点', 'target location', 'target city'] },
-  { path: 'basic.currentAddress', label: '现居住详细地址', aliases: ['现居住详细地址', '现居详细地址'], sensitive: true },
-  { path: 'basic.idType', label: '证件类型', aliases: ['证件类型', '证件号码类型', '身份证件类型'], sensitive: true },
+  { path: 'basic.currentAddress', label: '现居住详细地址', aliases: ['现居住详细地址', '现居详细地址', '家庭住址'], sensitive: true },
+  { path: 'basic.idType', label: '证件类型', aliases: ['证件类型', '证件类别', '证件号码类型', '身份证件类型'], sensitive: true },
   { path: 'basic.nationality', label: '国籍', aliases: ['国籍', '国籍/地区', '国家或地区', '国籍（国家或地区）'], sensitive: true },
   { path: 'basic.wechat', label: '微信号', aliases: ['微信号', '微信', 'wechat'], sensitive: true },
   { path: 'basic.skills', label: '其他技能', aliases: ['其他技能', '其它技能', '技能', 'skills'], kind: 'textarea' },
-  { path: 'basic.hobbies', label: '个人爱好', aliases: ['个人爱好', '兴趣爱好', '爱好', 'hobbies'], kind: 'textarea' },
+  { path: 'basic.hobbies', label: '个人爱好', aliases: ['个人爱好', '兴趣爱好', '爱好', '特长爱好', 'hobbies'], kind: 'textarea' },
   { path: 'basic.emergencyContact', label: '紧急联系人', aliases: ['紧急联系人', '紧急联系人姓名'], sensitive: true },
   { path: 'basic.emergencyPhone', label: '紧急联系人电话', aliases: ['紧急联系人电话', '紧急人联系电话', '紧急联系电话', '紧急联系人手机号'], sensitive: true },
   { path: 'basic.emergencyRelationship', label: '与紧急联系人关系', aliases: ['与紧急联系人关系', '紧急联系人关系'], sensitive: true },
   ...[
-    ['education', 'school', '学校', '学校名称|毕业学校|毕业院校|就读院校|university|school'], ['education', 'college', '学院', '学院（院系）|院系|所在院系|college'], ['education', 'level', '学历', '学历层次|学历水平|education level'], ['education', 'academicDegree', '学位', '所获学位|学位类型|academic degree|degree'], ['education', 'major', '专业', '所学专业|专业名称|major'], ['education', 'schoolLocation', '学校所在地', '院校所在地'], ['education', 'majorCategory', '专业类别', '学科类别'], ['education', 'tutorName', '导师姓名', '导师'], ['education', 'studyMode', '学习形式', '学习方式|培养方式|受教育类型'], ['education', 'isHighestDegree', '是否最高学历', '是否为最高学历|最高学历标记'], ['education', 'gpa', '绩点', 'GPA'],
-    ['education', 'classRanking', '班级排名', '班级成绩排名'], ['education', 'majorRanking', '专业排名', '专业成绩排名'], ['education', 'studyLength', '学制', '学习年限'], ['education', 'schoolType', '学校类别', '院校类别|学校类型'], ['education', 'courses', '专业课程', '主修课程'], ['education', 'researchDirection', '研究方向', '研究领域'],
-    ['work', 'organization', '公司名称', '工作单位|任职公司|company|employer'], ['work', 'role', '职位', '职位名称|职务|岗位|job title'], ['work', 'description', '工作内容', '工作职责|职责描述|职位职责'],
-    ['internships', 'organization', '实习公司', '实习单位|公司名称'], ['internships', 'role', '实习职位', '职位名称|职务|实习岗位|职位'], ['internships', 'description', '实习内容', '工作职责|职责描述|实习职责'],
+    ['education', 'school', '学校', '学校名称|毕业学校|毕业院校|就读院校|university|school'], ['education', 'college', '学院', '学院（院系）|院系|所在院系|college'], ['education', 'level', '学历', '学历层次|学历水平|education level'], ['education', 'academicDegree', '学位', '所获学位|学位类型|academic degree|degree'], ['education', 'major', '专业', '所学专业|专业名称|major'], ['education', 'schoolLocation', '学校所在地', '院校所在地|校区所在地址'], ['education', 'majorCategory', '专业类别', '学科类别'], ['education', 'tutorName', '导师姓名', '导师'], ['education', 'studyMode', '学习形式', '学习方式|培养方式|受教育类型|是否全日制'], ['education', 'isHighestDegree', '是否最高学历', '是否为最高学历|最高学历标记'], ['education', 'gpa', '绩点', 'GPA|学习成绩（绩点）|学习成绩'],
+    ['education', 'classRanking', '班级排名', '班级成绩排名'], ['education', 'majorRanking', '专业排名', '专业成绩排名|成绩排名'], ['education', 'studyLength', '学制', '学习年限|标准学制'], ['education', 'schoolType', '学校类别', '院校类别|学校类型'], ['education', 'courses', '专业课程', '主修课程'], ['education', 'researchDirection', '研究方向', '研究领域'],
+    ['work', 'organization', '公司名称', '工作单位|任职公司|公司/单位名称|company|employer'], ['work', 'role', '职位', '职位名称|职务|岗位|岗位（职务）名称|job title'], ['work', 'description', '工作内容', '工作职责|职责描述|职位职责|工作描述'],
+    ['internships', 'organization', '实习公司', '实习单位|公司名称|公司/单位名称'], ['internships', 'role', '实习职位', '职位名称|职务|实习岗位|职位|岗位（职务）名称'], ['internships', 'description', '实习内容', '工作职责|职责描述|实习职责|工作描述'],
     ['projects', 'name', '项目名称', 'project name'], ['projects', 'role', '项目角色', '承担角色|职务'], ['projects', 'description', '项目描述', '项目内容'],
     ['campusActivities', 'name', '活动名称', '校内活动名称|活动项目'], ['campusActivities', 'organization', '组织 / 社团', '组织名称|社团名称|主办方'], ['campusActivities', 'role', '担任角色', '活动角色|职务'], ['campusActivities', 'description', '活动描述', '活动内容'], ['campusActivities', 'achievements', '活动成果', '主要成果'],
     ['papers', 'title', '论文标题', '论文名称|文章标题'], ['papers', 'authorOrder', '作者排序', '作者顺序'], ['papers', 'venue', '发表刊物', '期刊|会议'], ['papers', 'isCoreJournal', '是否核心期刊', '核心期刊|期刊级别'], ['papers', 'details', '论文详情', '论文摘要'],
     ['patents', 'type', '成果类型', '专利类型|知识产权类型'], ['patents', 'name', '成果名称', '专利名称|软著名称|软件著作权名称'], ['patents', 'registrationNumber', '登记号', '专利申请号|专利授权号|授权号|软著登记号'], ['patents', 'inventorOrder', '发明人排名', '发明人排序|作者排序'], ['patents', 'summary', '核心简介', '成果简介|专利摘要|软著简介'],
     ['certificates', 'type', '证书类型', '资格类型'], ['certificates', 'name', '证书名称', '资格名称|认证名称'], ['certificates', 'number', '证书编号', '证书号码|证件编号'], ['certificates', 'issuer', '发证机构', '颁发机构|认证机构'], ['certificates', 'description', '证书说明', '证书描述|补充说明'],
-    ['languages', 'name', '语言', '语种'], ['languages', 'proficiency', '综合熟练程度', '语言水平|语言能力'], ['languages', 'listeningSpeaking', '听说能力', '听力口语'], ['languages', 'readingWriting', '读写能力', '阅读写作'], ['languages', 'certificate', '语言证书', '考试名称|英语等级'], ['languages', 'score', '语言成绩', '考试成绩|英语分数'],
+    ['languages', 'name', '语言', '语种'], ['languages', 'proficiency', '综合熟练程度', '语言水平|语言能力|语言等级'], ['languages', 'listeningSpeaking', '听说能力', '听力口语'], ['languages', 'readingWriting', '读写能力', '阅读写作'], ['languages', 'certificate', '语言证书', '考试名称|英语等级'], ['languages', 'score', '语言成绩', '考试成绩|英语分数|成绩'],
     ['portfolio', 'name', '作品名称', '作品集名称'], ['portfolio', 'url', '作品链接', '作品集链接|portfolio url'], ['portfolio', 'fileName', '文件名称', '本地文件名称'], ['portfolio', 'fileType', '文件类型', '本地文件类型'], ['portfolio', 'fileSize', '文件大小', '本地文件大小'],
     ['awards', 'type', '奖项类型', '奖励类型|荣誉类型'], ['awards', 'name', '奖项名称', '奖励名称|竞赛名称|荣誉名称'], ['awards', 'level', '奖项级别', '奖励级别|竞赛级别|荣誉级别'], ['awards', 'description', '获奖情况', '奖项说明|奖励说明|荣誉说明'],
     ...['work', 'internships'].flatMap(group => [
@@ -185,7 +186,7 @@ export const platformFieldMappings: FormMappingRule[] = [
 ]
 
 /** Trusted rules are code-managed, route-scoped and cannot supply values or executable selectors. */
-export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null, rules: FormMappingRule[] = platformFieldMappings): { path: string | null; reason: string } {
+export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null, rules: FormMappingRule[] = platformFieldMappings): { path: string | null; reason: string; tier?: 'tenant_exact' | 'platform_exact' | 'global_exact' | 'fuzzy'; score?: number; margin?: number; runnerUpLabel?: string | null } {
   let pathname = ''
   try { pathname = new URL(page.url).pathname } catch { return { path: null, reason: 'invalid_page' } }
   const matches = rules.filter(rule => {
@@ -197,9 +198,12 @@ export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<Field
   const applicable = tenant.length ? tenant : matches
   if (applicable.length) {
     const paths = [...new Set(applicable.map(rule => rule.path))]
-    return { path: paths.length === 1 ? paths[0] : null, reason: paths.length === 1 ? `mapping:${applicable.map(rule => `${rule.id}@${rule.revision}`).join(',')}` : 'mapping_conflict' }
+    return { path: paths.length === 1 ? paths[0] : null, reason: paths.length === 1 ? `mapping:${applicable.map(rule => `${rule.id}@${rule.revision}`).join(',')}` : 'mapping_conflict', ...(paths.length === 1 ? { tier: tenant.length ? 'tenant_exact' as const : 'platform_exact' as const } : {}) }
   }
-  return { path: matchProfileField(field, group), reason: 'catalog_match' }
+  const matched = matchProfileFieldDetailed(field, group)
+  return matched
+    ? { path: matched.path, reason: matched.tier === 'fuzzy' ? 'catalog_fuzzy' : 'catalog_match', tier: matched.tier === 'fuzzy' ? 'fuzzy' : 'global_exact', score: matched.score, margin: matched.margin, runnerUpLabel: matched.runnerUpLabel }
+    : { path: null, reason: 'catalog_match' }
 }
 export const derivedFields = [
   { path: 'derived.hasEducation', label: '是否有教育经历', aliases: ['是否有教育经历', '是否具备教育经历'] },
@@ -238,7 +242,7 @@ export function normalizeFieldLabel(value: string): string {
 }
 
 /** Exact aliases are many-to-one; equal-scoring canonical paths remain unresolved. */
-export function matchProfileField(field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null): string | null {
+export function matchProfileFieldExact(field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null): string | null {
   const labels = [field.label, field.ariaLabel].map(normalizeFieldLabel).filter(Boolean)
   const component = labels[0]?.match(/^(现居|现居住|居住|籍贯|祖籍|学校|院校|current|native)(?:所在)?(省份|城市|区县|province|city|district)$/)
   if (component) {
@@ -262,6 +266,52 @@ export function matchProfileField(field: Pick<FieldSnapshot, 'label' | 'ariaLabe
   })
   // An explicit but unknown label must not be overridden by a generic name attribute.
   return !labels.length && named.length === 1 ? named[0].path : null
+}
+
+/** Path-only view of the guarded matcher used by detection and offline planning. */
+export function matchProfileField(field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null): string | null {
+  return matchProfileFieldDetailed(field, group)?.path ?? null
+}
+
+export type LabelMatch = { path: string; tier: 'exact' | 'fuzzy'; score: number; margin: number; runnerUpLabel: string | null }
+/** A label winner must clear this score, otherwise the field stays manual. */
+export const FUZZY_LABEL_THRESHOLD = 0.9
+/** A winner closer than this to the runner-up is treated as ambiguous. */
+export const FUZZY_LABEL_MARGIN = 0.1
+/** Short labels such as "成绩" drift across fields, so they never enter fuzzy scoring. */
+const MIN_FUZZY_LABEL_LENGTH = 4
+
+/**
+ * Resolves a page label to one catalog path: exact aliases first, then a guarded
+ * fuzzy pass that only accepts a unique, high-scoring winner.
+ */
+export function matchProfileFieldDetailed(field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null): LabelMatch | null {
+  const exact = matchProfileFieldExact(field, group)
+  if (exact) return { path: exact, tier: 'exact', score: 1, margin: 1, runnerUpLabel: null }
+  const target = field.label?.trim() || ''
+  if (!target || normalizeFieldLabel(target).length < MIN_FUZZY_LABEL_LENGTH) return null
+  const catalog = fieldCatalog.filter(item => !item.legacy && !item.path.startsWith('portfolio[].file'))
+  const candidates = catalog.filter(item => {
+    const owner = item.path.split(/[.[]/)[0]
+    return group ? owner === group || item.path === 'selfEvaluation' : !item.path.includes('[]')
+  })
+  const derived = derivedFields.filter(item => !group || group === 'basic' || presenceFieldKeys.includes(item.path))
+  const best = new Map<string, { score: number; label: string }>()
+  for (const item of [...candidates, ...derived]) {
+    for (const alias of [item.label, ...item.aliases]) {
+      if (!alias) continue
+      const score = scoreOptionText(target, alias)
+      const current = best.get(item.path)
+      if (score > 0 && (!current || score > current.score)) best.set(item.path, { score, label: alias })
+    }
+  }
+  const ranked = [...best.entries()].map(([path, value]) => ({ path, ...value })).sort((left, right) => right.score - left.score || left.path.localeCompare(right.path))
+  if (!ranked.length) return null
+  const [winner, runnerUp] = ranked
+  if (winner.score < FUZZY_LABEL_THRESHOLD) return null
+  const margin = runnerUp ? winner.score - runnerUp.score : winner.score
+  if (runnerUp && margin < FUZZY_LABEL_MARGIN) return null
+  return { path: winner.path, tier: 'fuzzy', score: winner.score, margin, runnerUpLabel: runnerUp?.label ?? null }
 }
 
 /** Only known catalog paths, including their declared region components, can supply facts. */
