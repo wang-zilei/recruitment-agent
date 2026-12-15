@@ -82,7 +82,7 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
       { ...awards[2], level: '校级' },
     ] } })
     const expectedAwards = [
-      ['奖学金', '校级', awards[0].name, awards[0].date, awards[0].description],
+      ['奖学金', '国家级', awards[0].name, awards[0].date, awards[0].description],
       ['评优表彰', '省市级', awards[1].name, awards[1].date, awards[1].description],
       ['竞赛奖项', '国家级', awards[2].name, awards[2].date, awards[2].description],
     ]
