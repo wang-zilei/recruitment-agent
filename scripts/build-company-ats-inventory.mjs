@@ -11,19 +11,23 @@ const HEADERS = ['公司', '平台', '平台类型', '插件适配器', '入口�
 const STANDARD_PLATFORMS = ['北森', 'Moka', '飞书 ATSX', '大易 Hotjob'];
 const SELF_DEVELOPED_PLATFORMS = [
   '阿里巴巴自研', '百度自研', '字节跳动自研', '腾讯自研', '美团自研', '拼多多自研',
-  '京东自研', '快手自研', '网易自研', '平安自研', '比亚迪自研', '蚂蚁集团自研', '小红书自研',
+  '京东自研', '快手自研', '网易自研', '平安自研',
 ];
-const PLATFORM_ORDER = [...STANDARD_PLATFORMS, ...SELF_DEVELOPED_PLATFORMS];
+const HISTORICAL_RESIDUAL_PLATFORMS = ['蚂蚁集团自研（历史残留）', '小红书（历史残留）'];
+const GENERIC_TEST_PLATFORMS = ['通用原生表单'];
+const PLATFORM_ORDER = [...STANDARD_PLATFORMS, ...SELF_DEVELOPED_PLATFORMS, ...HISTORICAL_RESIDUAL_PLATFORMS, ...GENERIC_TEST_PLATFORMS];
 const PLATFORM_TYPE = new Map([
   ...STANDARD_PLATFORMS.map(platform => [platform, '标准 ATS']),
   ...SELF_DEVELOPED_PLATFORMS.map(platform => [platform, '自研平台']),
+  ...HISTORICAL_RESIDUAL_PLATFORMS.map(platform => [platform, '历史残留自研站']),
+  ...GENERIC_TEST_PLATFORMS.map(platform => [platform, '通用插件测试对象']),
 ]);
 const EXPECTED_ADAPTER = new Map([
   ['北森', 'beisen'], ['Moka', 'moka'], ['飞书 ATSX', 'feishu'], ['大易 Hotjob', 'dayee'],
   ['阿里巴巴自研', 'alibaba'], ['百度自研', 'baidu'], ['字节跳动自研', 'bytedance'],
   ['腾讯自研', 'tencent'], ['美团自研', 'meituan'], ['拼多多自研', 'pdd'], ['京东自研', 'jd'],
-  ['快手自研', 'kuaishou'], ['网易自研', 'netease'], ['平安自研', 'pingan'], ['比亚迪自研', 'generic'],
-  ['蚂蚁集团自研', 'none'], ['小红书自研', 'none'],
+  ['快手自研', 'kuaishou'], ['网易自研', 'netease'], ['平安自研', 'pingan'],
+  ['蚂蚁集团自研（历史残留）', 'none'], ['小红书（历史残留）', 'none'], ['通用原生表单', 'generic'],
 ]);
 const ALLOWED_STATUSES = new Set([
   '公司实站通过',
@@ -33,7 +37,8 @@ const ALLOWED_STATUSES = new Set([
   '专用适配器已接入，真实页待验收',
   '结构已取证，整页填写待验收',
   '已分析，适配器待实现',
-  '历史占位，未接入',
+  '通用插件测试对象，无专用适配器',
+  '历史测试未成功，仅残留源码',
 ]);
 const STATUS_LEGEND = [
   ['公司实站通过', '已在真实 Chrome 对当前适配范围内的字段完成写入和回读，当前无已知阻断。'],
@@ -43,7 +48,8 @@ const STATUS_LEGEND = [
   ['专用适配器已接入，真实页待验收', '源码、DOM 或脱敏样本已通过，真实页还没做字段级写入。'],
   ['结构已取证，整页填写待验收', '真实页面结构已取证，整页写入还没完成。'],
   ['已分析，适配器待实现', '已有源码、DOM 或失败复盘，专用适配器还没实现。'],
-  ['历史占位，未接入', '只保留历史页面线索，写入已禁用。'],
+  ['通用插件测试对象，无专用适配器', '只作为通用层的测试对象，没有为公司单独设计适配器。'],
+  ['历史测试未成功，仅残留源码', '此前测试过但没有成功，只留下部分源码，后续再作为自研站对象处理。'],
 ];
 
 function parseCsv(text) {
@@ -120,8 +126,11 @@ function renderMarkdown(rows) {
   const updatedAt = rows.map(row => row['复核日期']).sort().at(-1);
   const standardRows = rows.filter(row => row['平台类型'] === '标准 ATS');
   const selfDevelopedRows = rows.filter(row => row['平台类型'] === '自研平台');
+  const historicalRows = rows.filter(row => row['平台类型'] === '历史残留自研站');
+  const genericRows = rows.filter(row => row['平台类型'] === '通用插件测试对象');
   const companyVerified = rows.filter(row => row['支持状态'] === '公司实站通过').map(row => row['公司']);
   const companyPartial = rows.filter(row => row['支持状态'] === '公司实站部分通过').map(row => row['公司']);
+  const typeCount = type => rows.filter(row => row['平台类型'] === type).length;
   const lines = [
     '# 公司 ATS 与自研招聘平台填写清单',
     '',
@@ -129,12 +138,13 @@ function renderMarkdown(rows) {
     '',
     '## 结论',
     '',
-    '这份表用来选“下一个拿真实页面验证插件填写”的公司，不把“用了某个 ATS”直接等同于“这家公司已经支持填写”。当前共维护 90 家：77 家标准 ATS 公司、13 家自研招聘站。',
+    `这份表用来选“下一个拿真实页面验证插件填写”的公司，不把“用了某个 ATS”直接等同于“这家公司已经支持填写”。当前共维护 ${rows.length} 家：${typeCount('标准 ATS')} 家标准 ATS 公司、${typeCount('自研平台')} 家自研平台、${typeCount('历史残留自研站')} 家历史残留自研站、${typeCount('通用插件测试对象')} 家通用插件测试对象。完整候选公司见 [公司—平台目录](company-ats-directory.md) 和 [company-ats-directory.csv](company-ats-directory.csv)。`,
     '',
     `1. 已在当前适配范围内完成真实页字段级验收的有：${companyVerified.join('、') || '暂无'}。`,
     `2. 已在真实页部分验证、仍有长尾或待复验的有：${companyPartial.join('、') || '暂无'}。`,
     '3. 其余公司只能说明平台适配器已存在或入口已确认；具体租户是否适配，必须以真实 Chrome 的逐字段回读为准。',
     '4. 当前四个通用平台都有真实页证据或历史真实会话，但仍不能宣传“覆盖所有使用该平台的公司”。',
+    '5. 比亚迪不是自研专用适配器，只作为通用插件测试对象；蚂蚁和小红书此前测试未成功，只保留残留源码，后续再作为自研站适配对象。',
     '',
     '## 平台总览',
     '',
@@ -157,7 +167,12 @@ function renderMarkdown(rows) {
     '',
     '抽样时先看“支持状态”和“复核结果”。入口链接只负责把人带到公司招聘门户；真正验证插件时，需要按“表单进入方式”进入简历填写页。',
   );
-  for (const [groupTitle, groupRows] of [['标准 ATS', standardRows], ['自研平台', selfDevelopedRows]]) {
+  for (const [groupTitle, groupRows] of [
+    ['标准 ATS', standardRows],
+    ['自研平台', selfDevelopedRows],
+    ['历史残留自研站', historicalRows],
+    ['通用插件测试对象', genericRows],
+  ]) {
     lines.push('', `### ${groupTitle}`);
     for (const platform of PLATFORM_ORDER) {
       const items = groupRows.filter(row => row['平台'] === platform);
@@ -183,10 +198,10 @@ function renderMarkdown(rows) {
     '## 依据与边界',
     '',
     '1. 真实填写结论来自 `docs/verification-results.md`、`Guidance/status.md` 和各平台/自研站设计与复盘文档。',
-    '2. 平台归属参考 `job-search-engine/sources.json`、`job-search-engine/docs/ats-family-inventory-2026-12-08.md` 及历史招聘 URL 聚类。',
+    '2. 完整候选目录见 `company-ats-directory.csv`；当前历史招聘 URL 聚类与公开搜索补充共识别 4,315 个公司—平台组合。',
     '3. 2026-12-15 对标准 ATS 入口和公开岗位接口做了匿名 HTTP 复核；未登录、未处理验证码、未填写或提交表单。',
-    '4. 本地历史招聘 URL 聚类可识别约 2,191 个北森、1,145 个 Moka、326 个飞书 ATSX、512 个大易公司候选；其中包含重复名称、子公司和失效入口。本表收敛为 77 家入口清晰、当前可访问的抽样公司，不是完整公司名录。',
-    '5. Tupu360 等已发现但在插件里没有适配器的平台不进入本表覆盖数；京东、比亚迪等自研站按实际适配状态单列。',
+    '4. 全量目录中的公司—平台组合包含重复名称、子公司和失效入口，不能当成已支持公司数；本表收敛为 77 家标准 ATS 抽样公司，用于逐家验证。',
+    '5. Tupu360 等已发现但在插件里没有适配器的平台不进入本表覆盖数；比亚迪按通用测试对象单列，蚂蚁和小红书按历史残留对象单列。',
   );
   return `${lines.join('\n')}\n`;
 }
