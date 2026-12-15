@@ -138,7 +138,7 @@ function renderMarkdown(rows) {
     '',
     '## 结论',
     '',
-    `这份表用来选“下一个拿真实页面验证插件填写”的公司，不把“用了某个 ATS”直接等同于“这家公司已经支持填写”。当前共维护 ${rows.length} 家：${typeCount('标准 ATS')} 家标准 ATS 公司、${typeCount('自研平台')} 家自研平台、${typeCount('历史残留自研站')} 家历史残留自研站、${typeCount('通用插件测试对象')} 家通用插件测试对象。完整候选公司见 [公司—平台目录](company-ats-directory.md) 和 [company-ats-directory.csv](company-ats-directory.csv)。`,
+    `这份表用来选“下一个拿真实页面验证插件填写”的公司，不把“用了某个 ATS”直接等同于“这家公司已经支持填写”。当前共维护 ${rows.length} 家：${typeCount('标准 ATS')} 家标准 ATS 公司、${typeCount('自研平台')} 家自研平台、${typeCount('历史残留自研站')} 家历史残留自研站、${typeCount('通用插件测试对象')} 家通用插件测试对象。完整公司目录见 [company-ats-directory.csv](company-ats-directory.csv)，按平台看入口见 [company-ats-platform-entries.csv](company-ats-platform-entries.csv)。`,
     '',
     `1. 已在当前适配范围内完成真实页字段级验收的有：${companyVerified.join('、') || '暂无'}。`,
     `2. 已在真实页部分验证、仍有长尾或待复验的有：${companyPartial.join('、') || '暂无'}。`,
@@ -198,9 +198,9 @@ function renderMarkdown(rows) {
     '## 依据与边界',
     '',
     '1. 真实填写结论来自 `docs/verification-results.md`、`Guidance/status.md` 和各平台/自研站设计与复盘文档。',
-    '2. 完整候选目录见 `company-ats-directory.csv`；当前历史招聘 URL 聚类与公开搜索补充共识别 4,315 个公司—平台组合。',
+    '2. 完整公司目录见 `company-ats-directory.csv`；按平台查看入口见 `company-ats-platform-entries.csv`；两者的去重前后数量以 `company-ats-directory.md` 为准。',
     '3. 2026-12-15 对标准 ATS 入口和公开岗位接口做了匿名 HTTP 复核；未登录、未处理验证码、未填写或提交表单。',
-    '4. 全量目录中的公司—平台组合包含重复名称、子公司和失效入口，不能当成已支持公司数；本表收敛为 77 家标准 ATS 抽样公司，用于逐家验证。',
+    '4. 公司目录按名称规则去重，不把不同品牌或独立子公司强行合并；本表收敛为 77 家标准 ATS 抽样公司，用于逐家验证。',
     '5. Tupu360 等已发现但在插件里没有适配器的平台不进入本表覆盖数；比亚迪按通用测试对象单列，蚂蚁和小红书按历史残留对象单列。',
   );
   return `${lines.join('\n')}\n`;

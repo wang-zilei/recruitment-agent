@@ -3,7 +3,7 @@
 ## 当前入口
 
 - `ats-platform-routing.md`：ATS 路由、适配器契约和迁移顺序。
-- `company-ats-directory.md`：北森、Moka、飞书 ATSX、大易 Hotjob 的完整候选公司目录；可筛选版本为同目录 `company-ats-directory.csv`。
+- `company-ats-directory.md`：北森、Moka、飞书 ATSX、大易 Hotjob 的去重公司目录；公司级表为 `company-ats-directory.csv`，平台级入口明细为 `company-ats-platform-entries.csv`。
 - `company-ats-inventory.md`：四个标准 ATS 与自研大厂的公司抽样清单、入口和实站验证状态；可筛选版本为同目录 `company-ats-inventory.csv`。
 - `ats-moka-lessons.md`：Moka 可复用经验、检查清单和已知缺口。
 - `ats-beisen-lessons.md`：北森 Phoenix 方法论、关键经验和下一条 ATS 执行清单。
