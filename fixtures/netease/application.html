@@ -12,7 +12,7 @@
     .ant-select-selection, .ant-calendar-picker-input, .ant-cascader-picker { border: 1px solid #ccc; min-height: 30px; min-width: 220px; display: inline-block; padding: 4px; }
     .ant-select-search__field { border: 0; width: 210px; }
     .ant-select-dropdown, .ant-calendar-picker-container, .ant-cascader-menus { position: absolute; z-index: 10; background: #fff; border: 1px solid #999; }
-    .ant-select-dropdown-menu-item, .ant-calendar-month-panel-month, .ant-calendar-year-panel-year, .ant-cascader-menu-item { cursor: pointer; padding: 4px 8px; }
+    .ant-select-dropdown-menu-item, .ant-calendar-month-panel-cell, .ant-calendar-year-panel-cell, .ant-cascader-menu-item { cursor: pointer; padding: 4px 8px; }
     .ant-cascader-menus { display: flex; }
     .ant-cascader-menu { border-right: 1px solid #ddd; min-width: 140px; }
     .u-wraps { border-top: 1px dashed #ddd; padding-top: 12px; }
@@ -64,7 +64,7 @@
     <div class="u-wraps">
       <div class="ant-form-item"><div class="ant-form-item-label"><label class="ant-form-item-required">学历</label></div><div class="ant-form-item-control"><div id="resume_education_form_degree[KEY]" class="ant-select" data-options="博士|MBA|硕士|本科|大专|其他"><div class="ant-select-selection" role="combobox"><div class="ant-select-selection__rendered"><div class="ant-select-selection-selected-value"></div></div></div></div><label class="ant-checkbox-wrapper"><input type="checkbox" class="ant-checkbox-input">全日制</label></div></div>
       <div class="ant-form-item"><div class="ant-form-item-label"><label class="ant-form-item-required">时间</label></div><div class="ant-form-item-control"><div id="resume_education_form_time[KEY]" class="ant-row"><div class="ant-col-11"><span class="ant-calendar-picker"><input class="ant-calendar-picker-input ant-input" readonly placeholder="入校时间"></span></div><div class="ant-col-2">至</div><div class="ant-col-11"><span class="hitherto-input"><input class="ant-input" placeholder="获得学位证时间" readonly></span><span class="hitherto-date-picker ant-calendar-picker"><input class="ant-calendar-picker-input ant-input" readonly placeholder="按 yyyy-mm 格式输入"></span></div></div></div></div>
-      <div class="ant-form-item"><div class="ant-form-item-label"><label class="ant-form-item-required">学校</label></div><div class="ant-form-item-control"><div id="resume_education_form_schoolId[KEY]" class="ant-select" data-options="测试大学 ｜ Test University|其他大学"><div class="ant-select-selection" role="combobox"><div class="ant-select-selection__rendered"><div class="ant-select-selection-selected-value"></div><input class="ant-select-search__field"></div></div></div></div></div>
+      <div class="ant-form-item"><div class="ant-form-item-label"><label class="ant-form-item-required">学校</label></div><div class="ant-form-item-control"><div id="resume_education_form_schoolId[KEY]" class="ant-select" data-options="测试大学|测试大学 ｜ Test University|其他大学"><div class="ant-select-selection" role="combobox"><div class="ant-select-selection__rendered"><div class="ant-select-selection-selected-value"></div><input class="ant-select-search__field"></div></div></div></div></div>
       <div class="ant-form-item"><div class="ant-form-item-label"><label class="ant-form-item-required">所在学院</label></div><div class="ant-form-item-control"><input id="resume_education_form_academyName[KEY]" class="ant-input" maxlength="100"></div></div>
       <div class="ant-form-item"><div class="ant-form-item-label"><label class="ant-form-item-required">专业</label></div><div class="ant-form-item-control"><input id="resume_education_form_majorName[KEY]" class="ant-input" maxlength="100"></div></div>
       <div class="ant-form-item"><div class="ant-form-item-label"><label>实验室</label></div><div class="ant-form-item-control"><input id="resume_education_form_labName[KEY]" class="ant-input" maxlength="100"></div></div>
@@ -123,7 +123,7 @@
         group.querySelectorAll('input[type=radio]').forEach(input => input.checked = input === radio.querySelector('input'));
         return;
       }
-      const picker = event.target.closest('.ant-calendar-picker, .hitherto-input');
+      const picker = event.target.closest('.ant-calendar-picker, .hitherto-input input');
       if (picker) { event.stopPropagation(); openCalendar(picker); return; }
       const cascade = event.target.closest('.ant-cascader-picker');
       if (cascade) { event.stopPropagation(); openCascade(cascade); return; }
@@ -140,6 +140,7 @@
     }
 
     function calendarTarget(picker) {
+      if (picker.matches('input') && picker.closest('.hitherto-input')) return { input: picker, kind: 'month-end' };
       const item = picker.closest('.ant-form-item');
       if (picker.classList.contains('hitherto-input')) return { input: picker.querySelector('input'), kind: 'month-end' };
       const inputs = Array.from(item.querySelectorAll('.ant-calendar-picker-input'));
@@ -166,37 +167,55 @@
         setTimeout(() => input.focus(), 0);
       } else {
         const now = target.input.value.match(/^(\d{4})-(\d{2})/);
-        const year = now ? Number(now[1]) : 2024;
-        box.innerHTML = `<div class="ant-calendar-month-panel"><a class="ant-calendar-month-panel-year-select">${year}</a>${Array.from({ length: 12 }, (_, i) => `<span class="ant-calendar-month-panel-month">${i + 1}月</span>`).join('')}</div>${target.kind === 'month-end' ? '<div class="ant-calendar-footer"><span class="f-cp">至今</span></div>' : ''}`;
-        box.querySelector('.ant-calendar-month-panel-year-select')?.addEventListener('click', event => {
-          event.stopPropagation();
-          const current = Number(box.querySelector('.ant-calendar-month-panel-year-select').textContent);
-          box.querySelector('.ant-calendar-month-panel').innerHTML = `<div class="ant-calendar-year-panel"><a class="ant-calendar-year-panel-prev-decade-btn">‹</a>${Array.from({ length: 12 }, (_, i) => `<span class="ant-calendar-year-panel-year">${current - 5 + i}</span>`).join('')}<a class="ant-calendar-year-panel-next-decade-btn">›</a></div>`;
-          box.querySelectorAll('.ant-calendar-year-panel-year').forEach(cell => cell.addEventListener('click', click => {
-            click.stopPropagation();
-            const selectedYear = Number(cell.textContent);
-            box.innerHTML = `<div class="ant-calendar-month-panel"><a class="ant-calendar-month-panel-year-select">${selectedYear}</a>${Array.from({ length: 12 }, (_, i) => `<span class="ant-calendar-month-panel-month">${i + 1}月</span>`).join('')}</div>${target.kind === 'month-end' ? '<div class="ant-calendar-footer"><span class="f-cp">至今</span></div>' : ''}`;
-            bindMonthCells(box, target.input, selectedYear);
-          }));
-        });
-        bindMonthCells(box, target.input, year);
-        box.querySelector('.ant-calendar-footer .f-cp')?.addEventListener('click', event => {
-          event.stopPropagation();
-          target.input.value = '至今';
-          if (target.input.closest('.hitherto-input')) target.input.value = '至今';
-          box.remove();
-        });
+        renderMonthPanel(box, target, now ? Number(now[1]) : 2024);
       }
       document.body.append(box);
     }
 
-    function bindMonthCells(box, target, year) {
-      box.querySelectorAll('.ant-calendar-month-panel-month').forEach(cell => cell.addEventListener('click', event => {
+    function renderMonthPanel(box, target, year) {
+      box.innerHTML = `<div class="ant-calendar-month-panel"><a class="ant-calendar-month-panel-year-select">${year}x</a><table><tbody>${monthCells()}</tbody></table></div>${target.kind === 'month-end' ? '<div class="ant-calendar-footer"><span class="f-cp">至今</span></div>' : ''}`;
+      box.querySelector('.ant-calendar-month-panel-year-select')?.addEventListener('click', event => {
         event.stopPropagation();
-        target.value = `${year}-${String(Number(cell.textContent.replace('月', ''))).padStart(2, '0')}`;
+        renderYearPanel(box, target, year);
+      });
+      bindMonthCells(box, target.input, year);
+      box.querySelector('.ant-calendar-footer .f-cp')?.addEventListener('click', event => {
+        event.stopPropagation();
+        target.input.value = '至今';
+        box.remove();
+      });
+    }
+
+    function renderYearPanel(box, target, year) {
+      const start = Math.floor(year / 10) * 10;
+      box.innerHTML = `<div class="ant-calendar-year-panel"><div class="ant-calendar-year-panel-header"><a class="ant-calendar-year-panel-prev-decade-btn">‹</a><a class="ant-calendar-year-panel-decade-select">${start}-${start + 9}</a><a class="ant-calendar-year-panel-next-decade-btn">›</a></div><table><tbody>${yearCells(start)}</tbody></table></div>`;
+      box.querySelector('.ant-calendar-year-panel-prev-decade-btn')?.addEventListener('click', event => { event.stopPropagation(); renderYearPanel(box, target, start - 10); });
+      box.querySelector('.ant-calendar-year-panel-next-decade-btn')?.addEventListener('click', event => { event.stopPropagation(); renderYearPanel(box, target, start + 10); });
+      box.querySelectorAll('.ant-calendar-year-panel-cell').forEach(cell => cell.addEventListener('click', event => {
+        event.stopPropagation();
+        const value = Number(cell.textContent);
+        if (cell.classList.contains('ant-calendar-year-panel-last-decade-cell')) renderYearPanel(box, target, start - 10);
+        else if (cell.classList.contains('ant-calendar-year-panel-next-decade-cell')) renderYearPanel(box, target, start + 10);
+        else renderMonthPanel(box, target, value);
+      }));
+    }
+
+    function bindMonthCells(box, target, year) {
+      box.querySelectorAll('.ant-calendar-month-panel-cell').forEach(cell => cell.addEventListener('click', event => {
+        event.stopPropagation();
+        target.value = `${year}-${String(monthNumber(cell.textContent)).padStart(2, '0')}`;
         box.remove();
       }));
     }
+
+    const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+    const monthCells = () => monthNames.map(name => `<td role="gridcell" class="ant-calendar-month-panel-cell"><a class="ant-calendar-month-panel-month">${name}</a></td>`).join('');
+    const yearCells = start => Array.from({ length: 12 }, (_, index) => {
+      const value = start - 1 + index;
+      const edge = value < start ? ' ant-calendar-year-panel-last-decade-cell' : value > start + 9 ? ' ant-calendar-year-panel-next-decade-cell' : '';
+      return `<td role="gridcell" class="ant-calendar-year-panel-cell${edge}"><a class="ant-calendar-year-panel-year">${value}</a></td>`;
+    }).join('');
+    const monthNumber = value => monthNames.indexOf(value.trim()) + 1;
 
     function openCascade(cascade) {
       closeAll();

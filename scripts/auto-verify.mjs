@@ -217,13 +217,13 @@ const dom = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('.ant-row.ant-form-item, .rocket-form-field-item')].filter(row => row.offsetParent !== null)
   return rows.map(row => {
     const label = clean(row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')?.textContent).replace(/[：:]\s*$/, '')
-    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
-    const selected = control?.querySelector?.('.ant-select-selection-selected-value, .rocket-select-selection-item')
+    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
+    const selected = control?.querySelector?.('.ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')
     const checked = control?.querySelector?.('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
     // 外层壳（日期选择器、选择器容器）没有 value，必须读内部 input。
     const input = control?.matches?.('input, textarea') ? control : control?.querySelector?.('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
     const value = checked ? clean(checked.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
-    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled, control: control ? `${control.tagName.toLowerCase()}${control.id ? '#' + control.id : ''}` : null, rowHTML: row.outerHTML.slice(0, 400) }
+    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled || !!control?.classList.contains('ant-select-disabled') || !!control?.classList.contains('ant-cascader-picker-disabled'), control: control ? `${control.tagName.toLowerCase()}${control.id ? '#' + control.id : ''}` : null, rowHTML: row.outerHTML.slice(0, 400) }
   }).filter(row => row.label)
 })
 
@@ -258,12 +258,12 @@ const readDom = () => page.evaluate(() => {
   const clean = value => (value || '').replace(/\s+/g, ' ').trim()
   return [...document.querySelectorAll('.ant-row.ant-form-item, .rocket-form-field-item')].filter(row => row.offsetParent !== null).map(row => {
     const label = clean(row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')?.textContent).replace(/[：:]\s*$/, '')
-    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
-    const selected = control?.querySelector?.('.ant-select-selection-selected-value, .rocket-select-selection-item')
+    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
+    const selected = control?.querySelector?.('.ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')
     const checked = control?.querySelector?.('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
     const input = control?.matches?.('input, textarea') ? control : control?.querySelector?.('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
     const value = checked ? clean(checked.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
-    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled }
+    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled || !!control?.classList.contains('ant-select-disabled') || !!control?.classList.contains('ant-cascader-picker-disabled') }
   }).filter(row => row.label)
 })
 

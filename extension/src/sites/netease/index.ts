@@ -10,6 +10,8 @@ const occupiedRecord = 'netease:existing_record'
 const addPrefix = 'netease:add'
 /** 采集时为空或由适配器新增/写入过的记录，允许在后续重采集中继续写。 */
 const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
+/** 按快照时间保留可写记录键；计划阶段只有快照，没有 root，但必须知道记录是否由本轮创建。 */
+const writableCaptures = new Map<string, Set<string>>()
 
 type ControlKind = 'text' | 'textarea' | 'select' | 'search_select' | 'radio' | 'checkbox' | 'date' | 'year' | 'month_range' | 'cascade' | 'file' | 'readonly'
 type AliasKey = 'gender' | 'nationality' | 'educationLevel' | 'classRank' | 'workType' | 'companyType' | 'contestGrade' | 'language' | 'mastery'
@@ -76,7 +78,7 @@ const sections: SectionSpec[] = [
       { key: 'school', label: '学校', kind: 'search_select', domId: 'schoolId', field: 'school' },
       { key: 'college', label: '所在学院', kind: 'text', domId: 'academyName', field: 'college', maxLength: 100 },
       { key: 'major', label: '专业', kind: 'text', domId: 'majorName', field: 'major', maxLength: 100 },
-      { key: 'laboratory', label: '实验室', kind: 'text', domId: 'labName', manualReason: 'missing_confirmed_fact', maxLength: 100 },
+      { key: 'laboratory', label: '实验室', kind: 'text', domId: 'labName', field: 'laboratory', maxLength: 100 },
       { key: 'tutor', label: '导师', kind: 'text', domId: 'mentorName', field: 'tutorName', maxLength: 50 },
       { key: 'classRank', label: '班级排名', kind: 'select', transform: 'classRank' },
       { key: 'honoraryAward', label: '荣誉奖项', kind: 'textarea', domId: 'honoraryAward', manualReason: 'no_profile_source', maxLength: 1000 },
@@ -406,8 +408,11 @@ function writableRecords(root: ScanRoot): Set<string> {
 
 function capture(root: ScanRoot): PageSnapshot {
   const result = scan(root)
+  const capturedAt = new Date().toISOString()
+  writableCaptures.set(capturedAt, new Set(writableRecords(root)))
+  while (writableCaptures.size > 40) writableCaptures.delete(writableCaptures.keys().next().value!)
   return {
-    snapshotVersion: 1, capturedAt: new Date().toISOString(),
+    snapshotVersion: 1, capturedAt,
     page: { platform: 'netease', url: documentOf(root).URL, hostname: new URL(documentOf(root).URL).hostname, title: documentOf(root).title },
     sections: result.sections, fields: result.fields, repeatableGroups: result.groups, iframes: [],
   }
@@ -495,7 +500,8 @@ function companyType(value: string): string | undefined {
   if (/咨询|广告|行研|战略/.test(value)) return aliases.companyType.咨询
   if (/科研|研究|工程|农业|医学/.test(value)) return aliases.companyType.科研
   if (/金融|银行|证券|保险/.test(value)) return aliases.companyType.金融
-  return mapAlias('companyType', value)
+  // 页面值域固定且含「其他」；资料行业无法归入任一明确分类时保留为其他，不留空或猜测具体行业。
+  return mapAlias('companyType', value) || '其他'
 }
 
 function contestName(value: string): string[] {
@@ -538,6 +544,7 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
     const rawEnd = clean(row.end)
     const ongoing = /^(至今|现在|目前|present|current)$/i.test(rawEnd)
     const end = ongoing ? '' : projectCalendarDate(rawEnd, 'month')
+    if (ongoing && section.key === 'education') return { value: '', source, reason: 'ongoing_not_supported' }
     if (!start || (!ongoing && !end)) return { value: '', source, reason: !start ? 'date_precision_or_format' : 'date_range_incomplete' }
     return { value: [start, end || ''], source: { ...source, path: `${entry.collection}[].start`, inputPaths: [`${entry.collection}[].start`, `${entry.collection}[].end`] } }
   }
@@ -600,6 +607,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const actions: FillAction[] = []
   const manualFields: FillPlan['manualFields'] = []
   const manual = (field: FieldSnapshot, reason: string) => manualFields.push({ fieldId: field.fieldId, reason })
+  const writable = writableCaptures.get(snapshot.capturedAt)
   for (const field of snapshot.fields) {
     if (field.semanticRole === 'add_record') continue
     const section = sectionByKey.get(field.sectionId)
@@ -607,7 +615,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const spec = section.items.find(item => item.key === field.fieldId.split(':').at(-1))
     if (!spec) { manual(field, 'unsupported_control'); continue }
     if (!field.editable) { manual(field, spec.manualReason || 'unsafe_or_unavailable_control'); continue }
-    if (field.evidence?.controlSignals.includes(occupiedRecord)) { manual(field, 'existing_record_preserved'); continue }
+    if (field.evidence?.controlSignals.includes(occupiedRecord) && !writable?.has(`${section.key}:${field.recordIndex}`)) { manual(field, 'existing_record_preserved'); continue }
     if (field.occupied) { manual(field, 'existing_value_preserved'); continue }
     if (spec.manualReason) { manual(field, spec.manualReason); continue }
     if (section.key === 'game') { manual(field, 'no_profile_source'); continue }
@@ -731,7 +739,10 @@ async function chooseSelect(select: HTMLElement, value: string, signal: AbortSig
   let matches: HTMLElement[] = []
   await until(select, () => {
     const dropdown = visibleDropdown(select, '.ant-select-dropdown')
-    matches = dropdown ? selectOptions(dropdown).filter(option => optionMatches(optionText(option), value)) : []
+    const options = dropdown ? selectOptions(dropdown) : []
+    const exact = options.filter(option => same(optionText(option), value))
+    // 中英双语候选可能同时包含精确项和带英文后缀项；精确项唯一时不再把前缀项算作歧义。
+    matches = exact.length ? exact : options.filter(option => optionMatches(optionText(option), value))
     return matches.length > 0
   }, 1800, signal)
   if (matches.length > 1) throw new Error('ambiguous_option')
@@ -762,14 +773,29 @@ function visibleCalendar(trigger: HTMLElement): HTMLElement | undefined {
 }
 
 function findYearCell(container: HTMLElement, year: string): HTMLElement | undefined {
-  return Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-year-panel-year')).find(node => clean(node.textContent) === year)
+  return Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-year-panel-year')).find(node => {
+    const cell = node.parentElement
+    return clean(node.textContent) === year && !cell?.classList.contains('ant-calendar-year-panel-last-decade-cell') && !cell?.classList.contains('ant-calendar-year-panel-next-decade-cell')
+  })
+}
+
+function calendarCellTarget(node: HTMLElement): HTMLElement {
+  return node.closest<HTMLElement>('td[role="gridcell"]') || node
+}
+
+const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
+
+function monthCell(container: HTMLElement, month: string): HTMLElement | undefined {
+  const index = Number(month) - 1
+  return Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-month-panel-month'))
+    .find(node => clean(node.textContent) === monthNames[index] || clean(node.textContent) === `${Number(month)}月`)
 }
 
 async function selectYear(container: HTMLElement, year: string, signal: AbortSignal) {
   let cell = findYearCell(container, year)
   for (let step = 0; !cell && step < 12; step += 1) {
-    const current = Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-year-panel-year')).map(node => Number(clean(node.textContent))).filter(Number.isFinite)
-    const next = current.length ? Math.max(...current) < Number(year) : false
+    const range = clean(container.querySelector('.ant-calendar-year-panel-decade-select')?.textContent).match(/(\d{4})-(\d{4})/)
+    const next = range ? Number(year) > Number(range[2]) : false
     const nav = container.querySelector<HTMLElement>(next ? '.ant-calendar-year-panel-next-decade-btn' : '.ant-calendar-year-panel-prev-decade-btn')
     if (!nav) break
     pointer(nav)
@@ -777,7 +803,7 @@ async function selectYear(container: HTMLElement, year: string, signal: AbortSig
     cell = findYearCell(container, year)
   }
   if (!cell) throw new Error('page_option_not_found')
-  pointer(cell)
+  pointer(calendarCellTarget(cell))
   await pause(container, 100, signal)
 }
 
@@ -787,14 +813,15 @@ async function chooseMonth(trigger: HTMLElement, value: string, signal: AbortSig
   if (!await until(trigger, () => !!visibleCalendar(trigger), 1600, signal)) throw new Error('popup_not_opened')
   const container = visibleCalendar(trigger)!
   const yearSelect = container.querySelector<HTMLElement>('.ant-calendar-month-panel-year-select')
-  if (yearSelect && clean(yearSelect.textContent) !== year) {
+  if (yearSelect && yearSelect.textContent?.match(/\d{4}/)?.[0] !== year) {
     pointer(yearSelect)
     await pause(container, 100, signal)
     await selectYear(container, year, signal)
+    await until(container, () => !!monthCell(container, month), 1000, signal)
   }
-  const cell = Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-month-panel-month')).find(node => clean(node.textContent) === `${Number(month)}月`)
+  const cell = monthCell(container, month)
   if (!cell) throw new Error('page_option_not_found')
-  pointer(cell)
+  pointer(calendarCellTarget(cell))
   await until(trigger, () => !visibleCalendar(trigger), 900, signal)
 }
 
@@ -822,10 +849,11 @@ async function chooseMonthRange(unit: Unit, values: string[], signal: AbortSigna
   const endTrigger = unit.item.querySelector<HTMLElement>('.hitherto-date-picker')
   const endDisplay = unit.item.querySelector<HTMLElement>('.hitherto-input')
   if (!startTrigger || !endTrigger || !endDisplay) throw new Error('unsupported_action')
+  const endOpenTarget = endDisplay.querySelector<HTMLElement>('input') || endDisplay
   if (!values[0]) throw new Error('date_precision_or_format')
   await chooseMonth(startTrigger, values[0], signal)
   if (!values[1]) {
-    pointer(endDisplay)
+    pointer(endOpenTarget)
     if (!await until(endTrigger, () => !!visibleCalendar(endTrigger), 1600, signal)) throw new Error('popup_not_opened')
     const container = visibleCalendar(endTrigger)!
     const ongoing = Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-footer .f-cp, .ant-calendar-footer a')).find(node => same(node.textContent, '至今'))
@@ -833,7 +861,7 @@ async function chooseMonthRange(unit: Unit, values: string[], signal: AbortSigna
     pointer(ongoing)
     await until(endTrigger, () => !visibleCalendar(endTrigger), 900, signal)
   } else {
-    await chooseMonth(endTrigger, values[1], signal, endDisplay)
+    await chooseMonth(endTrigger, values[1], signal, endOpenTarget)
   }
 }
 

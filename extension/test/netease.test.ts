@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
-import { fieldSnapshotSchema, pageSnapshotSchema, profileSchema, type Profile } from '@recruitment/contracts'
+import { experienceSchema, fieldSnapshotSchema, pageSnapshotSchema, profileSchema, type Profile } from '@recruitment/contracts'
 import { neteaseSiteAdapter } from '../src/sites/netease'
 
 const url = 'https://campus.game.163.com/app/sendFlow/1'
@@ -18,8 +18,9 @@ function profile(): Profile {
       currentLocation: { province: '', city: '', district: '' },
     },
     education: [{
-      id: 'EDU_1', school: '测试大学 ｜ Test University', college: '测试学院', major: '测试专业', level: '本科',
-      studyMode: '全日制统招', classRanking: '前10%', tutorName: '测试导师', start: '2020-09-01', end: '2024-06-30',
+      id: 'EDU_1', school: '测试大学', college: '测试学院', major: '测试专业', level: '本科',
+      studyMode: '全日制统招', classRanking: '前10%', tutorName: '测试导师', laboratory: '测试实验室', labLevel: '',
+      start: '2009-09-01', end: '2024-06-30',
       schoolLocation: { province: '北京市', city: '北京市', district: '' },
       isHighestDegree: '是',
     }],
@@ -87,19 +88,19 @@ test('网易 Fixture 完成新增教育记录并回读文本、下拉、日期�
       const site = (window as unknown as { neteaseFixture: { neteaseSiteAdapter: typeof neteaseSiteAdapter } }).neteaseFixture.neteaseSiteAdapter
       const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
       const signal = new AbortController().signal
-      const first = site.capture(document)
-      const firstPlan = site.plan(first, facts)
       const firstResults: Record<string, string> = {}
-      for (const action of firstPlan.actions) {
-        const outcome = await site.execute(document, action, signal)
-        firstResults[`${action.type}:${action.fieldId}`] = `${outcome.status}/${outcome.reason}`
-      }
-      const second = site.capture(document)
-      const secondPlan = site.plan(second, facts)
       const educationResults: Record<string, string> = {}
-      for (const action of secondPlan.actions.filter(action => action.fieldId.startsWith('netease:education:'))) {
+      const attempted = new Set<string>()
+      let plan = site.plan(site.capture(document), facts)
+      // 与运行时一致：每个已验证写入后重新采集和规划，避免测试掩盖重采后的记录保护问题。
+      for (let guard = 0; guard < 200; guard += 1) {
+        const action = plan.actions.find(item => !attempted.has(item.actionId))
+        if (!action) break
+        attempted.add(action.actionId)
         const outcome = await site.execute(document, action, signal)
-        educationResults[`${action.type}:${action.fieldId}`] = `${outcome.status}/${outcome.reason}`
+        const results = action.fieldId.startsWith('netease:education:') ? educationResults : firstResults
+        results[`${action.type}:${action.fieldId}`] = `${outcome.status}/${outcome.reason}`
+        if (outcome.status === 'filled' && outcome.verified) plan = site.plan(site.capture(document), facts)
       }
       const selected = (selector: string) => document.querySelector<HTMLElement>(selector)?.getAttribute('title') || document.querySelector<HTMLElement>(selector)?.textContent?.trim() || ''
       const value = (selector: string) => document.querySelector<HTMLInputElement>(selector)?.value || ''
@@ -116,6 +117,7 @@ test('网易 Fixture 完成新增教育记录并回读文本、下拉、日期�
         school: education?.querySelector<HTMLInputElement>('[id^="resume_education_form_schoolId["]')?.closest('.ant-select')?.querySelector<HTMLElement>('.ant-select-selection-selected-value')?.getAttribute('title') || '',
         college: education?.querySelector<HTMLInputElement>('[id^="resume_education_form_academyName["]')?.value || '',
         major: education?.querySelector<HTMLInputElement>('[id^="resume_education_form_majorName["]')?.value || '',
+        laboratory: education?.querySelector<HTMLInputElement>('[id^="resume_education_form_labName["]')?.value || '',
         tutor: education?.querySelector<HTMLInputElement>('[id^="resume_education_form_mentorName["]')?.value || '',
         fullTime: !!education?.querySelector<HTMLInputElement>('.ant-checkbox-input')?.checked,
       }
@@ -130,11 +132,12 @@ test('网易 Fixture 完成新增教育记录并回读文本、下拉、日期�
     assert.equal(output.graduateDate, '2024-06-30')
     assert.equal(output.schoolCity, '中国 / 北京市 / 北京市')
     assert.equal(output.hometown, '中国 / 河南省 / 驻马店市')
-    assert.equal(output.educationStart, '2020-09')
+    assert.equal(output.educationStart, '2009-09')
     assert.equal(output.educationEnd, '2024-06')
-    assert.equal(output.school, '测试大学 ｜ Test University')
+    assert.equal(output.school, '测试大学')
     assert.equal(output.college, '测试学院')
     assert.equal(output.major, '测试专业')
+    assert.equal(output.laboratory, '测试实验室')
     assert.equal(output.tutor, '测试导师')
     assert.equal(output.fullTime, true)
   } finally {
@@ -162,4 +165,37 @@ test('网易计划对已有记录、游戏经历和未知竞赛保持明确的�
   assert.ok(plan.manualFields.some(item => item.fieldId === 'netease:game:0:gameName' && item.reason === 'no_profile_source'))
   const contest = plan.actions.find(action => action.fieldId === 'netease:contest:0:contest')
   assert.deepEqual(contest?.value, ['其他', '某未知算法挑战赛：决赛二等奖'])
+})
+
+test('网易教育经历没有至今入口时保持人工，不点击不存在的结束选项', () => {
+  const facts = profile()
+  facts.education[0].end = '至今'
+  const snapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-15', page: { platform: 'netease', url, hostname: 'campus.game.163.com', title: '网易互娱校招官网' },
+    sections: [], repeatableGroups: [], fields: [
+      fieldSnapshotSchema.parse({
+        fieldId: 'netease:education:0:time', sectionId: 'education', recordIndex: 0, label: '时间', controlType: 'date_range',
+        evidence: { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: '时间' }], controlSignals: [], confidence: 1 },
+      }),
+    ],
+  })
+  const plan = neteaseSiteAdapter.plan(snapshot, facts)
+  assert.deepEqual(plan.actions, [])
+  assert.deepEqual(plan.manualFields, [{ fieldId: 'netease:education:0:time', reason: 'ongoing_not_supported' }])
+})
+
+test('网易公司行业无法归入固定分类时选择页面其他', () => {
+  const facts = profile()
+  facts.work = [experienceSchema.parse({ id: 'WORK_1', organization: 'TEST_COMPANY', industry: '企业服务', role: 'TEST_ROLE', start: '2024-01-01', end: '2024-06-30' })]
+  const snapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-15', page: { platform: 'netease', url, hostname: 'campus.game.163.com', title: '网易互娱校招官网' },
+    sections: [], repeatableGroups: [], fields: [
+      fieldSnapshotSchema.parse({
+        fieldId: 'netease:work:0:companyType', sectionId: 'work', recordIndex: 0, label: '公司类型', controlType: 'select',
+        evidence: { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: '公司类型' }], controlSignals: [], confidence: 1 },
+      }),
+    ],
+  })
+  const plan = neteaseSiteAdapter.plan(snapshot, facts)
+  assert.equal(plan.actions.find(action => action.fieldId === 'netease:work:0:companyType')?.value, '其他')
 })
