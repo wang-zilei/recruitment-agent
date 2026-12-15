@@ -74,8 +74,10 @@ export class ModelGateway {
     for (const proposed of result.fields) {
       const field = snapshot.fields.find(item => item.fieldId === proposed.fieldId)
       const mapping = model.fields.find(item => item.fieldId === proposed.fieldId)
-      if (!field || !mapping || !ids.has(proposed.fieldId) || !proposed.canonicalPath || !safeMapping(snapshot, field, proposed.canonicalPath)) continue
-      mapping.canonicalPath = proposed.canonicalPath; mapping.confidence = proposed.confidence ?? 0.85; mapping.mappingTier = 'model'; mapping.mappingEvidence = ['constrained_model_alias']; mapping.reason = 'constrained_model_alias'
+      if (!field || !mapping || !ids.has(proposed.fieldId) || !proposed.canonicalPath) continue
+      const verdict = safeMapping(snapshot, field, proposed.canonicalPath)
+      if (!verdict.allowed) continue
+      mapping.canonicalPath = proposed.canonicalPath; mapping.confidence = proposed.confidence ?? 0.85; mapping.mappingTier = 'model'; mapping.mappingEvidence = ['constrained_model_alias', ...verdict.warnings]; mapping.reason = 'constrained_model_alias'
     }
     return model
   }
@@ -112,7 +114,7 @@ export class ModelGateway {
       return [{ field, mapping, resolved, value }]
     })
     if (!targets.length) return plan
-    const result = await this.batch(choices, 'Choose only supplied option IDs for each confirmed value. Match semantics, never invent facts or options. Single-choice fields require one ID; checkbox fields may use multiple IDs. Shape: {choices:[{fieldId,optionIds}]}', {
+    const result = await this.batch(choices, 'Choose only supplied option IDs for each confirmed value. You may derive the answer from the confirmed value with general knowledge (for example a school maps to its province and city, a region maps to its country or continent). Never invent an option that is not supplied. Single-choice fields require one ID; checkbox fields may use multiple IDs. Shape: {choices:[{fieldId,optionIds}]}', {
       page: { title: snapshot.page.title, hostname: snapshot.page.hostname, sections: snapshot.sections },
       fields: targets.map(({ field, value }) => ({ ...modelFields(snapshot, new Set([field.fieldId]))[0], value })),
     })
@@ -138,7 +140,7 @@ export class ModelGateway {
   /** Lets the model resolve a visible option ID when exact profile matching cannot. */
   async choosePopupOption(field: FieldSnapshot, value: string | string[], options: PageOption[]): Promise<string | null> {
     if (!this.configured || !options.length) return null
-    const result = await this.batch(popupChoice, 'Choose exactly one supplied option ID for the confirmed value. Return {optionId:string|null}. Never invent an option, fact, selector or action.', {
+    const result = await this.batch(popupChoice, 'Choose exactly one supplied option ID for the confirmed value. You may derive the answer from the confirmed value with general knowledge (for example a school maps to its province and city, a region maps to its country or continent). Only option IDs present in the supplied list are valid. Return {optionId:string|null}. Never invent an option, selector or action.', {
       field: { fieldId: field.fieldId, label: field.label, section: field.sectionId, controlType: field.controlType },
       value,
       options: options.map(option => ({ id: option.id, label: option.label, value: option.value })),

@@ -42,8 +42,9 @@ export function analyze(snapshot: PageSnapshot): PageModel {
     status: 'page_analyzed', pageType: 'application_form', sections: snapshot.sections, repeatableGroups: snapshot.repeatableGroups,
     needsPopupDecision: snapshot.fields.some(field => !prohibited(field) && ['popup', 'cascade'].includes(field.controlType)),
     fields: snapshot.fields.map(field => {
-      const path = matchField(snapshot, field)
-      return { fieldId: field.fieldId, canonicalPath: path, recordIndex: field.recordIndex, confidence: path ? 0.98 : 0, controlType: field.controlType, required: field.required, optionSource: field.options.length ? 'page' : 'none', reason: path ? resolveFormMapping(snapshot.page, field, canonicalGroup(snapshot, field)).reason : 'manual_field' }
+      const resolved = prohibited(field) || !field.editable || field.semanticRole === 'record_gate' ? { path: null, reason: 'manual_field' } : resolveFormMapping(snapshot.page, field, canonicalGroup(snapshot, field))
+      const path = resolved.path
+      return { fieldId: field.fieldId, canonicalPath: path, recordIndex: field.recordIndex, confidence: path ? (resolved.tier === 'fuzzy' ? resolved.score ?? 0.9 : 0.98) : 0, controlType: field.controlType, required: field.required, optionSource: field.options.length ? 'page' : 'none', reason: path ? resolved.reason : 'manual_field', ...(path && resolved.tier ? { mappingTier: resolved.tier, mappingEvidence: [resolved.reason] } : {}), ...(path && resolved.tier === 'fuzzy' ? { matchScore: resolved.score, matchMargin: resolved.margin, ...(resolved.runnerUpLabel ? { runnerUpLabel: resolved.runnerUpLabel } : {}) } : {}) }
     }),
   })
 }
@@ -100,7 +101,7 @@ export function chooseOption(options: PageOption[], value: string | string[]): P
   return isOptionMatch(match) ? match.option : undefined
 }
 
-export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile, _position: string, mode: FillPlan['modelMode'] = 'mock'): FillPlan {
+export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile, _position: string, mode: FillPlan['modelMode'] = 'mock', options: { overwriteExisting?: boolean } = {}): FillPlan {
   const structure = planRecordStructure(snapshot, profile)
   const actions: FillAction[] = [...structure.actions]
   const manualFields: FillPlan['manualFields'] = [...structure.manualFields]
@@ -110,7 +111,7 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     if (field.semanticRole === 'record_gate') continue
     const manual = (reason: string) => { manualFields.push({ fieldId: field.fieldId, reason }) }
     if (prohibited(field) || !field.editable) { manual('user_only_control'); continue }
-    if (field.occupied) { manual('existing_value_preserved'); continue }
+    if (field.occupied && !options.overwriteExisting) { manual('existing_value_preserved'); continue }
     const path = mapping.canonicalPath
 
     if (path?.startsWith('portfolio[].file')) { manual('file_metadata_local_only'); continue }
@@ -150,16 +151,18 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
 }
 
 
-export function safeMapping(snapshot: PageSnapshot, field: FieldSnapshot, path: string): boolean {
-  if (!allowedPath(path) || prohibited(field) || !field.editable || field.semanticRole === 'record_gate' || path.startsWith('portfolio[].file')) return false
-  if (/可接受|期望|意向|希望|愿意|desired|preferred|willing/i.test(field.label)) return false
-  if (positionField(field) || /工作授权|签证|薪资|期望薪|身份证|证件|work.?authorization|visa|salary|national.?id/i.test(`${field.label} ${field.name}`)) return false
+/** Model mappings are no longer filtered by label or sensitivity; only structural limits stay. */
+export function safeMapping(snapshot: PageSnapshot, field: FieldSnapshot, path: string): { allowed: boolean; warnings: string[] } {
+  if (!allowedPath(path) || prohibited(field) || !field.editable || field.semanticRole === 'record_gate' || path.startsWith('portfolio[].file')) return { allowed: false, warnings: [] }
+  const warnings: string[] = []
+  if (/可接受|期望|意向|希望|愿意|desired|preferred|willing/i.test(field.label)) warnings.push('intent_label')
+  if (positionField(field) || /工作授权|签证|薪资|期望薪|身份证|证件|work.?authorization|visa|salary|national.?id/i.test(`${field.label} ${field.name}`)) warnings.push('sensitive_label')
   const group = canonicalGroup(snapshot, field)
   const owner = path.split(/[.[]/)[0]
-  if (group && owner !== group && !path.startsWith('derived.') && path !== 'selfEvaluation') return false
-
-  if (fieldCatalog.find(item => item.path === path)?.sensitive) return false
-  return owner === 'basic' || path === 'selfEvaluation' || repeatableKeys.includes(owner as RepeatableKey)
+  if (group && owner !== group && !path.startsWith('derived.') && path !== 'selfEvaluation') warnings.push('cross_group')
+  if (fieldCatalog.find(item => item.path === path)?.sensitive) warnings.push('sensitive_path')
+  const known = owner === 'basic' || path === 'selfEvaluation' || repeatableKeys.includes(owner as RepeatableKey)
+  return { allowed: known, warnings }
 }
 
 
@@ -180,4 +183,4 @@ export function modelFields(snapshot: PageSnapshot, ids: Set<string>) {
   }))
 }
 
-export const catalogMetadata = [...fieldCatalog.filter(field => !field.legacy && !field.sensitive && !field.path.startsWith('portfolio[].file')), ...derivedFields].map(({ path, label }) => ({ path, label, group: path.startsWith('derived.') ? '基本信息' : groupLabels[path.split(/[.[]/)[0] as keyof typeof groupLabels] }))
+export const catalogMetadata = [...fieldCatalog.filter(field => !field.legacy && !field.path.startsWith('portfolio[].file')), ...derivedFields].map(({ path, label }) => ({ path, label, group: path.startsWith('derived.') ? '基本信息' : groupLabels[path.split(/[.[]/)[0] as keyof typeof groupLabels] }))

@@ -195,7 +195,7 @@ export class RecruitmentRuntime {
     if (route.kind === 'generic') {
       const resume = confirmedResume === undefined ? this.workspace?.resumes.find(item => item.id === this.state.activeResumeId) : confirmedResume
       if (resume) {
-        const preview = planOffline(snapshot, resume.profile)
+        const preview = planOffline(snapshot, resume.profile, '', { overwriteExisting: this.workspace?.overwriteExisting === true })
         autoFillable = preview.actions.length
         manualFields = preview.manualFields.length
         const manual = new Map(preview.manualFields.map(item => [item.fieldId, item.reason]))
@@ -309,7 +309,7 @@ export class RecruitmentRuntime {
         if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
         this.update({ status: 'analyzing', currentField: undefined })
         this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已只读采集字段、记录和门控依赖', parser: runtime.parser, counts: { fields: snapshot.fields.length } })
-        let next = planOffline(snapshot, resume.profile)
+        let next = planOffline(snapshot, resume.profile, '', { overwriteExisting: this.workspace?.overwriteExisting === true })
         if (this.state.sessionId && this.state.connected) {
           // A later analysis failure cannot switch answer sources after earlier page mutations.
           const model = await this.transport.analyze(this.state.sessionId, snapshot, { skipModel })
@@ -319,7 +319,7 @@ export class RecruitmentRuntime {
           await this.transport.event(this.state.sessionId, { event: 'started' })
         }
         const mapped = snapshot.fields.filter(field => next.actions.some(action => action.fieldId === field.fieldId && !action.purpose)).length
-        next.recordTasks ??= planOffline(snapshot, resume.profile).recordTasks
+        next.recordTasks ??= planOffline(snapshot, resume.profile, '', { overwriteExisting: this.workspace?.overwriteExisting === true }).recordTasks
         this.update({ analysis: { fields: snapshot.fields.length, mapped, groups: snapshot.repeatableGroups.length }, mode: next.modelMode })
         const sectionLabels = new Map(snapshot.sections.map(section => [section.sectionId, section.label]))
         this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: runtime.parser, counts: { fields: snapshot.fields.length, mapped }, details: snapshot.fields.map(field => {

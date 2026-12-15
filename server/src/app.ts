@@ -18,7 +18,7 @@ export type AppOptions = {
 }
 const idSchema = z.object({ id: z.string().min(1).max(200) }).strict()
 const createSessionSchema = z.object({ installId: z.string().min(1).max(200), extensionVersion: z.string().min(1).max(100), runtimeVersion: z.string().min(1).max(100).optional(), platform: z.enum(platformIds).optional(), parser: z.string().min(1).max(100).optional(), hostname: z.string().min(1).max(300), pageUrl: z.string().max(2000), company: z.string().max(300), position: z.string().max(300), resumeId: z.string().min(1).max(200) }).strict()
-const buildSchema = z.object({ pageModel: pageModelSchema, profileContext: profileContextSchema.optional(), company: z.string().max(300).optional(), position: z.string().max(300).optional() }).strict()
+const buildSchema = z.object({ pageModel: pageModelSchema, profileContext: profileContextSchema.optional(), company: z.string().max(300).optional(), position: z.string().max(300).optional(), overwriteExisting: z.boolean().optional() }).strict()
 const eventSchema = z.object({ event: z.enum(['started', 'filled', 'timeout', 'closed']), summary: summarySchema.optional(), coverage: fieldCoverageSchema.optional(), results: z.array(fieldResultSchema).max(2000).optional() }).strict()
 const popupSchema = z.object({ fieldId: z.string().min(1).max(200), value: z.union([z.string().max(12000), z.array(z.string().max(300)).max(3)]), options: z.array(optionSchema).max(500) }).strict()
 const diagnosticInputSchema = diagnosticLogSchema.omit({ id: true }).extend({ id: z.string().optional() }).strict()
@@ -219,7 +219,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     const resume = owner.resumes.find(item => item.id === saved.session.resumeId)
     if (!resume) throw new ApiError(404, 'resume_not_found')
     try {
-      const first = plan(saved.snapshot, saved.pageModel, resume.profile, input.position ?? saved.session.position, gateway.configured ? 'configured' : 'mock')
+      const first = plan(saved.snapshot, saved.pageModel, resume.profile, input.position ?? saved.session.position, gateway.configured ? 'configured' : 'mock', { overwriteExisting: input.overwriteExisting === true })
       let expanded = first
       if (unknownFormFallback && !skipModel) {
         expanded = await gateway.supplementAnswers(saved.snapshot, saved.pageModel, resume.profile, expanded)
