@@ -32,6 +32,13 @@
 - **做法**: 回读为已有值时按 `existing_value_preserved` 保留，不算失败也不覆盖。
 - **原因**: 派生值来自本次写入，重复写入会与站点状态打架。
 
+### 真实页自动验收闭环 (2026-12-15)
+- **场景**: 每次都报「N 项测试通过」，但人工实测效果差；Fixture 是手写的，会把误解一起编码进去。
+- **做法**: 改动后用 `scripts/auto-verify.mjs` 在真实页跑一次：加载真实插件 → service worker 注入内容脚本 → 页面内 `startFill` → 读运行时逐字段结果 + 扫 DOM 必填与页面错误 → 输出报告。根因分析再按 reason code 归层。
+- **要点**: 内容脚本在 isolated world，必须经 service worker 用 `executeScript({func})` 读状态；`window.confirm` 要自动接受；面板消息只能来自非标签页上下文，所以注入走 service worker 而不是面板页。
+- **限制**: Google Chrome 新版禁用 `--load-extension`，只能用自带 Chromium 或 Edge；DOM 审计只覆盖 antd 与 rocket 系。
+- **原因**: 测试能防回归，不能证明可用；真实页字段级结果才是交付依据。
+
 ### 月面板用中文月份名 (2026-12-09)
 - **场景**: antd v4 月面板的单元格 `title` 是「一月…十二月」，按 `9月` 匹配永远找不到目标。
 - **做法**: 月份统一映射成中文名再匹配；年份面板一次只显示一个年代，必须按 `prev/next-decade` 箭头逐步逼近目标年份。

@@ -29,3 +29,30 @@
 ## 旧仓库基准
 
 本轮创建新项目后只读记录：旧仓库 `git diff` SHA-256 为 `6d5a5f9d0e453b2cfb71ddd2870fb52a06ca1de74c64e9d070bf953d4a929b86`，`git status --short --branch` SHA-256 为 `ab0bdabcfd6dd4ec24ac2b179d8df701deaaabe402df7ae3fe226099796854a5`。验收时重新比较；不回退用户原有修改。
+
+## 真实页面自动验收（默认工作流）
+
+适配器或执行器改动后按此验证。「N 项测试通过」不作为交付结论。
+
+### 步骤
+
+1. `npm run build --workspace extension`。
+2. `node scripts/auto-verify.mjs <目标网址>`。脚本会加载真实插件、打开 Web 端建连接、打开目标页、由 service worker 注入内容脚本、触发 `startFill`、轮询到结束，并输出报告。
+3. 读报告：必填未填清单、页面校验错误、每个字段的 `status / reason / verified`。
+4. 根因分析：按 reason code 归入映射、值域、控件、编排、数据缺口、策略六层，定位后修复。
+5. 修复后重跑第 1 步，直到必填未填与页面错误清零，或全部有明确的人工原因。
+
+### 证据分级
+
+| 级别 | 内容 | 可否宣称实站可用 |
+| --- | --- | --- |
+| A | 脱敏 Fixture，验证结构、控件行为与回读 | 否 |
+| B | `auto-verify.mjs` 在真实页跑通并给出字段级数字 | 是 |
+
+### 约束
+
+- 脚本只读取页面，不点击保存、提交、投递、上传或删除。
+- 首次使用需在弹出的浏览器里手动登录；登录态保存在 `.local/auto-verify-profile`，不进仓库。
+- Google Chrome 新版已禁用 `--load-extension`，不可用于本流程；使用 Playwright 自带 Chromium 或 Microsoft Edge（`--channel msedge`）。
+- DOM 审计当前覆盖 antd 与 rocket 系；北森、Moka、飞书、大易需要补各自的字段行选择器。
+- 人工发现的每个问题，先补一条能复现它的 Fixture 测试，再改代码。
