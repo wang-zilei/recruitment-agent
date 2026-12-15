@@ -18,7 +18,11 @@ test('configured alias mapping is catalog/section constrained and does not trans
   page.sections.push({ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' })
   const ready = await h.ready(page)
   assert.equal(ready.plan.actions.find(action => action.fieldId === 'alias')?.value, h.resume.profile.education[0].school)
-  assert.equal(ready.model.fields.find(field => field.fieldId === 'authorization')?.canonicalPath, null)
+  // 模型映射已不再按标签黑名单拦截：映射照做，但敏感标签必须留痕，便于统计和复核。
+  const authorization = ready.model.fields.find(field => field.fieldId === 'authorization')
+  assert.equal(authorization?.canonicalPath, 'basic.fullName')
+  assert.equal(authorization?.mappingTier, 'model')
+  assert.ok(authorization?.mappingEvidence?.includes('sensitive_label'))
   assert.equal(ready.model.fields.find(field => field.fieldId === 'job')?.canonicalPath, 'basic.targetPosition')
   assert.equal(ready.plan.actions.find(action => action.fieldId === 'job'), undefined)
   for (const secret of [h.resume.profile.basic.phone, h.resume.profile.basic.email, h.resume.profile.education[0].school]) assert.ok(!JSON.stringify(bodies).includes(secret))
