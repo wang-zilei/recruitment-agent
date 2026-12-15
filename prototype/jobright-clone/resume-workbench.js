@@ -1,5 +1,5 @@
 // 简历工作台原型：字段定义、简历数据与交互逻辑。
-// 抽屉、折叠与 Toast 动效按 Motion Prompt #050 / #052 / #056 的节奏改写：
+// 抽屉、折叠、Toast 与滚动入场按 Motion Prompt #050 / #052 / #056 / #074 的节奏改写：
 // Motion Prompt · MIT License (c) 2026 Shohei Ohtaki · https://showheyohtaki.github.io/motion-prompt/
 
 const icon = (name, size = 18) =>
@@ -146,7 +146,7 @@ const FIELDS = {
     field("description", "项目描述", "textarea", { wide: true }),
     field("responsibilities", "本人职责", "textarea", { wide: true }),
     field("achievements", "项目成果", "textarea", { wide: true }),
-    field("url", "项目链接", "url", { wide: true }),
+    field("url", "项目链接", "url"),
   ],
   campusActivities: [
     field("start", "开始时间", "date"),
@@ -195,7 +195,7 @@ const FIELDS = {
   ],
   portfolio: [
     field("name", "作品名称"),
-    field("url", "作品链接", "url", { wide: true }),
+    field("url", "作品链接", "url"),
     field("fileName", "文件名称"),
     field("fileType", "文件类型"),
     field("fileSize", "文件大小", "number"),
@@ -341,17 +341,23 @@ const state = {
   activeResumeId: "resume-campus",
   activeGroup: "basic",
   resumeMenuOpen: false,
-  expanded: new Set(["education-fudan", "intern-1", "project-1", "campus-1", "paper-1", "patent-1", "cert-1", "lang-1", "portfolio-1", "award-1"]),
+  expanded: new Set(["education-fudan"]),
   modal: null,
   upload: { step: "select", file: null, error: "", stepIndex: 0, name: "", parsedProfile: null, seq: 0 },
   toastTimer: null,
 };
 
+let activeSelect = null;
+let activeSelectFrame = 0;
+let moduleObserver = null;
+let revealObserver = null;
+let activeNavLockUntil = 0;
+
 const $ = (selector, root = document) => (root ? root.querySelector(selector) : null);
 const $$ = (selector, root = document) => (root ? [...root.querySelectorAll(selector)] : []);
 
 const activeResume = () => state.resumes.find((resume) => resume.id === state.activeResumeId) || state.resumes[0];
-const activeGroupDef = () => GROUPS.find((group) => group.id === state.activeGroup) || GROUPS[0];
+const defaultExpanded = (resume) => new Set(resume.profile.education?.[0]?.id ? [resume.profile.education[0].id] : []);
 
 const getValue = (group, key, recordIndex = 0) => {
   const resume = activeResume();
@@ -465,20 +471,11 @@ function renderSidebar() {
   return `<aside class="field-rail" aria-label="简历模块导航">
     ${renderResumeSwitcher()}
     <nav class="field-nav" aria-label="简历字段模块">
-      ${GROUPS.map((group) => {
-        const done = groupCompletion(group.id);
-        const complete = done.total > 0 && done.filled === done.total;
-        return `<button class="field-nav-item ${group.id === state.activeGroup ? "active" : ""}" type="button" data-group-id="${group.id}" aria-current="${group.id === state.activeGroup ? "page" : "false"}">
-          <span class="field-nav-icon">${icon(group.icon, 18)}</span>
-          <span class="field-nav-label">${group.label}</span>
-          <span class="field-nav-count ${complete ? "complete" : ""}">${done.filled}/${done.total}</span>
-        </button>`;
-      }).join("")}
+      ${GROUPS.map((group) => `<button class="field-nav-item ${group.id === state.activeGroup ? "active" : ""}" type="button" data-group-id="${group.id}" aria-current="${group.id === state.activeGroup ? "page" : "false"}">
+        <span class="field-nav-icon">${icon(group.icon, 18)}</span>
+        <span class="field-nav-label">${group.label}</span>
+      </button>`).join("")}
     </nav>
-    <div class="rail-foot">
-      <span class="rail-privacy">${icon("i-shield-check", 15)} 仅用于本机演示</span>
-      <button class="rail-manager" type="button" data-action="open-manager">${icon("i-layers", 15)} 管理简历 <span>${state.resumes.length}</span></button>
-    </div>
   </aside>`;
 }
 
@@ -526,23 +523,249 @@ function renderSaveBar() {
   </footer>`;
 }
 
-function renderSelect(item, value, group, recordIndex, label) {
-  const options = item.options || [];
-  const optionsHTML = [`<option value="">未填写</option>`, ...options.map((option) => `<option value="${escapeHTML(option)}" ${option === value ? "selected" : ""}>${escapeHTML(option)}</option>`)].join("");
-  return `<span class="select-shell"><select aria-label="${escapeHTML(label)}" data-field-group="${group}" data-field-key="${item.key}" data-record-index="${recordIndex}">${optionsHTML}</select>${icon("i-chevron-down", 13)}</span>`;
+// 复用最早插件版的下拉交互：全局单开、固定定位菜单、点击外部或 Esc 关闭。
+function renderUiSelect({
+  id = "",
+  kind = "field",
+  group = "",
+  key = "",
+  recordIndex = 0,
+  part = "",
+  value = "",
+  display = "",
+  placeholder = "未填写",
+  allowEmpty = true,
+  disabled = false,
+  compact = false,
+  ariaLabel = "",
+}) {
+  const shown = display || value || placeholder;
+  return `<div class="ui-select ${compact ? "compact" : ""} ${disabled ? "is-disabled" : ""}">
+    <button type="button"${id ? ` id="${escapeHTML(id)}"` : ""} class="ui-select-trigger" data-ui-select data-select-kind="${escapeHTML(kind)}" data-select-group="${escapeHTML(group)}" data-select-key="${escapeHTML(key)}" data-select-record="${recordIndex}" data-select-part="${escapeHTML(part)}" data-select-value="${escapeHTML(value)}" data-select-placeholder="${escapeHTML(placeholder)}" data-select-empty="${allowEmpty}" aria-label="${escapeHTML(ariaLabel || placeholder)}" aria-haspopup="listbox" aria-expanded="false" ${disabled ? "disabled" : ""}>
+      <span class="${shown ? "" : "placeholder"}">${escapeHTML(shown)}</span>
+      ${icon("i-chevron-down", 14)}
+    </button>
+  </div>`;
+}
+
+function datePartOptions(part, currentValue = "") {
+  if (part === "year") {
+    const years = Array.from({ length: 66 }, (_, index) => String(2035 - index));
+    if (currentValue && !years.includes(String(currentValue))) years.unshift(String(currentValue));
+    return years.map((value) => ({ value, label: value }));
+  }
+  if (part === "month") {
+    return Array.from({ length: 12 }, (_, index) => {
+      const value = String(index + 1).padStart(2, "0");
+      return { value, label: `${index + 1}月` };
+    });
+  }
+  return Array.from({ length: 31 }, (_, index) => {
+    const value = String(index + 1).padStart(2, "0");
+    return { value, label: `${index + 1}日` };
+  });
+}
+
+function uiSelectOptions(trigger) {
+  const kind = trigger.dataset.selectKind;
+  const group = trigger.dataset.selectGroup;
+  const key = trigger.dataset.selectKey;
+  const recordIndex = Number(trigger.dataset.selectRecord || 0);
+  if (kind === "date") return datePartOptions(trigger.dataset.selectPart, trigger.dataset.selectValue || "");
+  if (kind === "skills") {
+    const selected = splitSkills(getValue("basic", "skills", recordIndex));
+    return SKILL_OPTIONS.filter((skill) => !selected.includes(skill)).map((value) => ({ value, label: value }));
+  }
+  if (group === "languages" && key === "certificate") {
+    const language = String(getValue("languages", "name", recordIndex) || "");
+    const options = LANGUAGE_CERTIFICATES[language] || ["其他"];
+    const current = String(getValue("languages", "certificate", recordIndex) || "");
+    return (current && !options.includes(current) ? [current, ...options] : options).map((value) => ({ value, label: value }));
+  }
+  const definition = FIELDS[group]?.find((item) => item.key === key);
+  return (definition?.options || []).map((value) => ({ value, label: value }));
+}
+
+function closeUiSelect(restoreFocus = false) {
+  if (!activeSelect) return;
+  if (activeSelectFrame) cancelAnimationFrame(activeSelectFrame);
+  activeSelectFrame = 0;
+  const { trigger, menu } = activeSelect;
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.closest(".ui-select")?.classList.remove("open");
+  menu.remove();
+  document.removeEventListener("pointerdown", onUiSelectPointerDown, true);
+  document.removeEventListener("scroll", onUiSelectReposition, true);
+  document.removeEventListener("keydown", onUiSelectKeyDown, true);
+  window.removeEventListener("resize", onUiSelectReposition);
+  activeSelect = null;
+  if (restoreFocus) trigger.focus({ preventScroll: true });
+}
+
+function positionUiSelect() {
+  if (!activeSelect) return;
+  const { trigger, menu } = activeSelect;
+  const rect = trigger.getBoundingClientRect();
+  const below = Math.max(0, window.innerHeight - rect.bottom - 12);
+  const above = Math.max(0, rect.top - 12);
+  const openUp = below < 190 && above > below;
+  const available = Math.max(120, openUp ? above : below);
+  const maxHeight = Math.min(240, available);
+  menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8))}px`;
+  menu.style.width = `${rect.width}px`;
+  menu.style.maxHeight = `${maxHeight}px`;
+  const menuHeight = menu.offsetHeight || maxHeight;
+  menu.style.top = openUp ? `${Math.max(8, rect.top - menuHeight - 4)}px` : `${rect.bottom + 4}px`;
+  menu.classList.toggle("open-up", openUp);
+}
+
+function onUiSelectPointerDown(event) {
+  if (!activeSelect) return;
+  if (activeSelect.trigger.contains(event.target) || activeSelect.menu.contains(event.target)) return;
+  closeUiSelect();
+}
+
+function onUiSelectReposition() {
+  if (activeSelect) positionUiSelect();
+}
+
+function trackUiSelectPosition() {
+  if (!activeSelect) return;
+  positionUiSelect();
+  activeSelectFrame = requestAnimationFrame(trackUiSelectPosition);
+}
+
+function onUiSelectKeyDown(event) {
+  if (!activeSelect) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    closeUiSelect(true);
+    return;
+  }
+  if (event.key === "Tab") { closeUiSelect(); return; }
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const options = $$(".ui-select-option", activeSelect.menu);
+  if (!options.length) return;
+  const current = options.indexOf(document.activeElement);
+  const index = event.key === "Home" ? 0
+    : event.key === "End" ? options.length - 1
+    : event.key === "ArrowDown" ? (current + 1 + options.length) % options.length
+    : (current - 1 + options.length) % options.length;
+  options[index]?.focus({ preventScroll: true });
+  options[index]?.scrollIntoView({ block: "nearest" });
+}
+
+function openUiSelect(trigger) {
+  if (trigger.disabled) return;
+  if (activeSelect?.trigger === trigger) { closeUiSelect(true); return; }
+  closeUiSelect();
+  const options = uiSelectOptions(trigger);
+  const allowEmpty = trigger.dataset.selectEmpty !== "false";
+  const value = String(trigger.dataset.selectValue || "");
+  const placeholder = trigger.dataset.selectPlaceholder || "未填写";
+  const menu = document.createElement("div");
+  menu.className = "ui-select-menu";
+  menu.setAttribute("role", "listbox");
+  menu.dataset.uiSelectMenu = "true";
+  menu.innerHTML = [
+    allowEmpty ? `<button type="button" class="ui-select-option ${value ? "" : "active"}" role="option" aria-selected="${!value}" data-select-option data-option-value="">${escapeHTML(placeholder)}</button>` : "",
+    ...options.map((option) => {
+      const active = String(option.value) === value;
+      return `<button type="button" class="ui-select-option ${active ? "active" : ""}" role="option" aria-selected="${active}" data-select-option data-option-value="${escapeHTML(option.value)}">${escapeHTML(option.label)}</button>`;
+    }),
+  ].join("");
+  document.body.appendChild(menu);
+  activeSelect = { trigger, menu };
+  trigger.setAttribute("aria-expanded", "true");
+  trigger.closest(".ui-select")?.classList.add("open");
+  positionUiSelect();
+  activeSelectFrame = requestAnimationFrame(trackUiSelectPosition);
+  const target = $(".ui-select-option.active", menu) || $(".ui-select-option", menu);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "nearest" });
+  document.addEventListener("pointerdown", onUiSelectPointerDown, true);
+  document.addEventListener("scroll", onUiSelectReposition, true);
+  document.addEventListener("keydown", onUiSelectKeyDown, true);
+  window.addEventListener("resize", onUiSelectReposition);
+}
+
+function updateUiSelectTrigger(trigger, value) {
+  trigger.dataset.selectValue = value;
+  const label = $( "span", trigger);
+  const placeholder = trigger.dataset.selectPlaceholder || "未填写";
+  if (label) {
+    label.textContent = value || placeholder;
+    label.classList.toggle("placeholder", !value);
+  }
+}
+
+function applyUiSelect(trigger, value) {
+  const kind = trigger.dataset.selectKind;
+  const group = trigger.dataset.selectGroup;
+  const key = trigger.dataset.selectKey;
+  const recordIndex = Number(trigger.dataset.selectRecord || 0);
+  if (kind === "date") {
+    const part = trigger.dataset.selectPart;
+    const current = String(getValue(group, key, recordIndex) || "");
+    let [year = "", month = "", day = ""] = current === "至今" ? [] : current.split("-");
+    if (part === "year") year = value;
+    else if (part === "month") month = value;
+    else day = value;
+    const parts = [];
+    if (year) {
+      parts.push(year);
+      if (month) {
+        parts.push(String(month).padStart(2, "0"));
+        if (day) parts.push(String(day).padStart(2, "0"));
+      }
+    }
+    setValue(group, key, parts.join("-"), recordIndex);
+    refreshModule(group, true);
+    return;
+  }
+  if (kind === "skills") {
+    const container = trigger.closest(".skills-field");
+    if (!container || !value) return;
+    const skills = splitSkills(getValue("basic", "skills", recordIndex));
+    if (!skills.includes(value)) skills.push(value);
+    const next = skills.join("、");
+    setValue("basic", "skills", next, recordIndex);
+    updateSkillsDom(container, next);
+    updateChrome();
+    return;
+  }
+  setValue(group, key, value, recordIndex);
+  if (group === "languages" && key === "name") {
+    setValue(group, "certificate", "", recordIndex);
+    setValue(group, "score", "", recordIndex);
+    refreshModule(group, true);
+    return;
+  }
+  if (key === "type" && (group === "awards" || group === "patents")) {
+    refreshModule(group, true);
+    return;
+  }
+  updateUiSelectTrigger(trigger, value);
+  updateChrome();
+}
+
+function renderSelect(item, value, group, recordIndex, label, id = "") {
+  return renderUiSelect({ id, kind: "field", group, key: item.key, recordIndex, value: String(value || ""), placeholder: "未填写", ariaLabel: label });
 }
 
 function renderDateField(item, value, group, recordIndex, label) {
   const isPresent = value === "至今";
   const [year = "", month = "", day = ""] = isPresent ? [] : String(value || "").split("-");
-  const years = Array.from({ length: 66 }, (_, index) => String(2035 - index));
-  const yearHTML = [`<option value="">年</option>`, ...years.map((item) => `<option value="${item}" ${item === year ? "selected" : ""}>${item}</option>`)].join("");
-  const monthHTML = [`<option value="">月</option>`, ...Array.from({ length: 12 }, (_, index) => String(index + 1)).map((item) => `<option value="${item}" ${Number(item) === Number(month) ? "selected" : ""}>${item}月</option>`)].join("");
-  const dayHTML = [`<option value="">日</option>`, ...Array.from({ length: 31 }, (_, index) => String(index + 1)).map((item) => `<option value="${item}" ${Number(item) === Number(day) ? "selected" : ""}>${item}日</option>`)].join("");
+  const monthValue = month ? month.padStart(2, "0") : "";
+  const dayValue = day ? day.padStart(2, "0") : "";
+  const hasYear = Boolean(year);
+  const hasMonth = Boolean(month);
   return `<div class="date-field ${isPresent ? "is-present" : ""}" data-date-group="${group}" data-date-key="${item.key}" data-record-index="${recordIndex}">
-    <span class="select-shell compact"><select aria-label="${escapeHTML(label)}年份" data-date-part="year" ${isPresent ? "disabled" : ""}>${yearHTML}</select>${icon("i-chevron-down", 12)}</span>
-    <span class="select-shell compact"><select aria-label="${escapeHTML(label)}月份" data-date-part="month" ${isPresent ? "disabled" : ""}>${monthHTML}</select>${icon("i-chevron-down", 12)}</span>
-    <span class="select-shell compact"><select aria-label="${escapeHTML(label)}日期" data-date-part="day" ${isPresent ? "disabled" : ""}>${dayHTML}</select>${icon("i-chevron-down", 12)}</span>
+    ${renderUiSelect({ kind: "date", group, key: item.key, recordIndex, part: "year", value: year, display: year, placeholder: "年", disabled: isPresent, compact: true, ariaLabel: `${label}年份` })}
+    ${renderUiSelect({ kind: "date", group, key: item.key, recordIndex, part: "month", value: monthValue, display: month ? `${Number(month)}月` : "", placeholder: "月", disabled: isPresent || !hasYear, compact: true, ariaLabel: `${label}月份` })}
+    ${renderUiSelect({ kind: "date", group, key: item.key, recordIndex, part: "day", value: dayValue, display: day ? `${Number(day)}日` : "", placeholder: "日", disabled: isPresent || !hasMonth, compact: true, ariaLabel: `${label}日期` })}
     ${item.allowPresent ? `<button class="present-toggle ${isPresent ? "active" : ""}" type="button" data-present-toggle aria-pressed="${isPresent}">至今</button>` : ""}
   </div>`;
 }
@@ -561,14 +784,14 @@ function renderSkillsField(item, value, group, recordIndex) {
   const chips = skills.length
     ? skills.map((skill) => `<span class="skill-chip">${escapeHTML(skill)}<button type="button" data-skill-remove="${escapeHTML(skill)}" aria-label="移除 ${escapeHTML(skill)}">${icon("i-x", 12)}</button></span>`).join("")
     : `<span class="skills-empty">还没有添加技能</span>`;
-  const listId = `skill-options-${recordIndex}`;
+  const remaining = SKILL_OPTIONS.filter((skill) => !skills.includes(skill));
   return `<div class="skills-field" data-skills-group="${group}" data-skills-key="${item.key}" data-record-index="${recordIndex}">
     <div class="skill-chips">${chips}</div>
     <div class="skill-add-row">
-      <input data-skill-custom aria-label="添加技能" list="${listId}" placeholder="输入或选择技能，按回车添加" />
+      ${renderUiSelect({ kind: "skills", group, key: item.key, recordIndex, value: "", placeholder: remaining.length ? "添加常用技能" : "常用技能已添加", allowEmpty: false, disabled: !remaining.length, compact: true, ariaLabel: "添加常用技能" })}
+      <input data-skill-custom aria-label="自定义技能" placeholder="自定义技能，按回车添加" />
       <button class="icon-btn" type="button" data-skill-add aria-label="添加技能">${icon("i-plus", 15)}</button>
     </div>
-    <datalist id="${listId}">${SKILL_OPTIONS.map((skill) => `<option value="${skill}"></option>`).join("")}</datalist>
   </div>`;
 }
 
@@ -586,16 +809,10 @@ function renderField(group, item, recordIndex = 0, record = null) {
   const wide = item.wide || item.type === "textarea" || item.type === "region" || item.type === "skills";
   let control = "";
   if (item.type === "select") {
-    control = renderSelect(item, String(value), group, recordIndex, label);
+    control = renderSelect(item, String(value), group, recordIndex, label, id);
   } else if (item.type === "languageCertificate") {
     const language = String(record?.name || "");
-    const options = LANGUAGE_CERTIFICATES[language] || ["其他"];
-    const current = String(value || "");
-    const allOptions = current && !options.includes(current) ? [current, ...options] : options;
-    control = `<span class="select-shell"><select aria-label="${escapeHTML(label)}" data-field-group="${group}" data-field-key="${item.key}" data-record-index="${recordIndex}" ${language ? "" : "disabled"}>
-      <option value="">${language ? "未填写" : "先选择语种"}</option>
-      ${allOptions.map((option) => `<option value="${escapeHTML(option)}" ${option === current ? "selected" : ""}>${escapeHTML(option)}</option>`).join("")}
-    </select>${icon("i-chevron-down", 13)}</span>`;
+    control = renderUiSelect({ id, kind: "field", group, key: item.key, recordIndex, value: String(value || ""), placeholder: language ? "未填写" : "先选择语种", disabled: !language, ariaLabel: label });
   } else if (item.type === "date") {
     control = renderDateField(item, String(value || ""), group, recordIndex, label);
   } else if (item.type === "region") {
@@ -609,16 +826,49 @@ function renderField(group, item, recordIndex = 0, record = null) {
     const step = item.key === "weight" ? "0.1" : item.key === "height" ? "1" : undefined;
     control = `<input id="${id}" type="${inputType}" ${step ? `step="${step}"` : ""} aria-label="${escapeHTML(label)}" data-field-group="${group}" data-field-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(value)}" placeholder="请输入${escapeHTML(label)}" autocomplete="off" />`;
   }
+  const composite = item.type === "date" || item.type === "region" || item.type === "skills";
+  const labelMarkup = composite ? `<span class="field-label">${escapeHTML(label)}</span>` : `<label for="${id}">${escapeHTML(label)}</label>`;
   return `<div class="form-field ${wide ? "is-wide" : ""}" data-field-path="${group}.${item.key}">
-    <label for="${id}">${escapeHTML(label)}</label>
+    ${labelMarkup}
     ${control}
   </div>`;
+}
+
+function fieldRowWeight(item) {
+  if (item.type === "date") return 3;
+  if (item.type === "textarea" || item.type === "region" || item.type === "skills" || item.wide) return 6;
+  return 2;
+}
+
+function packFieldRows(fields) {
+  const rows = [];
+  let row = [];
+  let used = 0;
+  fields.forEach((item) => {
+    const weight = fieldRowWeight(item);
+    if (weight >= 6) {
+      if (row.length) { rows.push(row); row = []; used = 0; }
+      rows.push([{ item, weight: 6 }]);
+      return;
+    }
+    if (used + weight > 6) { rows.push(row); row = []; used = 0; }
+    row.push({ item, weight });
+    used += weight;
+    if (used >= 6) { rows.push(row); row = []; used = 0; }
+  });
+  if (row.length) rows.push(row);
+  return rows;
+}
+
+function renderFieldRows(fields, group, recordIndex = 0, record = null) {
+  const rows = packFieldRows(fields);
+  return `<div class="field-rows">${rows.map((row) => `<div class="field-row" data-field-row style="grid-template-columns:${row.map((entry) => `${entry.weight}fr`).join(" ")}">${row.map((entry) => renderField(group, entry.item, recordIndex, record)).join("")}</div>`).join("")}</div>`;
 }
 
 function renderRecordCard(group, record, index) {
   const expanded = state.expanded.has(record.id);
   const copy = recordCopy(group, record);
-  const fields = visibleFields(group, record).map((item) => renderField(group, item, index, record)).join("");
+  const fields = renderFieldRows(visibleFields(group, record), group, index, record);
   return `<article class="record-card ${expanded ? "expanded" : ""}" data-record-card="${record.id}">
     <header class="record-head">
       <span class="record-index">${String(index + 1).padStart(2, "0")}</span>
@@ -628,42 +878,45 @@ function renderRecordCard(group, record, index) {
         <button class="icon-btn danger-hover" type="button" data-action="delete-record" data-group="${group}" data-record-id="${record.id}" aria-label="删除第 ${index + 1} 条记录">${icon("i-trash2", 15)}</button>
       </div>
     </header>
-    <div class="record-body" aria-hidden="${!expanded}">
-      <div class="record-body-inner"><div class="field-grid">${fields}</div></div>
+    <div class="record-body" aria-hidden="${!expanded}" ${expanded ? "" : "inert"}>
+      <div class="record-body-inner">${fields}</div>
     </div>
   </article>`;
 }
 
-function renderModule() {
-  const group = activeGroupDef();
+function renderModule(group) {
   const resume = activeResume();
   const count = group.repeatable ? (resume.profile[group.id]?.length || 0) : 0;
   const addButton = group.repeatable && count > 0 ? `<button class="btn btn-secondary small" type="button" data-action="add-record" data-group="${group.id}">${icon("i-plus", 15)} 添加记录</button>` : "";
   let body = "";
   if (group.id === "basic") {
-    body = BASIC_SECTIONS.map((section) => `<section class="form-block">
-      <div class="form-block-title"><span>${section.title}</span><small>${section.fields.length} 个字段</small></div>
-      <div class="field-grid">${section.fields.map((key) => {
-        const item = FIELDS.basic.find((candidate) => candidate.key === key);
-        return renderField("basic", item, 0, resume.profile.basic);
-      }).join("")}</div>
-    </section>`).join("");
+    body = BASIC_SECTIONS.map((section) => {
+      const items = section.fields.map((key) => FIELDS.basic.find((candidate) => candidate.key === key));
+      return `<section class="form-block">
+        <div class="form-block-title"><span>${section.title}</span></div>
+        ${renderFieldRows(items, "basic", 0, resume.profile.basic)}
+      </section>`;
+    }).join("");
   } else if (group.id === "selfEvaluation") {
     const value = resume.profile.selfEvaluation || "";
-    body = `<div class="self-eval-card">${renderField("selfEvaluation", FIELDS.selfEvaluation[0], 0)}<span class="char-count" id="self-eval-count">${value.length} / 12000</span></div>`;
+    body = `<div class="self-eval-card">${renderFieldRows(FIELDS.selfEvaluation, "selfEvaluation", 0)}<span class="char-count" id="self-eval-count">${value.length} / 12000</span></div>`;
   } else {
     const records = resume.profile[group.id] || [];
     body = records.length
       ? `<div class="record-list">${records.map((record, index) => renderRecordCard(group.id, record, index)).join("")}</div>`
       : `<div class="empty-module"><span class="empty-module-icon">${icon(group.icon, 28)}</span><h3>尚未添加${group.label}</h3><p>${group.description}</p><button class="btn btn-primary" type="button" data-action="add-record" data-group="${group.id}">${icon("i-plus", 16)} 添加第一条记录</button></div>`;
   }
-  return `<section class="module-panel" aria-labelledby="module-heading">
+  return `<section class="module-panel module-section" id="module-${group.id}" data-module-section="${group.id}" aria-labelledby="module-heading-${group.id}">
     <header class="module-header">
-      <div class="module-heading"><span class="module-icon">${icon(group.icon, 20)}</span><div><h2 id="module-heading">${group.label}</h2><p>${group.description}</p></div></div>
+      <div class="module-heading"><span class="module-icon">${icon(group.icon, 20)}</span><div><h2 id="module-heading-${group.id}">${group.label}</h2><p>${group.description}</p></div></div>
       ${addButton}
     </header>
     <div class="module-body">${body}</div>
   </section>`;
+}
+
+function renderAllModules() {
+  return GROUPS.map((group) => renderModule(group)).join("");
 }
 
 function syncParentCount() {
@@ -671,36 +924,133 @@ function syncParentCount() {
 }
 
 function renderApp() {
-  const group = activeGroupDef();
+  closeUiSelect();
   $("#app").innerHTML = `<div class="app-shell">
     ${renderSidebar()}
     <main class="resume-workspace">
       ${renderWorkspaceHeader()}
-      <div class="module-scroll" id="module-scroll"><div class="module-stage" data-group-stage="${group.id}">${renderModule()}</div></div>
+      <div class="module-scroll" id="module-scroll">
+        <div class="module-list">${renderAllModules()}<div class="module-end" id="module-end" aria-hidden="true"></div></div>
+      </div>
       ${renderSaveBar()}
     </main>
   </div>`;
+  initModuleObservers();
   syncParentCount();
 }
 
 function updateChrome() {
-  const rail = $(".field-rail");
   const header = $("#workspace-header");
   const bar = $("#save-bar");
-  if (rail) rail.outerHTML = renderSidebar();
   if (header) header.outerHTML = renderWorkspaceHeader();
   if (bar) bar.outerHTML = renderSaveBar();
 }
 
-function renderActiveModule(preserveScroll = false) {
+function refreshModule(groupId, preserveScroll = true) {
+  closeUiSelect();
   const scroll = $("#module-scroll");
-  const top = preserveScroll ? scroll?.scrollTop || 0 : 0;
-  const stage = $(".module-stage");
-  if (!stage) return renderApp();
-  stage.outerHTML = `<div class="module-stage" data-group-stage="${activeGroupDef().id}">${renderModule()}</div>`;
+  const mobile = window.matchMedia("(max-width: 900px)").matches;
+  const top = preserveScroll ? (mobile ? window.scrollY : scroll?.scrollTop || 0) : 0;
+  const group = GROUPS.find((item) => item.id === groupId);
+  const current = $(`[data-module-section="${groupId}"]`);
+  if (!group || !current) return renderApp();
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = renderModule(group);
+  current.replaceWith(wrapper.firstElementChild);
   const nextScroll = $("#module-scroll");
-  if (nextScroll) nextScroll.scrollTop = top;
+  if (mobile) window.scrollTo(0, top);
+  else if (nextScroll) nextScroll.scrollTop = top;
+  initModuleObservers();
   updateChrome();
+}
+
+function setActiveGroup(groupId, force = false) {
+  if (!GROUPS.some((group) => group.id === groupId)) return;
+  if (!force && Date.now() < activeNavLockUntil) return;
+  state.activeGroup = groupId;
+  $$(".field-nav-item").forEach((button) => {
+    const active = button.dataset.groupId === groupId;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
+  });
+}
+
+function jumpToModule(groupId) {
+  closeUiSelect();
+  const scroll = $("#module-scroll");
+  const target = $(`[data-module-section="${groupId}"]`);
+  if (!scroll || !target) return;
+  const mobile = window.matchMedia("(max-width: 900px)").matches;
+  target.style.transition = "none";
+  target.classList.add("is-revealed");
+  void target.offsetWidth;
+  const targetTop = mobile
+    ? target.getBoundingClientRect().top + window.scrollY
+    : target.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+  target.style.transition = "";
+  activeNavLockUntil = Date.now() + 700;
+  if (mobile) {
+    const rail = $(".field-rail");
+    const offset = (rail?.getBoundingClientRect().height || 0) + 10;
+    window.scrollTo(0, targetTop - offset);
+  } else {
+    scroll.scrollTop = targetTop - 8;
+  }
+  setActiveGroup(groupId, true);
+  target.classList.remove("is-switching");
+  void target.offsetWidth;
+  target.classList.add("is-switching");
+  window.setTimeout(() => target.classList.remove("is-switching"), 480);
+}
+
+function initModuleObservers() {
+  moduleObserver?.disconnect();
+  revealObserver?.disconnect();
+  if (window.__resumeEndObserver) window.__resumeEndObserver.disconnect();
+  const scroll = $("#module-scroll");
+  if (!scroll) return;
+  const sections = $$("[data-module-section]", scroll);
+  if (!("IntersectionObserver" in window)) {
+    sections.forEach((section) => section.classList.add("is-revealed"));
+    return;
+  }
+
+  const mobile = window.matchMedia("(max-width: 900px)").matches;
+  const observerRoot = mobile ? null : scroll;
+  const rootRect = mobile ? { top: 0, bottom: window.innerHeight, height: window.innerHeight } : scroll.getBoundingClientRect();
+  const triggerLine = rootRect.top + rootRect.height * 0.85;
+  sections.forEach((section) => {
+    section.classList.add("reveal-ready");
+    if (section.getBoundingClientRect().top < triggerLine) section.classList.add("is-revealed");
+  });
+
+  revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      const section = entry.target;
+      if (entry.isIntersecting) section.classList.add("is-revealed");
+      else if (entry.boundingClientRect.top > (mobile ? window.innerHeight : scroll.getBoundingClientRect().bottom)) section.classList.remove("is-revealed");
+    });
+  }, { root: observerRoot, rootMargin: "0px 0px -15% 0px", threshold: 0.01 });
+  sections.forEach((section) => revealObserver.observe(section));
+
+  const visible = new Map();
+  moduleObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) visible.set(entry.target.dataset.moduleSection, entry);
+      else visible.delete(entry.target.dataset.moduleSection);
+    });
+    const top = [...visible.values()].sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (top) setActiveGroup(top.target.dataset.moduleSection);
+  }, { root: observerRoot, rootMargin: "-10% 0px -72% 0px", threshold: 0 });
+  sections.forEach((section) => moduleObserver.observe(section));
+
+  const end = $("#module-end");
+  if (end) {
+    window.__resumeEndObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setActiveGroup(GROUPS[GROUPS.length - 1].id);
+    }, { root: observerRoot, rootMargin: "0px 0px -2% 0px", threshold: 0 });
+    window.__resumeEndObserver.observe(end);
+  }
 }
 
 function getResumeById(id) {
@@ -713,7 +1063,7 @@ function setActiveResume(id) {
   state.activeResumeId = id;
   state.activeGroup = "basic";
   state.resumeMenuOpen = false;
-  state.expanded = new Set(GROUPS.filter((group) => group.repeatable).map((group) => resume.profile[group.id]?.[0]?.id).filter(Boolean));
+  state.expanded = defaultExpanded(resume);
   renderApp();
 }
 
@@ -989,7 +1339,7 @@ function createResumeFromProfile(profile, name, source, status = "review") {
   state.resumes.unshift(resume);
   state.activeResumeId = resume.id;
   state.activeGroup = "basic";
-  state.expanded = new Set(GROUPS.filter((group) => group.repeatable).map((group) => resume.profile[group.id]?.[0]?.id).filter(Boolean));
+  state.expanded = defaultExpanded(resume);
   return resume;
 }
 
@@ -1008,7 +1358,7 @@ function duplicateResume(resume) {
   state.resumes.splice(index + 1, 0, copy);
   state.activeResumeId = copy.id;
   state.activeGroup = "basic";
-  state.expanded = new Set(GROUPS.filter((group) => group.repeatable).map((group) => copy.profile[group.id]?.[0]?.id).filter(Boolean));
+  state.expanded = defaultExpanded(copy);
   return copy;
 }
 
@@ -1017,6 +1367,21 @@ document.addEventListener("click", (event) => {
   const backdrop = target.closest("[data-modal-backdrop]");
   if (backdrop && target === backdrop) { closeModal(); return; }
 
+  const selectTrigger = target.closest("[data-ui-select]");
+  if (selectTrigger) {
+    openUiSelect(selectTrigger);
+    return;
+  }
+
+  const selectOption = target.closest("[data-select-option]");
+  if (selectOption && activeSelect) {
+    const trigger = activeSelect.trigger;
+    const value = selectOption.dataset.optionValue || "";
+    closeUiSelect();
+    applyUiSelect(trigger, value);
+    return;
+  }
+
   if (state.resumeMenuOpen && !target.closest(".resume-switcher")) {
     state.resumeMenuOpen = false;
     refreshRail();
@@ -1024,10 +1389,8 @@ document.addEventListener("click", (event) => {
 
   const groupButton = target.closest("[data-group-id]");
   if (groupButton) {
-    state.activeGroup = groupButton.dataset.groupId;
     state.resumeMenuOpen = false;
-    renderApp();
-    $("#module-scroll")?.scrollTo({ top: 0 });
+    jumpToModule(groupButton.dataset.groupId);
     return;
   }
 
@@ -1057,13 +1420,9 @@ document.addEventListener("click", (event) => {
     const group = dateField.dataset.dateGroup;
     const key = dateField.dataset.dateKey;
     const index = Number(dateField.dataset.recordIndex || 0);
-    const nextPresent = presentToggle.getAttribute("aria-pressed") !== "true";
-    setValue(group, key, nextPresent ? "至今" : "", index);
-    dateField.classList.toggle("is-present", nextPresent);
-    presentToggle.classList.toggle("active", nextPresent);
-    presentToggle.setAttribute("aria-pressed", String(nextPresent));
-    $$("select", dateField).forEach((select) => { select.disabled = nextPresent; if (!nextPresent) select.value = ""; });
-    updateChrome();
+    const isPresent = getValue(group, key, index) === "至今";
+    setValue(group, key, isPresent ? "" : "至今", index);
+    refreshModule(group, true);
     return;
   }
 
@@ -1137,7 +1496,10 @@ document.addEventListener("click", (event) => {
     actionEl.setAttribute("aria-expanded", String(next));
     actionEl.innerHTML = `${next ? "收起" : "编辑"}${icon("i-chevron-down", 14)}`;
     const body = $(".record-body", card);
-    if (body) body.setAttribute("aria-hidden", String(!next));
+    if (body) {
+      body.setAttribute("aria-hidden", String(!next));
+      body.inert = !next;
+    }
     return;
   }
   if (action === "add-record") {
@@ -1147,10 +1509,10 @@ document.addEventListener("click", (event) => {
     resume.profile[group].push(record);
     markResumeEdited();
     state.expanded.add(record.id);
-    renderActiveModule(true);
+    refreshModule(group, true);
     window.setTimeout(() => {
       const card = $(`[data-record-card="${record.id}"]`);
-      card?.scrollIntoView({ behavior: "smooth", block: "center" });
+      card?.scrollIntoView({ block: "center" });
       $("[data-action='toggle-record']", card)?.focus({ preventScroll: true });
     }, 60);
     showToast(`已添加${GROUPS.find((item) => item.id === group)?.label || "记录"}记录`);
@@ -1164,7 +1526,7 @@ document.addEventListener("click", (event) => {
     state.expanded.delete(id);
     markResumeEdited();
     closeModal(true);
-    renderActiveModule(true);
+    refreshModule(group, true);
     showToast("记录已删除");
     return;
   }
@@ -1269,37 +1631,6 @@ document.addEventListener("change", (event) => {
   const target = event.target;
   if (target.id === "resume-file-input") {
     prepareUpload(target.files?.[0]);
-    return;
-  }
-  if (target.matches("[data-date-part]")) {
-    const dateField = target.closest(".date-field");
-    const group = dateField.dataset.dateGroup;
-    const key = dateField.dataset.dateKey;
-    const index = Number(dateField.dataset.recordIndex || 0);
-    const year = $('[data-date-part="year"]', dateField)?.value || "";
-    const month = $('[data-date-part="month"]', dateField)?.value || "";
-    const day = $('[data-date-part="day"]', dateField)?.value || "";
-    const parts = [year, month ? month.padStart(2, "0") : "", day && month ? day.padStart(2, "0") : ""].filter(Boolean);
-    setValue(group, key, parts.join("-"), index);
-    updateChrome();
-    return;
-  }
-  if (target.matches("select[data-field-key]")) {
-    const group = target.dataset.fieldGroup;
-    const key = target.dataset.fieldKey;
-    const index = Number(target.dataset.recordIndex || 0);
-    setValue(group, key, target.value, index);
-    if (group === "languages" && key === "name") {
-      setValue(group, "certificate", "", index);
-      setValue(group, "score", "", index);
-      renderActiveModule(true);
-      return;
-    }
-    if (key === "type" && (group === "awards" || group === "patents")) {
-      renderActiveModule(true);
-      return;
-    }
-    updateChrome();
   }
 });
 
@@ -1331,6 +1662,12 @@ document.addEventListener("submit", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
+  const selectTrigger = event.target.closest?.("[data-ui-select]");
+  if (selectTrigger && event.key === "ArrowDown") {
+    event.preventDefault();
+    openUiSelect(selectTrigger);
+    return;
+  }
   if (event.key === "Escape") {
     if (state.modal) { closeModal(); return; }
     if (state.resumeMenuOpen) { state.resumeMenuOpen = false; refreshRail(); }
