@@ -1,6 +1,7 @@
 /** 文件作用：网页端模块，负责资料工作台、任务记录和插件连接。 */
 import { z } from 'zod'
 import { repeatableKeys, resumeSchema, type Resume } from '@recruitment/contracts'
+import { mergeAchievementsIntoDescription } from '@recruitment/profile'
 
 export const credentialsSchema = z.object({ workspaceId: z.string().min(1), token: z.string().min(1) })
 export type Credentials = z.infer<typeof credentialsSchema>
@@ -77,5 +78,6 @@ export function parseBackup(text: string): Backup {
     }
   }
   if (parsed.data.activeResumeId && !ids.has(parsed.data.activeResumeId)) throw new Error('备份的当前简历不存在。')
+  for (const resume of parsed.data.resumes) mergeAchievementsIntoDescription(resume.profile)
   return parsed.data
 }

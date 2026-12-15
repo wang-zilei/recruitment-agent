@@ -27,11 +27,11 @@ const fieldOrder: Record<ProfileGroup, string[]> = {
     'education[].level', 'education[].studyMode', 'education[].schoolType', 'education[].college',
     'education[].courses', 'education[].researchDirection', 'education[].gpa',
     'education[].classRanking', 'education[].majorRanking', 'education[].majorCategory',
-    'education[].tutorName', 'education[].isHighestDegree', 'education[].degree', 'education[].ranking',
+    'education[].tutorName', 'education[].labLevel', 'education[].laboratory', 'education[].isHighestDegree', 'education[].degree', 'education[].ranking',
   ],
   work: [
     'work[].start', 'work[].end', 'work[].organization', 'work[].department', 'work[].industry',
-    'work[].location', 'work[].role', 'work[].description', 'work[].achievements',
+    'work[].location', 'work[].role', 'work[].description',
   ],
   internships: [
     'internships[].start', 'internships[].end', 'internships[].organization',
@@ -40,10 +40,10 @@ const fieldOrder: Record<ProfileGroup, string[]> = {
   ],
   projects: [
     'projects[].start', 'projects[].end', 'projects[].role', 'projects[].name',
-    'projects[].description', 'projects[].responsibilities', 'projects[].achievements', 'projects[].url',
+    'projects[].description', 'projects[].responsibilities', 'projects[].url',
   ],
-  campusActivities: ['campusActivities[].start', 'campusActivities[].end', 'campusActivities[].name', 'campusActivities[].organization', 'campusActivities[].role', 'campusActivities[].description', 'campusActivities[].achievements'],
-  papers: ['papers[].publishedAt', 'papers[].venue', 'papers[].isCoreJournal', 'papers[].title', 'papers[].details', 'papers[].authorOrder'],
+  campusActivities: ['campusActivities[].start', 'campusActivities[].end', 'campusActivities[].name', 'campusActivities[].organization', 'campusActivities[].role', 'campusActivities[].description'],
+  papers: ['papers[].publishedAt', 'papers[].venue', 'papers[].submissionChannel', 'papers[].influenceFactor', 'papers[].isCoreJournal', 'papers[].title', 'papers[].details', 'papers[].authorOrder'],
   patents: ['patents[].type', 'patents[].name', 'patents[].registrationNumber', 'patents[].registrationDate', 'patents[].inventorOrder', 'patents[].summary'],
   certificates: ['certificates[].type', 'certificates[].name', 'certificates[].number', 'certificates[].issuer', 'certificates[].issuedAt', 'certificates[].validUntil', 'certificates[].description'],
   languages: ['languages[].name', 'languages[].certificate', 'languages[].certificateDate', 'languages[].score', 'languages[].proficiency', 'languages[].listeningSpeaking', 'languages[].readingWriting'],

@@ -56,7 +56,7 @@
 1. 已实现 `zhaopin.meituan.com/web/personal-center/resume-detail?type=campus&mode=edit` 与 `/web/delivery-confirm` 的 `meituan-mtd-v1`；预览态、社招和不符结构均停止，不降级通用层。
 2. 页面为 React + MobX + MTD，实站覆盖 11 个模块、101 个初始字段、重复记录、远程下拉、年月面板、复选框和二级级联。
 3. 页面没有分记录保存；字段仅更新内存，页尾一次校验并 `POST /api/official/resume/save`。适配器只允许 `add_record`，禁止 `save_record`、隐私勾选、上传和页尾保存。
-4. 教育“实验室等级/实验室”等必填字段无 Web 来源；学校、学院、专业和公司必须远程唯一精确命中，候选不唯一保持人工。
+4. 学校、学院、专业和公司必须远程唯一精确命中，候选不唯一保持人工。实验室等级与名称已由 `education[].labLevel`、`education[].laboratory` 提供来源（2026-12-15 起），不再是「无 Web 来源」。
 5. 真实日志曾显示投递页 27 字段仅 0–2 个写入，根因是 `/web/delivery-confirm` 未注册专用路由；现已修复，并新增 MAIN world 白名单 React 桥接。
 6. Fixture、投递路由和隔离世界桥接共 5 项测试通过；真实 Chrome 控件级结果为脱敏合成资料 41/41、9 次增栏、保存 0、隐私勾选 0、残留弹层 0。尚未使用真实确认简历完成最终验收。详见 `docs/meituan-site-evidence.md`。
 7. 第二轮修复学院、导师、成绩排名和职位名称：分别改读 `education[].college`、`tutorName`、`role`；排名按页面档位向上归并，学院允许唯一候选的受控模糊匹配并记录映射证据。
@@ -195,7 +195,7 @@
 - 京东字段必须定位到 `fieldItem`；整张 `formGroupItem` 不得作为字段行。
 - 已有文本、单选、日期和日期范围保持原状；普通 Ant Select 只操作当前控件及当前弹层。
 - 京东日期范围写入每端前重新查询当前记录；两端一致才报成功，无法确认恢复时停止。
-- Web 没有独立实验室事实，不得用课程或导师信息代替实验室。
+- 实验室只取 `education[].laboratory`，等级取 `education[].labLevel`；仍然不得用课程、导师或研究方向代替实验室。简历里没有实验室事实时保持人工，不补造。
 - Feishu 搜索下拉必须先输入再取候选；查询文字不能当作已选值。
 - Feishu 年月范围必须在开始月份后重新定位结束面板；残留弹层进入 blocked。
 - Feishu 年份/月份目标项先滚入对应列表；失败回滚依赖悬停后出现的有值标签 `clear`，未确认恢复时 blocked。

@@ -55,7 +55,7 @@ export const sectionItems: Record<string, ItemSpec[]> = {
       { key: 'speciality', label: '专业名称', kind: 'text', field: 'major', maxLength: 100 },
       { key: 'rank', label: '成绩排名', kind: 'ant_select', field: 'ranking', transform: 'scoreRank' },
       { key: 'college', label: '学院', kind: 'text', field: 'college', maxLength: 100 },
-      { key: 'laboratory', label: '实验室', kind: 'text', manualReason: 'no_profile_source' },
+      { key: 'laboratory', label: '实验室', kind: 'text', field: 'laboratory', maxLength: 100 },
       { key: 'degreeType', label: '学历类型', kind: 'ant_select', field: 'studyMode', transform: 'studyMode' },
       { key: 'hasPostgraduateRecommendation', label: '是否保研', kind: 'ant_select', manualReason: 'missing_confirmed_fact' },
       { key: 'hasPreAssociateDegree', label: '是否专转本/专升本/自考本科/持有前置专科学历', kind: 'ant_select', manualReason: 'missing_confirmed_fact' },

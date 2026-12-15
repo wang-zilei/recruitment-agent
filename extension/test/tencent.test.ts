@@ -21,7 +21,7 @@ function profile() {
   })
   result.education = [{
     id: 'TEST_EDU', school: 'TEST_SCHOOL', college: 'TEST_COLLEGE', schoolLocation: { province: '广东省', city: '广州市', district: '' },
-    level: '本科', academicDegree: '学士学位', degree: '', major: 'TEST_MAJOR', majorCategory: '', tutorName: '', studyMode: '',
+    level: '本科', academicDegree: '学士学位', degree: '', major: 'TEST_MAJOR', majorCategory: '', tutorName: '', labLevel: '', laboratory: '', studyMode: '',
     isHighestDegree: '', gpa: '3.8', ranking: '', classRanking: '前 10%', majorRanking: '', studyLength: '', schoolType: '', courses: '',
     researchDirection: 'TEST_DIRECTION', start: '2016-09-01', end: '2020-06-30',
   }]

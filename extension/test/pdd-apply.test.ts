@@ -208,3 +208,63 @@ test('拼多多投递页上传步骤没有可填内容', async () => {
     await browser.close()
   }
 })
+
+test('拼多多投递页在多条记录时只写编辑态那一条，并按记录序号取简历行', async () => {
+  const { browser, target } = await runFixture('?step=2&edu=2')
+  try {
+    const facts = profile()
+    await target.evaluate(value => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = value }, {
+      ...facts,
+      education: [
+        { ...facts.education[0], id: 'EDU_1', school: 'FIRST_SCHOOL', major: 'FIRST_MAJOR' },
+        { ...facts.education[0], id: 'EDU_2', school: 'SECOND_SCHOOL', major: 'SECOND_MAJOR' },
+        { ...facts.education[0], id: 'EDU_3', school: 'THIRD_SCHOOL', major: 'THIRD_MAJOR' },
+      ],
+    })
+    const output = await target.evaluate(async () => {
+      const site = (window as unknown as { pddApplyFixture: { pddApplySiteAdapter: typeof pddApplySiteAdapter } }).pddApplyFixture.pddApplySiteAdapter
+      const profileFacts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      const signal = new AbortController().signal
+      const before = site.capture(document)
+      const beforeEditing = before.fields.filter(field => field.sectionId === 'education' && field.editable && !field.semanticRole).map(field => field.fieldId)
+      const attempted = new Set<string>()
+      for (let guard = 0; guard < 40; guard++) {
+        const plan = site.plan(site.capture(document), profileFacts)
+        const action = plan.actions.find(item => !attempted.has(item.actionId) && (item.fieldId === 'pdd-apply:add:education' || item.fieldId.startsWith('pdd-apply:education:')))
+        if (!action) break
+        attempted.add(action.actionId)
+        await site.execute(document, action, signal)
+      }
+      const records = [...document.querySelectorAll('[class*="wrapper-education-experience_list"] form > div')].filter(node => node.querySelector('[class*="wrapper-education-experience_title"]'))
+      // 展示态记录没有控件，值在 displaycontent 上；编辑态才读控件。
+      const rowOf = (node: Element, label: string) => [...node.querySelectorAll('.ant-row.ant-form-item')].find(item => (item.querySelector('.ant-form-item-label')?.textContent || '').includes(label))
+      const readSchool = (node: Element) => {
+        const row = rowOf(node, '学校名称')
+        if (!node.querySelector('[class*="wrapper-education-experience_saveBtn"]')) return row?.getAttribute('displaycontent') || ''
+        return row?.querySelector('.rocket-select .rocket-select-selection-item')?.getAttribute('title') || ''
+      }
+      const readMajor = (node: Element) => {
+        const row = rowOf(node, '专业名称')
+        if (!node.querySelector('[class*="wrapper-education-experience_saveBtn"]')) return row?.getAttribute('displaycontent') || ''
+        return node.querySelector<HTMLInputElement>('input[id$="_speciality"]')?.value || ''
+      }
+      return {
+        beforeEditing,
+        recordCount: records.length,
+        schools: records.map(readSchool),
+        majors: records.map(readMajor),
+      }
+    })
+    // 采集时只有编辑态记录可写，已保存的两条必须是只读保护
+    assert.deepEqual(output.beforeEditing, [])
+    assert.equal(output.recordCount, 3)
+    // 前两条保持预置值不被覆盖，第三条按记录序号取简历第三行
+    assert.equal(output.schools[0], 'SEED_SCHOOL_0')
+    assert.equal(output.schools[1], 'SEED_SCHOOL_1')
+    assert.equal(output.schools[2], 'THIRD_SCHOOL')
+    assert.equal(output.majors[0], 'SEED_MAJOR_0')
+    assert.equal(output.majors[2], 'THIRD_MAJOR')
+  } finally {
+    await browser.close()
+  }
+})

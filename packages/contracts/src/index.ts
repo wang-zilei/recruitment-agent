@@ -4,11 +4,11 @@ import { z } from 'zod'
 const text = z.string().max(12000).default('')
 export const regionSchema = z.object({ province: text, city: text, district: text })
 const baseRecord = { id: z.string(), start: text, end: text }
-export const educationSchema = z.object({ ...baseRecord, school: text, college: text, schoolLocation: regionSchema, level: text, academicDegree: text, degree: text, major: text, majorCategory: text, tutorName: text, studyMode: text, isHighestDegree: text, gpa: text, ranking: text, classRanking: text, majorRanking: text, studyLength: text, schoolType: text, courses: text, researchDirection: text })
+export const educationSchema = z.object({ ...baseRecord, school: text, college: text, schoolLocation: regionSchema, level: text, academicDegree: text, degree: text, major: text, majorCategory: text, tutorName: text, labLevel: text, laboratory: text, studyMode: text, isHighestDegree: text, gpa: text, ranking: text, classRanking: text, majorRanking: text, studyLength: text, schoolType: text, courses: text, researchDirection: text })
 export const experienceSchema = z.object({ ...baseRecord, organization: text, department: text, industry: text, location: text, role: text, description: text, achievements: text })
 export const projectSchema = z.object({ ...baseRecord, name: text, role: text, description: text, responsibilities: text, achievements: text, url: text })
 export const campusActivitySchema = z.object({ ...baseRecord, name: text, organization: text, role: text, description: text, achievements: text })
-export const paperSchema = z.object({ id: z.string(), title: text, authorOrder: text, publishedAt: text, venue: text, isCoreJournal: text, details: text })
+export const paperSchema = z.object({ id: z.string(), title: text, authorOrder: text, publishedAt: text, venue: text, submissionChannel: text, influenceFactor: text, isCoreJournal: text, details: text })
 export const patentSchema = z.object({ id: z.string(), type: text, name: text, registrationNumber: text, registrationDate: text, inventorOrder: text, summary: text })
 export const certificateSchema = z.object({ id: z.string(), type: text, name: text, number: text, issuer: text, issuedAt: text, validUntil: text, description: text })
 export const languageSchema = z.object({ id: z.string(), name: text, proficiency: text, listeningSpeaking: text, readingWriting: text, certificate: text, certificateDate: text, score: text })
@@ -74,6 +74,8 @@ export const pageSnapshotSchema = z.object({
 export type PageSnapshot = z.infer<typeof pageSnapshotSchema>
 export const mappingTiers = ['tenant_exact', 'platform_exact', 'global_exact', 'fuzzy', 'model', 'manual'] as const
 export type MappingTier = typeof mappingTiers[number]
+/** 选项映射层级：fallback_other 表示页面候选无匹配时改选页面提供的「其他」，不计入精确或模糊命中。 */
+export const selectMappingTiers = ['exact', 'normalized', 'fuzzy', 'model', 'fallback_other'] as const
 export const unknownFieldReasons = ['no_label', 'no_catalog_match', 'mapping_conflict', 'unsafe_control', 'unsupported_control', 'low_confidence'] as const
 export type UnknownFieldReason = typeof unknownFieldReasons[number]
 export const fieldModelSchema = z.object({
@@ -91,7 +93,7 @@ export type ProfileContext = z.infer<typeof profileContextSchema>
 export const actionTypes = ['set_text', 'select_option', 'set_date', 'set_date_range', 'choose_radio', 'choose_checkbox', 'open_popup', 'select_popup_option', 'add_record', 'save_record', 'read_field'] as const
 export const fillActionSchema = z.object({
   actionId: z.string(), fieldId: z.string(), type: z.enum(actionTypes), value: z.union([z.string().max(12000), z.array(z.string().max(300))]),
-  source: z.object({ type: z.enum(['profile', 'derived', 'model', 'rule']), path: z.string().optional(), inputPaths: z.array(z.string()).optional(), recordIds: z.array(z.string()).optional() }), confidence: z.number().min(0).max(1), mappingTier: z.enum(['exact', 'normalized', 'fuzzy', 'model']).optional(), matchScore: z.number().min(0).max(1).optional(), matchMargin: z.number().min(0).max(1).optional(), runnerUpLabel: z.string().max(300).optional(), expected: z.object({ text: z.string() }).optional(),
+  source: z.object({ type: z.enum(['profile', 'derived', 'model', 'rule']), path: z.string().optional(), inputPaths: z.array(z.string()).optional(), recordIds: z.array(z.string()).optional() }), confidence: z.number().min(0).max(1), mappingTier: z.enum(selectMappingTiers).optional(), matchScore: z.number().min(0).max(1).optional(), matchMargin: z.number().min(0).max(1).optional(), runnerUpLabel: z.string().max(300).optional(), expected: z.object({ text: z.string() }).optional(),
   groupId: z.string().optional(), recordIndex: z.number().int().nonnegative().optional(),
   purpose: z.literal('record_gate').optional(), waitFor: z.enum(['record_details', 'record_count']).optional(), afterRecordIndex: z.number().int().min(-1).optional(),
   selectionContext: z.object({ educationLevel: z.string().max(100) }).optional(),
@@ -101,7 +103,7 @@ export const fillPlanSchema = z.object({ status: z.literal('values_ready'), acti
 export type FillPlan = z.infer<typeof fillPlanSchema>
 export const failureLayers = ['mapping', 'value_domain', 'control', 'orchestration', 'data_gap', 'policy'] as const
 export type FailureLayer = typeof failureLayers[number]
-export const fieldResultSchema = z.object({ actionId: z.string(), fieldId: z.string(), status: z.enum(['filled', 'failed', 'skipped', 'manual']), reason: z.string().optional(), failureLayer: z.enum(failureLayers).optional(), reasonCode: z.string().max(120).optional(), mappingTier: z.enum(['exact', 'normalized', 'fuzzy', 'model']).optional(), matchScore: z.number().min(0).max(1).optional(), matchMargin: z.number().min(0).max(1).optional(), runnerUpLabel: z.string().max(300).optional(), verified: z.boolean(), label: z.string().optional() })
+export const fieldResultSchema = z.object({ actionId: z.string(), fieldId: z.string(), status: z.enum(['filled', 'failed', 'skipped', 'manual']), reason: z.string().optional(), failureLayer: z.enum(failureLayers).optional(), reasonCode: z.string().max(120).optional(), mappingTier: z.enum(selectMappingTiers).optional(), matchScore: z.number().min(0).max(1).optional(), matchMargin: z.number().min(0).max(1).optional(), runnerUpLabel: z.string().max(300).optional(), verified: z.boolean(), label: z.string().optional() })
 export type FieldResult = z.infer<typeof fieldResultSchema>
 
 /** Map a user-visible result to one stable failure bucket for aggregation and regression. */

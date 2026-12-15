@@ -10,7 +10,7 @@ import { allowedPath, ApiError, auditLabel, cleanUrl, Limiter, newToken, prohibi
 import { JsonStore, prune, type Database, type SavedSession, type SavedWorkspace } from './store.js'
 import { requireTransition, transition } from './state.js'
 import { cacheOptions } from './knowledge.js'
-import { fieldCatalog, derivedFields, platformFieldMappings, FIELD_CATALOG_VERSION } from '@recruitment/profile'
+import { fieldCatalog, derivedFields, mergeAchievementsIntoDescription, platformFieldMappings, FIELD_CATALOG_VERSION } from '@recruitment/profile'
 
 export type AppOptions = {
   dataFile?: string; webOrigin?: string; extensionOrigins?: string[]; now?: () => number;
@@ -138,6 +138,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   }))
   app.put('/v1/profiles/:id', request => transaction(db => {
     const saved = workspace(db, request), id = validate(idSchema, request.params).id, resume = validate(resumeSchema, request.body)
+    mergeAchievementsIntoDescription(resume.profile)
     if (resume.id !== id) throw new ApiError(400, 'resume_id_mismatch')
     const index = saved.resumes.findIndex(item => item.id === id), previous = saved.resumes[index]
     if (previous && previous.revision !== resume.revision) throw new ApiError(409, 'resume_revision_conflict')

@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { diagnosticLogSchema, pageModelSchema, pageSnapshotSchema, resumeSchema, sessionSchema } from '@recruitment/contracts'
+import { mergeAchievementsIntoDescription } from '@recruitment/profile'
 import { ApiError } from './security.js'
 import { pruneOptions, CATALOG_VERSION } from './knowledge.js'
 
@@ -25,6 +26,11 @@ function migrateLegacyDatabase(input: unknown): unknown {
   if (!input || typeof input !== 'object') return input
   const db = input as { workspaces?: Array<Record<string, unknown>>; sessions?: Array<Record<string, unknown>> }
   for (const workspace of db.workspaces || []) delete workspace.candidates
+  for (const workspace of db.workspaces || []) {
+    for (const resume of (workspace.resumes as Array<{ profile?: unknown }>) || []) {
+      if (resume?.profile && typeof resume.profile === 'object') mergeAchievementsIntoDescription(resume.profile as Parameters<typeof mergeAchievementsIntoDescription>[0])
+    }
+  }
   for (const saved of db.sessions || []) {
     const session = saved.session as Record<string, unknown> | undefined
     if (!session) continue

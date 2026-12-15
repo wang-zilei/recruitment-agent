@@ -65,9 +65,11 @@ function listOf(container: HTMLElement): HTMLElement {
   return container.querySelector<HTMLElement>('[class*="wrapper-education-experience_list"]') || container
 }
 
-/** 隐藏的自我评价表单仍带标题，记录识别必须同时要求可见。 */
+/** 记录挂在 list 内的 form 里；隐藏的自我评价表单仍带标题，记录识别必须同时要求可见。 */
 function recordNodes(container: HTMLElement): HTMLElement[] {
-  return Array.from(listOf(container).children).filter((child): child is HTMLElement => child instanceof HTMLElement && visible(child) && !!child.querySelector('[class*="wrapper-education-experience_title"]'))
+  const list = listOf(container)
+  const scope = list.querySelector('form') || list
+  return Array.from(scope.children).filter((child): child is HTMLElement => child instanceof HTMLElement && visible(child) && !!child.querySelector('[class*="wrapper-education-experience_title"]'))
 }
 
 function recordEditing(record: HTMLElement): boolean {

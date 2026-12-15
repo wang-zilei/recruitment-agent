@@ -1,6 +1,6 @@
 /** 文件作用：加载真实插件、在目标招聘页触发自动填写，并输出「哪些没填 + 原因码 + 页面错误」报告。 */
 import { chromium } from 'playwright'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -19,6 +19,11 @@ const usage = `用法:
   --no-web           不打开 Web 端
   --timeout <秒>     等待填写结束的最长时间，默认 120
   --report <文件>    报告输出路径，默认 .local/auto-verify-report.json
+  --login            只打开目标页并保持浏览器不退出，用于首次手动登录
+  --seed <文件>      往 Web 端匿名工作区写入一份确认简历（备份导出格式），默认不写入
+  --watch            填完当前步骤后保持浏览器不退出；你点保存进入下一步后自动继续并输出该步报告
+  --serve            启动带远程调试端口的浏览器并常驻；之后的验收命令会附着到它，不再重新启动
+  --port <端口>      常驻浏览器的调试端口，默认 9333
 
 脚本只读取页面，不点击保存、提交、投递、上传或删除。首次使用需要在打开的浏览器里手动登录目标网站。`
 
@@ -30,16 +35,95 @@ const profileDir = path.resolve(root, option('--profile', '.local/auto-verify-pr
 const channel = option('--channel', 'chromium')
 const webUrl = option('--web', 'http://127.0.0.1:5186')
 const openWeb = !args.includes('--no-web')
+const loginOnly = args.includes('--login')
+const seedPath = option('--seed', '')
+const watchSteps = args.includes('--watch')
+const serveOnly = args.includes('--serve')
+const cdpPort = Number(option('--port', '9333'))
+const cdpEndpoint = `http://127.0.0.1:${cdpPort}`
 const timeoutMs = Number(option('--timeout', '120')) * 1000
 const reportPath = path.resolve(root, option('--report', '.local/auto-verify-report.json'))
 
 await mkdir(profileDir, { recursive: true })
-const context = await chromium.launchPersistentContext(profileDir, {
-  headless: false,
-  ...(channel === 'chromium' ? {} : { channel }),
-  args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+
+// 常驻模式：启动一次带调试端口的浏览器并等待，之后的验收命令附着到它。
+if (serveOnly) {
+  const served = await chromium.launchPersistentContext(profileDir, {
+    headless: false,
+    ...(channel === 'chromium' ? {} : { channel }),
+    ignoreDefaultArgs: ['--enable-automation'],
+    args: [
+      `--disable-extensions-except=${extensionPath}`,
+      `--load-extension=${extensionPath}`,
+      '--disable-blink-features=AutomationControlled',
+      `--remote-debugging-port=${cdpPort}`,
+    ],
+  })
+  // 常驻进程同样控制浏览器；没有处理器时它会把页面的 confirm 自动拒绝。
+  served.on('dialog', dialog => dialog.accept().catch(() => {}))
+  console.log(`浏览器已常驻，调试端口 ${cdpEndpoint}`)
+  console.log(`登录态保存在 ${profileDir}。现在可以在浏览器里登录，之后运行验收命令会直接附着。`)
+  console.log('按 Ctrl+C 结束常驻。')
+  await new Promise(() => {})
+}
+
+// 优先附着到常驻浏览器，避免重复启动和多步流程中断。
+let context = null
+let attachedToServed = false
+try {
+  const attached = await chromium.connectOverCDP(cdpEndpoint, { timeout: 2000 })
+  context = attached.contexts()[0]
+  if (context) { attachedToServed = true; console.log(`已附着到常驻浏览器 ${cdpEndpoint}`) }
+} catch { /* 没有常驻浏览器，按下面正常启动 */ }
+if (!context) {
+  // 站点风控会因自动化标记拦截验证码发送；登录必须由用户手动完成，这里只去掉自动化标识。
+  context = await chromium.launchPersistentContext(profileDir, {
+    headless: false,
+    ...(channel === 'chromium' ? {} : { channel }),
+    ignoreDefaultArgs: ['--enable-automation'],
+    args: [
+      `--disable-extensions-except=${extensionPath}`,
+      `--load-extension=${extensionPath}`,
+      '--disable-blink-features=AutomationControlled',
+    ],
+  })
+}
+await context.addInitScript(() => {
+  Object.defineProperty(navigator, 'webdriver', { get: () => false, configurable: true })
 })
 context.on('dialog', dialog => dialog.accept().catch(() => {}))
+
+/** 往当前匿名工作区写入确认简历，解决新 profile 没有资料可填的问题。 */
+async function seedResume(web) {
+  const credentials = await web.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem('recruitment.web.v1.anonymous') || 'null') } catch { return null }
+  })
+  if (!credentials?.token) { console.error('未读到 Web 端匿名工作区凭证，跳过写入简历'); return }
+  const api = webUrl.replace(/\/$/, '').replace(':5186', ':4318')
+  const headers = { 'content-type': 'application/json', authorization: `Bearer ${credentials.token}` }
+  const existing = await fetch(`${api}/v1/workspace`, { headers }).then(response => response.json()).catch(() => ({ resumes: [] }))
+  const backup = JSON.parse(await readFile(path.resolve(root, seedPath), 'utf8'))
+  const resumes = backup.resumes || []
+  for (const resume of resumes) {
+    const previous = (existing.resumes || []).find(item => item.id === resume.id)
+    const response = await fetch(`${api}/v1/profiles/${resume.id}`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ id: resume.id, name: resume.name, profile: resume.profile, updatedAt: new Date().toISOString(), revision: previous ? previous.revision : 0 }),
+    })
+    if (!response.ok) { console.error(`写入简历失败：${resume.name}（${response.status}）${await response.text().catch(() => '')}`); continue }
+    console.log(`已写入确认简历：${resume.name}${previous ? '（更新）' : '（新建）'}`)
+  }
+  if (backup.activeResumeId || resumes[0]) {
+    await fetch(`${webUrl.replace(/\/$/, '').replace(':5186', ':4318')}/v1/workspace`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${credentials.token}` },
+      body: JSON.stringify({ activeResumeId: backup.activeResumeId || resumes[0].id }),
+    })
+  }
+  await web.reload().catch(() => {})
+  await web.waitForTimeout(2000)
+}
 
 const serviceWorker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker', { timeout: 20000 })
 const extensionId = new URL(serviceWorker.url()).host
@@ -48,13 +132,23 @@ if (openWeb) {
   const web = await context.newPage()
   await web.goto(webUrl).catch(() => {})
   await web.waitForTimeout(2500)
+  if (seedPath) await seedResume(web)
   await web.close()
 }
 
 const page = await context.newPage()
+// 附着模式下 context 级弹窗监听对已有浏览器不生效，必须在具体 page 上再注册一次。
+page.on('dialog', dialog => dialog.accept().catch(() => {}))
 await page.goto(target, { waitUntil: 'domcontentloaded' })
 await page.bringToFront()
 await page.waitForTimeout(2500)
+
+if (loginOnly) {
+  console.log('已打开目标页，请在浏览器里完成登录。')
+  console.log(`登录态保存在 ${profileDir}，之后运行自动验收会复用。`)
+  console.log('登录完成后按 Ctrl+C 结束本进程。')
+  await new Promise(() => {})
+}
 
 // 目标标签页按 host + pathname 精确匹配，避免误注入到 Web 端标签页
 const tabId = await serviceWorker.evaluate(async ([files, targetUrl]) => {
@@ -70,7 +164,7 @@ const tabId = await serviceWorker.evaluate(async ([files, targetUrl]) => {
 
 if (!tabId) {
   console.error('未找到目标标签页，请确认页面已打开')
-  await context.close()
+  if (!attachedToServed) await context.close()
   process.exit(1)
 }
 
@@ -81,7 +175,7 @@ const readRuntime = () => serviceWorker.evaluate(async (id) => {
       const content = globalThis.__recruitmentContent
       if (!content) return { mounted: false }
       const state = content.runtime.getState()
-      return { mounted: true, version: content.version, status: state.status, reason: state.reason, eligible: state.eligible, detection: state.detection?.reason, summary: state.summary, coverage: state.coverage, results: state.results }
+      return { mounted: true, version: content.version, status: state.status, reason: state.reason, eligible: state.eligible, detection: state.detection?.reason, summary: state.summary, coverage: state.coverage, results: state.results, currentField: state.currentField }
     },
   })
   return result[0]?.result
@@ -89,10 +183,17 @@ const readRuntime = () => serviceWorker.evaluate(async (id) => {
 
 await page.waitForTimeout(1500)
 const before = await readRuntime()
-if (!before?.mounted) { console.error('内容脚本未挂载'); await context.close(); process.exit(1) }
+if (!before?.mounted) { console.error('内容脚本未挂载'); if (!attachedToServed) await context.close(); process.exit(1) }
 if (!before.eligible) {
-  console.error(`页面未被识别为可填写表单：${before.detection}`)
-  await context.close()
+  const loginLike = await page.evaluate(() => /登录|注册|请登录|sign\s*in|log\s*in/i.test(document.body.innerText.slice(0, 3000)))
+  if (loginLike) {
+    console.error('当前浏览器未登录该网站。请先运行：')
+    console.error(`  node scripts/auto-verify.mjs <目标网址> --login`)
+    console.error('（如果已启动常驻浏览器，直接在那个窗口里登录即可，然后重跑本命令。）')
+  } else {
+    console.error(`页面未被识别为可填写表单：${before.detection}`)
+  }
+  if (!attachedToServed) await context.close()
   process.exit(1)
 }
 
@@ -101,12 +202,14 @@ await serviceWorker.evaluate(async (id) => {
 }, tabId)
 
 const settled = new Set(['closed', 'failed', 'blocked', 'unconnected', 'ready'])
+// 分步页面填完当前步骤后会等待用户保存，这一步视为本轮结束。
 const deadline = Date.now() + timeoutMs
 let after = before
 while (Date.now() < deadline) {
   await page.waitForTimeout(1000)
   after = await readRuntime()
   if (after?.status && settled.has(after.status)) break
+  if (after?.status === 'filling' && after?.currentField === '等待进入下一步') break
 }
 
 const dom = await page.evaluate(() => {
@@ -114,10 +217,13 @@ const dom = await page.evaluate(() => {
   const rows = [...document.querySelectorAll('.ant-row.ant-form-item, .rocket-form-field-item')].filter(row => row.offsetParent !== null)
   return rows.map(row => {
     const label = clean(row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')?.textContent).replace(/[：:]\s*$/, '')
-    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .rocket-select, .ant-calendar-picker')
+    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
     const selected = control?.querySelector?.('.ant-select-selection-selected-value, .rocket-select-selection-item')
-    const value = selected ? clean(selected.getAttribute('title') || selected.textContent) : (control && 'value' in control ? clean(control.value) : '')
-    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled }
+    const checked = control?.querySelector?.('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
+    // 外层壳（日期选择器、选择器容器）没有 value，必须读内部 input。
+    const input = control?.matches?.('input, textarea') ? control : control?.querySelector?.('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
+    const value = checked ? clean(checked.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
+    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled, control: control ? `${control.tagName.toLowerCase()}${control.id ? '#' + control.id : ''}` : null, rowHTML: row.outerHTML.slice(0, 400) }
   }).filter(row => row.label)
 })
 
@@ -134,12 +240,75 @@ const report = {
 await mkdir(path.dirname(reportPath), { recursive: true })
 await writeFile(reportPath, JSON.stringify(report, null, 2))
 
+const printReport = (label, runtime, dom) => {
+  const list = runtime?.results || []
+  const empty = dom.filter(row => row.required && !row.value && !row.disabled)
+  const errors = dom.filter(row => row.error)
+  const failed = list.filter(item => item.status === 'failed')
+  const manual = list.filter(item => item.status === 'manual')
+  console.log(`\n=== ${label} ===`)
+  console.log(`必填未填 ${empty.length}｜页面报错 ${errors.length}｜filled ${runtime?.summary?.filled ?? 0} / failed ${runtime?.summary?.failed ?? 0} / manual ${runtime?.summary?.manual ?? 0}`)
+  if (empty.length) { console.log('必填未填:'); for (const row of empty) console.log(`  - ${row.label}`) }
+  if (errors.length) { console.log('页面报错:'); for (const row of errors) console.log(`  - ${row.label}：${row.error}`) }
+  if (failed.length) { console.log('写入失败:'); for (const item of failed) console.log(`  - ${item.label || item.fieldId}：${item.reason}`) }
+  if (manual.length) { console.log('人工字段:'); for (const item of manual) console.log(`  - ${item.label || item.fieldId}：${item.reason}`) }
+}
+
+const readDom = () => page.evaluate(() => {
+  const clean = value => (value || '').replace(/\s+/g, ' ').trim()
+  return [...document.querySelectorAll('.ant-row.ant-form-item, .rocket-form-field-item')].filter(row => row.offsetParent !== null).map(row => {
+    const label = clean(row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')?.textContent).replace(/[：:]\s*$/, '')
+    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
+    const selected = control?.querySelector?.('.ant-select-selection-selected-value, .rocket-select-selection-item')
+    const checked = control?.querySelector?.('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
+    const input = control?.matches?.('input, textarea') ? control : control?.querySelector?.('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
+    const value = checked ? clean(checked.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
+    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled }
+  }).filter(row => row.label)
+})
+
+const readStep = () => page.evaluate(() => {
+  const clean = value => (value || '').replace(/\s+/g, ' ').trim()
+  const basic = document.querySelector('[class*="wrapper-base-info"]')
+  const records = document.querySelector('[class*="wrapper-education-experience"]')
+  const title = clean(records?.querySelector('[class*="divider-title_title"]')?.textContent) || (basic ? '基本信息' : '')
+  const recordCount = document.querySelectorAll('[class*="wrapper-education-experience_title"]').length
+  return `${title}|${recordCount}`
+})
+
 console.log(`插件版本 ${report.extensionVersion}｜识别 ${report.detection}｜状态 ${report.status}${report.reason ? `（${report.reason}）` : ''}`)
-console.log(`字段 ${report.fields.total}｜必填 ${report.fields.required}｜必填未填 ${report.fields.unfilledRequired}｜页面报错 ${report.fields.withPageError}`)
-console.log(`结果 filled ${report.summary?.filled ?? 0} / failed ${report.summary?.failed ?? 0} / manual ${report.summary?.manual ?? 0} / skipped ${report.summary?.skipped ?? 0}`)
-if (unfilled.length) { console.log('\n必填未填:'); for (const row of unfilled) console.log(`  - ${row.label}`) }
-if (withError.length) { console.log('\n页面报错:'); for (const row of withError) console.log(`  - ${row.label}：${row.error}`) }
-const failed = results.filter(item => item.status === 'failed')
-if (failed.length) { console.log('\n写入失败:'); for (const item of failed) console.log(`  - ${item.label || item.fieldId}：${item.reason}`) }
+console.log(`字段 ${report.fields.total}｜必填 ${report.fields.required}`)
+printReport('当前步骤', after, dom)
 console.log(`\n报告：${reportPath}`)
-await context.close()
+
+if (watchSteps) {
+  console.log('\n浏览器保持打开。请在页面上点击保存；检测到步骤切换后会自动继续并输出该步报告。')
+  console.log('按 Ctrl+C 结束。')
+  let lastStep = await readStep()
+  let round = 1
+  while (true) {
+    await page.waitForTimeout(1500)
+    const step = await readStep()
+    const state = await readRuntime()
+    if (step === lastStep) continue
+    lastStep = step
+    round += 1
+    console.log(`\n检测到步骤切换：${step.split('|')[0]}（第 ${round} 轮）`)
+    if (!settled.has(state?.status)) { await page.waitForTimeout(3000); continue }
+    await serviceWorker.evaluate(async (id) => {
+      await chrome.scripting.executeScript({ target: { tabId: id }, func: () => { void globalThis.__recruitmentContent?.runtime.startFill() } })
+    }, tabId)
+    const waitUntil = Date.now() + timeoutMs
+    let next = state
+    while (Date.now() < waitUntil) {
+      await page.waitForTimeout(1000)
+      next = await readRuntime()
+      if (next?.status && settled.has(next.status)) break
+      if (next?.status === 'filling' && next?.currentField === '等待进入下一步') break
+    }
+    printReport(`第 ${round} 轮 · ${step.split('|')[0]}`, next, await readDom())
+  }
+}
+
+if (!attachedToServed) await context.close()
+process.exit(0)

@@ -14,7 +14,7 @@ export function fullCoverageProfile(): Profile {
     gender: '女',
     phone: '13800000000',
     email: 'full-profile@example.invalid',
-    idNumber: '11010119980512000X',
+    idNumber: '110101199805120009',
     birthDate: '1998-05-12',
     maritalStatus: '未婚',
     height: '168',
@@ -60,24 +60,22 @@ export function fullCoverageProfile(): Profile {
     },
   ].map((variant, index) => seededRecord<Profile['education'][number]>('education', `fixture-education-${index + 1}`, {
     majorCategory: '计算机类', studyMode: '全日制统招', gpa: `${3.8 - index * 0.1}/4.0`,
+    labLevel: ['国家级', '省部级', '校级'][index], laboratory: ['人工智能与数据科学实验室', '自然语言处理实验室', '智能体系统实验室'][index],
     ranking: ['前10%', '前15%', '前20%'][index], classRanking: ['前10%', '前15%', '前20%'][index],
     majorRanking: ['前20%', '前20%', '前30%'][index], ...variant,
   }))
   profile.work = [
     {
       start: '2018-07-01', end: '2019-08-31', organization: '示例数据科技有限公司', department: '产品部',
-      industry: '互联网', location: '南京市', role: '产品助理', description: '1. 整理用户需求\n2. 维护产品文档',
-      achievements: '完成需求台账和版本验收清单。',
+      industry: '互联网', location: '南京市', role: '产品助理', description: '1. 整理用户需求\n2. 维护产品文档\n完成需求台账和版本验收清单。',
     },
     {
       start: '2022-07-01', end: '2023-12-31', organization: '示例企业服务有限公司', department: '招聘产品部',
-      industry: '企业服务', location: '杭州市', role: '产品经理', description: '1. 设计招聘流程\n2. 推动表单体验优化',
-      achievements: '上线候选人资料结构化功能。',
+      industry: '企业服务', location: '杭州市', role: '产品经理', description: '1. 设计招聘流程\n2. 推动表单体验优化\n上线候选人资料结构化功能。',
     },
     {
       start: '2024-01-01', end: '2025-12-31', organization: '示例智能科技有限公司', department: '智能体产品部',
-      industry: '人工智能', location: '上海市', role: 'AI 产品经理', description: '1. 负责招聘 Agent 产品规划\n2. 建立字段回读验收流程',
-      achievements: '完成核心填写链路验证，并建立字段级验收指标。',
+      industry: '人工智能', location: '上海市', role: 'AI 产品经理', description: '1. 负责招聘 Agent 产品规划\n2. 建立字段回读验收流程\n完成核心填写链路验证，并建立字段级验收指标。',
     },
   ].map((variant, index) => seededRecord<Profile['work'][number]>('work', `fixture-work-${index + 1}`, variant))
   profile.internships = [
@@ -97,46 +95,46 @@ export function fullCoverageProfile(): Profile {
   profile.projects = [
     {
       start: '2020-03-01', end: '2020-08-31', name: '招聘信息聚合原型', role: '产品经理',
-      description: '聚合招聘官网与 ATS 岗位信息的原型。', responsibilities: '1. 设计来源台账\n2. 定义岗位去重规则',
-      achievements: '完成 10 家企业来源验证。', url: 'https://example.invalid/projects/job-discovery',
+      description: '聚合招聘官网与 ATS 岗位信息的原型。\n完成 10 家企业来源验证。', responsibilities: '1. 设计来源台账\n2. 定义岗位去重规则',
+      url: 'https://example.invalid/projects/job-discovery',
     },
     {
       start: '2022-02-01', end: '2022-09-30', name: '候选人资料解析工具', role: '产品负责人',
-      description: '将 PDF 和 Word 简历解析为结构化资料的内部工具。', responsibilities: '1. 设计字段目录\n2. 建立解析准确率测试',
-      achievements: '覆盖教育、工作和项目等核心记录。', url: 'https://example.invalid/projects/resume-parser',
+      description: '将 PDF 和 Word 简历解析为结构化资料的内部工具。\n覆盖教育、工作和项目等核心记录。', responsibilities: '1. 设计字段目录\n2. 建立解析准确率测试',
+      url: 'https://example.invalid/projects/resume-parser',
     },
     {
       start: '2024-03-01', end: '2025-09-30', name: '智能简历填写助手', role: '产品负责人',
-      description: '面向招聘申请表单的自动填写与字段回读工具。', responsibilities: '1. 设计 PageSnapshot 到 FillPlan 流程\n2. 建立字段覆盖率口径',
-      achievements: '完成 Web、服务端和浏览器插件三端 Demo。', url: 'https://example.invalid/projects/recruitment-agent',
+      description: '面向招聘申请表单的自动填写与字段回读工具。\n完成 Web、服务端和浏览器插件三端 Demo。', responsibilities: '1. 设计 PageSnapshot 到 FillPlan 流程\n2. 建立字段覆盖率口径',
+      url: 'https://example.invalid/projects/recruitment-agent',
     },
   ].map((variant, index) => seededRecord<Profile['projects'][number]>('projects', `fixture-project-${index + 1}`, variant))
   profile.campusActivities = [
     {
       start: '2016-09-01', end: '2017-06-30', name: '校园产品兴趣小组', organization: '南京大学学生会',
-      role: '组织者', description: '组织产品拆解和用户体验分享。', achievements: '完成 4 场校园分享。',
+      role: '组织者', description: '组织产品拆解和用户体验分享。\n完成 4 场校园分享。',
     },
     {
       start: '2019-09-01', end: '2020-08-31', name: '人工智能产品实践社', organization: '复旦大学计算机科学技术学院',
-      role: '项目负责人', description: '组织 AI 产品案例分析和原型工作坊。', achievements: '完成 5 场工作坊。',
+      role: '项目负责人', description: '组织 AI 产品案例分析和原型工作坊。\n完成 5 场工作坊。',
     },
     {
       start: '2022-09-01', end: '2023-06-30', name: '人机交互研究小组', organization: '上海交通大学人工智能学院',
-      role: '研究助理', description: '协助开展智能体交互实验和用户访谈。', achievements: '形成 2 份实验报告。',
+      role: '研究助理', description: '协助开展智能体交互实验和用户访谈。\n形成 2 份实验报告。',
     },
   ].map((variant, index) => seededRecord<Profile['campusActivities'][number]>('campusActivities', `fixture-campus-${index + 1}`, variant))
   profile.papers = [
     {
       title: '招聘表单字段分类方法研究（测试论文一）', authorOrder: '第一作者', publishedAt: '2023-11-15',
-      venue: '测试信息管理会议', isCoreJournal: '否', details: '研究招聘表单字段分类和映射规则。',
+      venue: '测试信息管理会议', submissionChannel: 'ACL', influenceFactor: '3.512', isCoreJournal: '否', details: '研究招聘表单字段分类和映射规则。',
     },
     {
       title: '候选人资料结构化评测（测试论文二）', authorOrder: '第二作者', publishedAt: '2024-12-20',
-      venue: '测试数据工程期刊', isCoreJournal: '是', details: '研究简历解析质量和字段回读指标。',
+      venue: '测试数据工程期刊', submissionChannel: '测试数据工程期刊', influenceFactor: '1.208', isCoreJournal: '是', details: '研究简历解析质量和字段回读指标。',
     },
     {
       title: '面向招聘表单的字段映射评测方法（测试论文三）', authorOrder: '通讯作者', publishedAt: '2025-06-18',
-      venue: '测试人工智能会议', isCoreJournal: '是', details: '用于验证论文发表日期、字段映射和自动化填写回读。',
+      venue: '测试人工智能会议', submissionChannel: 'CVPR', influenceFactor: '2.4', isCoreJournal: '是', details: '用于验证论文发表日期、字段映射和自动化填写回读。',
     },
   ].map((variant, index) => seededRecord<Profile['papers'][number]>('papers', `fixture-paper-${index + 1}`, variant))
   profile.patents = [

@@ -248,6 +248,21 @@ async function selectPanelYear(container: HTMLElement, year: string, signal: Abo
   return false
 }
 
+/** 页眉年份箭头逐年前进或后退，月份面板保持可见。 */
+async function stepHeaderYear(container: HTMLElement, year: string, signal: AbortSignal): Promise<boolean> {
+  const currentYear = () => Number((container.querySelector('.ant-calendar-year-select')?.textContent || '').replace(/[^0-9]/g, ''))
+  if (!container.querySelector('.ant-calendar-prev-year-btn')) return false
+  for (let step = 0; step < 80; step++) {
+    const current = currentYear()
+    if (!Number.isFinite(current) || current === 0) return false
+    if (current === Number(year)) return true
+    const nav = container.querySelector<HTMLElement>(current > Number(year) ? '.ant-calendar-prev-year-btn' : '.ant-calendar-next-year-btn')
+    if (!nav) return false
+    await activate(nav, () => currentYear() !== current, signal)
+  }
+  return currentYear() === Number(year)
+}
+
 export async function chooseMonth(shell: HTMLElement, value: string, signal: AbortSignal, read: ValueReader) {
   const [year, month] = value.split('-')
   const input = shell.querySelector<HTMLInputElement>('input') || (shell as HTMLInputElement)
@@ -258,12 +273,15 @@ export async function chooseMonth(shell: HTMLElement, value: string, signal: Abo
   const opened = await until(shell, () => !!nearestPopup(shell, '.ant-calendar-picker-container'), 1500, signal)
   if (!opened) throw new Error('popup_not_opened')
   const container = nearestPopup(shell, '.ant-calendar-picker-container')!
-  const yearTrigger = container.querySelector<HTMLElement>('.ant-calendar-year-select')
-  if (yearTrigger) {
-    await activate(yearTrigger, () => !!container.querySelector('.ant-calendar-year-panel'), signal)
-    if (!await selectPanelYear(container, year, signal)) { closePopups(documentOf(shell)); throw new Error('date_out_of_range') }
-    const target = Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-year-panel-cell')).find(cell => cell.getAttribute('title') === year)
-    if (target) await activate(target, () => !container.querySelector('.ant-calendar-year-panel'), signal)
+  // 优先用页眉的年份箭头逐年逼近：真实页面在年份面板选完年后不会回到月份面板。
+  if (!await stepHeaderYear(container, year, signal)) {
+    const yearTrigger = container.querySelector<HTMLElement>('.ant-calendar-year-select')
+    if (yearTrigger) {
+      await activate(yearTrigger, () => !!container.querySelector('.ant-calendar-year-panel'), signal)
+      if (!await selectPanelYear(container, year, signal)) { closePopups(documentOf(shell)); throw new Error('date_out_of_range') }
+      const target = Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-year-panel-cell')).find(cell => cell.getAttribute('title') === year)
+      if (target) await activate(target, () => !container.querySelector('.ant-calendar-year-panel'), signal)
+    }
   }
   const monthCells = Array.from(container.querySelectorAll<HTMLElement>('.ant-calendar-month-panel-cell'))
   const monthCell = monthCells.find(cell => clean(cell.getAttribute('title')) === monthNames[Number(month) - 1])

@@ -48,7 +48,7 @@ const OPTIONS = {
   rank: ['top10%', 'top30%', 'top50%', '其他'],
   degreeType: ['统招全日制', '统招非全日制', '海外及港澳台', '自考', '其他'],
   yesNo: ['是', '否'],
-  school: ['FIXTURE_SCHOOL', '北京大学'],
+  school: ['FIXTURE_SCHOOL', '北京大学', 'FIRST_SCHOOL', 'SECOND_SCHOOL', 'THIRD_SCHOOL'],
   language: ['英语', '日语'],
   languageLevel: ['母语者', '完全专业水平', '专业工作水平', '工作水平', '有限工作水平', '初级水平'],
   certificates: ['专四优秀', '专八合格'],
@@ -171,7 +171,7 @@ function recordsHtml(kind, title, entryLabel) {
     const name = kind === 'certificate' ? '证书' : kind === 'education' ? '教育经历' : kind === 'language' ? '语言能力' : '社交账号'
     return recordBlock(`${name}${index + 1}`, form, record.editing)
   }).join('')
-  return `<div class="wrapper-education-experience_wrapper__XEK_S">${divider(title)}<div class="wrapper-education-experience_list__mzlEG">${blocks}${addButton(entryLabel, kind)}</div></div>`
+  return `<div class="wrapper-education-experience_wrapper__XEK_S">${divider(title)}<div class="wrapper-education-experience_list__mzlEG"><form class="ant-form ant-form-horizontal">${blocks}</form>${addButton(entryLabel, kind)}</div></div>`
 }
 
 function selfAssessmentHtml() {
@@ -417,6 +417,16 @@ document.addEventListener('input', event => {
 
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closePopups() })
 
+// ?edu=N 预置 N 条已保存的教育经历，用于复现多条记录下写错记录的问题
+const seedCount = Number(params.get('edu') || 0)
+for (let index = 0; index < seedCount; index++) {
+  const record = blankRecord('education')
+  record.editing = false
+  record.saved = true
+  record.guid = `FIXTURE_SEED_${index}`
+  record.values = { startDate: `201${index}-09`, endDate: `201${index + 1}-06`, school: `SEED_SCHOOL_${index}`, education: '本科', speciality: `SEED_MAJOR_${index}`, rank: 'top10%', college: `SEED_COLLEGE_${index}`, laboratory: '', degreeType: '统招全日制' }
+  model.education.push(record)
+}
 if (KEYS[model.step] === 'language' && !model.language.length) model.language.push(blankRecord('language'))
 render()
 </script>

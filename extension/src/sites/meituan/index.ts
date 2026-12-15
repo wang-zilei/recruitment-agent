@@ -5,6 +5,8 @@ import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
 const parser = 'meituan-mtd-v1'
+/** 美团论文「影响因子」的真实页面校验：整数或最多三位小数，禁止负数与多余字符。 */
+const influenceFactorPattern = /^[0-9]\d{0,36}(\.\d{1,3})?$|^0(\.\d{1,3})?$/
 const occupied = 'meituan:existing_value'
 const occupiedRecord = 'meituan:existing_record'
 const addPrefix = 'meituan:add'
@@ -20,6 +22,8 @@ type ItemSpec = {
   maxLength?: number
   manualReason?: string
   sensitive?: boolean
+  /** 页面候选无匹配时改选的页面兜底选项；仅在真实页面提供该选项时使用。 */
+  fallbackOption?: string
 }
 type SectionSpec = {
   key: string
@@ -47,7 +51,7 @@ type RecordSource = {
 }
 type SelectMatch = {
   label: string
-  mappingTier: 'exact' | 'normalized' | 'fuzzy'
+  mappingTier: 'exact' | 'normalized' | 'fuzzy' | 'fallback_other'
   matchScore: number
   matchMargin: number
   runnerUpLabel?: string
@@ -77,8 +81,8 @@ const sections: SectionSpec[] = [
       { key: 'endDate', selector: '.form_item_end_date_campus', kind: 'date' },
       { key: 'scoreRankingName', label: '成绩排名', kind: 'select' },
       { key: 'fullTimeStatus', label: '是否全日制', kind: 'select' },
-      { key: 'labLevelName', label: '实验室', kind: 'select', manualReason: 'missing_confirmed_fact' },
-      { key: 'laboratory', selector: 'input[placeholder="请输入实验室"]', kind: 'text', manualReason: 'missing_confirmed_fact' },
+      { key: 'labLevelName', label: '实验室', kind: 'select' },
+      { key: 'laboratory', selector: 'input[placeholder="请输入实验室"]', kind: 'text' },
       { key: 'mentor', label: '导师', kind: 'text', maxLength: 50 },
       { key: 'researchDirection', label: '研究方向', kind: 'text' },
     ],
@@ -138,9 +142,9 @@ const sections: SectionSpec[] = [
   {
     key: 'paper', title: '论文', moduleClass: 'paper_edit', canonicalGroup: 'papers', repeatable: true, addLabel: '添加论文', items: [
       { key: 'thesisName', label: '论文名称', kind: 'text', maxLength: 1000 },
-      { key: 'thesisLevelName', label: '发表渠道', kind: 'select' },
+      { key: 'thesisLevelName', label: '发表渠道', kind: 'select', fallbackOption: '其他' },
       { key: 'authorOrderName', label: '作者顺序', kind: 'select' },
-      { key: 'influenceFactor', label: '影响因子', kind: 'text', manualReason: 'missing_confirmed_fact' },
+      { key: 'influenceFactor', label: '影响因子', kind: 'text', maxLength: 41 },
       { key: 'thesisUrl', label: '论文链接', kind: 'text', manualReason: 'missing_confirmed_fact' },
     ],
   },
@@ -449,13 +453,6 @@ function factText(record: RecordSource, key: string): Fact {
   return value ? { value, source: sourceFor(record, key) } : { reason: 'missing_confirmed_fact' }
 }
 
-function joinText(parts: Array<[string, string]>, maxLength: number): Fact {
-  const values = parts.filter(([, value]) => value.trim())
-  if (!values.length) return { reason: 'missing_confirmed_fact' }
-  const joined = values.length === 1 ? values[0][1].trim() : values.map(([label, value]) => `${label}：${value.trim()}`).join('\n')
-  return joined.length > maxLength ? { reason: 'source_exceeds_field_max' } : { value: joined, source: { type: 'derived', path: parts[0][0], inputPaths: values.map(([label]) => label) } }
-}
-
 function educationLevelTarget(value: string): string | undefined {
   const target = ({
     博士: '博士研究生', 博士研究生: '博士研究生', 硕士: '硕士研究生', 硕士研究生: '硕士研究生',
@@ -493,11 +490,6 @@ function proficiencyTarget(value: string): string | undefined {
     '母语': '母语／双语', '母语／双语': '母语／双语', '精通': '无障碍商务沟通', '无障碍商务沟通': '无障碍商务沟通',
     '熟练': '商务会话', '商务会话': '商务会话', '良好': '日常会话', '日常会话': '日常会话', '一般': '入门', '入门': '入门',
   } as Record<string, string>)[value.trim()]
-}
-
-function examTarget(value: string): string | undefined {
-  const compact = value.trim().toUpperCase().replace(/[\s_]/g, '')
-  return ({ CET4: 'CET-4', CET6: 'CET-6', TEM4: 'TEM-4', TEM8: 'TEM-8', TOEFL: 'TOEFL', IELTS: 'IELTS', GRE: 'GRE', OTHER: '其他' } as Record<string, string>)[compact]
 }
 
 function authorOrderTarget(value: string): string | undefined {
@@ -558,6 +550,13 @@ function factFor(section: SectionSpec, spec: ItemSpec, profile: Profile, recordI
   if (section.key === 'education') {
     if (spec.key === 'collegeName') return factText(record, 'college')
     if (spec.key === 'mentor') return factText(record, 'tutorName')
+    if (spec.key === 'labLevelName') return factText(record, 'labLevel')
+    if (spec.key === 'laboratory') {
+      const level = text(record, 'labLevel')
+      if (!level) return { reason: 'record_dependency_unresolved' }
+      if (level === '无') return { reason: 'not_applicable' }
+      return factText(record, 'laboratory')
+    }
     if (['school', 'major', 'researchDirection'].includes(spec.key)) return factText(record, spec.key)
     if (spec.key === 'degreeName') {
       const value = text(record, 'level') || text(record, 'degree')
@@ -597,10 +596,7 @@ function factFor(section: SectionSpec, spec: ItemSpec, profile: Profile, recordI
       const target = proficiencyTarget(text(record, 'proficiency'))
       return target ? { value: target, source: sourceFor(record, 'proficiency') } : { reason: 'page_option_not_found' }
     }
-    if (spec.key === 'examinationName') {
-      const target = examTarget(text(record, 'certificate'))
-      return target ? { value: target, source: sourceFor(record, 'certificate') } : { reason: 'missing_confirmed_fact' }
-    }
+    if (spec.key === 'examinationName') return factText(record, 'certificate')
     if (spec.key === 'score') return factText(record, 'score')
   }
   if (section.key === 'work') {
@@ -614,7 +610,7 @@ function factFor(section: SectionSpec, spec: ItemSpec, profile: Profile, recordI
       if (/^(?:至今|现在|present|now)$/i.test(raw) && spec.key === 'endDate') return { reason: 'not_applicable' }
       return raw ? { value: raw, source: sourceFor(record, key) } : { reason: 'missing_confirmed_fact' }
     }
-    if (spec.key === 'workDescription') return joinText([['工作描述', text(record, 'description')], ['工作成果', text(record, 'achievements')]], 2000)
+    if (spec.key === 'workDescription') return factText(record, 'description')
   }
   if (section.key === 'projects') {
     if (spec.key === 'projectName' || spec.key === 'projectPosition' || spec.key === 'projectUrl') {
@@ -627,7 +623,7 @@ function factFor(section: SectionSpec, spec: ItemSpec, profile: Profile, recordI
       if (/^(?:至今|现在|present|now)$/i.test(raw) && spec.key === 'endDate') return { reason: 'not_applicable' }
       return raw ? { value: raw, source: sourceFor(record, key) } : { reason: 'missing_confirmed_fact' }
     }
-    if (spec.key === 'projectDescription') return joinText([['项目描述', text(record, 'description')], ['本人职责', text(record, 'responsibilities')], ['项目成果', text(record, 'achievements')]], 2000)
+    if (spec.key === 'projectDescription') return factText(record, 'description')
   }
   if (section.key === 'campus') {
     if (spec.key === 'experienceName') {
@@ -641,16 +637,25 @@ function factFor(section: SectionSpec, spec: ItemSpec, profile: Profile, recordI
       if (/^(?:至今|现在|present|now)$/i.test(raw) && spec.key === 'endDate') return { reason: 'not_applicable' }
       return raw ? { value: raw, source: sourceFor(record, key) } : { reason: 'missing_confirmed_fact' }
     }
-    if (spec.key === 'experienceDescription') return joinText([['校园经历描述', text(record, 'description')], ['主要成果', text(record, 'achievements')]], 2000)
+    if (spec.key === 'experienceDescription') return factText(record, 'description')
   }
   if (section.key === 'honor') return factText(record, spec.key === 'honorName' ? 'name' : 'description')
   if (section.key === 'certificate') return factText(record, 'name')
   if (section.key === 'paper') {
     if (spec.key === 'thesisName') return factText(record, 'title')
-    if (spec.key === 'thesisLevelName') return factText(record, 'venue')
+    if (spec.key === 'thesisLevelName') {
+      const channel = text(record, 'submissionChannel')
+      const value = channel || text(record, 'venue')
+      return value ? { value, source: sourceFor(record, channel ? 'submissionChannel' : 'venue') } : { reason: 'missing_confirmed_fact' }
+    }
     if (spec.key === 'authorOrderName') {
       const target = authorOrderTarget(text(record, 'authorOrder'))
       return target ? { value: target, source: sourceFor(record, 'authorOrder') } : { reason: 'page_option_not_found' }
+    }
+    if (spec.key === 'influenceFactor') {
+      const value = text(record, 'influenceFactor')
+      if (!value) return { reason: 'missing_confirmed_fact' }
+      return influenceFactorPattern.test(value) ? { value, source: sourceFor(record, 'influenceFactor') } : { reason: 'page_format_invalid' }
     }
     return { reason: 'missing_confirmed_fact' }
   }
@@ -748,7 +753,7 @@ type PageAction = {
   runnerUpLabel?: string
 }
 
-async function pageWorldAction(element: Element, kind: 'activate' | 'hover' | 'select', payload: { value?: string; region?: boolean; match?: 'college' } = {}): Promise<PageAction> {
+async function pageWorldAction(element: Element, kind: 'activate' | 'hover' | 'select', payload: { value?: string; region?: boolean; match?: 'college' | 'languageExam' } = {}): Promise<PageAction> {
   if (typeof chrome === 'undefined' || !chrome.runtime?.id) return { handled: false, reason: 'extension_bridge_unavailable' }
   const id = `mt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
   element.setAttribute('data-recruitment-meituan-id', id)
@@ -884,7 +889,18 @@ function collegeStem(value: string): string {
   return normalizeOptionText(value).replace(/(学院|系|院|学部|研究院|中心|实验室)$/, '')
 }
 
-function selectMatchFor(target: string, options: Array<{ label: string; option?: Record<string, unknown>; node?: HTMLElement }>, mode?: 'city' | 'college'): (SelectMatch & { option?: Record<string, unknown>; node?: HTMLElement }) | undefined {
+function languageExamStem(value: string): string {
+  const compact = value.trim().toUpperCase().replace(/[\s_-]/g, '')
+  return ({
+    CET4: 'CET4', '大学英语四级': 'CET4', '英语四级': 'CET4', '四级': 'CET4',
+    CET6: 'CET6', '大学英语六级': 'CET6', '英语六级': 'CET6', '六级': 'CET6',
+    TEM4: 'TEM4', '英语专业四级': 'TEM4', '专四': 'TEM4',
+    TEM8: 'TEM8', '英语专业八级': 'TEM8', '专八': 'TEM8',
+    TOEFL: 'TOEFL', '托福': 'TOEFL', IELTS: 'IELTS', '雅思': 'IELTS', GRE: 'GRE', OTHER: 'OTHER', '其他': 'OTHER',
+  } as Record<string, string>)[compact] || compact
+}
+
+function selectMatchFor(target: string, options: Array<{ label: string; option?: Record<string, unknown>; node?: HTMLElement }>, mode?: 'city' | 'college' | 'languageExam'): (SelectMatch & { option?: Record<string, unknown>; node?: HTMLElement }) | undefined {
   const wanted = clean(target)
   const exact = options.filter(option => option.label === wanted)
   if (exact.length === 1) return { ...exact[0], mappingTier: 'exact', matchScore: 1, matchMargin: 1 }
@@ -896,10 +912,15 @@ function selectMatchFor(target: string, options: Array<{ label: string; option?:
     if (loose.length === 1) return { ...loose[0], mappingTier: 'normalized', matchScore: 0.96, matchMargin: 0.96 }
     return undefined
   }
-  if (mode !== 'college') return undefined
-  const wantedStem = collegeStem(wanted)
+  if (mode !== 'college' && mode !== 'languageExam') return undefined
+  const stem = mode === 'college' ? collegeStem : languageExamStem
+  const wantedStem = stem(wanted)
+  if (mode === 'languageExam') {
+    const canonical = options.filter(option => stem(option.label) === wantedStem)
+    if (canonical.length === 1) return { ...canonical[0], mappingTier: 'normalized', matchScore: 0.96, matchMargin: 0.96 }
+  }
   const scored = options.map(option => {
-    const candidateStem = collegeStem(option.label)
+    const candidateStem = stem(option.label)
     let score = bigramDice(wantedStem, candidateStem)
     if (wantedStem === candidateStem) score = 0.96
     else if (wantedStem.length >= 4 && candidateStem.length >= 4 && (wantedStem.includes(candidateStem) || candidateStem.includes(wantedStem))) score = Math.max(score, 0.9)
@@ -916,8 +937,8 @@ function remoteOptions(options: Record<string, unknown>[]) {
   return options.map(option => ({ option, label: remoteOptionLabel(option) })).filter(option => !!option.label)
 }
 
-async function chooseReactSelect(trigger: HTMLElement, value: string, mode?: 'city' | 'college'): Promise<SelectMatch | undefined> {
-  const action = await pageWorldAction(trigger, 'select', { value, region: mode === 'city', match: mode === 'college' ? 'college' : undefined })
+async function chooseReactSelect(trigger: HTMLElement, value: string, mode?: 'city' | 'college' | 'languageExam'): Promise<SelectMatch | undefined> {
+  const action = await pageWorldAction(trigger, 'select', { value, region: mode === 'city', match: mode === 'college' ? 'college' : mode === 'languageExam' ? 'languageExam' : undefined })
   if (action.handled && action.selectedLabel && action.mappingTier && action.matchScore !== undefined && action.matchMargin !== undefined) {
     return { label: action.selectedLabel, mappingTier: action.mappingTier, matchScore: action.matchScore, matchMargin: action.matchMargin, runnerUpLabel: action.runnerUpLabel }
   }
@@ -942,8 +963,12 @@ async function chooseReactSelect(trigger: HTMLElement, value: string, mode?: 'ci
 async function chooseSelect(unit: Unit, value: string, signal: AbortSignal): Promise<SelectMatch> {
   if (!unit.trigger) throw new Error('unsafe_or_unavailable_control')
   const document = documentOf(unit.element)
-  const mode = unit.spec.key === 'cityName' ? 'city' : unit.spec.key === 'collegeName' ? 'college' : undefined
-  const reactMatch = await chooseReactSelect(unit.trigger, value, mode)
+  const mode = unit.spec.key === 'cityName' ? 'city' : unit.spec.key === 'collegeName' ? 'college' : unit.spec.key === 'examinationName' ? 'languageExam' : undefined
+  let reactMatch: SelectMatch | undefined
+  try { reactMatch = await chooseReactSelect(unit.trigger, value, mode) }
+  catch (error) {
+    if (!unit.spec.fallbackOption || !(error instanceof Error && error.message === 'page_option_not_found')) throw error
+  }
   if (reactMatch) {
     if (await until(unit.trigger, () => normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(reactMatch.label), 1200, signal)) return reactMatch
   }
@@ -962,6 +987,24 @@ async function chooseSelect(unit: Unit, value: string, signal: AbortSignal): Pro
     }
     await until(unit.trigger, () => !!selectMatchFor(value, nodes().map(node => ({ node, label: clean(node.textContent) })), mode), 2600, signal)
     match = selectMatchFor(value, nodes().map(node => ({ node, label: clean(node.textContent) })), mode)
+  }
+  if (!match?.node && unit.spec.fallbackOption) {
+    const fallback = unit.spec.fallbackOption
+    const fallbackNode = () => nodes().find(node => normalizeOptionText(clean(node.textContent)) === normalizeOptionText(fallback))
+    let node = fallbackNode()
+    if (!node) {
+      const input = unit.trigger.querySelector<HTMLInputElement>('input') || (document.activeElement instanceof HTMLInputElement ? document.activeElement : undefined)
+      if (input) { setQueryValue(input, ''); setQueryValue(input, fallback) }
+      await until(unit.trigger, () => !!fallbackNode(), 2600, signal)
+      node = fallbackNode()
+    }
+    if (node) {
+      node.scrollIntoView({ block: 'nearest' })
+      await activate(node)
+      await until(unit.trigger, () => !popup(), 1200, signal)
+      await pause(unit.element, 120, signal)
+      return { label: clean(node.textContent), mappingTier: 'fallback_other', matchScore: 0, matchMargin: 0 }
+    }
   }
   if (!match?.node) { closePopups(document); throw new Error('page_option_not_found') }
   match.node.scrollIntoView({ block: 'nearest' })

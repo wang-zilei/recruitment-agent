@@ -666,6 +666,8 @@ export class RecruitmentRuntime {
       stepSnapshot = snapshot
       stepBlocked = blocked
       // 分步页面：用户保存并进入下一步后继续填写，结果累加到同一轮。
+      // 等待下一步之前先发布本轮结果，否则面板和验收脚本读不到字段级数字。
+      this.update({ results: final, summary: summarize(final), progress: { completed: final.length, total: final.length } })
       const key = adapter.stepKey?.(this.root)
       if (key && !blocked && canWrite()) stepContinue = await this.waitForStepChange(adapter, key, startUrl, signal)
     } catch { return await this.localRunFailed(signal) }

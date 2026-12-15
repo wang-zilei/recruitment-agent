@@ -293,6 +293,16 @@
                 "type": "string",
                 "maxLength": 12000
               },
+              "labLevel": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "laboratory": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
               "studyMode": {
                 "default": "",
                 "type": "string",
@@ -357,6 +367,8 @@
               "major",
               "majorCategory",
               "tutorName",
+              "labLevel",
+              "laboratory",
               "studyMode",
               "isHighestDegree",
               "gpa",
@@ -663,6 +675,16 @@
                 "type": "string",
                 "maxLength": 12000
               },
+              "submissionChannel": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "influenceFactor": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
               "isCoreJournal": {
                 "default": "",
                 "type": "string",
@@ -680,6 +702,8 @@
               "authorOrder",
               "publishedAt",
               "venue",
+              "submissionChannel",
+              "influenceFactor",
               "isCoreJournal",
               "details"
             ],

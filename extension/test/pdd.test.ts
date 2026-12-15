@@ -133,7 +133,8 @@ test('拼多多教育记录存在无来源必填时不保存且不再新增', as
     assert.ok(output.actionFields.includes('set_date:pdd:education:0:startDate'))
     assert.ok(output.actionFields.includes('select_option:pdd:education:0:school'))
     assert.ok(output.actionFields.includes('select_option:pdd:education:0:degreeType'))
-    assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:education:0:laboratory' && field.reason === 'no_profile_source'))
+    // 简历模型已有 laboratory 字段；测试简历没填时按缺事实处理，不再是「无来源」
+    assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:education:0:laboratory' && field.reason === 'missing_confirmed_fact'))
     // 是否保研是必填且 Web 无来源，记录必须停在编辑态交给用户补填。
     assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:education:0:hasPostgraduateRecommendation' && field.reason === 'missing_confirmed_fact'))
     assert.equal(output.actionFields.includes('save_record:pdd:education:0:save'), false)

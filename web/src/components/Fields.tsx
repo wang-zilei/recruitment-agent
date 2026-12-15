@@ -13,6 +13,7 @@ import {
   emergencyRelationshipOptions,
   idTypeOptions,
   inventorOrderOptions,
+  labLevelOptions,
   majorCategoryOptions,
   maritalStatusOptions,
   nationalityOptions,
@@ -48,6 +49,7 @@ export function ProfileField({ field, value, record, onChange }: { field: Catalo
   if (field.path === 'education[].level') options = ['小学', '初中', '高中', '中专', '专科', '本科', '硕士', '博士', '其他']
   if (field.path === 'education[].academicDegree') options = ['学士学位', '硕士学位', '博士学位', '无学位', '其他']
   if (field.path === 'education[].studyMode') options = studyModeOptions
+  if (field.path === 'education[].labLevel') options = labLevelOptions
   if (field.path === 'patents[].type') options = patentTypeOptions
   if (field.path === 'patents[].inventorOrder') options = inventorOrderOptions
   if (field.path === 'certificates[].type') options = certificateTypeOptions

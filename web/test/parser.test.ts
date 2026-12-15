@@ -49,7 +49,14 @@ test('import shares canonical aliases and separates qualification, degree and ra
   assert.equal(profile.education[0].classRanking, '前10%')
   assert.equal(profile.education[0].majorRanking, '前20%')
   assert.equal(profile.work[0].organization, 'TEST_COMPANY')
-  assert.equal(profile.work[0].achievements, 'TEST_RESULT')
+  assert.equal(profile.work[0].achievements, '')
+  assert.match(profile.work[0].description, /TEST_RESULT/)
+})
+
+test('education import keeps laboratory level and name separate', () => {
+  const profile = parseResumeText('教育经历\n学校名称：TEST_SCHOOL\n实验室等级：国家级\n实验室名称：TEST_LABORATORY')
+  assert.equal(profile.education[0].labLevel, '国家级')
+  assert.equal(profile.education[0].laboratory, 'TEST_LABORATORY')
 })
 
 test('patents, certificates and typed awards import as separate repeated records', () => {

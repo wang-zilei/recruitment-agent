@@ -25,7 +25,7 @@ const meituanPageActionSchema = z.object({
   kind: z.enum(['activate', 'hover', 'select']),
   value: z.string().max(2000).optional(),
   region: z.boolean().optional(),
-  match: z.enum(['college']).optional(),
+  match: z.enum(['college', 'languageExam']).optional(),
 }).strict()
 const panelOnly = new Set(['PANEL_STATE', 'AUTO_CONNECT', 'ACTIVATE_TAB', 'INSPECT_PAGE', 'START_FILL', 'AUTO_RECOGNITION', 'OPEN_WEB', 'READ_PAGE', 'DRAFT', 'CLEAR_LOGS', 'SET_OVERWRITE'])
 
@@ -71,7 +71,16 @@ export async function meituanPageAction(payload: z.infer<typeof meituanPageActio
     return (2 * shared) / (left.length - 1 + right.length - 1)
   }
   const collegeStem = (value: string) => normalize(value).replace(/(学院|系|院|学部|研究院|中心|实验室)$/, '')
-  const exactOption = (target: string, options: Record<string, unknown>[], region = false, college = false) => {
+  const languageExamStem = (value: string) => {
+    const compact = clean(value).toUpperCase().replace(/[\s_-]/g, '')
+    return ({
+      CET4: 'CET4', '大学英语四级': 'CET4', '英语四级': 'CET4', '四级': 'CET4',
+      CET6: 'CET6', '大学英语六级': 'CET6', '英语六级': 'CET6', '六级': 'CET6',
+      TEM4: 'TEM4', '英语专业四级': 'TEM4', '专四': 'TEM4', TEM8: 'TEM8', '英语专业八级': 'TEM8', '专八': 'TEM8',
+      TOEFL: 'TOEFL', '托福': 'TOEFL', IELTS: 'IELTS', '雅思': 'IELTS', GRE: 'GRE', OTHER: 'OTHER', '其他': 'OTHER',
+    } as Record<string, string>)[compact] || compact
+  }
+  const exactOption = (target: string, options: Record<string, unknown>[], region = false, mode?: 'college' | 'languageExam') => {
     const wanted = clean(target)
     const exact = options.filter(option => optionLabel(option) === wanted)
     if (exact.length === 1) return { option: exact[0], mappingTier: 'exact' as const, matchScore: 1, matchMargin: 1 }
@@ -82,10 +91,15 @@ export async function meituanPageAction(payload: z.infer<typeof meituanPageActio
       const loose = options.filter(option => normalize(optionLabel(option).replace(suffix, '')) === normalize(wanted.replace(suffix, '')))
       if (loose.length === 1) return { option: loose[0], mappingTier: 'normalized' as const, matchScore: 0.96, matchMargin: 0.96 }
     }
-    if (!college) return undefined
-    const wantedStem = collegeStem(wanted)
+    if (!mode) return undefined
+    const stem = mode === 'college' ? collegeStem : languageExamStem
+    const wantedStem = stem(wanted)
+    if (mode === 'languageExam') {
+      const canonical = options.filter(option => stem(optionLabel(option)) === wantedStem)
+      if (canonical.length === 1) return { option: canonical[0], mappingTier: 'normalized' as const, matchScore: 0.96, matchMargin: 0.96 }
+    }
     const scored = options.map(option => {
-      const candidateStem = collegeStem(optionLabel(option))
+      const candidateStem = stem(optionLabel(option))
       let score = bigramDice(wantedStem, candidateStem)
       if (wantedStem === candidateStem) score = 0.96
       else if (wantedStem.length >= 4 && candidateStem.length >= 4 && (wantedStem.includes(candidateStem) || candidateStem.includes(wantedStem))) score = Math.max(score, 0.9)
@@ -108,9 +122,9 @@ export async function meituanPageAction(payload: z.infer<typeof meituanPageActio
         const result = await (component.onFetchData as (value: string) => unknown)(filter)
         if (Array.isArray(result)) options = result.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
       } catch { /* Try the empty filter before reporting the option missing. */ }
-      if (exactOption(payload.value || '', options, payload.region, payload.match === 'college')) break
+      if (exactOption(payload.value || '', options, payload.region, payload.match)) break
     }
-    const match = exactOption(payload.value || '', options, payload.region, payload.match === 'college')
+    const match = exactOption(payload.value || '', options, payload.region, payload.match)
     if (!match) return { handled: false, reason: 'page_option_not_found' }
     await (component.onChange as (value: Record<string, unknown>) => unknown)(match.option)
     return { handled: true, selectedLabel: optionLabel(match.option), mappingTier: match.mappingTier, matchScore: match.matchScore, matchMargin: match.matchMargin, runnerUpLabel: match.runnerUpLabel }

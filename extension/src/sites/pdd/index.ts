@@ -80,11 +80,13 @@ function listOf(container: HTMLElement): HTMLElement {
   return container.querySelector<HTMLElement>('[class*="wrapper-education-experience_list"]') || container
 }
 
-/** 六个区块共用同一套 CSS 模块类名前缀，记录根只能靠「含标题的可见直接子节点」识别。 */
+/** 记录挂在 list 内的 form 里；六个区块共用同一套 CSS 模块类名前缀，只能靠「含标题的可见直接子节点」识别。 */
 function recordNodes(root: ScanRoot, section: SectionSpec): HTMLElement[] {
   const container = sectionRoot(root, section)
   if (!container) return []
-  return Array.from(listOf(container).children).filter((child): child is HTMLElement => {
+  const list = listOf(container)
+  const scope = list.querySelector('form') || list
+  return Array.from(scope.children).filter((child): child is HTMLElement => {
     if (!(child instanceof HTMLElement) || !visible(child)) return false
     return !!child.querySelector('[class*="wrapper-education-experience_title"]')
   })

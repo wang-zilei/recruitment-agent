@@ -19,7 +19,7 @@ function testProfile(): Profile {
     },
     education: [{
       id: 'EDU_1', school: '测试大学', college: '测试学院', major: '测试专业', level: '本科', studyMode: '全日制统招',
-      classRanking: '前20%', tutorName: '测试导师', researchDirection: '测试方向', start: '2020-09-01', end: '2024-06-30',
+      classRanking: '前20%', tutorName: '测试导师', labLevel: '国家级', laboratory: '测试实验室', researchDirection: '测试方向', start: '2020-09-01', end: '2024-06-30',
       schoolLocation: { province: '', city: '', district: '' },
     }],
     internships: [{
@@ -40,7 +40,7 @@ function testProfile(): Profile {
     ],
     certificates: [{ id: 'CERT_1', name: '测试证书' }],
     papers: [{ id: 'PAPER_1', title: '测试论文', venue: 'TEST_VENUE', authorOrder: '第一作者' }],
-    languages: [{ id: 'LANG_1', name: '英语', proficiency: '熟练', certificate: 'CET-6', score: '500' }],
+    languages: [{ id: 'LANG_1', name: '英语', proficiency: '熟练', certificate: '大学英语六级', score: '500' }],
     portfolio: [],
   })
 }
@@ -122,7 +122,7 @@ test('美团 MTD Fixture 完成增栏、写入、联动展开和逐字段回读�
       const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
       const controller = new AbortController()
       const attempted = new Set<string>()
-      const outcomes: Array<{ fieldId: string; type: string; status: string; verified: boolean; reason?: string }> = []
+      const outcomes: Array<{ fieldId: string; type: string; status: string; verified: boolean; reason?: string; mappingTier?: string; matchScore?: number; matchMargin?: number }> = []
       let snapshot: PageSnapshot = site.capture(document)
       let plan = site.plan(snapshot, profile as unknown as Profile)
       let queue: FillAction[] = plan.actions.slice()
@@ -174,11 +174,34 @@ test('美团 MTD Fixture 完成增栏、写入、联动展开和逐字段回读�
     assert.ok(output.outcomes.some(item => item.type === 'set_date'))
     assert.ok(output.outcomes.some(item => item.type === 'select_option'))
     assert.ok(output.outcomes.filter(item => item.status === 'filled').length > 30)
-    for (const suffix of ['education:0:collegeName', 'education:0:mentor', 'education:0:scoreRankingName', 'work:0:position', 'work:1:position']) {
+    for (const suffix of ['education:0:collegeName', 'education:0:mentor', 'education:0:labLevelName', 'education:0:laboratory', 'education:0:scoreRankingName', 'language:0:examinationName', 'work:0:position', 'work:1:position']) {
       assert.equal(output.outcomes.find(item => item.fieldId.endsWith(suffix))?.status, 'filled', suffix)
     }
+    assert.equal(output.outcomes.find(item => item.fieldId.endsWith('language:0:examinationName'))?.mappingTier, 'normalized')
     assert.equal(output.fixture.saveClicks, 0)
     assert.ok(output.manual.includes('missing_confirmed_fact'))
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团实验室等级为无时不填写实验室名称', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(profile => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      document.querySelector<HTMLElement>('.edu_experience_edit .list_add')!.click()
+      profile.education[0].labLevel = '无'
+      const plan = site.plan(site.capture(document), profile as unknown as Profile)
+      return {
+        level: plan.actions.find(action => action.fieldId.endsWith('education:0:labLevelName'))?.value,
+        laboratoryAction: plan.actions.some(action => action.fieldId.endsWith('education:0:laboratory')),
+        laboratoryManual: plan.manualFields.find(item => item.fieldId.endsWith('education:0:laboratory'))?.reason,
+      }
+    }, testProfile())
+    assert.equal(output.level, '无')
+    assert.equal(output.laboratoryAction, false)
+    assert.equal(output.laboratoryManual, 'not_applicable')
   } finally {
     await browser.close()
   }
@@ -327,6 +350,107 @@ test('美团学院允许唯一候选的受控模糊匹配并记录映射证据',
     assert.equal(output.outcome.mappingTier, 'fuzzy')
     assert.ok((output.outcome.matchScore || 0) >= 0.8)
     assert.equal(output.selected, '计算机科学与技术学院')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团发表渠道无匹配时改选页面「其他」并记录 fallback_other', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async profile => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      document.querySelector<HTMLElement>('.paper_edit .list_add')!.click()
+      profile.papers[0].venue = 'NOT_ON_PAGE_VENUE'
+      profile.papers[0].submissionChannel = ''
+      const plan = site.plan(site.capture(document), profile as unknown as Profile)
+      const action = plan.actions.find(item => item.fieldId.endsWith('paper:0:thesisLevelName'))
+      const outcome = action ? await site.execute(document, action, new AbortController().signal) : null
+      const record = Array.from(document.querySelectorAll<HTMLElement>('.paper_edit > .model_list')).at(-1)!
+      const item = Array.from(record.querySelectorAll<HTMLElement>('.mtd-form-item')).find(node => node.querySelector('.label')?.textContent?.includes('发表渠道'))!
+      return {
+        planned: !!action,
+        outcome,
+        selected: item.querySelector<HTMLElement>('.mtd-select-filter-label')?.getAttribute('title'),
+        verified: action ? site.verify(document, action) : false,
+      }
+    }, testProfile())
+    assert.equal(output.planned, true)
+    assert.equal(output.outcome?.status, 'filled')
+    assert.equal(output.outcome?.mappingTier, 'fallback_other')
+    assert.equal(output.selected, '其他')
+    assert.equal(output.verified, true)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团影响因子按页面格式写入，非法值保持人工', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async profile => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      document.querySelector<HTMLElement>('.paper_edit .list_add')!.click()
+      profile.papers[0].influenceFactor = '三点五'
+      const invalid = site.plan(site.capture(document), profile as unknown as Profile).manualFields.find(item => item.fieldId.endsWith('paper:0:influenceFactor'))?.reason
+      profile.papers[0].influenceFactor = '3.512'
+      const plan = site.plan(site.capture(document), profile as unknown as Profile)
+      const action = plan.actions.find(item => item.fieldId.endsWith('paper:0:influenceFactor'))
+      const outcome = action ? await site.execute(document, action, new AbortController().signal) : null
+      const record = Array.from(document.querySelectorAll<HTMLElement>('.paper_edit > .model_list')).at(-1)!
+      return { invalid, planned: !!action, outcome, value: record.querySelector<HTMLInputElement>('input[placeholder="请输入影响因子"]')?.value }
+    }, testProfile())
+    assert.equal(output.invalid, 'page_format_invalid')
+    assert.equal(output.planned, true)
+    assert.equal(output.outcome?.status, 'filled')
+    assert.equal(output.value, '3.512')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团发表渠道优先使用投递渠道字段', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(profile => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      document.querySelector<HTMLElement>('.paper_edit .list_add')!.click()
+      profile.papers[0].venue = 'TEST_VENUE'
+      profile.papers[0].submissionChannel = 'OTHER_VENUE'
+      const action = site.plan(site.capture(document), profile as unknown as Profile).actions.find(item => item.fieldId.endsWith('paper:0:thesisLevelName'))
+      return { value: action?.value, path: action?.source.path }
+    }, testProfile())
+    assert.equal(output.value, 'OTHER_VENUE')
+    assert.equal(output.path, 'papers[].submissionChannel')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('美团描述框只写简历描述，不再拼接标签或成果', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(profile => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      for (const selector of ['.work_experience_edit', '.project_experience_edit', '.campus_experience_edit']) document.querySelector<HTMLElement>(`${selector} .list_add`)!.click()
+      profile.work[0].achievements = 'TEST_WORK_ACHIEVEMENTS'
+      profile.projects[0].achievements = 'TEST_PROJECT_ACHIEVEMENTS'
+      profile.campusActivities[0].achievements = 'TEST_CAMPUS_ACHIEVEMENTS'
+      const plan = site.plan(site.capture(document), profile as unknown as Profile)
+      const value = (suffix: string) => plan.actions.find(item => item.fieldId.endsWith(suffix))?.value
+      return {
+        work: value('work:0:workDescription'),
+        project: value('projects:0:projectDescription'),
+        campus: value('campus:0:experienceDescription'),
+      }
+    }, testProfile())
+    assert.equal(output.work, '测试工作内容')
+    assert.equal(output.project, '项目描述')
+    assert.equal(output.campus, '校园经历描述')
+    for (const value of [output.work, output.project, output.campus]) {
+      assert.ok(!/：/.test(String(value)), String(value))
+      assert.ok(!/ACHIEVEMENTS/.test(String(value)), String(value))
+    }
   } finally {
     await browser.close()
   }

@@ -15,6 +15,19 @@ export { parseCalendarDate, projectCalendarDate } from './calendarDate'
 export function emptyProfile(): Profile {
   return profileSchema.parse({ basic: { nativePlace: {}, currentLocation: {} }, education: [], work: [], internships: [], projects: [], campusActivities: [], papers: [], patents: [], certificates: [], languages: [], portfolio: [], awards: [], confirmedAbsences: [] })
 }
+/** 把旧的「成果」内容并入描述：单描述框页面不再拼接标签，也不丢失已确认内容。 */
+export function mergeAchievementsIntoDescription(profile: Profile): Profile {
+  for (const group of ['work', 'internships', 'projects', 'campusActivities'] as const) {
+    for (const record of profile[group] as Array<{ description?: string; achievements?: string }>) {
+      const extra = (record.achievements || '').trim()
+      if (!extra) continue
+      const base = (record.description || '').trim()
+      if (!base.includes(extra)) record.description = base ? `${base}\n${extra}` : extra
+      record.achievements = ''
+    }
+  }
+  return profile
+}
 export const groupLabels: Record<RepeatableKey | 'basic' | 'selfEvaluation', string> = {
   basic: '基本信息', education: '教育经历', work: '工作经历', internships: '实习经历', projects: '项目经历', campusActivities: '校内活动',
   papers: '论文 / 期刊', patents: '专利 / 发明成果', certificates: '证书', languages: '语言能力',
@@ -49,13 +62,13 @@ export const fieldCatalog: CatalogField[] = [
   { path: 'basic.emergencyPhone', label: '紧急联系人电话', aliases: ['紧急联系人电话', '紧急人联系电话', '紧急联系电话', '紧急联系人手机号'], sensitive: true },
   { path: 'basic.emergencyRelationship', label: '与紧急联系人关系', aliases: ['与紧急联系人关系', '紧急联系人关系'], sensitive: true },
   ...[
-    ['education', 'school', '学校', '学校名称|毕业学校|毕业院校|就读院校|university|school'], ['education', 'college', '学院', '学院（院系）|院系|所在院系|college'], ['education', 'level', '学历', '学历层次|学历水平|education level'], ['education', 'academicDegree', '学位', '所获学位|学位类型|academic degree|degree'], ['education', 'major', '专业', '所学专业|专业名称|major'], ['education', 'schoolLocation', '学校所在地', '院校所在地|校区所在地址'], ['education', 'majorCategory', '专业类别', '学科类别'], ['education', 'tutorName', '导师姓名', '导师'], ['education', 'studyMode', '学习形式', '学习方式|培养方式|受教育类型|是否全日制'], ['education', 'isHighestDegree', '是否最高学历', '是否为最高学历|最高学历标记'], ['education', 'gpa', '绩点', 'GPA|学习成绩（绩点）|学习成绩'],
+    ['education', 'school', '学校', '学校名称|毕业学校|毕业院校|就读院校|university|school'], ['education', 'college', '学院', '学院（院系）|院系|所在院系|college'], ['education', 'level', '学历', '学历层次|学历水平|education level'], ['education', 'academicDegree', '学位', '所获学位|学位类型|academic degree|degree'], ['education', 'major', '专业', '所学专业|专业名称|major'], ['education', 'schoolLocation', '学校所在地', '院校所在地|校区所在地址'], ['education', 'majorCategory', '专业类别', '学科类别'], ['education', 'tutorName', '导师姓名', '导师'], ['education', 'labLevel', '实验室等级', '实验室级别|实验室层级'], ['education', 'laboratory', '实验室名称', '所在实验室|实验室'], ['education', 'studyMode', '学习形式', '学习方式|培养方式|受教育类型|是否全日制'], ['education', 'isHighestDegree', '是否最高学历', '是否为最高学历|最高学历标记'], ['education', 'gpa', '绩点', 'GPA|学习成绩（绩点）|学习成绩'],
     ['education', 'classRanking', '班级排名', '班级成绩排名'], ['education', 'majorRanking', '专业排名', '专业成绩排名|成绩排名'], ['education', 'studyLength', '学制', '学习年限|标准学制'], ['education', 'schoolType', '学校类别', '院校类别|学校类型'], ['education', 'courses', '专业课程', '主修课程'], ['education', 'researchDirection', '研究方向', '研究领域'],
     ['work', 'organization', '公司名称', '工作单位|任职公司|公司/单位名称|company|employer'], ['work', 'role', '职位', '职位名称|职务|岗位|岗位（职务）名称|job title'], ['work', 'description', '工作内容', '工作职责|职责描述|职位职责|工作描述'],
     ['internships', 'organization', '实习公司', '实习单位|公司名称|公司/单位名称'], ['internships', 'role', '实习职位', '职位名称|职务|实习岗位|职位|岗位（职务）名称'], ['internships', 'description', '实习内容', '工作职责|职责描述|实习职责|工作描述'],
     ['projects', 'name', '项目名称', 'project name'], ['projects', 'role', '项目角色', '承担角色|职务'], ['projects', 'description', '项目描述', '项目内容'],
-    ['campusActivities', 'name', '活动名称', '校内活动名称|活动项目'], ['campusActivities', 'organization', '组织 / 社团', '组织名称|社团名称|主办方'], ['campusActivities', 'role', '担任角色', '活动角色|职务'], ['campusActivities', 'description', '活动描述', '活动内容'], ['campusActivities', 'achievements', '活动成果', '主要成果'],
-    ['papers', 'title', '论文标题', '论文名称|文章标题'], ['papers', 'authorOrder', '作者排序', '作者顺序'], ['papers', 'venue', '发表刊物', '期刊|会议'], ['papers', 'isCoreJournal', '是否核心期刊', '核心期刊|期刊级别'], ['papers', 'details', '论文详情', '论文摘要'],
+    ['campusActivities', 'name', '活动名称', '校内活动名称|活动项目'], ['campusActivities', 'organization', '组织 / 社团', '组织名称|社团名称|主办方'], ['campusActivities', 'role', '担任角色', '活动角色|职务'], ['campusActivities', 'description', '活动描述', '活动内容'],
+    ['papers', 'title', '论文标题', '论文名称|文章标题'], ['papers', 'authorOrder', '作者排序', '作者顺序'], ['papers', 'venue', '发表刊物', '期刊|会议'], ['papers', 'submissionChannel', '投递渠道', '发表渠道|投稿渠道|投稿方向'], ['papers', 'influenceFactor', '影响因子', 'IF|影响因子（IF）|impact factor'], ['papers', 'isCoreJournal', '是否核心期刊', '核心期刊|期刊级别'], ['papers', 'details', '论文详情', '论文摘要'],
     ['patents', 'type', '成果类型', '专利类型|知识产权类型'], ['patents', 'name', '成果名称', '专利名称|软著名称|软件著作权名称'], ['patents', 'registrationNumber', '登记号', '专利申请号|专利授权号|授权号|软著登记号'], ['patents', 'inventorOrder', '发明人排名', '发明人排序|作者排序'], ['patents', 'summary', '核心简介', '成果简介|专利摘要|软著简介'],
     ['certificates', 'type', '证书类型', '资格类型'], ['certificates', 'name', '证书名称', '资格名称|认证名称'], ['certificates', 'number', '证书编号', '证书号码|证件编号'], ['certificates', 'issuer', '发证机构', '颁发机构|认证机构'], ['certificates', 'description', '证书说明', '证书描述|补充说明'],
     ['languages', 'name', '语言', '语种'], ['languages', 'proficiency', '综合熟练程度', '语言水平|语言能力|语言等级'], ['languages', 'listeningSpeaking', '听说能力', '听力口语'], ['languages', 'readingWriting', '读写能力', '阅读写作'], ['languages', 'certificate', '语言证书', '考试名称|英语等级'], ['languages', 'score', '语言成绩', '考试成绩|英语分数|成绩'],
@@ -64,8 +77,7 @@ export const fieldCatalog: CatalogField[] = [
     ...['work', 'internships'].flatMap(group => [
       [group, 'department', '部门', '所在部门'], [group, 'industry', '行业', '所属行业'], [group, 'location', '工作地点', '地点|实习地点'],
     ]),
-    ['work', 'achievements', '工作成果', '主要业绩'],
-    ['projects', 'responsibilities', '本人职责', '项目职责|项目中职责|项目中的职责'], ['projects', 'achievements', '项目成果', '项目业绩'], ['projects', 'url', '项目链接', '项目地址'],
+    ['projects', 'responsibilities', '本人职责', '项目职责|项目中职责|项目中的职责'], ['projects', 'url', '项目链接', '项目地址'],
   ].map(([group, key, label, aliases]) => ({ path: `${group}[].${key}`, label, aliases: [label, ...aliases.split('|')], kind: ['description', 'summary', 'details', 'responsibilities', 'achievements', 'courses'].includes(key) ? 'textarea' as const : key === 'url' ? 'url' as const : key === 'fileSize' ? 'number' as const : 'text' as const })),
   ...['education', 'work', 'internships', 'projects', 'campusActivities'].flatMap(group => [
     { path: `${group}[].start`, label: group === 'education' ? '入学时间' : '开始时间', aliases: ['开始时间', '起始日期', 'start date', ...(group === 'education' ? ['入学时间'] : [])], kind: 'date' as const },
@@ -132,7 +144,7 @@ export function applicationAnswerRequired(field: Pick<FieldSnapshot, 'label' | '
   return /推荐码|获取招聘信息渠道|是否内推|岗位调剂|工作地点调剂|面试地点|意向工作地点|亲友受雇|在职员工|背景调查|recommend|referr|relocat|interview location/i.test(`${field.label} ${field.name}`)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-12-07.2'
+export const FIELD_CATALOG_VERSION = '2026-12-15.1'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string; allowCrossGroup?: boolean }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'moka-basic-health', revision: 1, platform: 'moka', group: 'basic', label: '健康状况', path: 'basic.healthStatus' },

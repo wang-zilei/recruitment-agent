@@ -62,6 +62,8 @@ export const studyModeOptions = [
   '其他',
 ]
 
+export const labLevelOptions = ['国家级', '省部级', '市级', '校级', '其他', '无']
+
 export const patentTypeOptions = [
   '发明专利',
   '实用新型专利',

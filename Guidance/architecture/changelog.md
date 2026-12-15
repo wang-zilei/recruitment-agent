@@ -102,6 +102,8 @@
 
 **影响**: 实验室因无独立 Web 事实保持空白；论文 `YYYY-MM` 标记 `date_precision_insufficient`。v0.1.37 真实 Session 尚待验证。
 
+**已作废（2026-12-15）**: 「实验室无独立 Web 事实」不再成立，简历模型已新增 `education[].laboratory` 与 `education[].labLevel`。历史条目保留原文，当前约束以 `PROJECT_STATUS.md` 为准。
+
 ## 2026-12-07 — 京东 v0.1.36 字段级执行修复
 
 **改了什么**: 京东适配器优先选择 `fieldItem` 字段行，修正学历/专业排名字段来源、城市与籍贯映射、Ant Select 搜索范围和精确匹配，并保护已有文本、单选和日期值。

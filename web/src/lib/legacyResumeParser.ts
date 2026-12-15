@@ -222,6 +222,8 @@ function parseEducation(lines: string[]): Education[] {
     item.college = textOf(fields.college) || parseCollege(content, item.school) || ''
     item.majorCategory = textOf(fields.majorCategory)
     item.tutorName = textOf(fields.tutorName)
+    item.labLevel = textOf(fields.labLevel)
+    item.laboratory = textOf(fields.laboratory)
     item.level = textOf(fields.level) || pickOption(content, ['博士', '硕士', '本科', '专科', '大专', '高中', '中专'])
     item.academicDegree = textOf(fields.academicDegree) || parseAcademicDegree(content)
     item.major = textOf(fields.major) || parseUnlabelledMajor(content, item.school, item.college, item.level, item.academicDegree)
@@ -275,22 +277,25 @@ function toExperience(chunk: string[], group: 'work' | 'internships'): Experienc
   item.department = textOf(fields.department) || parsed.department
   item.industry = textOf(fields.industry)
   item.location = textOf(fields.location)
-  if (group === 'work') item.achievements = textOf(fields.achievements)
   const dateIndex = chunk.findIndex(line => !!parsePeriod(line).start)
   item.description = formatDutyText(descriptionLines(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1), group).join('\n'))
   return item
 }
+
+/** 成果类标签：目录已不再单独映射，内容并入描述。 */
+const achievementLabel = /^(?:工作成果|实习成果|项目成果|活动成果|主要成果|成果|主要业绩|项目业绩|业绩)$/
 
 function descriptionLines(lines: string[], group: string): string[] {
   return lines.flatMap(line => {
     const pair = line.match(/^([^:：]{1,20})[:：]\s*(.*)$/)
     if (!pair) return [line]
     const label = pair[1].trim()
-    if (group === 'internships' && /^(?:工作成果|实习成果|主要业绩)$/.test(label)) return []
+    // 成果已并入描述：保留内容、去掉标签；实习经历沿用既有口径，不导入成果行。
+    if (achievementLabel.test(label)) return group === 'internships' ? [] : [pair[2]]
     const path = matchProfileField({ label, name: '', ariaLabel: '', controlType: 'text' }, group)
     if (!path?.startsWith(`${group}[].`)) return [line]
     const tail = path.slice(`${group}[].`.length)
-    return tail === 'description' || tail === 'responsibilities' || tail === 'achievements' ? [pair[2]] : [line]
+    return tail === 'description' || tail === 'responsibilities' ? [pair[2]] : [line]
   })
 }
 
@@ -385,7 +390,6 @@ function parseProjects(lines: string[]): Project[] {
     item.start = period.start
     item.end = period.end
     item.responsibilities = textOf(fields.responsibilities)
-    item.achievements = textOf(fields.achievements)
     item.url = textOf(fields.url) || text.match(/https?:\/\/[^\s|｜]+/)?.[0] || ''
     item.description = formatDutyText(descriptionLines(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1), 'campusActivities').join('\n'))
     return item
@@ -407,7 +411,6 @@ function parseCampusActivities(lines: string[]): CampusActivity[] {
     item.start = period.start
     item.end = period.end
     item.description = formatDutyText(descriptionLines(chunk.slice(dateIndex >= 0 ? dateIndex + 1 : 1), 'projects').join('\n'))
-    item.achievements = textOf(fields.achievements)
     return item
   }).filter(item => item.name)
 }
@@ -421,6 +424,8 @@ function parsePapers(lines: string[]): Paper[] {
     item.details = textOf(fields.details) || chunk.slice(1).join('\n')
     item.authorOrder = textOf(fields.authorOrder) || pickOption(text, ['第一作者', '共同第一作者', '通讯作者', '第二作者'])
     item.venue = textOf(fields.venue)
+    item.submissionChannel = textOf(fields.submissionChannel)
+    item.influenceFactor = textOf(fields.influenceFactor)
     item.publishedAt = normalizeDate(textOf(fields.publishedAt) || parsePeriod(text).start)
     return item
   }).filter(item => item.title)

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { repeatableKeys, profileSchema } from '@recruitment/contracts'
-import { clipboardEntries, emptyProfile, emptyRecord, getProfileValue } from '../src/index'
+import { clipboardEntries, emptyProfile, emptyRecord, getProfileValue, mergeAchievementsIntoDescription } from '../src/index'
 import { testProfile } from '../../../tests/support/profile'
 test('all repeated constructors satisfy the full profile schema', () => {
   for (const key of repeatableKeys) {
@@ -10,6 +10,16 @@ test('all repeated constructors satisfy the full profile schema', () => {
     ;(profile[key] as unknown[]).push(emptyRecord(key))
     assert.equal(profileSchema.safeParse(profile).success, true, key)
   }
+})
+test('legacy achievements merge into description once and clear the field', () => {
+  const profile = testProfile()
+  profile.work[0].description = 'TEST_DESCRIPTION'
+  profile.work[0].achievements = 'TEST_ACHIEVEMENTS'
+  mergeAchievementsIntoDescription(profile)
+  assert.equal(profile.work[0].description, 'TEST_DESCRIPTION\nTEST_ACHIEVEMENTS')
+  assert.equal(profile.work[0].achievements, '')
+  mergeAchievementsIntoDescription(profile)
+  assert.equal(profile.work[0].description, 'TEST_DESCRIPTION\nTEST_ACHIEVEMENTS')
 })
 test('clipboard hides phone, email and birth date by default', () => {
   const entries = clipboardEntries(testProfile())

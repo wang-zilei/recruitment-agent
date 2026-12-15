@@ -223,7 +223,8 @@
               "exact",
               "normalized",
               "fuzzy",
-              "model"
+              "model",
+              "fallback_other"
             ]
           },
           "matchScore": {

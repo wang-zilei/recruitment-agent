@@ -23,7 +23,7 @@ function profile() {
   result.education = [{
     id: 'TEST_EDU', school: 'TEST_SCHOOL', college: '', schoolLocation: { province: '', city: '', district: '' },
     level: '本科', academicDegree: '学士学位', degree: '', major: '计算机科学与技术', majorCategory: '电气信息类',
-    tutorName: '', studyMode: '全日制统招', isHighestDegree: '', gpa: '', ranking: '', classRanking: '',
+    tutorName: '', labLevel: '', laboratory: '', studyMode: '全日制统招', isHighestDegree: '', gpa: '', ranking: '', classRanking: '',
     majorRanking: '', studyLength: '', schoolType: '', courses: '', researchDirection: '', start: '2018-09-01', end: '2022-06-30',
   }]
   result.work = [{
