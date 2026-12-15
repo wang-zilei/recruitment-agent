@@ -1050,3 +1050,13 @@ Web 已移除独立“经历声明”导航、整个区块、专用样式及任�
 4. Fixture 新增校招形态（应聘信息、学术成果、获奖信息、GPA 字段），`extension/test/baidu.test.ts` 增至 7 项全部通过。
 5. 真实校招页（登录态，脱敏资料）41 个动作全部 `filled/verified`，残留弹层 0：奖学金+国家励志奖学金、奖学金+其他、荣誉称号+其他、其他+自由文本；GPA 4.8 写入且类型留空，GPA 3.8 写入且类型 4分制；行业映射到「互联网/电子商务」；无学术成果门控已勾选。验收后 reload 还原，未产生服务端写入。
 6. `scripts/auto-verify.mjs` 未能执行：其浏览器资料 `.local/auto-verify-profile` 未登录 `talent.baidu.com`，脚本报「未找到目标标签页」。需先执行 `node scripts/auto-verify.mjs https://talent.baidu.com/jobs/resume/create --login` 手动登录一次。
+
+## 2026-12-16 小红书校招投递页专用适配器
+
+完成 `xiaohongshu-apply-v1`，目标是 `https://job.xiaohongshu.com/campus/position/22065/apply`。源码契约、真实运行时 DOM、全状态表、动作状态机、失败作用域和 Fixture 场景见 `docs/xiaohongshu-form-adaptation-evidence.md`。
+
+1. 扩展 `0.2.25`；新增共享平台标识 `xiaohongshu` 和扩展路由注册。专用路径结构不符时停止，不降级通用层。
+2. 脱敏 Fixture `fixtures/xiaohongshu/application.html` 复现 Ant Design Vue 4 的分区、下拉、多选城市、AutoComplete 奖项/名次、月面板、至今复选框和增栏。`extension/test/xiaohongshu.test.ts` 4 项通过；全量 `npm run check` 323/323 测试、类型检查、三端构建和 40 个 JSON 文件校验通过。
+3. 真实登录态目标页使用固定参数 `--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu.json` 和脱敏确认资料执行：识别 `site_xiaohongshu`，49 filled（全部 verified）、0 failed、9 manual；页面必填未填 0、页面报错 0。
+4. 人工边界：上传简历/上传附件 `file_metadata_local_only`，推荐码/Github 星级 `no_profile_source`，手机号 `not_editable`，是否服从调剂 `user_application_answer_required`，第二条奖项的获奖名次/时间/描述 `missing_confirmed_fact`。未点击保存、提交、上传、删除或条款，未产生投递记录。
+5. 固定参数验收期间未重启共享 4318 服务，任务登记为 `offline_cached_plan`；页面填写和逐字段回读均在真实页完成，在线任务登记需在共享服务重启后复验。

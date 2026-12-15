@@ -3,7 +3,7 @@ import type { FillAction, FillPlan, PageSnapshot, Profile } from '@recruitment/c
 import type { ScanRoot } from '../dom'
 
 export type SiteAdapter = {
-  platform: 'alibaba' | 'baidu' | 'bytedance' | 'pingan' | 'meituan' | 'tencent' | 'kuaishou' | 'netease' | 'pdd'
+  platform: 'alibaba' | 'baidu' | 'bytedance' | 'pingan' | 'meituan' | 'tencent' | 'kuaishou' | 'netease' | 'xiaohongshu' | 'pdd'
   parser: string
   /** Re-capture after every verified write when the page reveals dependent controls or records. */
   refreshAfterWrite?: boolean

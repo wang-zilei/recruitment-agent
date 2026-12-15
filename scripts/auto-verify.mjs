@@ -212,20 +212,58 @@ while (Date.now() < deadline) {
   if (after?.status === 'filling' && after?.currentField === '等待进入下一步') break
 }
 
-const dom = await page.evaluate(() => {
+const readFormDom = () => page.evaluate(() => {
   const clean = value => (value || '').replace(/\s+/g, ' ').trim()
-  const rows = [...document.querySelectorAll('.ant-row.ant-form-item, .rocket-form-field-item')].filter(row => row.offsetParent !== null)
-  return rows.map(row => {
+  const isDisabled = element => !!element.disabled || element.getAttribute('aria-disabled') === 'true' || element.classList.contains('ant-select-disabled') || element.classList.contains('ant-picker-disabled') || element.classList.contains('ant-cascader-picker-disabled') || (element.classList.contains('is-disabled') && element.matches('.el-select,.el-input,.el-date-editor'))
+  return [...document.querySelectorAll('.ant-row.ant-form-item, .rocket-form-field-item')].filter(row => row.offsetParent !== null).map(row => {
     const label = clean(row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')?.textContent).replace(/[：:]\s*$/, '')
-    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
-    const selected = control?.querySelector?.('.ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')
-    const checked = control?.querySelector?.('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
-    // 外层壳（日期选择器、选择器容器）没有 value，必须读内部 input。
-    const input = control?.matches?.('input, textarea') ? control : control?.querySelector?.('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
-    const value = checked ? clean(checked.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
-    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled || !!control?.classList.contains('ant-select-disabled') || !!control?.classList.contains('ant-cascader-picker-disabled'), control: control ? `${control.tagName.toLowerCase()}${control.id ? '#' + control.id : ''}` : null, rowHTML: row.outerHTML.slice(0, 400) }
+    const content = row.querySelector('.ant-form-item-control-input-content, .ant-form-item-control, .rocket-form-field-item-control') || row
+    const radioGroup = content.querySelector('.ant-radio-group, .rocket-radio-group')
+    const checked = radioGroup?.querySelector('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
+    // Ant Design Vue 4 的 Select 输入框是 search 类型，不能把筛选文本误当成已选值。
+    const textInputs = [...content.querySelectorAll('input, textarea')].filter(element => {
+      if (element.matches('input[type="hidden"], input[type="file"], input[type="radio"], input[type="checkbox"]')) return false
+      if (element.matches('input[type="search"]') && !element.closest('.ant-select-auto-complete')) return false
+      if (element.closest('.ant-select:not(.ant-select-auto-complete)')) return false
+      return true
+    })
+    const selectedItems = [...content.querySelectorAll('.ant-select-selection-item, .ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')]
+    const selectedText = selectedItems.map(element => clean(element.getAttribute('title') || element.textContent)).filter(Boolean)
+    const ongoing = content.querySelector('input[type="checkbox"]')?.checked === true
+    let value = ''
+    if (radioGroup) value = clean(checked?.textContent)
+    else if (textInputs.length) {
+      const parts = textInputs.map(element => clean(element.value))
+      const complete = parts.every((part, index) => !!part || (ongoing && textInputs.length > 1 && index === textInputs.length - 1 && isDisabled(textInputs[index])))
+      value = complete ? parts.filter(Boolean).join(' - ') : ''
+    } else if (selectedText.length) value = selectedText.join('、')
+    else value = clean(content.querySelector('.ant-select-auto-complete input')?.value)
+    const legacyControl = content.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
+    if (!value && legacyControl && !radioGroup) {
+      const selected = legacyControl.querySelector('.ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')
+      const checkedLegacy = legacyControl.querySelector('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
+      const input = legacyControl.matches('input, textarea') ? legacyControl : legacyControl.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
+      value = checkedLegacy ? clean(checkedLegacy.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
+    }
+    const roots = [
+      ...textInputs,
+      ...(radioGroup ? [radioGroup] : []),
+      ...content.querySelectorAll('.ant-select:not(.ant-select-auto-complete), .ant-picker, .ant-cascader-picker, .rocket-select, .ant-calendar-picker'),
+    ]
+    const control = textInputs[0] || radioGroup || content.querySelector('.ant-select-auto-complete input') || roots[0] || legacyControl
+    return {
+      label,
+      required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'),
+      value,
+      error: clean(row.querySelector('.ant-form-explain, .ant-form-item-explain-error')?.textContent) || null,
+      disabled: roots.length > 0 && roots.every(isDisabled),
+      control: control ? `${control.tagName.toLowerCase()}${control.id ? '#' + control.id : ''}` : null,
+      rowHTML: row.outerHTML.slice(0, 400),
+    }
   }).filter(row => row.label)
 })
+
+const dom = await readFormDom()
 
 const results = after?.results || []
 const unfilled = dom.filter(row => row.required && !row.value && !row.disabled)
@@ -254,18 +292,7 @@ const printReport = (label, runtime, dom) => {
   if (manual.length) { console.log('人工字段:'); for (const item of manual) console.log(`  - ${item.label || item.fieldId}：${item.reason}`) }
 }
 
-const readDom = () => page.evaluate(() => {
-  const clean = value => (value || '').replace(/\s+/g, ' ').trim()
-  return [...document.querySelectorAll('.ant-row.ant-form-item, .rocket-form-field-item')].filter(row => row.offsetParent !== null).map(row => {
-    const label = clean(row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')?.textContent).replace(/[：:]\s*$/, '')
-    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
-    const selected = control?.querySelector?.('.ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')
-    const checked = control?.querySelector?.('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
-    const input = control?.matches?.('input, textarea') ? control : control?.querySelector?.('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
-    const value = checked ? clean(checked.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
-    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled || !!control?.classList.contains('ant-select-disabled') || !!control?.classList.contains('ant-cascader-picker-disabled') }
-  }).filter(row => row.label)
-})
+const readDom = () => readFormDom()
 
 const readStep = () => page.evaluate(() => {
   const clean = value => (value || '').replace(/\s+/g, ' ').trim()
