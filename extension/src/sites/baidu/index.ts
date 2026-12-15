@@ -13,7 +13,7 @@ const gatePrefix = 'baidu:gate'
 const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
 
 type ControlKind = 'text' | 'textarea' | 'brick_select' | 'ant_select' | 'autocomplete' | 'radio' | 'checkbox' | 'month_range' | 'month' | 'date' | 'award_name' | 'file' | 'derived' | 'consent'
-type Transform = 'gender' | 'nationality' | 'academic' | 'scoreRank' | 'idType' | 'targetCity' | 'targetPositionType' | 'industry' | 'workAddr' | 'phone' | 'awardType' | 'graduateDate'
+type Transform = 'gender' | 'nationality' | 'academic' | 'scoreRank' | 'idType' | 'targetCity' | 'targetPositionType' | 'industry' | 'workAddr' | 'phone' | 'awardType' | 'graduateDate' | 'gpa' | 'gpaType'
 type ItemSpec = {
   key: string
   label: string
@@ -80,8 +80,8 @@ const sections: SectionSpec[] = [
       { key: 'edudate', label: '起止时间', kind: 'month_range', field: 'start' },
       { key: 'academic', label: '学历', kind: 'brick_select', field: 'level', transform: 'academic' },
       { key: 'major', label: '专业', kind: 'autocomplete', field: 'major', maxLength: 100 },
-      { key: 'gpaType', label: 'GPA类型', kind: 'brick_select', manualReason: 'gpa_category_required' },
-      { key: 'gpa', label: 'GPA成绩', kind: 'text', name: 'gpa', manualReason: 'gpa_category_required' },
+      { key: 'gpaType', label: 'GPA类型', kind: 'brick_select', field: 'gpa', transform: 'gpaType' },
+      { key: 'gpa', label: 'GPA成绩', kind: 'text', name: 'gpa', field: 'gpa', transform: 'gpa' },
       { key: 'scoreRank', label: '成绩排名', kind: 'brick_select', field: 'classRanking', transform: 'scoreRank' },
     ],
   },
@@ -507,9 +507,37 @@ function workAddress(value: unknown): string | undefined {
 
 function awardType(value: string): string {
   if (/奖学金|scholarship/i.test(value)) return '奖学金'
-  if (/竞赛|比赛|大赛|contest|competition|challenge|cup/i.test(value)) return '竞赛获奖'
-  if (/荣誉|称号|优秀|先进|模范/.test(value)) return '荣誉称号'
+  if (/竞赛|比赛|大赛|挑战杯|建模|程序设计|contest|competition|challenge|cup/i.test(value)) return '竞赛获奖'
+  if (/荣誉|称号|优秀|先进|模范|标兵|三好/.test(value)) return '荣誉称号'
   return '其他'
+}
+
+/**
+ * 获奖类型与名称一起解析：名称命中某个类型的候选时以该类型为准；
+ * 否则保留关键词分类并把名称落到该类型下的「其他」；只有无法归类时才用顶层「其他」保留原始名称。
+ */
+function resolveAward(row: Record<string, unknown>): { type: string; name: string } | undefined {
+  const name = clean(row.name)
+  if (!name) return undefined
+  const classified = awardType(`${clean(row.type)} ${name}`)
+  if ((awardChildren[classified] || []).some(child => same(child, name))) return { type: classified, name }
+  const owner = Object.keys(awardChildren).find(type => type !== '其他' && (awardChildren[type] || []).some(child => same(child, name)))
+  if (owner) return { type: owner, name }
+  if (classified !== '其他') return { type: classified, name: '其他' }
+  return { type: '其他', name }
+}
+
+/** 绩点可能是「4.8」或「3.8/4.0」；只有显式写出满分时才推断分制，不按数值猜。 */
+function gpaParts(raw: unknown): { value?: string; scale?: string } {
+  const text = clean(raw)
+  if (!text) return {}
+  const pair = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(text)
+  if (pair) {
+    const base = Number(pair[2])
+    return { value: pair[1], scale: base === 4 ? '4分制' : base === 5 ? '5分制' : '其他' }
+  }
+  const single = /^(\d+(?:\.\d+)?)$/.exec(text)
+  return single ? { value: single[1] } : {}
 }
 
 function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, recordIndex: number): { value: string | string[]; source: FillAction['source']; reason?: string } | undefined {
@@ -563,16 +591,20 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
     return value ? { value, source } : { value: '', source, reason: 'missing_confirmed_fact' }
   }
   if (spec.transform === 'awardType') {
-    // 名称不在该类型候选内时改选「其他」，让名称变成自由文本，保留原始事实。
-    const type = awardType(`${clean(row.type)} ${clean(row.name)}`)
-    const name = clean(row.name)
-    const known = !!name && (awardChildren[type] || []).some(child => same(child, name))
-    return { value: known ? type : '其他', source }
+    const award = resolveAward(row)
+    return award ? { value: award.type, source } : undefined
   }
   if (spec.key === 'awardName') {
-    const name = clean(row.name)
-    if (!name) return undefined
-    return { value: name, source }
+    const award = resolveAward(row)
+    return award ? { value: award.name, source } : undefined
+  }
+  if (spec.transform === 'gpa') {
+    const parts = gpaParts(row.gpa)
+    return parts.value ? { value: parts.value, source } : { value: '', source, reason: 'gpa_value_not_page_safe' }
+  }
+  if (spec.transform === 'gpaType') {
+    const parts = gpaParts(row.gpa)
+    return parts.scale ? { value: parts.scale, source } : { value: '', source, reason: 'gpa_category_required' }
   }
   const value = spec.field ? clean(row[spec.field]) : ''
   return value ? { value, source } : undefined

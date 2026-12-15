@@ -31,6 +31,7 @@
 <script>
 /* 百度简历页脱敏 Fixture：复现 brick/antd 控件、弹层、增栏、门控与校验行为，不含任何真实资料。 */
 const flags = new URLSearchParams(location.search)
+const graduate = flags.get('type') === 'graduate'
 const clicks = { save: 0, cancel: 0, consent: 0, upload: 0 }
 window.__baiduClicks = clicks
 
@@ -43,6 +44,21 @@ const OPTIONS = {
   industryType: ['互联网/电子商务', '计算机软件', '通信/电信/网络设备', '基金/证券/期货/投资', '其他'],
   postPay: ['<20,000', '20,000-50,000', '50,000-100,000'],
   workIn: ['北京市', '上海市', '广东省', '浙江省', '海外', '其他'],
+  cardType: ['身份证', '护照', '港澳居民来往内地通行证', '台湾居民来往大陆通行证', '军人证', '其它'],
+  studentSource: ['主动搜索', '百度校招官网/微信公众号', '校园宣讲会（线下）', '学校就业指导中心', '牛客网', '其他社交媒体'],
+  interviewOfflineAddr: ['上海', '北京', '深圳', '大连', '武汉', '成都', '广州', '西安', '仅可远程'],
+  acceptAdjust: ['是', '否'],
+  gpaType: ['4分制', '5分制', '其他'],
+  scoreRank: ['前5%', '前10%', '前20%', '其他'],
+  authorOrder: ['一作', '共同一作', '二作', '其他'],
+  awardType: ['奖学金', '竞赛获奖', '荣誉称号', '其他'],
+}
+/** 获奖名称候选随类型变化；类型为「其他」时名称是自由文本。 */
+const AWARD_CHILDREN = {
+  奖学金: ['国家奖学金', '国家励志奖学金', '校级一等奖学金', '其他'],
+  竞赛获奖: ['“互联网+”大学生创新创业大赛', '全国大学生数学建模竞赛', '国际大学生程序设计竞赛（ICPC）', '蓝桥杯全国软件和信息技术专业人才大赛', '其他'],
+  荣誉称号: ['省级优秀毕业生', '市级优秀毕业生', '其他'],
+  其他: [],
 }
 const SCHOOLS = [
   { key: '10001', name: '北京大学' },
@@ -54,16 +70,21 @@ const MAJORS = ['计算机科学与技术', '软件工程', '人工智能', '电
 const YEARS = ['2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026', '2027', '2028']
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
-const blankEdu = () => ({ school: '', start: '', end: '', academic: '', major: '' })
+const blankEdu = () => ({ school: '', start: '', end: '', academic: '', major: '', gpaType: '', gpa: '', scoreRank: '' })
 const blankWork = () => ({ companyName: '', industryType: '', start: '', end: '', department: '', positionName: '', postPay: '', workIn: '', workDesc: '' })
 const blankProject = () => ({ subjectName: '', position: '', start: '', end: '', subjectDesc: '', positionDesc: '' })
+const blankAcademic = () => ({ journalName: '', journalLevel: '', articleTitle: '', authorOrder: '', articleUrl: '' })
+const blankAward = () => ({ awardType: '', awardName: '', awardInfo: '' })
 
 const state = {
-  base: { name: '', sex: '男', country: '中国', mobile: '', email: '', targetCity: '', targetPositionType: '', interviewOnlineType: '' },
+  base: { name: '', sex: '男', country: '中国', mobile: '', email: '', targetCity: '', targetPositionType: '', interviewOnlineType: '', graduateDate: '' },
+  apply: { cardType: '身份证', cardNum: '', studentSource: '', interviewOfflineAddr: '', acceptAdjustFlag: '' },
   edu: [blankEdu()],
   work: [blankWork()],
   project: [blankProject()],
-  gate: { work: false },
+  academic: [blankAcademic()],
+  award: [blankAward()],
+  gate: { work: false, academic: false, award: false },
   portfolio: { portfolioDesc: '', portfolioAddress: '' },
 }
 let activePopup = null
@@ -112,6 +133,20 @@ function pickerHtml(model, side, placeholder, value) {
 function rangeHtml(model, start, end) {
   return `<div class="range-picker__Kn7FU">${pickerHtml(`${model}.start`, 'start', '请选择开始时间', start)}<span class="gap__Vjae-">~</span>${pickerHtml(`${model}.end`, 'end', '请选择结束时间', end)}</div>`
 }
+function awardNameHtml(model, value, type) {
+  if (type === '其他') return textHtml(model, '', '请输入', value)
+  return brickSelectHtml(model, AWARD_CHILDREN[type] || [], value)
+}
+
+function optionsForModel(model) {
+  const key = model.split('.').pop()
+  if (key === 'awardName') {
+    const index = Number(model.split('.')[1])
+    return AWARD_CHILDREN[state.award[index]?.awardType || ''] || []
+  }
+  return OPTIONS[key] || []
+}
+
 function recordHtml(title, fields, canDelete, divider) {
   return `<div><div class="form-title__3jtv-"><div class="title__WEyUU">${title}</div>${canDelete ? '<div class="icon__bOGGL"></div>' : ''}</div><div class="ant-row">${fields}</div>${divider ? '<div class="divide-line__ovh0D"></div>' : ''}</div>`
 }
@@ -133,6 +168,7 @@ function render() {
     fieldHtml('目标工作城市', brickSelectHtml('base.targetCity', OPTIONS.targetCity, base.targetCity)),
     fieldHtml('目标职位类别', brickSelectHtml('base.targetPositionType', OPTIONS.targetPositionType, base.targetPositionType)),
     fieldHtml('可面试方式', brickSelectHtml('base.interviewOnlineType', OPTIONS.interviewOnlineType, base.interviewOnlineType)),
+    graduate ? fieldHtml('预计毕业时间', pickerHtml('base.graduateDate', 'single', '请选择', base.graduateDate)) : '',
     fieldHtml('个人照片', '<input type="file" accept=".png,.jpg,.jpeg" data-upload="photo">', false),
   ].join('')
 
@@ -141,6 +177,9 @@ function render() {
     fieldHtml('起止时间', rangeHtml(`edu.${index}`, row.start, row.end)),
     fieldHtml('学历', brickSelectHtml(`edu.${index}.academic`, OPTIONS.academic, row.academic)),
     fieldHtml('专业', autoCompleteHtml(`edu.${index}.major`, row.major)),
+    graduate ? fieldHtml('GPA类型', brickSelectHtml(`edu.${index}.gpaType`, OPTIONS.gpaType, row.gpaType)) : '',
+    graduate ? fieldHtml('GPA成绩', textHtml(`edu.${index}.gpa`, `gpa${index}`, '请输入你的绩点', row.gpa)) : '',
+    graduate ? fieldHtml('成绩排名', brickSelectHtml(`edu.${index}.scoreRank`, OPTIONS.scoreRank, row.scoreRank)) : '',
   ].join(''), index > 0, index !== state.edu.length - 1)).join('')}${state.edu.length < 5 ? addButtonHtml('edu', '添加教育经历') : ''}`
 
   const workRecords = state.gate.work ? '' : state.work.map((row, index) => recordHtml(`工作经历-${index + 1}`, [
@@ -163,14 +202,41 @@ function render() {
     fieldHtml('项目职责', textareaHtml(`project.${index}.positionDesc`, `positionDesc${index}`, row.positionDesc), false),
   ].join(''), index > 0, index !== state.project.length - 1)).join('') + (state.project.length < 5 ? addButtonHtml('project', '添加项目经验') : '')
 
+  const applyHtml = graduate ? [
+    fieldHtml('证件号码', `<div class="card__ihy-I">${brickSelectHtml('apply.cardType', OPTIONS.cardType, state.apply.cardType)}${textHtml('apply.cardNum', 'cardNum', '请输入证件号码', state.apply.cardNum)}</div>`),
+    fieldHtml('招聘信息来源', brickSelectHtml('apply.studentSource', OPTIONS.studentSource, state.apply.studentSource)),
+    fieldHtml('可线下面试城市', brickSelectHtml('apply.interviewOfflineAddr', OPTIONS.interviewOfflineAddr, state.apply.interviewOfflineAddr)),
+    fieldHtml('是否接受调剂', brickSelectHtml('apply.acceptAdjustFlag', OPTIONS.acceptAdjust, state.apply.acceptAdjustFlag)),
+  ].join('') : ''
+
+  const academicRecords = state.gate.academic ? '' : state.academic.map((row, index) => recordHtml(`学术成果-${index + 1}`, [
+    fieldHtml('会议/期刊名称', autoCompleteHtml(`academic.${index}.journalName`, row.journalName)),
+    fieldHtml('会议/期刊档位', `<div class="journalLevel__JLkmP">${esc(row.journalLevel || '')}</div>`),
+    fieldHtml('论文名称', textHtml(`academic.${index}.articleTitle`, `articleTitle${index}`, '请输入', row.articleTitle)),
+    fieldHtml('作者排序', brickSelectHtml(`academic.${index}.authorOrder`, OPTIONS.authorOrder, row.authorOrder)),
+    fieldHtml('论文链接', textHtml(`academic.${index}.articleUrl`, `articleUrl${index}`, '请输入', row.articleUrl)),
+    fieldHtml('上传论文', '<input type="file" accept=".pdf" data-upload="article">'),
+  ].join(''), index > 0, index !== state.academic.length - 1)).join('') + addButtonHtml('academic', '添加学术成果')
+  const academicHtml = graduate ? `${checkboxHtml('gate.academic', '无学术成果', state.gate.academic)}${academicRecords}` : ''
+
+  const awardRecords = state.gate.award ? '' : state.award.map((row, index) => recordHtml(`获奖信息-${index + 1}`, [
+    fieldHtml('获奖类型', brickSelectHtml(`award.${index}.awardType`, OPTIONS.awardType, row.awardType)),
+    fieldHtml('奖项名称', awardNameHtml(`award.${index}.awardName`, row.awardName, row.awardType)),
+    fieldHtml('奖项说明', textHtml(`award.${index}.awardInfo`, `awardInfo${index}`, '请输入', row.awardInfo), false),
+  ].join(''), index > 0, index !== state.award.length - 1)).join('') + (state.award.length < 5 ? addButtonHtml('award', '添加获奖信息') : '')
+  const awardHtml = graduate ? `${checkboxHtml('gate.award', '无获奖信息', state.gate.award)}${awardRecords}` : ''
+
   const portfolioHtml = `<div class="title__WEyUU">可上传相关作品集展示</div><div class="ant-row">${fieldHtml('作品描述', textHtml('portfolio.portfolioDesc', 'portfolioDesc', '请输入', state.portfolio.portfolioDesc), false)}${fieldHtml('作品链接', textHtml('portfolio.portfolioAddress', 'portfolioAddress', '请输入', state.portfolio.portfolioAddress), false)}${fieldHtml('', '<input type="file" data-upload="portfolio">', false)}</div>`
 
   document.getElementById('app').innerHTML = `<div class="resume-page__gedN6"><div class="resume-page-in__4Ygsu"><div class="resume-content__vhx-U">
     ${sectionHtml('resume-upload-info', '附件简历', '<div class="description__YYmfj">拖拽/点击上传您的简历</div><button class="brick-button button__lSfxm" type="button">上传简历</button><input type="file" data-upload="resume">')}
     ${sectionHtml('resume-base-info', '基础信息', `<div class="form-content-layout-wrap"><div class="ant-row">${baseHtml}</div></div>`)}
+    ${graduate ? sectionHtml('resume-apply-info', '应聘信息', `<div class="form-content-layout-wrap"><div class="ant-row">${applyHtml}</div></div>`) : ''}
     ${sectionHtml('resume-edu-info', '教育经历', eduHtml)}
+    ${graduate ? sectionHtml('resume-academic-info', '学术成果', academicHtml) : ''}
     ${sectionHtml('resume-work-info', '工作经历', workHtml)}
     ${sectionHtml('resume-project-info', '项目经验', projectHtml)}
+    ${graduate ? sectionHtml('resume-award-info', '获奖信息', awardHtml) : ''}
     ${sectionHtml('resume-portfolio-info', '作品集', portfolioHtml)}
   </div><div class="resume-page-footer__vBtjx"><div class="resume-page-footer-in__kkeSj">
     <div class="brick-field brick-field-control-type-checkbox sign-private-field__MzFrN"><div class="brick-field-label-wrap"><div class="brick-field-label"><span class="brick-field-label-required-mark"></span><span></span></div></div><div class="brick-field-control-wrap"><div class="brick-field-control"><label class="brick-checkbox brick-checkbox-size-md brick-checkbox-type-normal" name="signPrivate"><div class="brick-checkbox-wrap"><input class="brick-checkbox-input" type="checkbox" data-action="consent"><div class="brick-checkbox-mark"><div class="brick-checkbox-mark-inner"></div></div></div><span class="brick-checkbox-label" title=""><div class="checkbox-label__JT43P">我已阅读并同意</div></span></label></div></div></div>
@@ -193,7 +259,7 @@ function openBrickPopup(select) {
   closePopups()
   if (flags.get('nopopup') === 'brick') return
   const model = select.dataset.model
-  const base = OPTIONS[model.split('.').pop()] || []
+  const base = optionsForModel(model)
   const options = flags.get('duplicate') === model ? base.flatMap(option => [option, option]) : base
   const popup = document.createElement('div')
   popup.className = 'brick-popup brick-popup-visible brick-popup-portal-container-body brick-popper brick-popper-placement-bottom-start brick-menu-popper brick-select-options-popper'
@@ -302,6 +368,7 @@ document.addEventListener('click', event => {
   if (brickOption && activePopup && activePopup.kind === 'brick') {
     const value = brickOption.querySelector('.brick-menu-item-content').getAttribute('title')
     setModel(activePopup.model, value)
+    if (activePopup.model.endsWith('.awardType')) state.award[Number(activePopup.model.split('.')[1])].awardName = ''
     closePopups()
     render()
     return

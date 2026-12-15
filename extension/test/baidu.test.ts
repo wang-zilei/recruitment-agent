@@ -30,6 +30,29 @@ function profile(): Profile {
   })
 }
 
+function graduateProfile(): Profile {
+  return profileSchema.parse({
+    basic: {
+      fullName: 'TEST_NAME', gender: '男', phone: '13800000000', email: 'test@example.invalid', idType: '居民身份证',
+      idNumber: 'TEST_ID_NUMBER', birthDate: '1999-01-01', nationality: '中国', wechat: 'TEST_WECHAT',
+      targetLocations: '北京市', targetPosition: '产品经理',
+      nativePlace: { province: '', city: '', district: '' }, currentLocation: { province: '', city: '', district: '' },
+    },
+    education: [
+      { id: 'EDU_1', school: '北京邮电大学', college: '', major: '计算机科学与技术', level: '本科', studyMode: '全日制统招', classRanking: '', majorRanking: '前10%', gpa: '4.8', isHighestDegree: '', start: '2019-09-01', end: '2023-06-30', schoolLocation: { province: '北京市', city: '北京市', district: '' } },
+      { id: 'EDU_2', school: '北京大学', college: '', major: '软件工程', level: '硕士研究生', studyMode: '全日制统招', classRanking: '', majorRanking: '前5%', gpa: '3.8/4.0', isHighestDegree: '是', start: '2023-09-01', end: '2026-06-30', schoolLocation: { province: '北京市', city: '北京市', district: '' } },
+    ],
+    work: [{ id: 'WORK_1', organization: 'TEST_ORG', department: 'TEST_DEPARTMENT', industry: '互联网', location: '北京市', role: 'TEST_ROLE', description: 'TEST_WORK_DESCRIPTION', start: '2021-07-01', end: '2023-08-31' }],
+    internships: [], projects: [], campusActivities: [], papers: [], patents: [], certificates: [], languages: [], portfolio: [],
+    awards: [
+      { id: 'AWARD_1', type: '', name: '国家励志奖学金', level: '', date: '', description: '' },
+      { id: 'AWARD_2', type: '', name: '北师大研究生一等奖学金', level: '', date: '', description: '' },
+      { id: 'AWARD_3', type: '', name: '河海大学优秀学生干部', level: '', date: '', description: '' },
+      { id: 'AWARD_4', type: '', name: '某行业认证', level: '', date: '', description: '' },
+    ],
+  })
+}
+
 async function fixtureBundle() {
   return build({
     entryPoints: [new URL('../src/sites/baidu/index.ts', import.meta.url).pathname],
@@ -236,6 +259,75 @@ test('百度日期在键入无效时回退到月份面板并回读', async () =>
     assert.equal(output.verified, true)
     assert.deepEqual(output.months, ['2019-09', '2023-06'])
     assert.equal(output.panels, 0)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('百度校招按候选归类获奖类型，名称缺失时落到该类型「其他」，GPA 写入且只在显式满分时推断分制', async () => {
+  const { browser, target } = await runFixture('?type=graduate')
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, graduateProfile())
+    const output = await target.evaluate(async () => {
+      const site = (window as unknown as { baiduFixture: { baiduSiteAdapter: typeof baiduSiteAdapter } }).baiduFixture.baiduSiteAdapter
+      const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      const signal = new AbortController().signal
+      const results: Record<string, string> = {}
+      const attempted = new Set<string>()
+      // 与运行时一致：每次写入并回读通过后重新采集和规划。
+      let queue = site.plan(site.capture(document), facts).actions.slice()
+      for (let index = 0; index < queue.length; index++) {
+        const action = queue[index]
+        if (attempted.has(action.actionId)) continue
+        attempted.add(action.actionId)
+        const outcome = await site.execute(document, action, signal)
+        results[`${action.type}:${action.fieldId}`] = `${outcome.status}/${outcome.reason}`
+        if (outcome.status === 'filled' && outcome.verified) {
+          queue = site.plan(site.capture(document), facts).actions.filter(item => !attempted.has(item.actionId))
+          index = -1
+        }
+      }
+      const awardRecords = Array.from(document.querySelectorAll('#resume-award-info > div')).filter(node => node.querySelector('.form-title__3jtv-'))
+      const readAward = (record: Element) => ({
+        type: record.querySelector('.brick-select-selection-selected')?.getAttribute('title') || '',
+        name: record.querySelector('.brick-select-selection-selected:nth-of-type(1)')?.getAttribute('title') || '',
+        nameText: record.querySelector<HTMLInputElement>('input:not([type="search"])')?.value || '',
+        nameSelect: Array.from(record.querySelectorAll('.brick-select-selection-selected')).map(node => node.getAttribute('title') || ''),
+      })
+      const eduRecords = Array.from(document.querySelectorAll('#resume-edu-info > div')).filter(node => node.querySelector('.form-title__3jtv-'))
+      const readEdu = (record: Element) => ({
+        gpa: record.querySelector<HTMLInputElement>('[name^="gpa"]')?.value || '',
+        selects: Array.from(record.querySelectorAll('.brick-select-selection-selected')).map(node => node.getAttribute('title') || ''),
+      })
+      return {
+        results,
+        awardCount: awardRecords.length,
+        awards: awardRecords.map(readAward),
+        edu: eduRecords.map(readEdu),
+        graduateDate: document.querySelector<HTMLInputElement>('#resume-base-info .brick-date-picker input')?.value || '',
+        academicGate: !!document.querySelector('#resume-academic-info .brick-checkbox-checked'),
+        academicRecords: document.querySelectorAll('#resume-academic-info .form-title__3jtv-').length,
+        clicks: (window as unknown as { __baiduClicks: Record<string, number> }).__baiduClicks,
+      }
+    })
+    for (const [key, outcome] of Object.entries(output.results)) assert.equal(outcome, 'filled/verified', key)
+    assert.equal(output.awardCount, 4)
+    assert.equal(output.awards[0].nameSelect[0], '奖学金')
+    assert.equal(output.awards[0].nameSelect[1], '国家励志奖学金')
+    assert.equal(output.awards[1].nameSelect[0], '奖学金')
+    assert.equal(output.awards[1].nameSelect[1], '其他')
+    assert.equal(output.awards[2].nameSelect[0], '荣誉称号')
+    assert.equal(output.awards[2].nameSelect[1], '其他')
+    assert.equal(output.awards[3].nameSelect[0], '其他')
+    assert.equal(output.awards[3].nameText, '某行业认证')
+    assert.equal(output.edu[0].gpa, '4.8')
+    assert.equal(output.edu[1].gpa, '3.8')
+    assert.ok(output.edu[1].selects.includes('4分制'))
+    assert.ok(!output.edu[0].selects.includes('4分制'))
+    assert.equal(output.graduateDate, '2026-06')
+    assert.equal(output.academicGate, true)
+    assert.equal(output.academicRecords, 0)
+    assert.deepEqual(output.clicks, { save: 0, cancel: 0, consent: 0, upload: 0 })
   } finally {
     await browser.close()
   }
