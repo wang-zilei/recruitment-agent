@@ -657,12 +657,16 @@ function pickerDropdownFor(input: HTMLElement): HTMLElement | undefined {
 function activePanel(input: HTMLInputElement): HTMLElement | undefined {
   const dropdown = pickerDropdownFor(input)
   if (!dropdown) return undefined
-  const focused = dropdown.querySelector<HTMLElement>('.ant-picker-panel-focused')
+  const panels = Array.from(dropdown.querySelectorAll<HTMLElement>('.ant-picker-panel')).filter(visible)
+  if (!panels.length) return undefined
+  // A panel that lost its cells after a view switch must not shadow the panel that now renders them.
+  const rendered = panels.filter(panel => panelCells(panel).length > 0)
+  const pool = rendered.length ? rendered : panels
+  const focused = pool.find(panel => panel.classList.contains('ant-picker-panel-focused'))
   if (focused) return focused
-  const panels = Array.from(dropdown.querySelectorAll<HTMLElement>('.ant-picker-panel'))
-  if (panels.length <= 1) return panels[0]
+  if (pool.length <= 1) return pool[0]
   const index = pickerInputs(input).indexOf(input)
-  return panels[Math.min(Math.max(index, 0), panels.length - 1)]
+  return pool[Math.min(Math.max(index, 0), pool.length - 1)]
 }
 
 function panelCells(panel: HTMLElement): HTMLElement[] {
@@ -676,14 +680,51 @@ function monthNumber(text: string): number {
   return ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'].indexOf(text.replace(/月$/, '')) + 1
 }
 
+const isYearText = (text: string) => /^\d{4}$/.test(text)
+const isMonthText = (text: string) => /^(\d{1,2}|[一二三四五六七八九十]{1,3})月$/.test(text)
+
+function panelHeader(panel: HTMLElement | undefined): { year: number; month: number } {
+  const yearText = clean(panel?.querySelector('.ant-picker-year-btn')?.textContent)
+  const monthText = clean(panel?.querySelector('.ant-picker-month-btn')?.textContent)
+  return { year: Number(/(\d{4})/.exec(yearText)?.[1] || 0), month: monthText ? monthNumber(monthText) : 0 }
+}
+
 /** Clicking the input both opens the panel and makes it the active end of a range. */
 async function openPicker(input: HTMLInputElement, signal: AbortSignal, preserve = false): Promise<boolean> {
   if (pickerDropdownFor(input) && !preserve) {
     closePopups(documentOf(input))
-    await pause(input, 140, signal)
+    // A closing panel stays in the DOM during its leave animation; clicking it would dismiss the new panel.
+    await until(input, () => !pickerDropdownFor(input), 1200, signal)
   }
-  if (!pickerDropdownFor(input)) pointer(input)
+  if (!pickerDropdownFor(input)) {
+    pointer(input)
+    await until(input, () => !!pickerDropdownFor(input), 1600, signal)
+  }
   return await until(input, () => !!pickerDropdownFor(input), 1600, signal)
+}
+
+/** This site returns to the date view right after a year is picked, so months move with the header buttons. */
+async function navigatePanelToMonth(input: HTMLInputElement, year: number, month: number, signal: AbortSignal) {
+  // The panel needs a frame to leave the year view; reading its header too early reports no buttons at all.
+  await until(input, () => {
+    const header = panelHeader(activePanel(input))
+    return !!header.year && !!header.month
+  }, 1600, signal)
+  for (let step = 0; step < 60; step++) {
+    const panel = activePanel(input)
+    const header = panelHeader(panel)
+    if (!header.year || !header.month) throw new Error('date_panel_header_missing')
+    if (header.year === year && header.month === month) return
+    const delta = (year - header.year) * 12 + (month - header.month)
+    const selector = Math.abs(delta) >= 12
+      ? (delta < 0 ? '.ant-picker-header-super-prev-btn' : '.ant-picker-header-super-next-btn')
+      : (delta < 0 ? '.ant-picker-header-prev-btn' : '.ant-picker-header-next-btn')
+    const button = panel?.querySelector<HTMLElement>(selector)
+    if (!button) throw new Error('date_month_navigation_missing')
+    pointer(button)
+    await pause(input, 180, signal)
+  }
+  throw new Error('date_month_out_of_range')
 }
 
 async function pickDateInPanel(input: HTMLInputElement, value: string, signal: AbortSignal, preserve = false) {
@@ -692,33 +733,42 @@ async function pickDateInPanel(input: HTMLInputElement, value: string, signal: A
   const panel = () => activePanel(input)
   const cells = () => { const scope = panel(); return scope ? panelCells(scope) : [] }
   const find = (wanted: (text: string) => boolean) => cells().filter(node => wanted(clean(node.textContent)))
+  const yearCells = () => find(isYearText)
   if (!await openPicker(input, signal, preserve)) throw new Error('date_panel_missing')
   const yearButton = panel()?.querySelector<HTMLElement>('.ant-picker-year-btn')
-  if (!yearButton) throw new Error('date_year_button_missing')
-  pointer(yearButton)
-  await pause(input, 260, signal)
-  for (let step = 0; step < 40; step++) {
-    const years = cells().map(node => Number(clean(node.textContent))).filter(number => Number.isFinite(number))
-    if (!years.length) throw new Error('date_year_cells_missing')
-    const lowest = Math.min(...years)
-    const highest = Math.max(...years)
-    if (year >= lowest && year <= highest) break
-    const button = panel()?.querySelector<HTMLElement>(year < lowest ? '.ant-picker-header-super-prev-btn' : '.ant-picker-header-super-next-btn')
-    if (!button) throw new Error('date_decade_navigation_missing')
-    pointer(button)
-    await pause(input, 180, signal)
-    if (step === 39) throw new Error('date_out_of_range')
+  if (yearButton) {
+    pointer(yearButton)
+    await until(input, () => yearCells().length > 0, 1600, signal)
+    for (let step = 0; step < 40; step++) {
+      const years = yearCells().map(node => Number(clean(node.textContent)))
+      if (!years.length) break
+      const lowest = Math.min(...years)
+      const highest = Math.max(...years)
+      if (year >= lowest && year <= highest) break
+      const button = panel()?.querySelector<HTMLElement>(year < lowest ? '.ant-picker-header-super-prev-btn' : '.ant-picker-header-super-next-btn')
+      if (!button) break
+      pointer(button)
+      await pause(input, 180, signal)
+    }
+    const target = yearCells().filter(node => clean(node.textContent) === String(year))
+    if (target.length === 1) {
+      pointer(target[0])
+      // Wait until the panel leaves the year view before reading months or header buttons.
+      await until(input, () => {
+        const scope = panel()
+        return !!scope && (!!scope.querySelector('.ant-picker-year-btn') || cells().some(node => isMonthText(clean(node.textContent))))
+      }, 1600, signal)
+    }
   }
-  const yearCells = find(text => text === String(year))
-  if (yearCells.length !== 1) throw new Error('date_year_cell_missing')
-  pointer(yearCells[0])
-  await pause(input, 260, signal)
-  if (!await openPicker(input, signal, true)) throw new Error('date_panel_missing')
-  const monthCells = find(text => monthNumber(text) === month)
-  if (monthCells.length !== 1) throw new Error('date_month_cell_missing')
-  pointer(monthCells[0])
-  await pause(input, 260, signal)
-  if (!await openPicker(input, signal, true)) throw new Error('date_panel_missing')
+  const monthCells = find(isMonthText)
+  if (monthCells.length) {
+    const target = monthCells.filter(node => monthNumber(clean(node.textContent)) === month)
+    if (target.length !== 1) throw new Error('date_month_cell_missing')
+    pointer(target[0])
+    await pause(input, 260, signal)
+  } else {
+    await navigatePanelToMonth(input, year, month, signal)
+  }
   const dayCells = find(text => text === String(day))
   if (dayCells.length !== 1) throw new Error('date_day_cell_missing')
   pointer(dayCells[0])
@@ -726,24 +776,11 @@ async function pickDateInPanel(input: HTMLInputElement, value: string, signal: A
   committedDates.add(input)
 }
 
-/** A single date may commit from typed text, but only a closed panel proves the value was accepted. */
-async function writeDateInput(input: HTMLInputElement, value: string, signal: AbortSignal) {
-  if (!await openPicker(input, signal)) throw new Error('date_panel_missing')
-  typeInto(input, value)
-  await pause(input, 160, signal)
-  pressEnter(input)
-  await pause(input, 320, signal)
-  if (input.value.trim() === value && !pickerDropdownFor(input)) {
-    committedDates.add(input)
-    return
-  }
-  await pickDateInPanel(input, value, signal)
-}
-
 async function chooseDate(unit: Unit, value: string, signal: AbortSignal) {
   const input = unit.element instanceof HTMLInputElement ? unit.element : pickerInputs(unit.element)[0]
   if (!input) throw new Error('date_control_not_found')
-  await writeDateInput(input, value, signal)
+  // Every picker input on this site is read-only, so typed text can never commit a value.
+  await pickDateInPanel(input, value, signal)
 }
 
 async function chooseDateRange(unit: Unit, values: string[], signal: AbortSignal) {
@@ -752,7 +789,6 @@ async function chooseDateRange(unit: Unit, values: string[], signal: AbortSignal
   // A range keeps its panel open after the first value, so typed text can never prove a commit.
   for (const [index, value] of values.entries()) {
     if (!value) continue
-    if (!await openPicker(inputs[index], signal, index > 0)) throw new Error('date_panel_missing')
     await pickDateInPanel(inputs[index], value, signal, index > 0)
   }
   if (pickerDropdownFor(unit.element)) {

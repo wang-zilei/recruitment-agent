@@ -4,7 +4,8 @@
 
 1. 本轮范围是「识别 → 采集 → 计划 → 写入 → 逐字段回读 → 失败标记」。不保存、不投递、不上传、不登录、不勾选条款。
 2. 快手与平安、阿里最大的差异有三点：没有记录级保存，全部记录一次性提交；学校是「字典选择 / 自由输入」双模控件；证件号码会派生出生日期和性别。
-3. 适配器已按本设计实现：`extension/src/sites/kuaishou/index.ts`，脱敏 Fixture 回归通过（`extension/test/kuaishou.test.ts` 3 项）。真实 Chrome 字段级验收仍未完成，不能宣称站点已支持。
+3. 适配器已按本设计实现：`extension/src/sites/kuaishou/index.ts`，脱敏 Fixture 回归通过（`extension/test/kuaishou.test.ts` 4 项）。
+4. 日期控件已在真实登录页字段级验证：单日期与范围日期均 `filled/verified`。其余字段仍只有 Fixture 回归，不能宣称整站已支持。
 
 证据来源见 `docs/kuaishou-site-evidence.md`。
 
@@ -167,6 +168,16 @@
 
 ## 九、实站取证清单
 
+已完成的日期取证（2026-12-15，ego 浏览器接管已登录页面，只读检查）：
+
+1. 三个日期输入框全部 `readonly`：`candidateBase_birthdate`、`candidateBase_graduateDate`、`educations_0_date` 与结束框。
+2. 面板流程是「日期视图 → 点年份按钮 → 十年面板 → 点年份 → 直接回日期视图」，没有月份面板。
+3. 十年面板头部只有 `super-prev-btn`、`decade-btn`、`super-next-btn`，单元格是 4 位年份，年代内单元格带 `ant-picker-cell-in-view`。
+4. 日期视图头部是 `super-prev-btn`、`prev-btn`、`year-btn`、`month-btn`、`next-btn`、`super-next-btn`；范围选择器渲染两个面板，面板没有 `ant-picker-panel-focused`。
+5. 关闭动画期间面板节点仍在 DOM，点击它会把新面板整个关掉。
+
+仍需手动覆盖的交互：
+
 用户执行：
 
 ```bash
@@ -178,11 +189,9 @@ npm run capture:site-source -- --url "https://campus.kuaishou.cn/recruit/campus/
 1. 打开并关闭国家地区、证件类型、区号、性别、招聘信息来源控件。
 2. 学校：输入关键词过滤，选择一项；再点「这里添加」切自由输入并返回。
 3. 专业：输入关键词过滤并选择。
-4. 出生日期、最高学历毕业日期面板的打开、翻月、选择与关闭。
-5. 教育经历起止时间面板的两端选择；尝试只填开始、结束留空。
-6. 每组点一次「添加」，并在教育经历点一次「删除」以外的观察（删除不执行，只观察节点）。
-7. 输入非法值触发错误态：邮箱 `abc`、手机 `123`、证件号码 `123456`、现居地超 25 字符。
-8. 观察已有值、禁用控件与派生字段的实际表现。
+4. 每组点一次「添加」，并观察增栏后的 DOM 变化（删除不执行）。
+5. 输入非法值触发错误态：邮箱 `abc`、手机 `123`、证件号码 `123456`、现居地超 25 字符。
+6. 观察已有值、禁用控件与派生字段的实际表现。
 
 ## 十、编码门禁与验收
 
