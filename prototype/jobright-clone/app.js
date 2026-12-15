@@ -539,39 +539,7 @@ function revealJobPreviewOnSmallScreen() {
 }
 
 function renderResume() {
-  const resumeCount = state.resumes.length;
-  $("#app").innerHTML = `<div class="page-pad">
-    <div class="resume-toolbar">
-      <div class="resume-count-line">${icon("check-circle")}<span>已保存 <strong>${resumeCount}</strong> / 5 份简历，当前简历会用于岗位匹配和自动填写。</span></div>
-      <button class="primary-button" type="button" data-action="add-resume">${icon("plus")} 添加简历</button>
-    </div>
-    <section class="resume-table-card" aria-label="简历列表">
-      <table class="resume-table">
-        <thead><tr><th>简历</th><th>目标岗位</th><th>最近修改</th><th>创建时间</th><th><span class="sr-only">操作</span></th></tr></thead>
-        <tbody>
-          ${state.resumes.map((resume) => `<tr>
-            <td>
-              <div class="resume-name-cell">
-                <span class="resume-letter">${resume.name.startsWith("AI") ? "AI" : "CV"}</span>
-                <div class="resume-name-copy">
-                  <strong>${escapeHTML(resume.name)}</strong>
-                  <div class="resume-badges">
-                    ${resume.primary ? `<span class="soft-pill green">${icon("star")} 主简历</span>` : ""}
-                    ${pill(resume.status, resume.status === "解析完成" ? "green" : "yellow")}
-                  </div>
-                </div>
-              </div>
-            </td>
-            <td>${escapeHTML(resume.target)}</td>
-            <td>${escapeHTML(resume.modified)}</td>
-            <td>${escapeHTML(resume.created)}</td>
-            <td><button class="resume-more" type="button" data-resume-more="${resume.id}" aria-label="管理 ${escapeHTML(resume.name)}">${icon("more")}</button></td>
-          </tr>`).join("")}
-        </tbody>
-      </table>
-    </section>
-    <div class="resume-footnote">${icon("shield")}<span>只有状态为“解析完成”的简历会成为匹配和填写依据。草稿与模型生成内容不会补造个人事实。</span></div>
-  </div>`;
+  $("#app").innerHTML = "";
 }
 
 function renderPlugin() {
@@ -674,10 +642,19 @@ function renderSettings() {
 
 function render() {
   renderTopbar();
-  if (state.view === "jobs") renderJobs();
-  else if (state.view === "resume") renderResume();
-  else if (state.view === "plugin") renderPlugin();
-  else renderSettings();
+  const app = $("#app");
+  const resumeHost = $("#resume-module-host");
+  if (state.view === "resume") {
+    app.hidden = true;
+    renderResume();
+    if (resumeHost) resumeHost.hidden = false;
+  } else {
+    app.hidden = false;
+    if (resumeHost) resumeHost.hidden = true;
+    if (state.view === "jobs") renderJobs();
+    else if (state.view === "plugin") renderPlugin();
+    else renderSettings();
+  }
 
   $$(".side-item").forEach((button) => button.classList.toggle("active", button.dataset.nav === state.view));
   updateSidebarIndicator();
@@ -1124,6 +1101,12 @@ window.addEventListener("hashchange", () => {
 });
 
 window.addEventListener("resize", updateSidebarIndicator);
+
+window.addEventListener("message", (event) => {
+  if (event.data?.type !== "resume-demo-count") return;
+  const badge = $('[data-nav="resume"] .nav-badge');
+  if (badge) badge.textContent = String(event.data.count);
+});
 
 if (!labels[state.view]) state.view = "jobs";
 render();

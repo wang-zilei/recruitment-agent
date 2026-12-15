@@ -1,0 +1,1368 @@
+// 简历工作台原型：字段定义、简历数据与交互逻辑。
+// 抽屉、折叠与 Toast 动效按 Motion Prompt #050 / #052 / #056 的节奏改写：
+// Motion Prompt · MIT License (c) 2026 Shohei Ohtaki · https://showheyohtaki.github.io/motion-prompt/
+
+const icon = (name, size = 18) =>
+  `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#${name}"></use></svg>`;
+
+const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[char]));
+
+const field = (key, label, type = "text", extra = {}) => ({ key, label, type, ...extra });
+
+const OPTIONS = {
+  gender: ["男", "女", "其他", "不愿透露"],
+  maritalStatus: ["未婚", "已婚", "离异", "丧偶", "其他", "不愿透露"],
+  healthStatus: ["无病史", "有病史", "其他"],
+  ethnicity: ["汉族", "蒙古族", "回族", "藏族", "维吾尔族", "苗族", "彝族", "壮族", "满族", "其他"],
+  nationality: ["中国", "中国香港", "中国澳门", "中国台湾", "美国", "英国", "日本", "韩国", "新加坡", "澳大利亚", "加拿大", "其他"],
+  idType: ["居民身份证", "护照", "港澳居民来往内地通行证", "台湾居民来往大陆通行证", "香港居民身份证", "澳门居民身份证", "港澳居民居住证", "台湾居民居住证", "外国人永久居留身份证", "军官证", "士兵证", "其他"],
+  politicalStatus: ["中共党员", "中共预备党员", "共青团员", "民主党派", "群众", "不愿透露"],
+  emergencyRelationship: ["父亲", "母亲", "配偶", "子女", "兄弟姐妹", "祖父母", "外祖父母", "朋友", "同事", "其他"],
+  educationLevel: ["小学", "初中", "高中", "中专", "专科", "本科", "硕士", "博士", "其他"],
+  academicDegree: ["学士学位", "硕士学位", "博士学位", "无学位", "其他"],
+  studyMode: ["全日制统招", "全日制非统招", "非全日制", "海外留学生", "其他"],
+  studyLength: ["1年", "1.5年", "2年", "2.5年", "3年", "3.5年", "4年", "5年", "6年", "7年", "8年", "其他"],
+  schoolType: ["985", "211", "双一流", "普通本科", "海外院校", "其他"],
+  ranking: ["前1%", "前3%", "前5%", "前10%", "前15%", "前20%", "前30%", "前50%", "其他"],
+  majorCategory: ["哲学类", "经济学类", "金融学类", "法学类", "社会学类", "教育学类", "中国语言文学类", "外国语言文学类", "新闻传播学类", "数学类", "统计学类", "机械类", "电子信息类", "自动化类", "计算机类", "土木类", "管理科学与工程类", "工商管理类", "公共管理类", "电子商务类", "交叉学科类", "其他"],
+  labLevel: ["国家级", "省部级", "市级", "校级", "其他", "无"],
+  isHighestDegree: ["是", "否"],
+  isCoreJournal: ["是", "否"],
+  authorOrder: ["第一作者", "共同第一作者", "通讯作者", "第二作者", "其他"],
+  patentType: ["发明专利", "实用新型专利", "外观设计专利", "软件著作权（软著）"],
+  inventorOrder: ["第一发明人", "共同第一发明人", "第二发明人", "第三发明人", "第四发明人", "第五发明人", "其他"],
+  certificateType: ["职业资格", "执业资格", "专业技能", "语言能力", "计算机与信息技术", "行业认证", "其他"],
+  languageName: ["英语", "日语", "韩语", "法语", "德语", "西班牙语", "俄语", "中文", "其他"],
+  proficiency: ["母语", "精通", "熟练", "良好", "一般"],
+  awardType: ["奖学金", "竞赛奖项", "荣誉称号", "科研奖励", "社会实践奖励", "其他"],
+  awardLevel: ["国际级", "国家级", "省级", "市级", "校级", "其他"],
+};
+
+const LANGUAGE_CERTIFICATES = {
+  英语: ["大学英语四级（CET-4）", "大学英语六级（CET-6）", "英语专业四级", "英语专业八级", "雅思 IELTS", "托福 TOEFL", "剑桥商务英语 BEC", "其他"],
+  日语: ["JLPT N1", "JLPT N2", "JLPT N3", "JLPT N4", "JLPT N5", "J.TEST", "NAT-TEST", "其他"],
+  韩语: ["TOPIK 1", "TOPIK 2", "TOPIK 3", "TOPIK 4", "TOPIK 5", "TOPIK 6", "其他"],
+  法语: ["DELF A1", "DELF A2", "DELF B1", "DELF B2", "DALF C1", "DALF C2", "TEF", "TCF", "其他"],
+  德语: ["Goethe A1", "Goethe A2", "Goethe B1", "Goethe B2", "TestDaF", "DSH", "其他"],
+};
+
+const GROUPS = [
+  { id: "basic", label: "基本信息", icon: "i-user-round", repeatable: false, description: "身份、联系方式、求职意向与紧急联系人。" },
+  { id: "education", label: "教育经历", icon: "i-graduation-cap", repeatable: true, description: "按真实就读经历维护学校、专业、学历与起止时间。" },
+  { id: "work", label: "工作经历", icon: "i-briefcase-business", repeatable: true, description: "正式工作与实习分开维护，每条记录独立保存起止时间和职责。" },
+  { id: "internships", label: "实习经历", icon: "i-briefcase-business", repeatable: true, description: "实习单位、岗位、部门与职责单独记录。" },
+  { id: "projects", label: "项目经历", icon: "i-folder-kanban", repeatable: true, description: "保留项目背景、本人职责、成果和可公开访问的链接。" },
+  { id: "campusActivities", label: "校内活动", icon: "i-users-round", repeatable: true, description: "记录组织、角色、活动内容与成果。" },
+  { id: "papers", label: "论文 / 期刊", icon: "i-book-open", repeatable: true, description: "按实际发表状态维护论文标题、刊物、作者排序和发表时间。" },
+  { id: "patents", label: "专利 / 发明成果", icon: "i-lightbulb", repeatable: true, description: "专利与软件著作权统一维护，登记号和发明人排名单独记录。" },
+  { id: "certificates", label: "证书", icon: "i-badge-check", repeatable: true, description: "记录证书类型、编号、发证机构、获得日期和有效期。" },
+  { id: "languages", label: "语言能力", icon: "i-languages", repeatable: true, description: "语种、证书、成绩以及综合、听说、读写能力分别确认。" },
+  { id: "portfolio", label: "作品集", icon: "i-link", repeatable: true, description: "作品链接可自动填写，本地文件只保留名称、类型与大小。" },
+  { id: "awards", label: "荣誉奖励", icon: "i-award", repeatable: true, description: "奖学金、竞赛奖项和荣誉称号通过奖项类型区分。" },
+  { id: "selfEvaluation", label: "自我评价", icon: "i-file-text", repeatable: false, description: "用完整句子描述职业方向、能力和代表经历。" },
+];
+
+const FIELDS = {
+  basic: [
+    field("fullName", "姓名"),
+    field("gender", "性别", "select", { options: OPTIONS.gender }),
+    field("birthDate", "出生日期", "date"),
+    field("maritalStatus", "婚姻状况", "select", { options: OPTIONS.maritalStatus }),
+    field("height", "身高（cm）", "number"),
+    field("weight", "体重（kg）", "number"),
+    field("healthStatus", "健康状况", "select", { options: OPTIONS.healthStatus }),
+    field("ethnicity", "民族", "select", { options: OPTIONS.ethnicity }),
+    field("nationality", "国籍", "select", { options: OPTIONS.nationality }),
+    field("phone", "手机号", "tel"),
+    field("email", "邮箱", "email"),
+    field("idType", "证件类型", "select", { options: OPTIONS.idType }),
+    field("idNumber", "身份证号", "password"),
+    field("politicalStatus", "政治面貌", "select", { options: OPTIONS.politicalStatus }),
+    field("nativePlace", "籍贯", "region"),
+    field("currentLocation", "现居地", "region"),
+    field("currentAddress", "现居住详细地址", "text", { wide: true }),
+    field("targetPosition", "意向岗位"),
+    field("targetLocations", "意向地点"),
+    field("wechat", "微信号"),
+    field("skills", "其他技能", "skills", { wide: true }),
+    field("hobbies", "个人爱好", "textarea", { wide: true }),
+    field("emergencyContact", "紧急联系人"),
+    field("emergencyPhone", "紧急联系人电话", "tel"),
+    field("emergencyRelationship", "与紧急联系人关系", "select", { options: OPTIONS.emergencyRelationship }),
+  ],
+  education: [
+    field("start", "入学时间", "date"),
+    field("end", "毕业时间", "date", { allowPresent: true }),
+    field("school", "学校"),
+    field("major", "专业"),
+    field("studyLength", "学制", "select", { options: OPTIONS.studyLength }),
+    field("schoolLocation", "学校所在地", "region"),
+    field("academicDegree", "学位", "select", { options: OPTIONS.academicDegree }),
+    field("level", "学历", "select", { options: OPTIONS.educationLevel }),
+    field("studyMode", "学习形式", "select", { options: OPTIONS.studyMode }),
+    field("schoolType", "学校类别", "select", { options: OPTIONS.schoolType }),
+    field("college", "学院"),
+    field("courses", "专业课程", "textarea", { wide: true }),
+    field("researchDirection", "研究方向", "textarea", { wide: true }),
+    field("gpa", "绩点"),
+    field("classRanking", "班级排名", "select", { options: OPTIONS.ranking }),
+    field("majorRanking", "专业排名", "select", { options: OPTIONS.ranking }),
+    field("majorCategory", "专业类别", "select", { options: OPTIONS.majorCategory }),
+    field("tutorName", "导师姓名"),
+    field("labLevel", "实验室等级", "select", { options: OPTIONS.labLevel }),
+    field("laboratory", "实验室名称"),
+    field("isHighestDegree", "是否最高学历", "select", { options: OPTIONS.isHighestDegree }),
+    field("degree", "原学历/学位（待核对）", "text", { legacy: true }),
+    field("ranking", "原排名（待核对）", "text", { legacy: true }),
+  ],
+  work: [
+    field("start", "开始时间", "date"),
+    field("end", "结束时间", "date", { allowPresent: true }),
+    field("organization", "公司名称"),
+    field("department", "部门"),
+    field("industry", "行业"),
+    field("location", "工作地点"),
+    field("role", "职位"),
+    field("description", "工作内容", "textarea", { wide: true }),
+    field("achievements", "工作成果", "textarea", { wide: true }),
+  ],
+  internships: [
+    field("start", "开始时间", "date"),
+    field("end", "结束时间", "date", { allowPresent: true }),
+    field("organization", "实习公司"),
+    field("department", "部门"),
+    field("industry", "行业"),
+    field("location", "工作地点"),
+    field("role", "实习职位"),
+    field("description", "实习内容", "textarea", { wide: true }),
+  ],
+  projects: [
+    field("start", "开始时间", "date"),
+    field("end", "结束时间", "date", { allowPresent: true }),
+    field("role", "项目角色"),
+    field("name", "项目名称"),
+    field("description", "项目描述", "textarea", { wide: true }),
+    field("responsibilities", "本人职责", "textarea", { wide: true }),
+    field("achievements", "项目成果", "textarea", { wide: true }),
+    field("url", "项目链接", "url", { wide: true }),
+  ],
+  campusActivities: [
+    field("start", "开始时间", "date"),
+    field("end", "结束时间", "date", { allowPresent: true }),
+    field("name", "活动名称"),
+    field("organization", "组织 / 社团"),
+    field("role", "担任角色"),
+    field("description", "活动描述", "textarea", { wide: true }),
+    field("achievements", "活动成果", "textarea", { wide: true }),
+  ],
+  papers: [
+    field("publishedAt", "发表时间", "date"),
+    field("venue", "发表刊物"),
+    field("submissionChannel", "投递渠道"),
+    field("influenceFactor", "影响因子"),
+    field("isCoreJournal", "是否核心期刊", "select", { options: OPTIONS.isCoreJournal }),
+    field("title", "论文标题", "text", { wide: true }),
+    field("details", "论文详情", "textarea", { wide: true }),
+    field("authorOrder", "作者排序", "select", { options: OPTIONS.authorOrder }),
+  ],
+  patents: [
+    field("type", "成果类型", "select", { options: OPTIONS.patentType }),
+    field("name", "成果名称"),
+    field("registrationNumber", "登记号"),
+    field("registrationDate", "登记日期", "date"),
+    field("inventorOrder", "发明人排名", "select", { options: OPTIONS.inventorOrder }),
+    field("summary", "核心简介", "textarea", { wide: true }),
+  ],
+  certificates: [
+    field("type", "证书类型", "select", { options: OPTIONS.certificateType }),
+    field("name", "证书名称"),
+    field("number", "证书编号"),
+    field("issuer", "发证机构"),
+    field("issuedAt", "获得日期", "date"),
+    field("validUntil", "有效期至", "date"),
+    field("description", "证书说明", "textarea", { wide: true }),
+  ],
+  languages: [
+    field("name", "语言", "select", { options: OPTIONS.languageName }),
+    field("certificate", "语言证书", "languageCertificate"),
+    field("certificateDate", "证书获得时间", "date"),
+    field("score", "语言成绩"),
+    field("proficiency", "综合熟练程度", "select", { options: OPTIONS.proficiency }),
+    field("listeningSpeaking", "听说能力", "select", { options: OPTIONS.proficiency }),
+    field("readingWriting", "读写能力", "select", { options: OPTIONS.proficiency }),
+  ],
+  portfolio: [
+    field("name", "作品名称"),
+    field("url", "作品链接", "url", { wide: true }),
+    field("fileName", "文件名称"),
+    field("fileType", "文件类型"),
+    field("fileSize", "文件大小", "number"),
+  ],
+  awards: [
+    field("type", "奖项类型", "select", { options: OPTIONS.awardType }),
+    field("level", "奖项级别", "select", { options: OPTIONS.awardLevel }),
+    field("name", "奖项名称"),
+    field("date", "获奖日期", "date"),
+    field("description", "获奖情况", "textarea", { wide: true }),
+  ],
+  selfEvaluation: [
+    field("selfEvaluation", "自我评价", "textarea", { wide: true, rows: 7 }),
+  ],
+};
+
+const BASIC_SECTIONS = [
+  { title: "身份与联系方式", fields: ["fullName", "gender", "birthDate", "maritalStatus", "height", "weight", "healthStatus", "ethnicity", "nationality", "phone", "email", "wechat"] },
+  { title: "证件与现居信息", fields: ["idType", "idNumber", "politicalStatus", "nativePlace", "currentLocation", "currentAddress"] },
+  { title: "求职意向与技能", fields: ["targetPosition", "targetLocations", "skills", "hobbies"] },
+  { title: "紧急联系人", fields: ["emergencyContact", "emergencyPhone", "emergencyRelationship"] },
+];
+
+const STATUS_LABELS = { confirmed: "已确认", draft: "草稿", review: "待核对" };
+
+const shortDate = (value) => {
+  const match = String(value || "").match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/);
+  if (!match) return String(value || "");
+  return [match[1], match[2], match[3]].filter(Boolean).join(".");
+};
+
+const emptyRecord = (group) => {
+  const record = { id: `record-${group}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` };
+  FIELDS[group].forEach((item) => {
+    record[item.key] = item.type === "region" ? { province: "", city: "", district: "" } : item.type === "number" ? "" : "";
+  });
+  return record;
+};
+
+const emptyProfile = () => {
+  const basic = {};
+  FIELDS.basic.forEach((item) => { basic[item.key] = item.type === "region" ? { province: "", city: "", district: "" } : ""; });
+  const profile = { basic, selfEvaluation: "" };
+  GROUPS.filter((group) => group.repeatable).forEach((group) => { profile[group.id] = []; });
+  return profile;
+};
+
+function sampleProfile() {
+  const profile = emptyProfile();
+  profile.basic = {
+    fullName: "林知夏", gender: "女", birthDate: "1998-05-12", maritalStatus: "未婚", height: "168", weight: "55", healthStatus: "无病史",
+    ethnicity: "汉族", nationality: "中国", phone: "13800000000", email: "linzhixia@example.invalid", idType: "居民身份证", idNumber: "310101199805120000",
+    politicalStatus: "共青团员", nativePlace: { province: "江苏省", city: "南京市", district: "鼓楼区" },
+    currentLocation: { province: "上海市", city: "上海市", district: "浦东新区" }, currentAddress: "上海市浦东新区示例路 1 号",
+    targetPosition: "AI 产品经理", targetLocations: "上海、杭州", wechat: "linzhixia_demo", skills: "需求分析、用户研究、数据分析、SQL、Figma、Dify",
+    hobbies: "跑步、摄影", emergencyContact: "林示例", emergencyPhone: "13900000000", emergencyRelationship: "父亲",
+  };
+  profile.education = [
+    {
+      id: "education-fudan", start: "2022-09-01", end: "2025-06-30", school: "复旦大学", college: "计算机科学技术学院", major: "计算机应用技术",
+      level: "硕士", academicDegree: "硕士学位", schoolLocation: { province: "上海市", city: "上海市", district: "杨浦区" }, majorCategory: "计算机类",
+      tutorName: "陈教授", labLevel: "省部级", laboratory: "自然语言处理实验室", studyMode: "全日制统招", isHighestDegree: "是", gpa: "3.7/4.0",
+      classRanking: "前15%", majorRanking: "前20%", studyLength: "3年", schoolType: "985", courses: "自然语言处理、机器学习、软件工程", researchDirection: "招聘文本理解与信息抽取", degree: "", ranking: "",
+    },
+    {
+      id: "education-nju", start: "2018-09-01", end: "2022-06-30", school: "南京大学", college: "计算机科学与技术系", major: "计算机科学与技术",
+      level: "本科", academicDegree: "学士学位", schoolLocation: { province: "江苏省", city: "南京市", district: "鼓楼区" }, majorCategory: "计算机类",
+      tutorName: "周教授", labLevel: "校级", laboratory: "数据智能实验室", studyMode: "全日制统招", isHighestDegree: "否", gpa: "3.8/4.0",
+      classRanking: "前10%", majorRanking: "前15%", studyLength: "4年", schoolType: "985", courses: "数据结构、数据库系统、机器学习", researchDirection: "信息检索与用户行为分析", degree: "", ranking: "",
+    },
+  ];
+  profile.work = [];
+  profile.internships = [
+    { id: "intern-1", start: "2024-03-01", end: "2024-09-30", organization: "上海示例智能科技有限公司", department: "智能体产品部", industry: "人工智能", location: "上海", role: "AI 产品实习生", description: "1. 设计模型评测流程\n2. 输出产品需求文档" },
+    { id: "intern-2", start: "2023-07-01", end: "2023-12-31", organization: "杭州示例云服务有限公司", department: "AI 平台部", industry: "云计算", location: "杭州", role: "产品实习生", description: "1. 梳理招聘表单字段\n2. 编写字段级验收清单" },
+  ];
+  profile.projects = [
+    { id: "project-1", start: "2024-03-01", end: "2024-12-31", role: "产品负责人", name: "智能简历填写助手", description: "面向招聘申请表单的自动填写与字段回读工具。", responsibilities: "1. 设计 PageSnapshot 到 FillPlan 流程\n2. 建立字段覆盖率口径", achievements: "完成 Web、服务端和浏览器插件三端 Demo。", url: "https://example.invalid/projects/recruitment-agent" },
+    { id: "project-2", start: "2023-02-01", end: "2023-09-30", role: "产品经理", name: "岗位来源台账", description: "聚合招聘官网与 ATS 岗位信息的来源管理原型。", responsibilities: "1. 设计来源台账\n2. 定义岗位去重规则", achievements: "完成 10 家企业来源验证。", url: "https://example.invalid/projects/job-discovery" },
+  ];
+  profile.campusActivities = [
+    { id: "campus-1", start: "2019-09-01", end: "2020-08-31", name: "人工智能产品实践社", organization: "复旦大学计算机科学技术学院", role: "项目负责人", description: "组织 AI 产品案例分析和原型工作坊。", achievements: "完成 5 场工作坊。" },
+  ];
+  profile.papers = [
+    { id: "paper-1", publishedAt: "2024-06-15", venue: "示例计算语言学会议", submissionChannel: "会议投稿", influenceFactor: "3.2", isCoreJournal: "是", title: "面向招聘表单的字段语义匹配方法", details: "围绕多来源表单字段建立语义映射与回读验证方法。", authorOrder: "第一作者" },
+  ];
+  profile.patents = [
+    { id: "patent-1", type: "软件著作权（软著）", name: "招聘表单字段识别与回读系统", registrationNumber: "2024SR0000001", registrationDate: "2024-08-20", inventorOrder: "第一发明人", summary: "覆盖字段识别、填写计划生成与逐字段回读。", },
+  ];
+  profile.certificates = [
+    { id: "cert-1", type: "语言能力", name: "大学英语六级（CET-6）", number: "DEMO-CET6-001", issuer: "教育部教育考试院", issuedAt: "2021-12-18", validUntil: "", description: "成绩 586 分。" },
+    { id: "cert-2", type: "计算机与信息技术", name: "全国计算机等级考试二级", number: "DEMO-NCRE-002", issuer: "教育部教育考试院", issuedAt: "2020-03-28", validUntil: "", description: "Python 语言程序设计。" },
+  ];
+  profile.languages = [
+    { id: "lang-1", name: "英语", certificate: "大学英语六级（CET-6）", certificateDate: "2021-12-18", score: "586", proficiency: "熟练", listeningSpeaking: "熟练", readingWriting: "熟练" },
+    { id: "lang-2", name: "日语", certificate: "JLPT N2", certificateDate: "2022-07-03", score: "142", proficiency: "良好", listeningSpeaking: "良好", readingWriting: "良好" },
+  ];
+  profile.portfolio = [
+    { id: "portfolio-1", name: "AI 产品项目作品集", url: "https://example.invalid/portfolio", fileName: "作品集_脱敏示例.pdf", fileType: "PDF", fileSize: "2400000" },
+  ];
+  profile.awards = [
+    { id: "award-1", type: "奖学金", level: "国家级", name: "国家奖学金", date: "2023-10-20", description: "研究生阶段综合表现优秀。" },
+    { id: "award-2", type: "竞赛奖项", level: "省级", name: "全国大学生数学建模竞赛二等奖", date: "2021-11-15", description: "负责问题拆解、数据分析和论文撰写。" },
+  ];
+  profile.selfEvaluation = "关注 AI 产品在真实工作场景中的可用性与准确性，具备需求分析、用户研究、数据分析和跨团队推进经验。习惯把复杂问题拆成可验证的方案，并持续跟进结果。";
+  return profile;
+}
+
+function createSeedResumes() {
+  const campus = sampleProfile();
+  const social = sampleProfile();
+  social.work = [
+    { id: "work-1", start: "2024-01-01", end: "至今", organization: "上海示例智能科技有限公司", department: "智能体产品部", industry: "人工智能", location: "上海", role: "AI 产品经理", description: "1. 负责招聘智能体产品规划\n2. 建立字段级回读验收流程", achievements: "完成核心填写链路验证，并建立字段级验收指标。" },
+    { id: "work-2", start: "2022-07-01", end: "2023-12-31", organization: "杭州示例企业服务有限公司", department: "招聘产品部", industry: "企业服务", location: "杭州", role: "产品经理", description: "1. 设计候选人资料结构化流程\n2. 推动表单体验优化", achievements: "上线候选人资料结构化功能。" },
+  ];
+  social.internships = [];
+  social.projects = social.projects.slice(0, 1);
+  social.campusActivities = [];
+  social.papers = [];
+  social.patents = [];
+  social.awards = social.awards.slice(0, 1);
+  social.selfEvaluation = "聚焦 AI 招聘产品的规划与落地，熟悉复杂表单中的字段建模、答案映射和结果回读。能够把模糊场景拆成可验证的产品方案。";
+
+  const focused = emptyProfile();
+  focused.basic = { ...campus.basic, targetPosition: "大模型产品经理", targetLocations: "北京、上海", skills: "大模型应用、Agent、竞品分析、数据分析、Figma" };
+  focused.education = [campus.education[0]];
+  focused.work = [social.work[0]];
+  focused.projects = [campus.projects[0]];
+  focused.certificates = [campus.certificates[0]];
+  focused.languages = [campus.languages[0]];
+  focused.awards = [campus.awards[0]];
+  focused.selfEvaluation = "关注大模型产品从能力评估到业务落地的完整过程，具备场景拆解、评测设计和跨团队协作经验。";
+
+  return [
+    { id: "resume-campus", name: "AI 产品经理 · 校招版", status: "confirmed", updatedAt: "今天 14:20", source: "上传解析 · 脱敏示例", profile: campus, dirty: false },
+    { id: "resume-social", name: "AI 产品经理 · 社招版", status: "draft", updatedAt: "昨天 19:45", source: "复制简历 · 脱敏示例", profile: social, dirty: false },
+    { id: "resume-llm", name: "大模型产品经理 · 定向版", status: "review", updatedAt: "12-13 10:30", source: "上传解析 · 待核对", profile: focused, dirty: false },
+  ];
+}
+
+const state = {
+  resumes: createSeedResumes(),
+  activeResumeId: "resume-campus",
+  activeGroup: "basic",
+  resumeMenuOpen: false,
+  expanded: new Set(["education-fudan", "intern-1", "project-1", "campus-1", "paper-1", "patent-1", "cert-1", "lang-1", "portfolio-1", "award-1"]),
+  modal: null,
+  upload: { step: "select", file: null, error: "", stepIndex: 0, name: "", parsedProfile: null, seq: 0 },
+  toastTimer: null,
+};
+
+const $ = (selector, root = document) => (root ? root.querySelector(selector) : null);
+const $$ = (selector, root = document) => (root ? [...root.querySelectorAll(selector)] : []);
+
+const activeResume = () => state.resumes.find((resume) => resume.id === state.activeResumeId) || state.resumes[0];
+const activeGroupDef = () => GROUPS.find((group) => group.id === state.activeGroup) || GROUPS[0];
+
+const getValue = (group, key, recordIndex = 0) => {
+  const resume = activeResume();
+  if (group === "basic") return resume.profile.basic[key] ?? "";
+  if (group === "selfEvaluation") return resume.profile.selfEvaluation ?? "";
+  return resume.profile[group]?.[recordIndex]?.[key] ?? "";
+};
+
+const setValue = (group, key, value, recordIndex = 0) => {
+  const resume = activeResume();
+  if (group === "basic") resume.profile.basic[key] = value;
+  else if (group === "selfEvaluation") resume.profile.selfEvaluation = value;
+  else if (resume.profile[group]?.[recordIndex]) resume.profile[group][recordIndex][key] = value;
+  if (resume.status === "confirmed") resume.status = "draft";
+  resume.dirty = true;
+  resume.updatedAt = "刚刚";
+};
+
+const hasValue = (value) => {
+  if (value && typeof value === "object") return Object.values(value).some((item) => String(item || "").trim());
+  return Boolean(String(value ?? "").trim());
+};
+
+const visibleFields = (group, record) => FIELDS[group].filter((item) => !item.legacy || hasValue(record?.[item.key]));
+
+function groupCompletion(groupId) {
+  const profile = activeResume().profile;
+  if (groupId === "basic") {
+    const fields = FIELDS.basic;
+    return { filled: fields.filter((item) => hasValue(profile.basic[item.key])).length, total: fields.length };
+  }
+  if (groupId === "selfEvaluation") return { filled: hasValue(profile.selfEvaluation) ? 1 : 0, total: 1 };
+  const fields = FIELDS[groupId].filter((item) => !item.legacy);
+  const records = profile[groupId] || [];
+  if (!records.length) return { filled: 0, total: fields.length };
+  const total = records.reduce((count, record) => count + visibleFields(groupId, record).length, 0);
+  const filled = records.reduce((count, record) => count + visibleFields(groupId, record).filter((item) => hasValue(record[item.key])).length, 0);
+  return { filled, total };
+}
+
+function resumeCompletion(resume) {
+  const previous = [state.activeResumeId, state.activeGroup];
+  state.activeResumeId = resume.id;
+  const result = GROUPS.reduce((acc, group) => {
+    const item = groupCompletion(group.id);
+    acc.filled += item.filled;
+    acc.total += item.total;
+    return acc;
+  }, { filled: 0, total: 0 });
+  state.activeResumeId = previous[0];
+  state.activeGroup = previous[1];
+  return { ...result, percent: result.total ? Math.round((result.filled / result.total) * 100) : 0 };
+}
+
+function statusBadge(status) {
+  return `<span class="status-badge ${status}">${STATUS_LABELS[status] || status}</span>`;
+}
+
+function recordCopy(group, record) {
+  const range = record.start ? `${shortDate(record.start)} - ${record.end === "至今" ? "至今" : shortDate(record.end)}` : "";
+  if (group === "education") return { title: record.school || "未填写学校", meta: [range, record.major, record.level].filter(Boolean).join(" · ") || "尚未补充教育信息" };
+  if (group === "work" || group === "internships") return { title: record.organization || "未填写单位", meta: [record.role, range].filter(Boolean).join(" · ") || "尚未补充岗位信息" };
+  if (group === "projects") return { title: record.name || "未填写项目名称", meta: [record.role, range].filter(Boolean).join(" · ") || "尚未补充项目信息" };
+  if (group === "campusActivities") return { title: record.name || "未填写活动名称", meta: [record.organization, record.role].filter(Boolean).join(" · ") || "尚未补充活动信息" };
+  if (group === "papers") return { title: record.title || "未填写论文标题", meta: [record.venue, record.publishedAt].filter(Boolean).join(" · ") || "尚未补充论文信息" };
+  if (group === "patents") return { title: record.name || "未填写成果名称", meta: [record.type, record.registrationDate].filter(Boolean).join(" · ") || "尚未补充成果信息" };
+  if (group === "certificates") return { title: record.name || "未填写证书名称", meta: [record.issuer, record.issuedAt].filter(Boolean).join(" · ") || "尚未补充证书信息" };
+  if (group === "languages") return { title: record.name || "未选择语言", meta: [record.certificate, record.score].filter(Boolean).join(" · ") || "尚未补充语言能力" };
+  if (group === "portfolio") return { title: record.name || "未填写作品名称", meta: record.url || "尚未补充作品链接" };
+  if (group === "awards") return { title: record.name || "未填写奖项名称", meta: [record.type, record.level, record.date].filter(Boolean).join(" · ") || "尚未补充奖励信息" };
+  return { title: "未命名记录", meta: "" };
+}
+
+const SKILL_OPTIONS = [
+  "需求分析", "用户研究", "竞品分析", "产品规划", "项目管理", "数据分析", "原型设计", "业务流程设计",
+  "Axure", "Figma", "Sketch", "SQL", "Python", "Tableau", "Power BI", "Excel", "Notion", "AIGC", "Prompt Engineering", "Coze", "Dify",
+];
+
+function splitSkills(value) {
+  return [...new Set(String(value || "").split(/\s*[、,，;；\n]\s*/).map((item) => item.trim()).filter(Boolean))];
+}
+
+function formatFileSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "未知大小";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function renderResumeSwitcher() {
+  const resume = activeResume();
+  const list = state.resumes.map((item) => `<button class="resume-pick ${item.id === resume.id ? "active" : ""}" type="button" data-action="pick-resume" data-resume-id="${item.id}" role="menuitem">
+    <span class="resume-pick-icon">${icon("i-file-text", 16)}</span>
+    <span class="resume-pick-copy"><strong>${escapeHTML(item.name)}</strong><small>${STATUS_LABELS[item.status]} · ${escapeHTML(item.updatedAt)}</small></span>
+    ${item.id === resume.id ? `<span class="resume-pick-check">${icon("i-check", 14)}</span>` : ""}
+  </button>`).join("");
+  return `<div class="resume-switcher">
+    <button class="resume-switch" type="button" data-action="toggle-resume-menu" aria-expanded="${state.resumeMenuOpen}" aria-controls="resume-menu">
+      <span class="resume-switch-mark">${icon("i-file-text", 18)}</span>
+      <span class="resume-switch-copy"><small>当前简历</small><strong>${escapeHTML(resume.name)}</strong></span>
+      ${icon("i-chevron-down", 15)}
+    </button>
+    ${state.resumeMenuOpen ? `<div class="resume-popover" id="resume-menu" role="menu" aria-label="切换简历">
+      <div class="resume-popover-label">我的简历 · ${state.resumes.length}</div>
+      ${list}
+      <button class="resume-popover-manage" type="button" data-action="open-manager">${icon("i-layers", 15)} 管理全部简历</button>
+    </div>` : ""}
+  </div>`;
+}
+
+function renderSidebar() {
+  return `<aside class="field-rail" aria-label="简历模块导航">
+    ${renderResumeSwitcher()}
+    <nav class="field-nav" aria-label="简历字段模块">
+      ${GROUPS.map((group) => {
+        const done = groupCompletion(group.id);
+        const complete = done.total > 0 && done.filled === done.total;
+        return `<button class="field-nav-item ${group.id === state.activeGroup ? "active" : ""}" type="button" data-group-id="${group.id}" aria-current="${group.id === state.activeGroup ? "page" : "false"}">
+          <span class="field-nav-icon">${icon(group.icon, 18)}</span>
+          <span class="field-nav-label">${group.label}</span>
+          <span class="field-nav-count ${complete ? "complete" : ""}">${done.filled}/${done.total}</span>
+        </button>`;
+      }).join("")}
+    </nav>
+    <div class="rail-foot">
+      <span class="rail-privacy">${icon("i-shield-check", 15)} 仅用于本机演示</span>
+      <button class="rail-manager" type="button" data-action="open-manager">${icon("i-layers", 15)} 管理简历 <span>${state.resumes.length}</span></button>
+    </div>
+  </aside>`;
+}
+
+function renderWorkspaceHeader() {
+  const resume = activeResume();
+  const progress = resumeCompletion(resume);
+  const records = GROUPS.filter((group) => group.repeatable).reduce((sum, group) => sum + (resume.profile[group.id]?.length || 0), 0);
+  return `<header class="workspace-header" id="workspace-header">
+    <div class="resume-heading">
+      <span class="resume-doc-icon">${icon("i-file-text", 22)}</span>
+      <div class="resume-heading-copy">
+        <div class="resume-title-line">
+          <h1>${escapeHTML(resume.name)}</h1>
+          <span class="status-badge ${resume.status}">${STATUS_LABELS[resume.status]}</span>
+          ${resume.id === state.activeResumeId ? `<span class="active-resume-tag">当前简历</span>` : ""}
+        </div>
+        <p>${escapeHTML(resume.source)} · 更新于 ${escapeHTML(resume.updatedAt)} · ${records} 条经历记录</p>
+      </div>
+    </div>
+    <div class="workspace-header-right">
+      <div class="completion-meter" aria-label="资料完整度 ${progress.percent}%">
+        <div class="completion-ring" id="completion-ring" style="--progress:${progress.percent}"><span id="completion-percent">${progress.percent}%</span></div>
+        <div><small>资料完整度</small><strong id="completion-fraction">${progress.filled} / ${progress.total} 项</strong></div>
+      </div>
+      <button class="btn btn-secondary" type="button" data-action="open-manager">${icon("i-layers", 16)} 简历管理 <span class="btn-count">${state.resumes.length}</span></button>
+      <button class="btn btn-primary" type="button" data-action="open-upload">${icon("i-upload", 16)} 上传简历</button>
+    </div>
+  </header>`;
+}
+
+function renderSaveBar() {
+  const resume = activeResume();
+  const isConfirmed = resume.status === "confirmed";
+  const label = isConfirmed ? "当前简历已确认" : resume.status === "review" ? "解析完成，等待核对" : "当前为本地草稿";
+  const detail = isConfirmed ? "内容已作为后续填写的资料基准" : "修改后保存草稿，确认后才会成为正式资料";
+  return `<footer class="save-bar" id="save-bar">
+    <div class="save-state ${resume.status}">
+      <span class="save-state-icon">${icon(isConfirmed ? "i-check" : "i-info", 15)}</span>
+      <div><strong>${label}</strong><span>${detail}</span></div>
+    </div>
+    <div class="save-actions">
+      <button class="btn btn-secondary" type="button" data-action="save-draft">保存草稿</button>
+      <button class="btn btn-primary" type="button" data-action="confirm-resume">${icon("i-check", 16)} 确认简历</button>
+    </div>
+  </footer>`;
+}
+
+function renderSelect(item, value, group, recordIndex, label) {
+  const options = item.options || [];
+  const optionsHTML = [`<option value="">未填写</option>`, ...options.map((option) => `<option value="${escapeHTML(option)}" ${option === value ? "selected" : ""}>${escapeHTML(option)}</option>`)].join("");
+  return `<span class="select-shell"><select aria-label="${escapeHTML(label)}" data-field-group="${group}" data-field-key="${item.key}" data-record-index="${recordIndex}">${optionsHTML}</select>${icon("i-chevron-down", 13)}</span>`;
+}
+
+function renderDateField(item, value, group, recordIndex, label) {
+  const isPresent = value === "至今";
+  const [year = "", month = "", day = ""] = isPresent ? [] : String(value || "").split("-");
+  const years = Array.from({ length: 66 }, (_, index) => String(2035 - index));
+  const yearHTML = [`<option value="">年</option>`, ...years.map((item) => `<option value="${item}" ${item === year ? "selected" : ""}>${item}</option>`)].join("");
+  const monthHTML = [`<option value="">月</option>`, ...Array.from({ length: 12 }, (_, index) => String(index + 1)).map((item) => `<option value="${item}" ${Number(item) === Number(month) ? "selected" : ""}>${item}月</option>`)].join("");
+  const dayHTML = [`<option value="">日</option>`, ...Array.from({ length: 31 }, (_, index) => String(index + 1)).map((item) => `<option value="${item}" ${Number(item) === Number(day) ? "selected" : ""}>${item}日</option>`)].join("");
+  return `<div class="date-field ${isPresent ? "is-present" : ""}" data-date-group="${group}" data-date-key="${item.key}" data-record-index="${recordIndex}">
+    <span class="select-shell compact"><select aria-label="${escapeHTML(label)}年份" data-date-part="year" ${isPresent ? "disabled" : ""}>${yearHTML}</select>${icon("i-chevron-down", 12)}</span>
+    <span class="select-shell compact"><select aria-label="${escapeHTML(label)}月份" data-date-part="month" ${isPresent ? "disabled" : ""}>${monthHTML}</select>${icon("i-chevron-down", 12)}</span>
+    <span class="select-shell compact"><select aria-label="${escapeHTML(label)}日期" data-date-part="day" ${isPresent ? "disabled" : ""}>${dayHTML}</select>${icon("i-chevron-down", 12)}</span>
+    ${item.allowPresent ? `<button class="present-toggle ${isPresent ? "active" : ""}" type="button" data-present-toggle aria-pressed="${isPresent}">至今</button>` : ""}
+  </div>`;
+}
+
+function renderRegionField(item, value, group, recordIndex, label) {
+  const region = value && typeof value === "object" ? value : { province: "", city: "", district: "" };
+  return `<div class="region-field" role="group" aria-label="${escapeHTML(label)}">
+    <input data-region-part="province" data-region-group="${group}" data-region-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(region.province)}" placeholder="省 / 直辖市" aria-label="${escapeHTML(label)}省份" />
+    <input data-region-part="city" data-region-group="${group}" data-region-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(region.city)}" placeholder="城市" aria-label="${escapeHTML(label)}城市" />
+    <input data-region-part="district" data-region-group="${group}" data-region-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(region.district)}" placeholder="区 / 县" aria-label="${escapeHTML(label)}区县" />
+  </div>`;
+}
+
+function renderSkillsField(item, value, group, recordIndex) {
+  const skills = splitSkills(value);
+  const chips = skills.length
+    ? skills.map((skill) => `<span class="skill-chip">${escapeHTML(skill)}<button type="button" data-skill-remove="${escapeHTML(skill)}" aria-label="移除 ${escapeHTML(skill)}">${icon("i-x", 12)}</button></span>`).join("")
+    : `<span class="skills-empty">还没有添加技能</span>`;
+  const listId = `skill-options-${recordIndex}`;
+  return `<div class="skills-field" data-skills-group="${group}" data-skills-key="${item.key}" data-record-index="${recordIndex}">
+    <div class="skill-chips">${chips}</div>
+    <div class="skill-add-row">
+      <input data-skill-custom aria-label="添加技能" list="${listId}" placeholder="输入或选择技能，按回车添加" />
+      <button class="icon-btn" type="button" data-skill-add aria-label="添加技能">${icon("i-plus", 15)}</button>
+    </div>
+    <datalist id="${listId}">${SKILL_OPTIONS.map((skill) => `<option value="${skill}"></option>`).join("")}</datalist>
+  </div>`;
+}
+
+function fieldLabel(group, item, record) {
+  if (group === "patents" && item.key === "inventorOrder" && record?.type === "软件著作权（软著）") return "著作权人排名";
+  if (group === "awards" && item.key === "name") return record?.type === "奖学金" ? "奖学金名称" : record?.type === "竞赛奖项" ? "竞赛名称" : record?.type === "荣誉称号" ? "荣誉称号名称" : "奖项名称";
+  if (group === "awards" && item.key === "level") return record?.type === "奖学金" ? "奖学金级别" : record?.type === "竞赛奖项" ? "竞赛级别" : record?.type === "荣誉称号" ? "荣誉级别" : "奖项级别";
+  return item.label;
+}
+
+function renderField(group, item, recordIndex = 0, record = null) {
+  const value = getValue(group, item.key, recordIndex);
+  const label = fieldLabel(group, item, record);
+  const id = `field-${group}-${item.key}-${recordIndex}`;
+  const wide = item.wide || item.type === "textarea" || item.type === "region" || item.type === "skills";
+  let control = "";
+  if (item.type === "select") {
+    control = renderSelect(item, String(value), group, recordIndex, label);
+  } else if (item.type === "languageCertificate") {
+    const language = String(record?.name || "");
+    const options = LANGUAGE_CERTIFICATES[language] || ["其他"];
+    const current = String(value || "");
+    const allOptions = current && !options.includes(current) ? [current, ...options] : options;
+    control = `<span class="select-shell"><select aria-label="${escapeHTML(label)}" data-field-group="${group}" data-field-key="${item.key}" data-record-index="${recordIndex}" ${language ? "" : "disabled"}>
+      <option value="">${language ? "未填写" : "先选择语种"}</option>
+      ${allOptions.map((option) => `<option value="${escapeHTML(option)}" ${option === current ? "selected" : ""}>${escapeHTML(option)}</option>`).join("")}
+    </select>${icon("i-chevron-down", 13)}</span>`;
+  } else if (item.type === "date") {
+    control = renderDateField(item, String(value || ""), group, recordIndex, label);
+  } else if (item.type === "region") {
+    control = renderRegionField(item, value, group, recordIndex, label);
+  } else if (item.type === "skills") {
+    control = renderSkillsField(item, String(value || ""), group, recordIndex);
+  } else if (item.type === "textarea") {
+    control = `<textarea id="${id}" aria-label="${escapeHTML(label)}" rows="${item.rows || 3}" data-field-group="${group}" data-field-key="${item.key}" data-record-index="${recordIndex}" placeholder="请输入${escapeHTML(label)}">${escapeHTML(value)}</textarea>`;
+  } else {
+    const inputType = item.type === "password" ? "password" : item.type === "number" ? "number" : item.type === "tel" ? "tel" : item.type === "email" ? "email" : item.type === "url" ? "url" : "text";
+    const step = item.key === "weight" ? "0.1" : item.key === "height" ? "1" : undefined;
+    control = `<input id="${id}" type="${inputType}" ${step ? `step="${step}"` : ""} aria-label="${escapeHTML(label)}" data-field-group="${group}" data-field-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(value)}" placeholder="请输入${escapeHTML(label)}" autocomplete="off" />`;
+  }
+  return `<div class="form-field ${wide ? "is-wide" : ""}" data-field-path="${group}.${item.key}">
+    <label for="${id}">${escapeHTML(label)}</label>
+    ${control}
+  </div>`;
+}
+
+function renderRecordCard(group, record, index) {
+  const expanded = state.expanded.has(record.id);
+  const copy = recordCopy(group, record);
+  const fields = visibleFields(group, record).map((item) => renderField(group, item, index, record)).join("");
+  return `<article class="record-card ${expanded ? "expanded" : ""}" data-record-card="${record.id}">
+    <header class="record-head">
+      <span class="record-index">${String(index + 1).padStart(2, "0")}</span>
+      <div class="record-summary"><h3>${escapeHTML(copy.title)}</h3><p>${escapeHTML(copy.meta)}</p></div>
+      <div class="record-actions">
+        <button class="record-toggle" type="button" data-action="toggle-record" data-record-id="${record.id}" aria-expanded="${expanded}">${expanded ? "收起" : "编辑"}${icon("i-chevron-down", 14)}</button>
+        <button class="icon-btn danger-hover" type="button" data-action="delete-record" data-group="${group}" data-record-id="${record.id}" aria-label="删除第 ${index + 1} 条记录">${icon("i-trash2", 15)}</button>
+      </div>
+    </header>
+    <div class="record-body" aria-hidden="${!expanded}">
+      <div class="record-body-inner"><div class="field-grid">${fields}</div></div>
+    </div>
+  </article>`;
+}
+
+function renderModule() {
+  const group = activeGroupDef();
+  const resume = activeResume();
+  const count = group.repeatable ? (resume.profile[group.id]?.length || 0) : 0;
+  const addButton = group.repeatable && count > 0 ? `<button class="btn btn-secondary small" type="button" data-action="add-record" data-group="${group.id}">${icon("i-plus", 15)} 添加记录</button>` : "";
+  let body = "";
+  if (group.id === "basic") {
+    body = BASIC_SECTIONS.map((section) => `<section class="form-block">
+      <div class="form-block-title"><span>${section.title}</span><small>${section.fields.length} 个字段</small></div>
+      <div class="field-grid">${section.fields.map((key) => {
+        const item = FIELDS.basic.find((candidate) => candidate.key === key);
+        return renderField("basic", item, 0, resume.profile.basic);
+      }).join("")}</div>
+    </section>`).join("");
+  } else if (group.id === "selfEvaluation") {
+    const value = resume.profile.selfEvaluation || "";
+    body = `<div class="self-eval-card">${renderField("selfEvaluation", FIELDS.selfEvaluation[0], 0)}<span class="char-count" id="self-eval-count">${value.length} / 12000</span></div>`;
+  } else {
+    const records = resume.profile[group.id] || [];
+    body = records.length
+      ? `<div class="record-list">${records.map((record, index) => renderRecordCard(group.id, record, index)).join("")}</div>`
+      : `<div class="empty-module"><span class="empty-module-icon">${icon(group.icon, 28)}</span><h3>尚未添加${group.label}</h3><p>${group.description}</p><button class="btn btn-primary" type="button" data-action="add-record" data-group="${group.id}">${icon("i-plus", 16)} 添加第一条记录</button></div>`;
+  }
+  return `<section class="module-panel" aria-labelledby="module-heading">
+    <header class="module-header">
+      <div class="module-heading"><span class="module-icon">${icon(group.icon, 20)}</span><div><h2 id="module-heading">${group.label}</h2><p>${group.description}</p></div></div>
+      ${addButton}
+    </header>
+    <div class="module-body">${body}</div>
+  </section>`;
+}
+
+function syncParentCount() {
+  if (window.parent !== window) window.parent.postMessage({ type: "resume-demo-count", count: state.resumes.length }, "*");
+}
+
+function renderApp() {
+  const group = activeGroupDef();
+  $("#app").innerHTML = `<div class="app-shell">
+    ${renderSidebar()}
+    <main class="resume-workspace">
+      ${renderWorkspaceHeader()}
+      <div class="module-scroll" id="module-scroll"><div class="module-stage" data-group-stage="${group.id}">${renderModule()}</div></div>
+      ${renderSaveBar()}
+    </main>
+  </div>`;
+  syncParentCount();
+}
+
+function updateChrome() {
+  const rail = $(".field-rail");
+  const header = $("#workspace-header");
+  const bar = $("#save-bar");
+  if (rail) rail.outerHTML = renderSidebar();
+  if (header) header.outerHTML = renderWorkspaceHeader();
+  if (bar) bar.outerHTML = renderSaveBar();
+}
+
+function renderActiveModule(preserveScroll = false) {
+  const scroll = $("#module-scroll");
+  const top = preserveScroll ? scroll?.scrollTop || 0 : 0;
+  const stage = $(".module-stage");
+  if (!stage) return renderApp();
+  stage.outerHTML = `<div class="module-stage" data-group-stage="${activeGroupDef().id}">${renderModule()}</div>`;
+  const nextScroll = $("#module-scroll");
+  if (nextScroll) nextScroll.scrollTop = top;
+  updateChrome();
+}
+
+function getResumeById(id) {
+  return state.resumes.find((resume) => resume.id === id);
+}
+
+function setActiveResume(id) {
+  const resume = getResumeById(id);
+  if (!resume) return;
+  state.activeResumeId = id;
+  state.activeGroup = "basic";
+  state.resumeMenuOpen = false;
+  state.expanded = new Set(GROUPS.filter((group) => group.repeatable).map((group) => resume.profile[group.id]?.[0]?.id).filter(Boolean));
+  renderApp();
+}
+
+const PARSE_STEPS = ["读取简历文件", "提取版式与段落", "识别字段", "生成待核对草稿"];
+
+function basicIdentifiedCount(profile) {
+  return FIELDS.basic.filter((item) => hasValue(profile.basic?.[item.key])).length;
+}
+
+function uploadStats(profile) {
+  return GROUPS.map((group) => {
+    if (group.id === "basic") return { label: group.label, value: `${basicIdentifiedCount(profile)}/${FIELDS.basic.length}`, unit: "项" };
+    if (group.id === "selfEvaluation") return { label: group.label, value: hasValue(profile.selfEvaluation) ? "1" : "0", unit: "项" };
+    return { label: group.label, value: String(profile[group.id]?.length || 0), unit: "条" };
+  });
+}
+
+function renderUploadFile() {
+  const file = state.upload.file;
+  if (!file) return "";
+  return `<div class="upload-file-card">
+    <span class="upload-file-icon">${icon("i-file-text", 20)}</span>
+    <div><strong>${escapeHTML(file.name)}</strong><span>${formatFileSize(file.size)} · 本地文件</span></div>
+    <span class="upload-file-state">${state.upload.step === "ready" ? "待解析" : state.upload.step === "parsing" ? "解析中" : "已解析"}</span>
+  </div>`;
+}
+
+function renderUploadSteps() {
+  return `<ol class="parse-steps">${PARSE_STEPS.map((step, index) => {
+    const status = index < state.upload.stepIndex ? "done" : index === state.upload.stepIndex ? "active" : "";
+    return `<li class="${status}"><span class="parse-step-mark">${index < state.upload.stepIndex ? icon("i-check", 13) : index + 1}</span><span>${step}</span></li>`;
+  }).join("")}</ol>`;
+}
+
+function renderUploadBody() {
+  const upload = state.upload;
+  if (upload.step === "select") {
+    return `<div class="upload-dropzone" id="upload-dropzone">
+      <span class="upload-dropzone-icon">${icon("i-upload", 26)}</span>
+      <h3>上传一份简历开始整理</h3>
+      <p>支持 PDF、DOCX、TXT，单文件不超过 5 MB</p>
+      <label class="btn btn-primary" for="resume-file-input">${icon("i-file-text", 16)} 选择简历文件</label>
+      <input class="sr-only" id="resume-file-input" type="file" accept=".pdf,.docx,.txt" />
+    </div>
+    <button class="example-upload" type="button" data-action="use-example-upload">${icon("i-sparkles", 15)} 没有文件？使用脱敏示例简历</button>
+    ${upload.error ? `<p class="form-error" role="alert">${escapeHTML(upload.error)}</p>` : ""}
+    <div class="modal-note">${icon("i-shield-check", 15)} 文件只在浏览器本地演示，不会上传到服务器。</div>`;
+  }
+  if (upload.step === "ready") {
+    return `${renderUploadFile()}
+      <div class="upload-ready-copy"><strong>准备解析</strong><p>原型会使用脱敏示例结果演示后续字段核对流程，不读取你的真实简历内容。</p></div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-action="upload-reset">重新选择</button><button class="btn btn-primary" type="button" data-action="start-parse">${icon("i-sparkles", 16)} 开始解析</button></div>`;
+  }
+  if (upload.step === "parsing") {
+    return `${renderUploadFile()}
+      <div class="upload-progress"><span>正在识别简历结构</span><strong>${Math.round(((upload.stepIndex + 1) / PARSE_STEPS.length) * 100)}%</strong></div>
+      <div class="upload-progress-track"><i style="width:${Math.round(((upload.stepIndex + 1) / PARSE_STEPS.length) * 100)}%"></i></div>
+      ${renderUploadSteps()}
+      <p class="upload-parse-note">正在将文本整理为 Web 端标准字段，完成后会生成待核对草稿。</p>`;
+  }
+  const profile = upload.parsedProfile || sampleProfile();
+  const stats = uploadStats(profile);
+  return `${renderUploadFile()}
+    <div class="upload-name-field"><label for="upload-resume-name">简历名称</label><input id="upload-resume-name" data-upload-name value="${escapeHTML(upload.name || "导入的简历")}" maxlength="100" /></div>
+    <div class="upload-review-head"><div><strong>解析完成</strong><span>已对齐 Web 端简历字段，生成草稿后仍可逐项补充。</span></div><span class="review-ok">${icon("i-check", 15)} 可核对</span></div>
+    <div class="upload-stats">${stats.map((item) => `<div><span>${item.label}</span><strong>${item.value}</strong><small>${item.unit}</small></div>`).join("")}</div>
+    <div class="modal-note">${icon("i-info", 15)} 解析只生成待核对草稿。缺失字段保持为空，不会根据常识补造信息。</div>
+    <div class="modal-actions"><button class="btn btn-secondary" type="button" data-action="upload-reset">返回重选</button><button class="btn btn-primary" type="button" data-action="confirm-import">${icon("i-check", 16)} 生成待核对草稿</button></div>`;
+}
+
+function renderUploadModal() {
+  const steps = { select: ["上传简历", "选择本地简历或以示例开始。"], ready: ["准备解析", "确认文件后开始识别。"], parsing: ["正在解析", "正在提取结构并识别字段。"], review: ["核对解析结果", "确认简历名称和识别范围。"] };
+  const [title, subtitle] = steps[state.upload.step] || steps.select;
+  return `<div class="modal-backdrop" data-modal-backdrop>
+    <section class="modal-card upload-modal" role="dialog" aria-modal="true" aria-labelledby="upload-title">
+      <header class="modal-head"><div><h2 id="upload-title">${title}</h2><p>${subtitle}</p></div><button class="icon-btn" type="button" data-action="close-modal" aria-label="关闭上传窗口">${icon("i-x", 18)}</button></header>
+      <div class="modal-body">${renderUploadBody()}</div>
+    </section>
+  </div>`;
+}
+
+function resumeRecordCount(resume) {
+  return GROUPS.filter((group) => group.repeatable).reduce((sum, group) => sum + (resume.profile[group.id]?.length || 0), 0);
+}
+
+function renderManagerDrawer() {
+  const items = state.resumes.map((resume) => {
+    const progress = resumeCompletion(resume);
+    const active = resume.id === state.activeResumeId;
+    return `<article class="manager-resume-card ${active ? "active" : ""}">
+      <div class="manager-resume-main">
+        <span class="manager-doc">${icon("i-file-text", 19)}</span>
+        <div class="manager-resume-copy"><div class="manager-title-line"><h3>${escapeHTML(resume.name)}</h3>${statusBadge(resume.status)}${active ? `<span class="active-resume-tag">当前</span>` : ""}</div><p>${escapeHTML(resume.source)} · ${escapeHTML(resume.updatedAt)}</p></div>
+      </div>
+      <div class="manager-progress-row"><div class="mini-progress"><i style="width:${progress.percent}%"></i></div><span>${progress.percent}%</span><small>${resumeRecordCount(resume)} 条经历记录</small></div>
+      <div class="manager-card-actions">
+        ${active ? "" : `<button class="text-action" type="button" data-action="select-resume" data-resume-id="${resume.id}">${icon("i-check", 14)} 设为当前</button>`}
+        <button class="text-action" type="button" data-action="rename-resume" data-resume-id="${resume.id}">${icon("i-pencil", 14)} 重命名</button>
+        <button class="text-action" type="button" data-action="duplicate-resume" data-resume-id="${resume.id}">${icon("i-copy", 14)} 复制</button>
+        <button class="text-action danger" type="button" data-action="delete-resume" data-resume-id="${resume.id}">${icon("i-trash2", 14)} 删除</button>
+      </div>
+    </article>`;
+  }).join("");
+  return `<div class="drawer-backdrop" data-modal-backdrop>
+    <aside class="manager-drawer" role="dialog" aria-modal="true" aria-labelledby="manager-title">
+      <header class="drawer-head"><div><h2 id="manager-title">简历管理</h2><p>${state.resumes.length} 份简历 · 分别维护不同投递方向</p></div><button class="icon-btn" type="button" data-action="close-modal" aria-label="关闭简历管理">${icon("i-x", 18)}</button></header>
+      <div class="drawer-tools"><button class="btn btn-primary" type="button" data-action="open-upload">${icon("i-upload", 16)} 上传新简历</button><button class="btn btn-secondary" type="button" data-action="new-resume">${icon("i-plus", 16)} 新建空白简历</button></div>
+      <div class="manager-list">${items}</div>
+      <div class="drawer-footnote">${icon("i-info", 14)} 演示数据已脱敏，仅保存在当前浏览器会话。</div>
+    </aside>
+  </div>`;
+}
+
+function renderInputModal(type, resume = null) {
+  const isRename = type === "rename";
+  const title = isRename ? "重命名简历" : "新建空白简历";
+  const value = isRename ? resume?.name || "" : "";
+  const formId = isRename ? "rename-resume-form" : "new-resume-form";
+  return `<div class="modal-backdrop" data-modal-backdrop>
+    <section class="modal-card compact-modal" role="dialog" aria-modal="true" aria-labelledby="small-modal-title">
+      <header class="modal-head"><div><h2 id="small-modal-title">${title}</h2><p>${isRename ? "修改当前简历名称。" : "创建一份空白草稿，再按模块补充资料。"}</p></div><button class="icon-btn" type="button" data-action="close-modal" aria-label="关闭">${icon("i-x", 18)}</button></header>
+      <div class="modal-body"><form id="${formId}" ${isRename ? `data-resume-id="${resume?.id || ""}"` : ""}>
+        <div class="form-field is-wide"><label for="resume-modal-name">简历名称</label><input id="resume-modal-name" name="name" value="${escapeHTML(value)}" maxlength="100" placeholder="例如：AI 产品经理 · 校招版" autofocus /></div>
+        <div class="modal-actions"><button class="btn btn-secondary" type="button" data-action="close-modal">取消</button><button class="btn btn-primary" type="submit">${isRename ? "保存名称" : "创建草稿"}</button></div>
+      </form></div>
+    </section>
+  </div>`;
+}
+
+function renderConfirmModal(type, payload) {
+  const isResume = type === "delete-resume";
+  const title = isResume ? "删除这份简历？" : "删除这条记录？";
+  const copy = isResume
+    ? `确认删除“${escapeHTML(payload.name)}”？这份简历中的全部模块内容都会移除。`
+    : `确认删除这条${escapeHTML(GROUPS.find((group) => group.id === payload.group)?.label || "记录")}？删除后不能恢复。`;
+  const confirmAction = isResume ? "confirm-delete-resume" : "confirm-delete-record";
+  return `<div class="modal-backdrop" data-modal-backdrop>
+    <section class="modal-card compact-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <header class="modal-head"><div><h2 id="confirm-title">${title}</h2></div><button class="icon-btn" type="button" data-action="close-modal" aria-label="关闭">${icon("i-x", 18)}</button></header>
+      <div class="modal-body"><p class="confirm-copy">${copy}</p><div class="modal-actions"><button class="btn btn-secondary" type="button" data-action="close-modal">保留</button><button class="btn btn-danger" type="button" data-action="${confirmAction}" ${isResume ? `data-resume-id="${payload.id}"` : `data-group="${payload.group}" data-record-id="${payload.recordId}"`}>确认删除</button></div></div>
+    </section>
+  </div>`;
+}
+
+function renderModal() {
+  const root = $("#modal-root");
+  if (!state.modal) { root.innerHTML = ""; return; }
+  let html = "";
+  if (state.modal.type === "upload") html = renderUploadModal();
+  else if (state.modal.type === "manager") html = renderManagerDrawer();
+  else if (state.modal.type === "new") html = renderInputModal("new");
+  else if (state.modal.type === "rename") html = renderInputModal("rename", getResumeById(state.modal.resumeId));
+  else if (state.modal.type === "delete-resume") html = renderConfirmModal("delete-resume", getResumeById(state.modal.resumeId));
+  else if (state.modal.type === "delete-record") html = renderConfirmModal("delete-record", state.modal);
+  root.innerHTML = html;
+  if (state.modal.type === "new" || state.modal.type === "rename") {
+    window.requestAnimationFrame(() => $("#resume-modal-name")?.focus());
+  }
+}
+
+function closeModal(immediate = false) {
+  const root = $("#modal-root");
+  const backdrop = root.firstElementChild;
+  if (!backdrop || immediate) {
+    root.innerHTML = "";
+    state.modal = null;
+    state.upload.seq += 1;
+    return;
+  }
+  backdrop.classList.add("is-closing");
+  state.upload.seq += 1;
+  window.setTimeout(() => { root.innerHTML = ""; state.modal = null; }, 190);
+}
+
+function showToast(message) {
+  const toast = $("#toast");
+  toast.innerHTML = `<span class="toast-icon">${icon("i-check", 14)}</span><span>${escapeHTML(message)}</span><i></i>`;
+  toast.classList.remove("show");
+  void toast.offsetWidth;
+  toast.classList.add("show");
+  window.clearTimeout(state.toastTimer);
+  state.toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2800);
+}
+
+function resetUpload() {
+  state.upload.seq += 1;
+  state.upload = { step: "select", file: null, error: "", stepIndex: 0, name: "", parsedProfile: null, seq: state.upload.seq };
+}
+
+function prepareUpload(file) {
+  if (!file) return;
+  const valid = /\.(pdf|docx|txt)$/i.test(file.name);
+  if (!valid) { state.upload.error = "仅支持 PDF、DOCX、TXT 文件。"; state.upload.step = "select"; renderModal(); return; }
+  if (file.size > 5 * 1024 * 1024) { state.upload.error = "文件超过 5 MB，请压缩后重试。"; state.upload.step = "select"; renderModal(); return; }
+  state.upload.file = { name: file.name, size: file.size };
+  state.upload.error = "";
+  state.upload.step = "ready";
+  renderModal();
+}
+
+function beginParse() {
+  if (!state.upload.file) return;
+  const seq = ++state.upload.seq;
+  state.upload.step = "parsing";
+  state.upload.stepIndex = 0;
+  renderModal();
+  [450, 900, 1350].forEach((delay, index) => {
+    window.setTimeout(() => {
+      if (state.upload.seq !== seq || state.modal?.type !== "upload") return;
+      state.upload.stepIndex = index + 1;
+      renderModal();
+    }, delay);
+  });
+  window.setTimeout(() => {
+    if (state.upload.seq !== seq || state.modal?.type !== "upload") return;
+    state.upload.stepIndex = PARSE_STEPS.length - 1;
+    state.upload.parsedProfile = sampleProfile();
+    state.upload.name = state.upload.file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "导入的简历";
+    state.upload.step = "review";
+    renderModal();
+  }, 1700);
+}
+
+function markResumeEdited() {
+  const resume = activeResume();
+  if (resume.status === "confirmed") resume.status = "draft";
+  resume.dirty = true;
+  resume.updatedAt = "刚刚";
+}
+
+function updateSkillsDom(container, value) {
+  const next = renderSkillsField(
+    FIELDS.basic.find((item) => item.key === "skills"),
+    value,
+    container.dataset.skillsGroup,
+    Number(container.dataset.recordIndex || 0),
+  );
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = next;
+  container.replaceWith(wrapper.firstElementChild);
+}
+
+function addSkillFrom(container) {
+  const input = $("[data-skill-custom]", container);
+  const skill = input?.value.trim();
+  if (!skill) return;
+  const group = container.dataset.skillsGroup;
+  const key = container.dataset.skillsKey;
+  const index = Number(container.dataset.recordIndex || 0);
+  const skills = splitSkills(getValue(group, key, index));
+  if (!skills.includes(skill)) skills.push(skill);
+  const value = skills.join("、");
+  setValue(group, key, value, index);
+  updateSkillsDom(container, value);
+  updateChrome();
+}
+
+function refreshRail() {
+  const rail = $(".field-rail");
+  if (rail) rail.outerHTML = renderSidebar();
+}
+
+function createResumeFromProfile(profile, name, source, status = "review") {
+  const resume = {
+    id: `resume-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name: name.trim() || "未命名简历",
+    status,
+    updatedAt: "刚刚",
+    source,
+    profile: structuredClone(profile),
+    dirty: false,
+  };
+  state.resumes.unshift(resume);
+  state.activeResumeId = resume.id;
+  state.activeGroup = "basic";
+  state.expanded = new Set(GROUPS.filter((group) => group.repeatable).map((group) => resume.profile[group.id]?.[0]?.id).filter(Boolean));
+  return resume;
+}
+
+function duplicateResume(resume) {
+  const copy = structuredClone(resume);
+  copy.id = `resume-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  copy.name = `${resume.name} · 副本`.slice(0, 100);
+  copy.status = "draft";
+  copy.updatedAt = "刚刚";
+  copy.source = `复制自 ${resume.name}`;
+  copy.dirty = false;
+  GROUPS.filter((group) => group.repeatable).forEach((group) => {
+    copy.profile[group.id] = (copy.profile[group.id] || []).map((record, index) => ({ ...record, id: `${copy.id}-${group.id}-${index}` }));
+  });
+  const index = state.resumes.findIndex((item) => item.id === resume.id);
+  state.resumes.splice(index + 1, 0, copy);
+  state.activeResumeId = copy.id;
+  state.activeGroup = "basic";
+  state.expanded = new Set(GROUPS.filter((group) => group.repeatable).map((group) => copy.profile[group.id]?.[0]?.id).filter(Boolean));
+  return copy;
+}
+
+document.addEventListener("click", (event) => {
+  const target = event.target;
+  const backdrop = target.closest("[data-modal-backdrop]");
+  if (backdrop && target === backdrop) { closeModal(); return; }
+
+  if (state.resumeMenuOpen && !target.closest(".resume-switcher")) {
+    state.resumeMenuOpen = false;
+    refreshRail();
+  }
+
+  const groupButton = target.closest("[data-group-id]");
+  if (groupButton) {
+    state.activeGroup = groupButton.dataset.groupId;
+    state.resumeMenuOpen = false;
+    renderApp();
+    $("#module-scroll")?.scrollTo({ top: 0 });
+    return;
+  }
+
+  const removeSkill = target.closest("[data-skill-remove]");
+  if (removeSkill) {
+    const container = removeSkill.closest(".skills-field");
+    const group = container.dataset.skillsGroup;
+    const key = container.dataset.skillsKey;
+    const index = Number(container.dataset.recordIndex || 0);
+    const next = splitSkills(getValue(group, key, index)).filter((skill) => skill !== removeSkill.dataset.skillRemove);
+    const value = next.join("、");
+    setValue(group, key, value, index);
+    updateSkillsDom(container, value);
+    updateChrome();
+    return;
+  }
+
+  if (target.closest("[data-skill-add]")) {
+    const container = target.closest(".skills-field");
+    if (container) addSkillFrom(container);
+    return;
+  }
+
+  const presentToggle = target.closest("[data-present-toggle]");
+  if (presentToggle) {
+    const dateField = presentToggle.closest(".date-field");
+    const group = dateField.dataset.dateGroup;
+    const key = dateField.dataset.dateKey;
+    const index = Number(dateField.dataset.recordIndex || 0);
+    const nextPresent = presentToggle.getAttribute("aria-pressed") !== "true";
+    setValue(group, key, nextPresent ? "至今" : "", index);
+    dateField.classList.toggle("is-present", nextPresent);
+    presentToggle.classList.toggle("active", nextPresent);
+    presentToggle.setAttribute("aria-pressed", String(nextPresent));
+    $$("select", dateField).forEach((select) => { select.disabled = nextPresent; if (!nextPresent) select.value = ""; });
+    updateChrome();
+    return;
+  }
+
+  const actionEl = target.closest("[data-action]");
+  if (!actionEl) return;
+  const action = actionEl.dataset.action;
+
+  if (action === "close-modal") { closeModal(); return; }
+  if (action === "toggle-resume-menu") {
+    state.resumeMenuOpen = !state.resumeMenuOpen;
+    refreshRail();
+    return;
+  }
+  if (action === "pick-resume") {
+    setActiveResume(actionEl.dataset.resumeId);
+    return;
+  }
+  if (action === "select-resume") {
+    closeModal(true);
+    setActiveResume(actionEl.dataset.resumeId);
+    return;
+  }
+  if (action === "open-manager") {
+    state.resumeMenuOpen = false;
+    state.modal = { type: "manager" };
+    renderModal();
+    return;
+  }
+  if (action === "open-upload") {
+    resetUpload();
+    state.modal = { type: "upload" };
+    renderModal();
+    return;
+  }
+  if (action === "new-resume") {
+    state.modal = { type: "new" };
+    renderModal();
+    return;
+  }
+  if (action === "rename-resume") {
+    state.modal = { type: "rename", resumeId: actionEl.dataset.resumeId };
+    renderModal();
+    return;
+  }
+  if (action === "duplicate-resume") {
+    const source = getResumeById(actionEl.dataset.resumeId);
+    if (!source) return;
+    const copy = duplicateResume(source);
+    renderApp();
+    state.modal = { type: "manager" };
+    renderModal();
+    showToast(`已复制为“${copy.name}”`);
+    return;
+  }
+  if (action === "delete-resume") {
+    state.modal = { type: "delete-resume", resumeId: actionEl.dataset.resumeId };
+    renderModal();
+    return;
+  }
+  if (action === "delete-record") {
+    state.modal = { type: "delete-record", group: actionEl.dataset.group, recordId: actionEl.dataset.recordId };
+    renderModal();
+    return;
+  }
+  if (action === "toggle-record") {
+    const id = actionEl.dataset.recordId;
+    const card = actionEl.closest(".record-card");
+    const next = !state.expanded.has(id);
+    if (next) state.expanded.add(id); else state.expanded.delete(id);
+    card.classList.toggle("expanded", next);
+    actionEl.setAttribute("aria-expanded", String(next));
+    actionEl.innerHTML = `${next ? "收起" : "编辑"}${icon("i-chevron-down", 14)}`;
+    const body = $(".record-body", card);
+    if (body) body.setAttribute("aria-hidden", String(!next));
+    return;
+  }
+  if (action === "add-record") {
+    const group = actionEl.dataset.group;
+    const resume = activeResume();
+    const record = emptyRecord(group);
+    resume.profile[group].push(record);
+    markResumeEdited();
+    state.expanded.add(record.id);
+    renderActiveModule(true);
+    window.setTimeout(() => {
+      const card = $(`[data-record-card="${record.id}"]`);
+      card?.scrollIntoView({ behavior: "smooth", block: "center" });
+      $("[data-action='toggle-record']", card)?.focus({ preventScroll: true });
+    }, 60);
+    showToast(`已添加${GROUPS.find((item) => item.id === group)?.label || "记录"}记录`);
+    return;
+  }
+  if (action === "confirm-delete-record") {
+    const group = actionEl.dataset.group;
+    const id = actionEl.dataset.recordId;
+    const resume = activeResume();
+    resume.profile[group] = (resume.profile[group] || []).filter((record) => record.id !== id);
+    state.expanded.delete(id);
+    markResumeEdited();
+    closeModal(true);
+    renderActiveModule(true);
+    showToast("记录已删除");
+    return;
+  }
+  if (action === "confirm-delete-resume") {
+    if (state.resumes.length <= 1) { showToast("至少保留一份简历"); return; }
+    const id = actionEl.dataset.resumeId;
+    state.resumes = state.resumes.filter((resume) => resume.id !== id);
+    if (state.activeResumeId === id) {
+      state.activeResumeId = state.resumes[0].id;
+      state.activeGroup = "basic";
+    }
+    state.modal = { type: "manager" };
+    renderApp();
+    renderModal();
+    showToast("简历已删除");
+    return;
+  }
+  if (action === "save-draft") {
+    const resume = activeResume();
+    resume.status = "draft";
+    resume.dirty = false;
+    resume.updatedAt = "刚刚";
+    renderApp();
+    showToast("已保存为草稿");
+    return;
+  }
+  if (action === "confirm-resume") {
+    const resume = activeResume();
+    if (!String(resume.profile.basic.fullName || "").trim()) {
+      state.activeGroup = "basic";
+      renderApp();
+      showToast("请先补充姓名并核对基本信息");
+      return;
+    }
+    resume.status = "confirmed";
+    resume.dirty = false;
+    resume.updatedAt = "刚刚";
+    state.activeResumeId = resume.id;
+    renderApp();
+    showToast("简历已确认，并设为当前简历");
+    return;
+  }
+  if (action === "use-example-upload") {
+    state.upload.file = { name: "林知夏_AI产品经理_校招简历.pdf", size: 486000 };
+    state.upload.error = "";
+    state.upload.step = "ready";
+    renderModal();
+    return;
+  }
+  if (action === "upload-reset") {
+    resetUpload();
+    renderModal();
+    return;
+  }
+  if (action === "start-parse") {
+    beginParse();
+    return;
+  }
+  if (action === "confirm-import") {
+    if (!state.upload.parsedProfile) return;
+    const name = String($("#upload-resume-name")?.value || state.upload.name || "导入的简历").trim();
+    const file = state.upload.file;
+    const resume = createResumeFromProfile(state.upload.parsedProfile, name, `上传解析 · ${file?.name || "示例简历"}`);
+    state.upload.seq += 1;
+    state.modal = null;
+    renderModal();
+    renderApp();
+    showToast("已生成待核对草稿，可逐项补充信息");
+    return;
+  }
+});
+
+document.addEventListener("input", (event) => {
+  const target = event.target;
+  if (target.matches("[data-field-key]") && target.tagName !== "SELECT") {
+    const group = target.dataset.fieldGroup;
+    const key = target.dataset.fieldKey;
+    const index = Number(target.dataset.recordIndex || 0);
+    setValue(group, key, target.value, index);
+    if (group === "selfEvaluation") {
+      const counter = $("#self-eval-count");
+      if (counter) counter.textContent = `${target.value.length} / 12000`;
+    }
+    updateChrome();
+    return;
+  }
+  if (target.matches("[data-region-part]")) {
+    const group = target.dataset.regionGroup;
+    const key = target.dataset.regionKey;
+    const index = Number(target.dataset.recordIndex || 0);
+    const current = getValue(group, key, index);
+    setValue(group, key, { ...(current && typeof current === "object" ? current : {}), [target.dataset.regionPart]: target.value }, index);
+    updateChrome();
+    return;
+  }
+  if (target.matches("[data-upload-name]")) {
+    state.upload.name = target.value;
+  }
+});
+
+document.addEventListener("change", (event) => {
+  const target = event.target;
+  if (target.id === "resume-file-input") {
+    prepareUpload(target.files?.[0]);
+    return;
+  }
+  if (target.matches("[data-date-part]")) {
+    const dateField = target.closest(".date-field");
+    const group = dateField.dataset.dateGroup;
+    const key = dateField.dataset.dateKey;
+    const index = Number(dateField.dataset.recordIndex || 0);
+    const year = $('[data-date-part="year"]', dateField)?.value || "";
+    const month = $('[data-date-part="month"]', dateField)?.value || "";
+    const day = $('[data-date-part="day"]', dateField)?.value || "";
+    const parts = [year, month ? month.padStart(2, "0") : "", day && month ? day.padStart(2, "0") : ""].filter(Boolean);
+    setValue(group, key, parts.join("-"), index);
+    updateChrome();
+    return;
+  }
+  if (target.matches("select[data-field-key]")) {
+    const group = target.dataset.fieldGroup;
+    const key = target.dataset.fieldKey;
+    const index = Number(target.dataset.recordIndex || 0);
+    setValue(group, key, target.value, index);
+    if (group === "languages" && key === "name") {
+      setValue(group, "certificate", "", index);
+      setValue(group, "score", "", index);
+      renderActiveModule(true);
+      return;
+    }
+    if (key === "type" && (group === "awards" || group === "patents")) {
+      renderActiveModule(true);
+      return;
+    }
+    updateChrome();
+  }
+});
+
+document.addEventListener("submit", (event) => {
+  if (event.target.id === "new-resume-form") {
+    event.preventDefault();
+    const name = String(new FormData(event.target).get("name") || "").trim();
+    if (!name) return;
+    const resume = createResumeFromProfile(emptyProfile(), name, "新建空白简历", "draft");
+    state.modal = null;
+    renderModal();
+    renderApp();
+    showToast(`已创建“${resume.name}”`);
+    return;
+  }
+  if (event.target.id === "rename-resume-form") {
+    event.preventDefault();
+    const id = event.target.dataset.resumeId;
+    const resume = getResumeById(id);
+    const name = String(new FormData(event.target).get("name") || "").trim();
+    if (!resume || !name) return;
+    resume.name = name.slice(0, 100);
+    resume.updatedAt = "刚刚";
+    state.modal = { type: "manager" };
+    renderApp();
+    renderModal();
+    showToast("简历名称已更新");
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    if (state.modal) { closeModal(); return; }
+    if (state.resumeMenuOpen) { state.resumeMenuOpen = false; refreshRail(); }
+    return;
+  }
+  if (event.key === "Enter" && event.target.matches("[data-skill-custom]")) {
+    event.preventDefault();
+    const container = event.target.closest(".skills-field");
+    if (container) addSkillFrom(container);
+  }
+});
+
+document.addEventListener("dragover", (event) => {
+  if (state.modal?.type !== "upload" || state.upload.step !== "select") return;
+  const dropzone = event.target.closest("#upload-dropzone");
+  if (!dropzone) return;
+  event.preventDefault();
+  dropzone.classList.add("is-dragging");
+});
+
+document.addEventListener("dragleave", (event) => {
+  const dropzone = event.target.closest?.("#upload-dropzone");
+  if (dropzone && !dropzone.contains(event.relatedTarget)) dropzone.classList.remove("is-dragging");
+});
+
+document.addEventListener("drop", (event) => {
+  if (state.modal?.type !== "upload" || state.upload.step !== "select") return;
+  const dropzone = event.target.closest("#upload-dropzone");
+  if (!dropzone) return;
+  event.preventDefault();
+  dropzone.classList.remove("is-dragging");
+  prepareUpload(event.dataTransfer?.files?.[0]);
+});
+
+renderApp();
