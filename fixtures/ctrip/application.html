@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>携程集团招聘官网</title>
+<style>
+  body { margin: 0; font-family: -apple-system, "PingFang SC", sans-serif; color: #222; }
+  .editCVContainer { max-width: 1180px; margin: 0 auto; padding: 16px 20px 90px; }
+  .uploadArea { border: 1px dashed #cfd7e3; padding: 10px 12px; margin-bottom: 18px; color: #667085; }
+  .ant-upload-drag { display: inline-block; padding: 4px 8px; }
+  .ant-row { display: flex; flex-wrap: wrap; gap: 16px; }
+  .ant-col-12 { width: calc(50% - 8px); box-sizing: border-box; }
+  .ant-col-24 { width: 100%; box-sizing: border-box; }
+  .ant-col > div:first-child { margin-bottom: 6px; color: #333; }
+  .ant-col > div:first-child span { color: #ff4d4f; margin-right: 4px; }
+  .ant-form-item { margin-bottom: 14px; }
+  .ant-form-item-row { display: block; }
+  .ant-form-item-control { display: block; }
+  .ant-input, .ant-select-selector, .ant-picker { width: 100%; box-sizing: border-box; border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 8px; background: #fff; }
+  textarea.ant-input { min-height: 70px; }
+  .ant-select { position: relative; }
+  .ant-select-selector { display: flex; align-items: center; min-height: 30px; gap: 4px; }
+  .ant-select-selection-search { flex: 1; min-width: 0; }
+  .ant-select-selection-search-input { width: 100%; border: 0; outline: 0; background: transparent; padding: 0; }
+  .ant-select-selection-item { display: inline-block; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ant-select-selection-placeholder { color: #aaa; }
+  .ant-select-arrow { color: #999; }
+  .ant-picker { display: flex; align-items: center; justify-content: space-between; }
+  .ant-picker-input { flex: 1; }
+  .ant-picker-input input { width: 100%; border: 0; outline: 0; background: transparent; }
+  .ant-picker-suffix { color: #999; }
+  .ant-form-item-has-error .ant-input, .ant-form-item-has-error .ant-select-selector, .ant-form-item-has-error .ant-picker { border-color: #ff4d4f; }
+  .ant-form-item-explain-error { color: #ff4d4f; font-size: 12px; min-height: 0; }
+  .moduleBlock { border-top: 1px solid #eceff3; padding: 18px 0 4px; }
+  .titles { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+  .reSubBlock { display: block; }
+  .blockContainer { border: 1px solid #eef1f5; border-radius: 6px; padding: 12px; margin-bottom: 12px; position: relative; }
+  .delIcon { position: absolute; top: 8px; right: 10px; color: #287dfa; cursor: pointer; font-size: 12px; }
+  .eduBtns { margin: 6px 0 10px; }
+  .eduAddBtn { border: 1px solid #d9d9d9; background: #fff; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+  .editBar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #eceff3; padding: 12px 20px; }
+  .editBtn { max-width: 1180px; margin: 0 auto; display: flex; justify-content: flex-end; gap: 12px; }
+  .btnCancel, .btnSubmit { padding: 6px 18px; border-radius: 4px; border: 1px solid #d9d9d9; background: #fff; cursor: pointer; }
+  .btnSubmit { background: #1677ff; border-color: #1677ff; color: #fff; }
+  .ant-select-dropdown, .ant-picker-dropdown { position: absolute; z-index: 9999; width: 280px; min-height: 30px; background: #fff; border: 1px solid #d9d9d9; box-shadow: 0 4px 14px rgba(0,0,0,.12); padding: 4px; box-sizing: border-box; }
+  .ant-select-item-option { padding: 6px 8px; cursor: pointer; }
+  .ant-select-item-option:hover, .ant-select-item-option-active { background: #f3f7ff; }
+  .ant-picker-panel { display: block; }
+  .ant-picker-header { display: flex; align-items: center; justify-content: space-between; padding: 4px; }
+  .ant-picker-header-view button { border: 0; background: transparent; cursor: pointer; color: #333; padding: 2px 4px; }
+  .ant-picker-header-super-prev-btn, .ant-picker-header-super-next-btn, .ant-picker-header-prev-btn, .ant-picker-header-next-btn { border: 0; background: transparent; cursor: pointer; }
+  .ant-picker-body { padding: 4px; }
+  .ant-picker-content { border-collapse: collapse; width: 100%; }
+  .ant-picker-content td, .ant-picker-content th { padding: 2px; text-align: center; }
+  .ant-picker-cell-in-view .ant-picker-cell-inner { display: inline-block; min-width: 24px; padding: 3px 4px; cursor: pointer; border-radius: 3px; }
+  .ant-picker-cell-in-view:hover .ant-picker-cell-inner { background: #f3f7ff; }
+  .ant-picker-cell-disabled .ant-picker-cell-inner { color: #ccc; cursor: not-allowed; }
+  .ant-picker-footer { text-align: center; padding: 4px; }
+  .ant-picker-today-btn { border: 0; background: transparent; color: #1677ff; cursor: pointer; }
+  .school-selector-custom-panel { padding: 8px; }
+  .school-selector-custom-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="editCVContainer">
+  <div class="uploadArea">
+    <div class="ant-upload ant-upload-drag" data-upload="resume">
+      <span>将文件拖放到此处 或 选择文件</span>
+      <input type="file" accept=".pdf,.doc,.docx">
+    </div>
+  </div>
+  <form id="basicInfo" class="ant-form ant-form-horizontal"></form>
+  <div class="editBar">
+    <div class="editBtn">
+      <button type="button" class="ant-btn ant-btn-default btnCancel">取 消</button>
+      <button type="button" class="ant-btn ant-btn-primary btnSubmit">保 存</button>
+    </div>
+  </div>
+</div>
+<script src="ctrip-fixture.js"></script>
+</body>
+</html>

@@ -221,6 +221,67 @@ while (Date.now() < deadline) {
 // Ant Design 4 renders `.ant-form-item` without `.ant-row`; keep the audit read-only and shared by both report paths.
 const readDom = () => page.evaluate(() => {
   const clean = value => (value || '').replace(/\s+/g, ' ').trim()
+  const ctripForm = document.querySelector('.editCVContainer form#basicInfo')
+  if (ctripForm) {
+    return [...ctripForm.querySelectorAll('.ant-col')].filter(col => {
+      if (!col.offsetParent) return false
+      const wrap = col.firstElementChild
+      if (!wrap || wrap.classList.contains('ant-form-item') || wrap.classList.contains('ant-row')) return false
+      let label = ''
+      for (const node of wrap.childNodes) {
+        if (node.nodeType === 3) label += node.textContent || ''
+        else if (node.nodeType === 1 && node.tagName === 'SPAN' && node.children.length === 0) label += node.textContent || ''
+      }
+      return !!clean(label).replace(/^\*\s*/, '') && !!col.querySelector('.ant-form-item')
+    }).map(col => {
+      const wrap = col.firstElementChild
+      let label = ''
+      let required = false
+      for (const node of wrap.childNodes) {
+        if (node.nodeType === 3) label += node.textContent || ''
+        else if (node.nodeType === 1 && node.tagName === 'SPAN' && node.children.length === 0) {
+          if (clean(node.textContent) === '*') required = true
+          else label += node.textContent || ''
+        }
+      }
+      label = clean(label).replace(/[：:]\s*$/, '')
+      const controls = []
+      const phone = col.querySelector('#phoneNumber, input[type="tel"]')
+      if (phone) controls.push(phone)
+      else {
+        for (const select of col.querySelectorAll('.ant-select')) controls.push(select)
+        for (const input of col.querySelectorAll('.ant-picker-input input')) controls.push(input)
+        for (const textarea of col.querySelectorAll('textarea')) controls.push(textarea)
+        for (const input of col.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="radio"]):not([type="search"])')) {
+          if (!input.closest('.ant-select,.ant-picker')) controls.push(input)
+        }
+      }
+      const readControl = control => {
+        if (control.matches('.ant-select')) {
+          const selected = control.querySelector('.ant-select-selection-item')
+          return clean(selected?.getAttribute('title') || selected?.textContent || '')
+        }
+        if (control.matches('input,textarea')) return clean(control.value)
+        return ''
+      }
+      const values = controls.map(readControl)
+      const allFilled = controls.length > 0 && values.every(Boolean)
+      const errorNode = col.querySelector('.ant-form-item-explain-error')
+      const hasError = !!errorNode || !!col.querySelector('.ant-form-item-has-error')
+      const error = hasError ? (clean(errorNode?.textContent) || '表单校验未通过') : null
+      const disabled = controls.length > 0 && controls.every(control => control.matches('input,textarea')
+        ? control.disabled
+        : control.classList.contains('ant-select-disabled') || control.classList.contains('ant-picker-disabled'))
+      return {
+        label,
+        required,
+        value: allFilled ? 'present' : '',
+        error,
+        disabled,
+        control: controls.map(control => control.matches('.ant-select') ? 'ant-select' : control.matches('textarea') ? 'textarea' : `input${control.id ? '#' + control.id : ''}`).join('+') || null,
+      }
+    }).filter(row => row.label)
+  }
   const visible = element => !!element && !!element.getClientRects().length && !element.closest('[hidden],[aria-hidden="true"]')
   const isDisabled = element => !!element.disabled || element.getAttribute('aria-disabled') === 'true' || element.classList.contains('ant-select-disabled') || element.classList.contains('ant-picker-disabled') || element.classList.contains('ant-cascader-picker-disabled') || (element.classList.contains('is-disabled') && element.matches('.el-select,.el-input,.el-date-editor'))
   const labelOf = row => {
