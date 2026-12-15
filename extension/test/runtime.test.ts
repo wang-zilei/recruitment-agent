@@ -7,7 +7,7 @@ import { actionAllowed, forbiddenControl, safeAddButton, scrubSnapshot } from '.
 import { excludedPage } from '../src/detector.js'
 import { matchPath, planOffline } from '../src/planner.js'
 import { localOption } from '../src/executor.js'
-import { feishuRecordCanAdvance, recordTaskCanAdvance, siteFieldFailureContinues, summarize } from '../src/runtime.js'
+import { feishuRecordCanAdvance, pendingManualResults, recordTaskCanAdvance, siteFieldFailureContinues, summarize } from '../src/runtime.js'
 import { isRecordGateLabel, isRecordContainer, compoundDateType, readBinding } from '../src/capture.js'
 import { mokaCaptureAdapter, mokaDateGroupKind } from '../src/platforms/moka/index.js'
 
@@ -28,6 +28,22 @@ test('safety allows business combobox but refuses ordinary buttons and dangerous
   assert.equal(forbiddenControl(documentLike('button', { type: 'button', role: 'checkbox' }), '同意隐私条款'), true)
   assert.equal(forbiddenControl(documentLike('input', { type: 'text', autocomplete: 'new_password' }), '姓名'), false)
   assert.equal(forbiddenControl(documentLike('input', { type: 'password', autocomplete: 'current-password' }), '密码'), true)
+})
+
+test('replanned fields append manual results once and keep explicit reasons', () => {
+  const page = snapshot({})
+  page.fields = [
+    field({ fieldId: 'new:manual', label: '曾经休学', controlType: 'radio' }),
+    field({ fieldId: 'new:action', label: '专业', controlType: 'text' }),
+    field({ fieldId: 'new:add', label: '添加经历', controlType: 'text', semanticRole: 'add_record' }),
+  ]
+  const plan = fillPlanSchema.parse({
+    status: 'values_ready', modelMode: 'rules', manualFields: [{ fieldId: 'new:manual', reason: 'no_profile_source' }],
+    actions: [{ actionId: 'set_text:new:action', fieldId: 'new:action', type: 'set_text', value: 'TEST', source: { type: 'profile' }, confidence: 1 }],
+  })
+  const first = pendingManualResults(page, plan, [])
+  assert.deepEqual(first, [{ actionId: 'manual:new:manual', fieldId: 'new:manual', label: '曾经休学', status: 'manual', verified: false, reason: 'no_profile_source' }])
+  assert.deepEqual(pendingManualResults(page, plan, first), [], '同一字段重采后不得重复进入结果')
 })
 
 test('offline path mapping is scoped to the declared section', () => {

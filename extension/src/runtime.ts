@@ -47,6 +47,16 @@ export function summarize(results: FieldResult[]): FillSummary {
   return summary
 }
 
+/** 重新采集后出现、但当前计划没有动作的字段必须进入结果，避免新增记录的人工字段漏报。 */
+export function pendingManualResults(snapshot: PageSnapshot, plan: FillPlan, existing: FieldResult[]): FieldResult[] {
+  const actions = new Set(plan.actions.map(action => action.fieldId))
+  const seen = new Set(existing.map(result => result.fieldId))
+  const reasons = new Map(plan.manualFields.map(field => [field.fieldId, field.reason]))
+  return snapshot.fields
+    .filter(field => !field.semanticRole && !actions.has(field.fieldId) && !seen.has(field.fieldId))
+    .map(field => ({ actionId: `manual:${field.fieldId}`, fieldId: field.fieldId, label: field.label, status: 'manual' as const, verified: false, reason: reasons.get(field.fieldId) || 'unsupported_control' }))
+}
+
 function dayeeStructureSignature(catalog: ReturnType<typeof captureDayeePage>): string {
   return JSON.stringify({
     sections: catalog.sections.map(section => [section.sectionKey, section.recordCount, section.addButtonId]),
@@ -587,11 +597,8 @@ export class RecruitmentRuntime {
       }
       let plan = fillPlanSchema.parse(adapter.plan(snapshot, resume.profile))
       if (!validate(plan, fields)) return await this.localRunFailed(signal)
-      const actionFields = new Set(plan.actions.map(action => action.fieldId))
-      const manualReasons = new Map(plan.manualFields.map(field => [field.fieldId, field.reason]))
-      const manual = snapshot.fields.filter(field => !field.semanticRole && !actionFields.has(field.fieldId))
-      const results: FieldResult[] = [...carried, ...manual.map((field): FieldResult => ({ actionId: `manual:${field.fieldId}`, fieldId: field.fieldId, label: field.label, status: 'manual', verified: false, reason: manualReasons.get(field.fieldId) ?? 'unsupported_control' }))]
-      const run = { snapshot, actions: plan.actions.map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type })), manualFieldIds: manual.map(field => field.fieldId) }
+      const results: FieldResult[] = [...carried, ...pendingManualResults(snapshot, plan, carried)]
+      const run = { snapshot, actions: plan.actions.map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type })), manualFieldIds: results.filter(result => result.status === 'manual').map(result => result.fieldId) }
       const mappedFields = (candidate: FillPlan) => candidate.actions.filter(action => !fields.get(action.fieldId)?.semanticRole).length
       this.update({ mode: plan.modelMode, analysis: { fields: fields.size, mapped: mappedFields(plan), groups: snapshot.repeatableGroups.length }, progress: { completed: results.length, total: fields.size } })
       if (carried.length === 0 && plan.actions.length && !ownerWindow(this.root).confirm(`专用填写：将尝试填写 ${plan.actions.length} 个字段。此网站可能自动保存，是否继续？`)) {
@@ -652,6 +659,7 @@ export class RecruitmentRuntime {
           const next = fillPlanSchema.parse(adapter.plan(snapshot, resume.profile))
           if (!validate(next, fields)) { blocked ??= 'site_write_failed'; break }
           plan = next
+          results.push(...pendingManualResults(snapshot, plan, results))
           queue = next.actions.filter(item => !attempted.has(item.actionId))
           index = -1
           this.update({ analysis: { fields: fields.size, mapped: mappedFields(plan), groups: snapshot.repeatableGroups.length } })
