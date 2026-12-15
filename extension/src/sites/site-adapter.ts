@@ -7,6 +7,8 @@ export type SiteAdapter = {
   parser: string
   /** Re-capture after every verified write when the page reveals dependent controls or records. */
   refreshAfterWrite?: boolean
+  /** 分步页面：返回当前可填状态标识；变化时运行时继续填写下一步。返回 null 表示当前步骤没有可填内容。 */
+  stepKey?(root: ScanRoot): string | null
   detect(root: ScanRoot): boolean
   capture(root: ScanRoot): PageSnapshot
   plan(snapshot: PageSnapshot, profile: Profile): FillPlan

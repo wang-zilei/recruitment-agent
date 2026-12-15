@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拼多多集团-PDD校园招聘官网</title>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 16px; }
+  .ant-row { display: flex; flex-wrap: wrap; }
+  .ant-form-item { margin-bottom: 12px; }
+  .ant-form-item-label { width: 160px; }
+  .ant-form-item-required::before { content: "*"; }
+  .ant-calendar-picker { display: inline-block; }
+  .ant-select-dropdown, .rocket-select-dropdown, .ant-cascader-menus, .ant-calendar-picker-container { position: absolute; z-index: 10; background: #fff; border: 1px solid #ccc; }
+  .ant-select-dropdown-menu-item, .rocket-select-item-option, .ant-cascader-menu-item, .ant-calendar-month-panel-cell, .ant-calendar-year-panel-cell { cursor: pointer; padding: 4px 8px; display: block; }
+  .index_step__vtEaa { display: inline-block; padding: 4px 10px; border: 1px solid #ddd; cursor: pointer; }
+  .index_active__WTych { background: #e33; color: #fff; }
+</style>
+</head>
+<body>
+<div id="__next">
+  <div class="index_layout__A4cN2">
+    <div class="index_main__ZjfTf">
+      <div class="index_top__XA3zV"><div class="index_center__Dg9Qg"><div class="index_jobName__W6_D2">物流运营管培生（广东肇庆）</div></div></div>
+      <div class="index_container__BZvel">
+        <div class="index_wrapper__JbKps">
+          <div class="index_steps__LHxLi" id="steps"></div>
+          <div id="position"></div>
+          <div id="block"></div>
+          <div class="index_source__rcLTR"><div class="index_label__4oqH6">获取招聘信息渠道：</div></div>
+          <div class="index_code__ee8NY"><div class="index_label__4oqH6">内推码：</div></div>
+          <button class="index_submitButton__iPOye">简历投递</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/** 脱敏 Fixture：复现拼多多投递流程页的分步渲染、步骤切换锁与记录状态机，不含任何真实个人信息。 */
+const params = new URLSearchParams(location.search)
+const STEPS = ['基本信息', '个人证书', '教育经历', '语言能力', '自我评价', '社交账号', '简历', '作品上传']
+const KEYS = ['basic', 'certificate', 'education', 'language', 'selfAssessment', 'account', 'resume', 'workFile']
+
+const OPTIONS = {
+  nation: ['汉族', '回族', '满族', '壮族', '苗族'],
+  cardType: ['身份证', '护照', '其他'],
+  educationLevel: ['博士', '硕士', '本科', '大专', '中专', '高中', '初中', '小学'],
+  scholarshipType: ['国家奖学金（本科生）', '无'],
+  rank: ['top10%', 'top30%', 'top50%', '其他'],
+  degreeType: ['统招全日制', '统招非全日制', '海外及港澳台', '自考', '其他'],
+  yesNo: ['是', '否'],
+  school: ['FIXTURE_SCHOOL', '北京大学'],
+  language: ['英语', '日语'],
+  languageLevel: ['母语者', '完全专业水平', '专业工作水平', '工作水平', '有限工作水平', '初级水平'],
+  certificates: ['专四优秀', '专八合格'],
+  translation: ['1年以下该语言相关的笔译经验', '无该语言相关的笔译经验'],
+  interpretation: ['1年以下该语言相关的口译经验', '无该语言相关的口译经验'],
+  overseas: ['1年以下该语言相关国家或地区的留学/生活经历', '无该语言相关国家或地区的留学/生活经历'],
+  address: { '北京市': ['东城区', '海淀区'], '上海市': ['浦东新区', '徐汇区'] },
+}
+
+const model = {
+  step: Number(params.get('step') || 0),
+  basic: { editing: false, values: { name: '', gender: '男', nation: '', birth: '', cardType: '', cardNo: '', graduateSchool: '', graduateCollege: '', speciality: '', educationBackground: '', scholarshipType: '', email: '', webChat: '', currentAddress: [], awards: '', theoryPublish: '' } },
+  certificate: [], education: [], language: [], account: [],
+  selfAssessment: { editing: false, value: '' },
+}
+
+function blankRecord(kind) {
+  const base = { editing: true, saved: false, guid: '', errors: {} }
+  if (kind === 'certificate') return { ...base, values: { certificateName: '' } }
+  if (kind === 'education') return { ...base, values: { startDate: '', endDate: '', school: '', education: '', speciality: '', rank: '', college: '', laboratory: '', degreeType: '' } }
+  if (kind === 'language') return { ...base, values: { type: '英语', selfAssessmentLevel: '', relatedCertificates: [], translationExperience: '', interpretationExperience: '', studyOverseaLivingExperience: '' } }
+  return { ...base, values: { platform: '', account: '' } }
+}
+
+const divider = title => `<div class="divider-title_divider__8bzpH"><div class="divider-title_title__fXWvL">${title}</div></div>`
+const antRow = (label, control, required) => `<div class="ant-row ant-form-item"><div class="ant-col ant-form-item-label"><label class="${required ? 'ant-form-item-required' : ''}" title="${label}：">${label}</label></div><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children">${control}</span></div></div></div>`
+const rocketRow = (label, control, required) => `<div class="rocket-row rocket-form-field-item"><div class="rocket-col rocket-form-field-item-label"><label class="${required ? 'rocket-form-field-item-required' : ''}" title="${label}">${label}</label></div><div class="rocket-col rocket-form-field-item-control"><div class="rocket-form-field-item-control-input"><div class="rocket-form-field-item-control-input-content">${control}</div></div></div></div>`
+const displayRow = (label, value) => `<div class="ant-row ant-form-item" displaycontent="${value}"><div class="ant-col ant-form-item-label"><label title="${label}：">${label}</label></div><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children">${value}</span></div></div></div>`
+const explain = message => `<div class="ant-form-explain">${message}</div>`
+const textInput = (id, placeholder, value, maxLength, dataKey) => `<input type="text" id="${id}" class="ant-input" placeholder="${placeholder}" maxlength="${maxLength}" value="${value}" data-key="${dataKey}">`
+const textarea = (id, value, maxLength, dataKey) => `<textarea id="${id}" class="ant-input" rows="5" maxlength="${maxLength}" data-key="${dataKey}">${value}</textarea>`
+const antSelect = (dataKey, value) => `<div class="ant-select ant-select-enabled" data-ant-select="${dataKey}"><div class="ant-select-selection ant-select-selection--single" role="combobox"><div class="ant-select-selection__rendered">${value ? `<div class="ant-select-selection-selected-value" title="${value}">${value}</div>` : '<div class="ant-select-selection__placeholder">请选择</div>'}</div></div></div>`
+const rocketSelect = (id, dataKey, values, multiple) => `<div class="rocket-select rocket-select-single${multiple ? ' rocket-select-multiple' : ''}" data-rocket-select="${dataKey}"><div class="rocket-select-selector"><span class="rocket-select-selection-search"><input type="search" id="${id}" class="rocket-select-selection-search-input" role="combobox" readonly value=""></span>${values.length ? values.map(item => `<span class="rocket-select-selection-item" title="${item}"><span class="rocket-select-selection-item-content">${item}</span></span>`).join('') : '<span class="rocket-select-selection-placeholder">请选择</span>'}</div></div>`
+const monthPicker = (id, dataKey, value) => `<span id="${id}" class="ant-calendar-picker" data-month="${dataKey}"><input class="ant-calendar-picker-input ant-input" placeholder="请选择月份" value="${value}"></span>`
+const radioGroup = (id, dataKey, checked) => `<div id="${id}" class="ant-radio-group ant-radio-group-outline" data-radio="${dataKey}">${['男', '女'].map(option => `<label class="ant-radio-wrapper${checked === option ? ' ant-radio-wrapper-checked' : ''}" data-radio-option="${option}"><span class="ant-radio"><input type="radio" class="ant-radio-input" value="${option}"></span><span>${option}</span></label>`).join('')}</div>`
+const cascader = (dataKey, path) => `<span class="index_cascader__qGsHZ"><div class="ant-select ant-select-enabled" data-cascader="${dataKey}"><div class="ant-select-selection ant-select-selection--single" role="combobox"><div class="ant-select-selection__rendered">${path.length ? `<div class="ant-select-selection-selected-value" title="${path.join('/')}">${path.join('/')}</div>` : '<div class="ant-select-selection__placeholder">请选择</div>'}</div></div></div></span>`
+const upload = id => `<div class="ant-upload ant-upload-select"><input type="file" id="${id}"></div>`
+
+function basicHtml() {
+  const v = model.basic.values
+  if (!model.basic.editing) {
+    return `<div class="wrapper-base-info_wrapper__HQU9M"><div class="wrapper-base-info_title__n8_7F">${divider('基本信息')}<div class="index_btn__BtTpd"><div class="index_edit__tSrO1" data-basic-edit="1">编辑</div></div></div>
+      <div class="wrapper-base-info_context__KbNen"><div class="base-info_wrapper__NaMrW"><div class="base-info_content___LvPI">
+        ${[['姓名', v.name], ['性别', v.gender], ['民族', v.nation], ['出生年月', v.birth], ['证件类型', v.cardType], ['证件号码', v.cardNo], ['毕业学校', v.graduateSchool], ['毕业学院', v.graduateCollege], ['毕业学校专业', v.speciality], ['最高学历', v.educationBackground], ['邮箱', v.email], ['微信号', v.webChat], ['现家庭住址', v.currentAddress.join('/')]].map(([label, value]) => displayRow(label, value || '')).join('')}
+      </div></div></div></div>`
+  }
+  return `<div class="wrapper-base-info_wrapper__HQU9M"><div class="wrapper-base-info_title__n8_7F">${divider('基本信息')}<div class="index_btn__BtTpd"><div class="index_cancel__495uW" data-basic-cancel="1">取消</div><div class="index_save__XFjre" data-basic-save="1">保存</div></div></div>
+    <div class="wrapper-base-info_context__KbNen"><div class="base-info_wrapper__NaMrW"><div class="base-info_content___LvPI">
+      ${antRow('姓名', textInput('name', '请输入姓名', v.name, 200, 'name'), true)}
+      ${antRow('性别', radioGroup('gender', 'gender', v.gender), true)}
+      ${antRow('民族', antSelect('nation', v.nation), true)}
+      ${antRow('出生年月', monthPicker('birth', 'birth', v.birth), true)}
+      ${antRow('手机号码', `<span class="rocket-input-group"><div class="ant-row ant-form-item"><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children">${rocketSelect('areaCode', '__areaCode', ['+86'], false).replace('rocket-select rocket-select-single', 'rocket-select rocket-select-single rocket-select-disabled')}</span></div></div></div><div class="ant-row ant-form-item"><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children">${textInput('phone', '请输入手机号', '19800000000', 100, '__phone').replace('<input ', '<input disabled ')}</span></div></div></div></span>`, true)}
+      ${antRow('证件类型', antSelect('cardType', v.cardType), true)}
+      ${antRow('证件号码', textInput('cardNo', '请输入证件号码', v.cardNo, 50, 'cardNo'), true)}
+      ${antRow('毕业学校', rocketSelect('graduateSchool', 'graduateSchool', v.graduateSchool ? [v.graduateSchool] : [], false), true)}
+      ${antRow('毕业学院', textInput('graduateCollege', '请输入毕业学院', v.graduateCollege, 200, 'graduateCollege'), true)}
+      ${antRow('毕业学校专业', textInput('speciality', '请输入毕业学校专业', v.speciality, 100, 'speciality'), true)}
+      ${antRow('最高学历', antSelect('educationBackground', v.educationBackground), true)}
+      ${antRow('奖学金类型', antSelect('scholarshipType', v.scholarshipType), false)}
+      ${antRow('邮箱', textInput('email', '请输入邮箱', v.email, 50, 'email'), true)}
+      ${antRow('微信号', textInput('webChat', '请输入', v.webChat, 30, 'webChat'), false)}
+      ${antRow('现家庭住址', cascader('currentAddress', v.currentAddress), true)}
+      ${antRow('评奖评优/竞赛获奖', textarea('awards', v.awards, 500, 'awards'), false)}
+      ${antRow('发表论文情况', textarea('theoryPublish', v.theoryPublish, 500, 'theoryPublish'), false)}
+    </div></div></div></div>`
+}
+
+function recordBlock(title, formHtml, editing) {
+  return `<div><div class="wrapper-education-experience_title__Qsvyb">${title}</div>
+    <div class="wrapper-education-experience_context__3oLq7"><div class="wrapper-education-experience_context-form__9hImE">${formHtml}</div>
+    ${editing ? '<div class="wrapper-education-experience_saveBtn__9fa_D"><span class="wrapper-education-experience_innerBtn___laNo" data-record-cancel="1">取消</span><span class="wrapper-education-experience_innerBtn___laNo wrapper-education-experience_save__0Da6g" data-record-save="1">保存</span></div>' : '<div class="wrapper-education-experience_editBtn__uvW5a"><span class="wrapper-education-experience_innerBtn___laNo">删除</span><span class="wrapper-education-experience_innerBtn___laNo wrapper-education-experience_save__0Da6g">编辑</span></div>'}
+    </div></div>`
+}
+
+function educationForm(record, index) {
+  const v = record.values
+  if (!record.editing) {
+    return `<div class="education-experience_wrapper__afpuf">
+      <div class="ant-row ant-form-item" style="display:none"><div class="ant-col ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children"><span id="resumeEducationInfoList_${index}_guid" value="${record.guid}"></span></span></div></div></div>
+      ${[['开始年月', v.startDate], ['毕业年月', v.endDate], ['学校名称', v.school], ['学历', v.education], ['专业名称', v.speciality], ['成绩排名', v.rank], ['学院', v.college], ['学历类型', v.degreeType]].map(([label, value]) => displayRow(label, value || '')).join('')}
+    </div>`
+  }
+  return `<div class="education-experience_wrapper__afpuf">
+    ${antRow('开始年月', monthPicker(`resumeEducationInfoList_${index}_startDate`, `education.${index}.startDate`, v.startDate) + (record.errors.startDate || ''), true)}
+    ${antRow('毕业年月', monthPicker(`resumeEducationInfoList_${index}_endDate`, `education.${index}.endDate`, v.endDate) + (record.errors.endDate || ''), true)}
+    ${antRow('学校名称', rocketSelect(`resumeEducationInfoList_${index}_school`, `education.${index}.school`, v.school ? [v.school] : [], false) + (record.errors.school || ''), true)}
+    ${antRow('学历', antSelect(`education.${index}.education`, v.education) + (record.errors.education || ''), true)}
+    ${antRow('专业名称', textInput(`resumeEducationInfoList_${index}_speciality`, '请输入专业名称', v.speciality, 100, `education.${index}.speciality`) + (record.errors.speciality || ''), true)}
+    ${antRow('成绩排名', antSelect(`education.${index}.rank`, v.rank) + (record.errors.rank || ''), true)}
+    ${antRow('学院', textInput(`resumeEducationInfoList_${index}_college`, '请输入学院', v.college, 100, `education.${index}.college`) + (record.errors.college || ''), true)}
+    ${antRow('实验室', textInput(`resumeEducationInfoList_${index}_laboratory`, '请输入实验室', v.laboratory, 100, `education.${index}.laboratory`), false)}
+    ${antRow('学历类型', antSelect(`education.${index}.degreeType`, v.degreeType) + (record.errors.degreeType || ''), true)}
+  </div>`
+}
+
+function languageForm(record, index) {
+  const v = record.values
+  return `<div class="education-experience_wrapper__afpuf">
+    ${rocketRow('语种', rocketSelect(`languageSkillInfoDTOList_${index}_type`, `language.${index}.type`, v.type ? [v.type] : [], false), true)}
+    ${rocketRow('等级自评', rocketSelect(`languageSkillInfoDTOList_${index}_selfAssessmentLevel`, `language.${index}.selfAssessmentLevel`, v.selfAssessmentLevel ? [v.selfAssessmentLevel] : [], false), true)}
+    ${rocketRow('相关证书', rocketSelect(`languageSkillInfoDTOList_${index}_relatedCertificates`, `language.${index}.relatedCertificates`, v.relatedCertificates, true), true)}
+    ${rocketRow('笔译经验', rocketSelect(`languageSkillInfoDTOList_${index}_translationExperience`, `language.${index}.translationExperience`, v.translationExperience ? [v.translationExperience] : [], false), true)}
+    ${rocketRow('口译经验', rocketSelect(`languageSkillInfoDTOList_${index}_interpretationExperience`, `language.${index}.interpretationExperience`, v.interpretationExperience ? [v.interpretationExperience] : [], false), true)}
+    ${rocketRow('留学/生活经验', rocketSelect(`languageSkillInfoDTOList_${index}_studyOverseaLivingExperience`, `language.${index}.studyOverseaLivingExperience`, v.studyOverseaLivingExperience ? [v.studyOverseaLivingExperience] : [], false), true)}
+    ${rocketRow('证书附件', upload(`languageSkillInfoDTOList_${index}_certificateFiles`), false)}
+  </div>`
+}
+
+const addButton = (label, key) => `<button type="button" class="ant-btn wrapper-education-experience_addBtn__P_Jlh ant-btn-block" data-add="${key}"><span>${label}</span></button>`
+
+function recordsHtml(kind, title, entryLabel) {
+  const list = model[kind]
+  const blocks = list.map((record, index) => {
+    const form = kind === 'certificate'
+      ? `<div>${rocketRow('证书名称', `<input type="text" id="personalCertificateList_${index}_certificateName" class="rocket-input" maxlength="200" placeholder="请输入证书名称" value="${record.values.certificateName}">`, true)}${rocketRow('证书附件', upload(`personalCertificateList_${index}_certificateFiles`), true)}</div>`
+      : kind === 'education' ? educationForm(record, index)
+      : kind === 'language' ? languageForm(record, index)
+      : `<div class="education-experience_wrapper__afpuf">${antRow('社交平台', textInput(`socialAccountInfoDTOList_${index}_platform`, '请输入社交平台', record.values.platform, 100, `account.${index}.platform`), true)}${antRow('用户ID/URL', textInput(`socialAccountInfoDTOList_${index}_account`, '用户ID/URL', record.values.account, 500, `account.${index}.account`), true)}</div>`
+    const name = kind === 'certificate' ? '证书' : kind === 'education' ? '教育经历' : kind === 'language' ? '语言能力' : '社交账号'
+    return recordBlock(`${name}${index + 1}`, form, record.editing)
+  }).join('')
+  return `<div class="wrapper-education-experience_wrapper__XEK_S">${divider(title)}<div class="wrapper-education-experience_list__mzlEG">${blocks}${addButton(entryLabel, kind)}</div></div>`
+}
+
+function selfAssessmentHtml() {
+  return `<div class="wrapper-education-experience_wrapper__XEK_S">${divider('自我评价')}<div class="wrapper-education-experience_list__mzlEG">
+    <form class="ant-form ant-form-horizontal" style="display:${model.selfAssessment.editing ? 'block' : 'none'}">
+      <div class="wrapper-education-experience_title__Qsvyb">自我评价</div>
+      <div class="wrapper-education-experience_context__3oLq7"><div class="wrapper-education-experience_context-form__9hImE">
+        ${antRow('自我评价', textarea('selfAssessment', model.selfAssessment.value, 10000, 'selfAssessment'), false)}
+      </div>
+      <div class="wrapper-education-experience_saveBtn__9fa_D"><span class="wrapper-education-experience_innerBtn___laNo" data-self-cancel="1">取消</span><span class="wrapper-education-experience_innerBtn___laNo wrapper-education-experience_save__0Da6g" data-self-save="1">保存</span></div>
+      </div>
+    </form>
+    <button type="button" class="ant-btn wrapper-education-experience_addBtn__P_Jlh ant-btn-block" style="display:${model.selfAssessment.editing ? 'none' : 'block'}" data-add="selfAssessment"><span>添加自我评价</span></button>
+  </div></div>`
+}
+
+function blockHtml() {
+  switch (KEYS[model.step]) {
+    case 'basic': return basicHtml()
+    case 'certificate': return recordsHtml('certificate', '个人证书', '添加证书')
+    case 'education': return recordsHtml('education', '教育经历', '添加教育经历')
+    case 'language': return recordsHtml('language', '语言能力', '添加语言能力')
+    case 'selfAssessment': return selfAssessmentHtml()
+    case 'account': return recordsHtml('account', '社交账号', '添加社交账号')
+    default: return `<div class="wrapper-education-experience_wrapper__XEK_S">${divider(KEYS[model.step] === 'resume' ? '简历' : '作品上传')}<div class="wrapper-education-experience_list__mzlEG">${upload('fileInput')}</div></div>`
+  }
+}
+
+function render() {
+  document.getElementById('steps').innerHTML = STEPS.map((name, index) => `<div class="index_step__vtEaa${index <= model.step ? ' index_active__WTych' : ''}" data-step="${index}">${name}</div>`).join('')
+  document.getElementById('position').innerHTML = `<div class="wrapper-position-info_wrapper__M94nh"><div class="wrapper-position-info_context__trojS"><div class="position-info_wrapper___DSAP"><form class="ant-form ant-form-horizontal">${antRow('职位是否服从调剂', `<div id="acceptAdjust" class="ant-radio-group ant-radio-group-outline"><label class="ant-radio-wrapper"><span class="ant-radio"><input type="radio" class="ant-radio-input" value="是"></span><span>是</span></label><label class="ant-radio-wrapper ant-radio-wrapper-checked"><span class="ant-radio"><input type="radio" class="ant-radio-input" value="否"></span><span>否</span></label></div>`, false)}</form></div></div></div>`
+  document.getElementById('block').innerHTML = blockHtml()
+}
+
+function currentStepEditing() {
+  const key = KEYS[model.step]
+  if (key === 'basic') return model.basic.editing
+  if (key === 'selfAssessment') return model.selfAssessment.editing
+  if (['certificate', 'education', 'language', 'account'].includes(key)) return model[key].some(record => record.editing)
+  return false
+}
+
+function setValue(path, value) {
+  const parts = path.split('.')
+  if (parts.length === 1) { model.basic.values[parts[0]] = value; return }
+  if (parts[0] === 'selfAssessment') { model.selfAssessment.value = value; return }
+  model[parts[0]][Number(parts[1])].values[parts[2]] = value
+}
+function optionList(key) {
+  if (key === 'nation') return OPTIONS.nation
+  if (key === 'cardType') return OPTIONS.cardType
+  if (key === 'educationBackground' || key.endsWith('.education')) return OPTIONS.educationLevel
+  if (key === 'scholarshipType') return OPTIONS.scholarshipType
+  if (key.endsWith('.rank')) return OPTIONS.rank
+  if (key.endsWith('.degreeType')) return OPTIONS.degreeType
+  return []
+}
+function rocketOptions(key) {
+  if (key === 'graduateSchool' || key.endsWith('.school')) return OPTIONS.school
+  if (key.endsWith('.type')) return OPTIONS.language
+  if (key.endsWith('.selfAssessmentLevel')) return OPTIONS.languageLevel
+  if (key.endsWith('.relatedCertificates')) return OPTIONS.certificates
+  if (key.endsWith('.translationExperience')) return OPTIONS.translation
+  if (key.endsWith('.interpretationExperience')) return OPTIONS.interpretation
+  if (key.endsWith('.studyOverseaLivingExperience')) return OPTIONS.overseas
+  return []
+}
+
+let openPopup = null
+let openPopupKey = ''
+function closePopups() { if (openPopup) { openPopup.remove(); openPopup = null } }
+function popupShell(cls, rect) {
+  const node = document.createElement('div')
+  node.className = cls
+  node.style.left = `${rect.left}px`
+  node.style.top = `${rect.bottom}px`
+  document.body.appendChild(node)
+  openPopup = node
+  return node
+}
+function openAntDropdown(select) {
+  closePopups()
+  const key = select.getAttribute('data-ant-select')
+  openPopupKey = key
+  const popup = popupShell('ant-select-dropdown ant-select-dropdown--single ant-select-dropdown-placement-bottomLeft', select.getBoundingClientRect())
+  popup.innerHTML = `<div><ul role="listbox" class="ant-select-dropdown-menu ant-select-dropdown-menu-root ant-select-dropdown-menu-vertical">${optionList(key).map(option => `<li role="option" class="ant-select-dropdown-menu-item" data-option="${option}">${option}</li>`).join('')}</ul></div>`
+}
+function openRocketDropdown(select, query = '') {
+  closePopups()
+  const key = select.getAttribute('data-rocket-select')
+  openPopupKey = key
+  const popup = popupShell('rocket-select-dropdown rocket-select-dropdown-placement-bottomLeft', select.getBoundingClientRect())
+  const items = rocketOptions(key).filter(option => !query || option.includes(query))
+  popup.innerHTML = `<div><div class="rc-virtual-list-holder"><div><div class="rc-virtual-list-holder-inner">${items.map(option => `<div label="${option}" class="rocket-select-item rocket-select-item-option"><div class="rocket-select-item-option-content">${option}</div></div>`).join('')}</div></div></div></div>`
+  select.querySelector('.rocket-select-selection-search-input')?.removeAttribute('readonly')
+}
+function openCascader(select) {
+  closePopups()
+  const key = select.getAttribute('data-cascader')
+  openPopupKey = key
+  const popup = popupShell('ant-cascader-menus ant-cascader-menus-placement-bottomLeft', select.getBoundingClientRect())
+  const provinces = Object.keys(OPTIONS.address)
+  popup.innerHTML = `<div><ul class="ant-cascader-menu">${provinces.map(province => `<li class="ant-cascader-menu-item ant-cascader-menu-item-expand" title="${province}" role="menuitem" data-province="${province}">${province}</li>`).join('')}</ul></div>`
+  popup.addEventListener('click', event => {
+    const province = event.target.closest('[data-province]')
+    if (province) {
+      const name = province.getAttribute('data-province')
+      popup.innerHTML = `<div><ul class="ant-cascader-menu">${provinces.map(item => `<li class="ant-cascader-menu-item" title="${item}" role="menuitem">${item}</li>`).join('')}</ul><ul class="ant-cascader-menu">${OPTIONS.address[name].map(city => `<li class="ant-cascader-menu-item" title="${city}" role="menuitem" data-leaf="${name}/${city}">${city}</li>`).join('')}</ul></div>`
+      return
+    }
+    const leaf = event.target.closest('[data-leaf]')
+    if (leaf) { setValue(key, leaf.getAttribute('data-leaf').split('/')); closePopups(); render() }
+  })
+}
+function openMonthPicker(picker) {
+  closePopups()
+  const key = picker.getAttribute('data-month')
+  openPopupKey = key
+  const current = (key.includes('.') ? model[key.split('.')[0]][Number(key.split('.')[1])].values[key.split('.')[2]] : model.basic.values[key]) || ''
+  let year = current ? current.split('-')[0] : '2026'
+  let decadeStart = Math.floor(Number(year) / 10) * 10 - 1
+  const popup = popupShell('ant-calendar-picker-container ant-calendar-picker-container-placement-bottomLeft', picker.getBoundingClientRect())
+  const months = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
+  const yearPanelHtml = () => {
+    const decade = Array.from({ length: 12 }, (_, index) => decadeStart + index)
+    return `<div class="ant-calendar-year-panel"><div class="ant-calendar-year-panel-header"><a class="ant-calendar-year-panel-prev-decade-btn" role="button" title="上一年代"></a><a class="ant-calendar-year-panel-decade-select" role="button" title="选择年代"><span class="ant-calendar-year-panel-decade-select-content">${decade[1]}-${decade[10]}</span></a><a class="ant-calendar-year-panel-next-decade-btn" role="button" title="下一年代"></a></div><div class="ant-calendar-year-panel-body"><table class="ant-calendar-year-panel-table"><tbody class="ant-calendar-year-panel-tbody">${[0, 1, 2, 3].map(row => `<tr role="row">${decade.slice(row * 3, row * 3 + 3).map(item => `<td role="gridcell" title="${item}" class="ant-calendar-year-panel-cell" data-year="${item}"><a class="ant-calendar-year-panel-year">${item}</a></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`
+  }
+  const renderPanel = () => {
+    popup.innerHTML = `<div class="ant-calendar ant-calendar-month ant-calendar-month-calendar"><div class="ant-calendar-month-calendar-content">
+      <div class="ant-calendar-header"><span class="ant-calendar-ym-select"><a class="ant-calendar-year-select" role="button" title="选择年份">${year}年</a></span></div>
+      <div class="ant-calendar-month-panel"><div class="ant-calendar-month-panel-body"><table class="ant-calendar-month-panel-table"><tbody class="ant-calendar-month-panel-tbody">
+        ${[0, 1, 2, 3].map(row => `<tr role="row">${months.slice(row * 3, row * 3 + 3).map(month => `<td role="gridcell" title="${month}" class="ant-calendar-month-panel-cell" data-month="${month}"><a class="ant-calendar-month-panel-month">${month}</a></td>`).join('')}</tr>`).join('')}
+      </tbody></table></div></div>
+    </div></div>`
+  }
+  renderPanel()
+  popup.addEventListener('click', event => {
+    if (event.target.closest('.ant-calendar-year-select')) { popup.querySelector('.ant-calendar-year-panel')?.remove(); popup.insertAdjacentHTML('beforeend', yearPanelHtml()); return }
+    if (event.target.closest('.ant-calendar-year-panel-prev-decade-btn')) { decadeStart -= 10; popup.querySelector('.ant-calendar-year-panel')?.remove(); popup.insertAdjacentHTML('beforeend', yearPanelHtml()); return }
+    if (event.target.closest('.ant-calendar-year-panel-next-decade-btn')) { decadeStart += 10; popup.querySelector('.ant-calendar-year-panel')?.remove(); popup.insertAdjacentHTML('beforeend', yearPanelHtml()); return }
+    const yearCell = event.target.closest('[data-year]')
+    if (yearCell) { year = yearCell.getAttribute('data-year'); popup.querySelector('.ant-calendar-year-panel')?.remove(); popup.querySelector('.ant-calendar-year-select').textContent = `${year}年`; return }
+    const monthCell = event.target.closest('[data-month]')
+    if (monthCell) { const index = months.indexOf(monthCell.getAttribute('data-month')) + 1; setValue(key, `${year}-${String(index).padStart(2, '0')}`); closePopups(); render() }
+  })
+}
+
+function validateEducation(record) {
+  const required = { startDate: '请选择开始年月', endDate: '请选择毕业年月', school: '请输入学校名称', education: '请选择学历', speciality: '请输入专业名称', rank: '请选择成绩排名', college: '请输入学院', degreeType: '请选择学历类型' }
+  const errors = {}
+  for (const [key, message] of Object.entries(required)) if (!record.values[key]) errors[key] = explain(message)
+  return errors
+}
+
+document.addEventListener('mousedown', event => {
+  const ant = event.target.closest('[data-ant-select]')
+  const rocket = event.target.closest('[data-rocket-select]')
+  const casc = event.target.closest('[data-cascader]')
+  const picker = event.target.closest('[data-month]')
+  const radio = event.target.closest('[data-radio-option]')
+  if (radio) { setValue(event.target.closest('[data-radio]').getAttribute('data-radio'), radio.getAttribute('data-radio-option')); render(); return }
+  if (ant) { openAntDropdown(ant); return }
+  if (rocket) { openRocketDropdown(rocket); return }
+  if (casc) { openCascader(casc); return }
+  if (picker) { openMonthPicker(picker); return }
+  if (!event.target.closest('.ant-select-dropdown, .rocket-select-dropdown, .ant-cascader-menus, .ant-calendar-picker-container')) closePopups()
+})
+
+document.addEventListener('click', event => {
+  const stepNode = event.target.closest('[data-step]')
+  if (stepNode) {
+    // 当前步骤有编辑态记录时拒绝切换，与真实页面一致。
+    if (currentStepEditing()) return
+    model.step = Number(stepNode.getAttribute('data-step'))
+    if (KEYS[model.step] === 'language' && !model.language.length) model.language.push(blankRecord('language'))
+    render()
+    return
+  }
+  const option = event.target.closest('.ant-select-dropdown-menu-item')
+  if (option) { setValue(openPopupKey, option.getAttribute('data-option')); closePopups(); render(); return }
+  const rocketOption = event.target.closest('.rocket-select-item-option')
+  if (rocketOption) {
+    const select = document.querySelector(`[data-rocket-select="${openPopupKey}"]`)
+    if (select) {
+      const key = select.getAttribute('data-rocket-select')
+      const label = rocketOption.getAttribute('label')
+      if (select.className.includes('rocket-select-multiple')) {
+        const current = (key.includes('.') ? model[key.split('.')[0]][Number(key.split('.')[1])].values[key.split('.')[2]] : model.basic.values[key]) || []
+        setValue(key, current.includes(label) ? current : [...current, label])
+        render()
+        const again = document.querySelector(`[data-rocket-select="${key}"]`)
+        if (again) openRocketDropdown(again)
+      } else { setValue(key, label); closePopups(); render() }
+    }
+    return
+  }
+  if (event.target.closest('[data-basic-edit]')) { model.basic.editing = true; render(); return }
+  if (event.target.closest('[data-basic-cancel]')) { model.basic.editing = false; render(); return }
+  if (event.target.closest('[data-basic-save]')) { model.basic.editing = false; render(); return }
+  const add = event.target.closest('[data-add]')
+  if (add) {
+    const kind = add.getAttribute('data-add')
+    if (kind === 'selfAssessment') model.selfAssessment.editing = true
+    else model[kind].push(blankRecord(kind))
+    render()
+    return
+  }
+  if (event.target.closest('[data-record-cancel]')) {
+    const key = KEYS[model.step]
+    if (['certificate', 'education', 'language', 'account'].includes(key)) model[key] = model[key].filter(record => record.saved)
+    render()
+    return
+  }
+  if (event.target.closest('[data-record-save]')) {
+    const key = KEYS[model.step]
+    const record = model[key]?.find?.(item => item.editing)
+    if (!record) return
+    if (key === 'education') {
+      const errors = validateEducation(record)
+      if (Object.keys(errors).length) { record.errors = errors; render(); return }
+      record.errors = {}
+    }
+    record.editing = false
+    record.saved = true
+    record.guid = `FIXTURE_GUID_${model[key].indexOf(record)}`
+    render()
+    return
+  }
+  if (event.target.closest('[data-self-cancel]')) { model.selfAssessment.editing = false; model.selfAssessment.value = ''; render(); return }
+  if (event.target.closest('[data-self-save]')) { model.selfAssessment.editing = false; render(); return }
+})
+
+document.addEventListener('input', event => {
+  const input = event.target
+  if (input.matches('.rocket-select-selection-search-input')) {
+    const select = input.closest('[data-rocket-select]')
+    if (select) openRocketDropdown(select, input.value)
+    return
+  }
+  const key = input.getAttribute('data-key')
+  if (key) setValue(key, input.value)
+})
+
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closePopups() })
+
+if (KEYS[model.step] === 'language' && !model.language.length) model.language.push(blankRecord('language'))
+render()
+</script>
+</body>
+</html>

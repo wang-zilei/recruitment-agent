@@ -560,9 +560,13 @@ export class RecruitmentRuntime {
     }
   }
 
-  private async fillCompany(route: Extract<FormRoute, { kind: 'site' }>, signal: AbortSignal, resume: Resume) {
+  private async fillCompany(route: Extract<FormRoute, { kind: 'site' }>, signal: AbortSignal, resume: Resume, carried: FieldResult[] = []): Promise<RuntimeState> {
     const { adapter } = route
     const startUrl = ownerWindow(this.root).location.href
+    let stepResults: FieldResult[] = []
+    let stepSnapshot: PageSnapshot | undefined
+    let stepBlocked: string | undefined
+    let stepContinue = false
     const canWrite = () => {
       if (signal.aborted || ownerWindow(this.root).location.href !== startUrl) return false
       const current = this.route()
@@ -586,16 +590,16 @@ export class RecruitmentRuntime {
       const actionFields = new Set(plan.actions.map(action => action.fieldId))
       const manualReasons = new Map(plan.manualFields.map(field => [field.fieldId, field.reason]))
       const manual = snapshot.fields.filter(field => !field.semanticRole && !actionFields.has(field.fieldId))
-      const results: FieldResult[] = manual.map(field => ({ actionId: `manual:${field.fieldId}`, fieldId: field.fieldId, label: field.label, status: 'manual', verified: false, reason: manualReasons.get(field.fieldId) ?? 'unsupported_control' }))
+      const results: FieldResult[] = [...carried, ...manual.map((field): FieldResult => ({ actionId: `manual:${field.fieldId}`, fieldId: field.fieldId, label: field.label, status: 'manual', verified: false, reason: manualReasons.get(field.fieldId) ?? 'unsupported_control' }))]
       const run = { snapshot, actions: plan.actions.map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type })), manualFieldIds: manual.map(field => field.fieldId) }
       const mappedFields = (candidate: FillPlan) => candidate.actions.filter(action => !fields.get(action.fieldId)?.semanticRole).length
       this.update({ mode: plan.modelMode, analysis: { fields: fields.size, mapped: mappedFields(plan), groups: snapshot.repeatableGroups.length }, progress: { completed: results.length, total: fields.size } })
-      if (plan.actions.length && !ownerWindow(this.root).confirm(`专用填写：将尝试填写 ${plan.actions.length} 个字段。此网站可能自动保存，是否继续？`)) {
+      if (carried.length === 0 && plan.actions.length && !ownerWindow(this.root).confirm(`专用填写：将尝试填写 ${plan.actions.length} 个字段。此网站可能自动保存，是否继续？`)) {
         this.update({ status: 'blocked', reason: 'site_not_confirmed' })
         await this.recordLog().catch(() => {})
         return this.getState()
       }
-      await this.registerLocalRun(run, resume, signal, { skipModel: true })
+      if (!this.state.sessionId) await this.registerLocalRun(run, resume, signal, { skipModel: true })
       let blocked: string | undefined
       const blockedGroups = new Set<string>()
       const verified = new Map<string, FillAction>()
@@ -658,12 +662,35 @@ export class RecruitmentRuntime {
         const action = verified.get(result.actionId)
         return action && (!canWrite() || !adapter.verify(this.root, action)) ? { ...result, status: 'failed' as const, verified: false, reason: 'readback_changed_after_write' } : result
       })
-      return await this.finishLocalRun(snapshot, final, blocked, signal)
+      stepResults = final
+      stepSnapshot = snapshot
+      stepBlocked = blocked
+      // 分步页面：用户保存并进入下一步后继续填写，结果累加到同一轮。
+      const key = adapter.stepKey?.(this.root)
+      if (key && !blocked && canWrite()) stepContinue = await this.waitForStepChange(adapter, key, startUrl, signal)
     } catch { return await this.localRunFailed(signal) }
     finally {
       this.companySnapshot = undefined
       adapter.dispose?.(this.root)
     }
+    if (stepContinue) return this.fillCompany(route, signal, resume, stepResults)
+    return await this.finishLocalRun(stepSnapshot!, stepResults, stepBlocked, signal)
+  }
+
+  /** 等待用户保存并进入下一步；步骤没有可填内容、路由变化或超时都结束等待。 */
+  private async waitForStepChange(adapter: Extract<FormRoute, { kind: 'site' }>['adapter'], key: string, startUrl: string, signal: AbortSignal): Promise<boolean> {
+    const view = ownerWindow(this.root)
+    const deadline = Date.now() + 90000
+    this.update({ status: 'filling', currentField: '等待进入下一步' })
+    while (Date.now() < deadline) {
+      if (signal.aborted || this.disposed) return false
+      await new Promise<void>(resolve => view.setTimeout(resolve, 500))
+      if (ownerWindow(this.root).location.href !== startUrl) return false
+      const next = adapter.stepKey?.(this.root)
+      if (next === null || next === undefined) return false
+      if (next !== key) return true
+    }
+    return false
   }
 
   /** 无记录级保存时先把记录全部增出来，再一次分析一次填完，避免每次增栏都重新分析。 */
