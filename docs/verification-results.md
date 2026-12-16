@@ -1096,3 +1096,15 @@ Web 已移除独立“经历声明”导航、整个区块、专用样式及任�
 3. 真实页本地填写参数：`--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu-github-merge.json --seed .local/xiaohongshu-github-merge.backup.json`。脱敏复验资料在同一个作品链接字段放入 3 条链接，在另一条作品名称、项目描述、工作描述和自我评价中各放入链接，并加入重复链接与含 `github.com` 路径的非 GitHub 链接。
 4. 真实页本地填写结果：扩展 `0.2.31`，`filled 49 / failed 0 / manual 9`，必填未填 0，页面错误 0；Github 链接 `filled/verified`，7 条唯一链接全部按顺序逐行写入，重复链接去重，非 GitHub 路径未写入。
 5. 安全与验收边界：未点击保存、提交、上传、删除或条款；任务登记返回 `offline_cached_plan`，按当前门禁只算本地填写验证，在线 `closed` 会话待共享服务重启后补验。
+
+## 2026-12-16 小红书 GitHub 链接日志定位与明确链接字段合并（扩展 0.2.32）
+
+用户人工复测 `0.2.31` 后仍看到文本框没有全部链接。读取插件本地日志和缓存后确认，问题不在扩展版本或文本框控件，而是明确链接字段的域名过滤把脱敏/企业域名全部丢弃。
+
+1. 日志证据：插件版本 `0.2.31`，解析器 `xiaohongshu-apply-v1`，`workLink` 结果为 `manual/no_profile_source`，同轮摘要 `filled 88 / failed 5 / manual 9`。插件缓存中的当前确认简历含 3 条作品链接和 3 条项目链接，但 6 条 URL 的域名全部是 `example.invalid`，全文没有 `github.com` 字符。
+2. 根因：旧实现要求明确的 `portfolio[].url`、`projects[].url` 也只能写入 `github.com` 域名，脱敏或企业域名被全部过滤，文本框因此没有任何来源。
+3. 修复：明确的 `portfolio[].url`、`projects[].url` 合并全部已确认 URL，不按域名过滤；其他确认文本仍只提取 `github.com` 链接，普通文本中的非 GitHub 链接不混入。单字段多链接仍按空格、逗号、分号、换行、中文标点和裸域名拆分，按作品、项目和其余字段顺序去重。扩展版本升至 `0.2.32`。
+4. 全量校验：`npm run check` 通过；类型检查通过，346/346 测试通过，三端构建通过，40 个 JSON 文件校验通过。
+5. 真实页本地填写参数：`--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu-user-shape.json --seed .local/xiaohongshu-user-shape.backup.json`；复验资料使用 3 条 `example.invalid` 作品链接和 3 条 `example.invalid` 项目链接，复现用户缓存结构。
+6. 真实页本地填写结果：扩展 `0.2.32`，`filled 49 / failed 0 / manual 9`，必填未填 0，页面错误 0；Github 链接 `filled/verified`，6 条明确链接全部合并写入。任务登记为 `offline_cached_plan`，未点击保存、提交、上传、删除或条款。
+7. 同一份人工日志还显示 5 个与 GitHub 链接无关的失败：获奖时间、两处起止时间和一处工作性质，原因为 `page_popup_blocked` 或 `option_not_applied`；本轮未改这些弹层路径，需另行排查。

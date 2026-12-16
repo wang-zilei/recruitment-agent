@@ -92,7 +92,7 @@
 | 奖项名称 | `awards[].name` | 只接受 `AwardNameEnum` 精确/字段级别名命中；未知奖项不写自动完成输入框 |
 | 获奖名次 | `awards[].level` | 先由已选奖项取得页面候选，再精确匹配；无候选或未命中则留空/人工，不编造 |
 | 获奖时间/描述 | `awards[].date`/`description` | 日期投影到 `YYYY-MM`；描述原值，`maxLength=1500` |
-| Github 链接 | `portfolio[].url` 中明确为 `github.com` 的链接 | 多个换行拼接；不把一般作品链接冒充 Github |
+| Github 链接 | 明确的 `portfolio[].url`、`projects[].url` 全部链接；其他文本字段中的 `github.com` 链接 | 多个换行拼接；显式链接字段不按域名过滤，其余文本只提取 GitHub 链接 |
 | Github 星级/推荐码/附件/调剂 | 无确认 Web 来源 | 不写；分别标记人工；调剂默认值不替用户确认 |
 
 ## 2. 全状态 DOM 表
@@ -196,7 +196,7 @@ Fixture 将放在 `fixtures/xiaohongshu/application.html`，全部使用 `TEST_*
 8. **失败隔离**：单字段缺资料、选项不存在、歧义、反向/同月日期、非法证件号、超长文本、回读不一致、增栏失败均按矩阵只影响对应字段/记录组；其它独立字段或记录组继续。
 9. **弹层清理**：普通下拉、多选 TreeSelect、AutoComplete、日期面板各自打开后成功关闭；模拟关闭失败触发 `page_popup_blocked`；页面结束无残留可见弹层。
 10. **安全审计**：Fixture 记录 `uploadClicks`、`submitClicks`、`saveClicks`、`deleteClicks`、`consentClicks` 均为 0；只有合法增栏按钮点击计数增加；不产生 `/apply/apply` 或 `/uploadResumeV2` 请求。
-11. **字段映射与格式**：`TEST_` 资料覆盖 Web 确认资料到页面字段，及缺值/有值两种人工原因；验证 Github 链接只来自明确 Github URL、工作性质只来自 work/internship 数组规则。
+11. **字段映射与格式**：`TEST_` 资料覆盖 Web 确认资料到页面字段，及缺值/有值两种人工原因；验证 Github 链接合并明确作品/项目链接字段的全部 URL 及其他文本中的 GitHub 链接，普通文本里的非 GitHub 链接不误收；工作性质只来自 work/internship 数组规则。
 
 ### 5.1 真实页字段级验收门槛
 
@@ -229,23 +229,23 @@ Fixture 将放在 `fixtures/xiaohongshu/application.html`，全部使用 `TEST_*
 
 ## 7. 用户复测三项泛化问题的修复与复验（2026-12-16）
 
-用户复测确认大部分字段正常，同时暴露三项会影响通用准确性的缺口：连续排名档位未归并、可自定义 AutoComplete 被提前放弃、多记录 GitHub 链接只按单一来源弱回读。合并携程已占用的 `0.2.29` 后，扩展版本先统一为 `0.2.30`；随后人工复测又发现多条 GitHub 链接未合并，`0.2.31` 改为扫描全简历确认字段。
+用户复测确认大部分字段正常，同时暴露三项会影响通用准确性的缺口：连续排名档位未归并、可自定义 AutoComplete 被提前放弃、多记录 GitHub 链接只按单一来源弱回读。合并携程已占用的 `0.2.29` 后，扩展版本先统一为 `0.2.30`；随后人工复测先升级到 `0.2.31`，再根据插件日志确认脱敏域名被域名过滤拦截，`0.2.32` 改为明确链接字段不按域名过滤。
 
 ### 7.1 源码与数据契约复核
 
 1. `竞赛/奖项名称` 与 `获奖名次` 都使用 `.ant-select-auto-complete`，值通过 `onUpdate:value` 写回表单模型，页面没有强制必须命中候选的校验；候选无匹配时不能直接判为无落点。
 2. `Github 链接` 是 `textarea#form_item_workLink`，绑定 `resumeVo.workLink`，只限制 1500 字，没有逐条结构；`placeholder` 为「请输入所有 Github 链接」。
-3. Web 已确认简历把作品链接保存在 `portfolio[].url`，链接文本也可能在 `portfolio[].name`，项目链接在 `projects[].url`，其他已确认文本字段也可能出现 GitHub 链接；同一字段还可能用逗号、分号、空格、换行或裸域名连续写入多条链接。原适配器只按行扫描少量 URL 字段，会漏掉字段内多链接和其他来源。
+3. Web 已确认简历把作品链接保存在 `portfolio[].url`、项目链接在 `projects[].url`，链接文本也可能在 `portfolio[].name`；这些明确链接字段实际可能使用脱敏或企业域名（插件缓存中为 `example.invalid`），不能按 `github.com` 过滤。其他已确认文本字段中的 GitHub 链接需要从文本中提取；同一字段还可能用逗号、分号、空格、换行或裸域名连续写入多条链接。
 
 ### 7.2 实现规则
 
 1. **排名保守归并**：`packages/profile` 新增 `matchRankingBucket`；小红书 `前15%` 归并为 `TOP20%`，不得写成 `TOP10%`；超过最高档且页面有「其他」时才落 `fallback_other`；动作与结果记录 `mappingTier`。
 2. **AutoComplete 先写后回读**：候选无匹配时写入确认值，触发 `input`/`change` 并失焦，关闭弹层后连续两次回读；页面保留原值才 `filled/verified`，清空或改值则恢复原值并返回 `page_option_not_found`。通用执行器对可编辑 `search_select` 采用同一判定。
-3. **单文本框逐行承载**：`githubLinkLines` 从同一字符串提取所有 `github.com` 链接，支持空格、逗号、分号、换行和裸域名分隔；`confirmedGitHubLinks` 按作品、项目和其余确认字段顺序去重，`joinConfirmedLines` 一条一行写入；`sameConfirmedLines` 按规范化换行逐行严格比较。页面把换行折叠成空格时返回 `readback_mismatch`，不记成功。通用执行器的 textarea 也按渲染结果逐行回读。
+3. **单文本框逐行承载**：明确链接字段用 `explicitLinkLines` 提取全部 URL，不按域名过滤；其他文本用 `githubLinkLines` 只提取 `github.com` 链接，两者都支持空格、逗号、分号、换行、中文标点和裸域名分隔。`confirmedGitHubLinks` 按作品、项目和其余确认字段顺序去重，`joinConfirmedLines` 一条一行写入；`sameConfirmedLines` 按规范化换行逐行严格比较。页面把换行折叠成空格时返回 `readback_mismatch`，不记成功。通用执行器的 textarea 也按渲染结果逐行回读。
 
 ### 7.3 回归与真实页本地填写复验
 
-- Fixture 回归：`extension/test/xiaohongshu.test.ts` 7 项覆盖多学历排名、候选选择、自定义奖项名/名次、纯候选清空、单字段与全简历多条 GitHub 链接合并、去重、非 GitHub 路径过滤和折叠换行失败；`packages/profile/test/ranking-and-lines.test.ts` 覆盖共享归并与逐行比较；`extension/test/element-ui-controls.test.ts` 覆盖通用层可自定义下拉与 textarea 严格回读。
+- Fixture 回归：`extension/test/xiaohongshu.test.ts` 8 项覆盖多学历排名、候选选择、自定义奖项名/名次、纯候选清空、单字段与全简历多条链接合并、明确链接字段不按域名过滤、去重、非 GitHub 文本路径过滤和折叠换行失败；`packages/profile/test/ranking-and-lines.test.ts` 覆盖共享归并与逐行比较；`extension/test/element-ui-controls.test.ts` 覆盖通用层可自定义下拉与 textarea 严格回读。
 - 真实页参数：`--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu-followup-cases.json --seed .local/xiaohongshu-followup.backup.json`，使用脱敏复验资料（硕士 `前15%`、自定义奖项名/名次、3 条 TEST GitHub 链接）。
 - 真实页本地填写结果：扩展 `0.2.30`，识别 `site_xiaohongshu`；`filled 49 / failed 0 / manual 9`，必填未填 0，页面报错 0；两条成绩排名均 `filled/verified` 且 `mappingTier=normalized`；自定义竞赛/奖项名称与获奖名次均 `filled/verified`；Github 链接 `filled/verified`。第二条奖项缺名次、时间和描述，仍按 `missing_confirmed_fact` 转人工。
 - 安全与验收边界：未点击保存、提交、上传、删除或条款；任务登记为 `offline_cached_plan`，按当前门禁只算本地填写验证，页面填写和逐字段回读均在真实页完成，在线 `closed` 会话待共享服务重启后补验。
@@ -255,3 +255,10 @@ Fixture 将放在 `fixtures/xiaohongshu/application.html`，全部使用 `TEST_*
 - 脱敏复验资料把 7 条 GitHub 链接分散在同一个作品链接字段（逗号分隔）、另一条作品的名称字段、项目描述、工作描述和自我评价中，并加入重复链接与含 `github.com` 路径的非 GitHub 链接。
 - 真实页参数：`--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu-github-merge.json --seed .local/xiaohongshu-github-merge.backup.json`。
 - 结果：扩展 `0.2.31`，`filled 49 / failed 0 / manual 9`，必填未填 0，页面错误 0；Github 链接 `filled/verified`，7 条唯一链接按顺序逐行写入，重复链接去重，非 GitHub 路径未写入。任务登记仍为 `offline_cached_plan`，未点击保存、提交、上传、删除或条款。
+
+### 7.5 v0.2.32 插件日志定位与明确链接字段复验
+
+- 插件本地日志：用户人工复测版本 `0.2.31`，解析器 `xiaohongshu-apply-v1`；`workLink` 结果为 `manual/no_profile_source`，同轮摘要 `filled 88 / failed 5 / manual 9`。检查插件缓存中的当前确认简历：作品集 3 条、项目 3 条均有链接，但 6 条 URL 的域名全部是脱敏域名 `example.invalid`，全文没有 `github.com` 字符。
+- 根因：旧实现要求明确作品/项目链接字段也必须包含 `github.com`，脱敏或企业域名被全部过滤，导致文本框为空。日志中另有 5 个与链接无关的失败（获奖时间、两处起止时间、工作性质，原因为 `page_popup_blocked` 或 `option_not_applied`），本轮未改其逻辑，需另行排查。
+- 修复后真实页参数：`--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu-user-shape.json --seed .local/xiaohongshu-user-shape.backup.json`；脱敏资料使用 3 条 `example.invalid` 作品链接和 3 条 `example.invalid` 项目链接。
+- 结果：扩展 `0.2.32`，`filled 49 / failed 0 / manual 9`，必填未填 0，页面错误 0；Github 链接 `filled/verified`，6 条明确链接全部合并写入。任务登记仍为 `offline_cached_plan`，未点击保存、提交、上传、删除或条款。

@@ -197,7 +197,7 @@ test('小红书 Fixture 完成基础信息、教育/工作/奖项增栏、动态
     assert.equal(output.values.awards0Name, 'ACM国际大学生程序设计竞赛（ICPC）')
     assert.equal(output.values.awards0Rank, '金牌')
     assert.equal(output.values.awards1Name, '国家奖学金')
-    assert.equal(output.values.workLink, 'https://github.com/example/one\nhttps://github.com/example/two\nhttps://github.com/example/three\nhttps://github.com/example/project')
+    assert.equal(output.values.workLink, 'https://github.com/example/one\nhttps://example.invalid/portfolio\nhttps://github.com/example/two\nhttps://github.com/example/three\nhttps://example.invalid/github.com/fake\nhttps://github.com/example/project')
     assert.equal(output.popups, 0)
     assert.deepEqual(output.clicks, { submit: 0, save: 0, upload: 0, delete: 0, consent: 0, cancel: 0, add: 4 })
   } finally {
@@ -286,7 +286,7 @@ test('小红书单文本框把换行折叠成空格时回读失败，不把多�
         restored: (document.querySelector<HTMLTextAreaElement>('#form_item_workLink')?.value || ''),
       }
     }, profile())
-    assert.equal(output.value, 'https://github.com/example/one\nhttps://github.com/example/two\nhttps://github.com/example/three\nhttps://github.com/example/project')
+    assert.equal(output.value, 'https://github.com/example/one\nhttps://example.invalid/portfolio\nhttps://github.com/example/two\nhttps://github.com/example/three\nhttps://example.invalid/github.com/fake\nhttps://github.com/example/project')
     assert.equal(output.outcome, 'failed/readback_mismatch')
     assert.equal(output.restored, '')
   } finally {
@@ -299,12 +299,48 @@ test('小红书单文本框合并单个字段和全简历中的多条 GitHub 链
   facts.portfolio = [
     { id: 'PORTFOLIO_A', name: 'GitHub 作品', url: 'https://github.com/example/one，https://github.com/example/two, https://github.com/example/three', fileName: '', fileType: '', fileSize: 0 },
     { id: 'PORTFOLIO_B', name: 'github.com/example/four', url: '', fileName: '', fileType: '', fileSize: 0 },
-    { id: 'PORTFOLIO_X', name: '普通作品', url: 'https://example.invalid/github.com/fake', fileName: '', fileType: '', fileSize: 0 },
+    { id: 'PORTFOLIO_X', name: '普通作品', url: '', fileName: '', fileType: '', fileSize: 0 },
   ]
   facts.projects = [{ id: 'PROJECT_A', name: 'TEST_PROJECT', description: '仓库：https://github.com/example/five；重复 https://github.com/example/one', url: '', start: '', end: '', role: '', responsibilities: '', achievements: '' }]
   facts.work = [{ ...facts.work[0], id: 'WORK_GH', description: '资料 https://github.com/example/six' }]
-  facts.selfEvaluation = '主页 github.com/example/seven'
+  facts.selfEvaluation = '主页 github.com/example/seven；假链接 https://example.invalid/github.com/fake'
   const expected = 'https://github.com/example/one\nhttps://github.com/example/two\nhttps://github.com/example/three\ngithub.com/example/four\nhttps://github.com/example/five\nhttps://github.com/example/six\ngithub.com/example/seven'
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async facts => {
+      const site = (window as unknown as { xiaohongshuFixture: { xiaohongshuSiteAdapter: typeof xiaohongshuSiteAdapter } }).xiaohongshuFixture.xiaohongshuSiteAdapter
+      const signal = new AbortController().signal
+      const plan = site.plan(site.capture(document), facts)
+      const workLink = plan.actions.find(action => action.fieldId === 'xiaohongshu:attachments:0:workLink')
+      const outcome = workLink ? await site.execute(document, workLink, signal) : null
+      return {
+        actionValue: workLink?.value,
+        outcome: outcome ? `${outcome.status}/${outcome.reason}` : 'missing',
+        textarea: document.querySelector<HTMLTextAreaElement>('#form_item_workLink')?.value || '',
+      }
+    }, facts)
+    assert.equal(output.actionValue, expected)
+    assert.equal(output.outcome, 'filled/verified')
+    assert.equal(output.textarea, expected)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('小红书单文本框合并全部作品和项目链接，不按域名过滤明确链接字段', async () => {
+  const facts = profile()
+  facts.portfolio = [0, 1, 2].map(index => ({ id: `PORTFOLIO_${index}`, name: `TEST_WORK_${index}`, url: `https://example.invalid/owner/repo-${index}`, fileName: '', fileType: '', fileSize: 0 }))
+  facts.projects = [0, 1, 2].map(index => ({ id: `PROJECT_${index}`, name: `TEST_PROJECT_${index}`, url: `https://example.invalid/owner/project-${index}`, start: '', end: '', role: '', description: '', responsibilities: '', achievements: '' }))
+  facts.selfEvaluation = '资料 https://github.com/example/extra'
+  const expected = [
+    'https://example.invalid/owner/repo-0',
+    'https://example.invalid/owner/repo-1',
+    'https://example.invalid/owner/repo-2',
+    'https://example.invalid/owner/project-0',
+    'https://example.invalid/owner/project-1',
+    'https://example.invalid/owner/project-2',
+    'https://github.com/example/extra',
+  ].join('\n')
   const { browser, target } = await runFixture()
   try {
     const output = await target.evaluate(async facts => {

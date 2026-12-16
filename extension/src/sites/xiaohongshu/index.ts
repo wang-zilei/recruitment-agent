@@ -531,6 +531,15 @@ function isGitHubLink(line: string): boolean {
   } catch { return false }
 }
 
+function isExplicitLink(line: string): boolean {
+  const raw = line.trim()
+  if (!raw) return false
+  try {
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname.includes('.')
+  } catch { return false }
+}
+
 /** 从任意确认文本中提取全部 GitHub 链接，支持空格、逗号、分号、换行和裸域名分隔。 */
 function githubLinkLines(value: unknown): string[] {
   const raw = String(value ?? '').replace(/\r\n?/g, '\n')
@@ -546,14 +555,28 @@ function githubLinkLines(value: unknown): string[] {
   return found
 }
 
-/** 扫描已确认简历全部字段中的 GitHub 链接，按作品、项目和其余字段顺序去重后交给同一个自由文本框。 */
+/** 收集明确作品/项目链接字段中的全部 URL，不按域名过滤。 */
+function explicitLinkLines(value: unknown): string[] {
+  const raw = String(value ?? '').replace(/\r\n?/g, '\n')
+  const found: string[] = []
+  for (const token of raw.split(/[\s,，;；、|｜]+/)) {
+    const cleaned = token.replace(/^[\[（(【"'“”‘’<>「『]+|[\]）)】"'“”‘’<>」』.,。;；:：!?！？]+$/g, '')
+    if (!cleaned) continue
+    for (const part of cleaned.split(/(?=https?:\/\/)/i).map(clean).filter(Boolean)) {
+      if (isExplicitLink(part)) found.push(part)
+    }
+  }
+  return found
+}
+
+/** 扫描已确认简历：作品/项目链接字段合并全部 URL，其余文本只提取 GitHub 链接，按原序去重后交给同一个自由文本框。 */
 function confirmedGitHubLinks(profile: Profile): MappingValue | undefined {
   const values: string[] = []
   const paths = new Set<string>()
   const recordIds = new Set<string>()
   const seen = new Set<string>()
-  const collect = (path: string, id: string, value: unknown) => {
-    for (const line of githubLinkLines(value)) {
+  const collect = (path: string, id: string, value: unknown, anyHost: boolean) => {
+    for (const line of anyHost ? explicitLinkLines(value) : githubLinkLines(value)) {
       if (seen.has(line)) continue
       seen.add(line)
       values.push(line)
@@ -561,24 +584,28 @@ function confirmedGitHubLinks(profile: Profile): MappingValue | undefined {
       if (id) recordIds.add(id)
     }
   }
-  const visit = (value: unknown, path: string, id: string) => {
-    if (typeof value === 'string') { collect(path, id, value); return }
+  const visit = (value: unknown, path: string, id: string, group: string) => {
+    if (typeof value === 'string') {
+      const anyHost = (group === 'portfolio' || group === 'projects') && /(?:^|\.)url$/.test(path)
+      collect(path, id, value, anyHost)
+      return
+    }
     if (Array.isArray(value)) {
       for (const item of value) {
         const itemId = item && typeof item === 'object' && 'id' in item ? clean((item as { id?: unknown }).id) : id
-        visit(item, `${path}[]`, itemId)
+        visit(item, `${path}[]`, itemId, group)
       }
       return
     }
     if (value && typeof value === 'object') {
-      for (const [key, child] of Object.entries(value)) visit(child, path ? `${path}.${key}` : key, id)
+      for (const [key, child] of Object.entries(value)) visit(child, path ? `${path}.${key}` : key, id, group)
     }
   }
-  for (const item of profile.portfolio) visit(item, 'portfolio[]', clean(item.id))
-  for (const item of profile.projects) visit(item, 'projects[]', clean(item.id))
+  for (const item of profile.portfolio) visit(item, 'portfolio[]', clean(item.id), 'portfolio')
+  for (const item of profile.projects) visit(item, 'projects[]', clean(item.id), 'projects')
   for (const [key, value] of Object.entries(profile)) {
     if (['portfolio', 'projects', 'confirmedAbsences'].includes(key)) continue
-    visit(value, key, '')
+    visit(value, key, '', key)
   }
   const value = joinConfirmedLines(values)
   if (!value) return undefined
