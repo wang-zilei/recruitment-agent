@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>小红书校园招聘</title>
+<style>
+  body { margin: 0; font-family: -apple-system, "PingFang SC", sans-serif; color: #222; }
+  .hidden { display: none !important; }
+  .ant-form { display: flex; flex-direction: column; gap: 16px; max-width: 820px; padding: 16px; }
+  .ant-row { display: flex; flex-direction: column; }
+  .ant-form-item { margin: 8px 0; }
+  .ant-form-item-label label { font-size: 14px; }
+  .ant-form-item-required::before { content: "* "; color: #ff4d4f; }
+  .ant-form-item-control-input-content { display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .ant-input, .ant-select-selector, .ant-picker, .ant-input-number { border: 1px solid #d9d9d9; min-height: 32px; padding: 4px 8px; box-sizing: border-box; }
+  .ant-select { position: relative; }
+  .ant-select-selector { display: flex; align-items: center; cursor: pointer; gap: 4px; flex-wrap: wrap; }
+  .ant-select-selection-search { flex: 1; min-width: 60px; }
+  .ant-select-selection-search-input { border: 0; outline: 0; padding: 0; width: 100%; }
+  .ant-select-selection-placeholder { color: #999; }
+  .ant-select-selection-item { background: #f5f5f5; padding: 1px 4px; }
+  .ant-select-dropdown, .ant-picker-dropdown { position: absolute; z-index: 100; background: #fff; border: 1px solid #d9d9d9; padding: 4px; }
+  .ant-select-dropdown { top: 36px; left: 0; min-width: 220px; }
+  .ant-select-item-option { padding: 5px 8px; cursor: pointer; }
+  .ant-select-item-option:hover, .ant-select-item-option-active { background: #f0f0f0; }
+  .ant-picker { cursor: pointer; }
+  .ant-picker-dropdown { top: 36px; left: 0; min-width: 250px; }
+  .ant-picker-header { display: flex; justify-content: space-between; padding: 4px; }
+  .ant-picker-header button { border: 0; background: transparent; cursor: pointer; }
+  .ant-picker-content { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .ant-picker-cell { padding: 5px; text-align: center; cursor: pointer; }
+  .ant-picker-cell-disabled { color: #ccc; cursor: not-allowed; }
+  .ant-select-auto-complete .ant-select-selector { min-height: 32px; }
+  .ant-radio-wrapper, .ant-checkbox-wrapper { margin-right: 16px; cursor: pointer; }
+  .ant-input-number-input { width: 100%; border: 0; outline: 0; }
+  .ant-form > div > div:first-child { margin-bottom: 6px; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .flex-col { flex-direction: column; }
+  .gap-4 { gap: 16px; }
+  .mb-4 { margin-bottom: 16px; }
+  .text-h6 { font-weight: 600; }
+  .text-description { color: #888; font-size: 12px; }
+  .bg-\[\#FAFAFA\] { background: #fafafa; border-radius: 6px; padding: 12px; }
+  .w-\[3px\] { width: 3px; height: 13px; background: #ff2442; margin-right: 8px; }
+  .page { display: flex; gap: 24px; padding: 20px; }
+  .left { width: 260px; }
+  .upload-box { border: 1px dashed #bbb; padding: 24px; text-align: center; cursor: pointer; }
+  footer { padding: 16px 20px; border-top: 1px solid #eee; }
+  footer button { margin-left: 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="left">
+    <div class="text-title">投递简历</div>
+    <div class="upload-box" data-action="upload">将简历拖到此处，或点击上传<input class="hidden" type="file" accept=".pdf,.doc,.docx"></div>
+  </div>
+  <main id="app"></main>
+</div>
+<footer><button type="button" class="ant-btn" data-action="cancel">取消</button><button type="button" class="ant-btn ant-btn-primary" data-action="submit">提交</button></footer>
+<script>
+/* 小红书校招投递页脱敏 Fixture：复现 Ant Design Vue 4 DOM、弹层归属、月面板、记录增栏和动态奖项名次；全部为 TEST_* 数据。 */
+const params = new URLSearchParams(location.search)
+const clicks = { submit: 0, save: 0, upload: 0, delete: 0, consent: 0, cancel: 0, add: 0 }
+window.__xiaohongshuClicks = clicks
+const AWARD_NAMES = [
+  'ACM国际大学生程序设计竞赛（ICPC）', '中国大学生程序设计竞赛（CCPC）', 'Google Code Jam', 'Facebook Hacker Cup',
+  '微软编程大赛（Imagine Cup）', 'Kaggle竞赛', 'KDD竞赛（数据科学与数据挖掘）',
+  'CCF大学生计算机系统与程序设计竞赛（CCSP）', '全国大学生信息安全竞赛', '阿里云天池大数据竞赛', '华为ICT大赛',
+  '百度之星·程序设计大赛', '浪潮算法大赛', 'HarmonyOS创新赛', '华为奖学金', '腾讯奖学金', '微软学者奖学金',
+  '字节跳动奖学金', '百度奖学金', '小米奖学金', 'CCF全国优秀大学生奖', 'CCF优秀博士学位论文奖', '国家奖学金',
+]
+const AWARD_RANKS = {
+  'ACM国际大学生程序设计竞赛（ICPC）': ['金牌', '银牌', '铜牌'],
+  '中国大学生程序设计竞赛（CCPC）': ['金牌', '银牌', '铜牌'],
+  'KDD竞赛（数据科学与数据挖掘）': ['最佳论文奖', '新星奖', '创新奖'],
+  'CCF大学生计算机系统与程序设计竞赛（CCSP）': ['一等奖', '二等奖', '三等奖'],
+  '全国大学生信息安全竞赛': ['一等奖', '二等奖', '三等奖'],
+}
+const DEGREES = ['高中', '中专', '大专', '本科', '硕士研究生', '博士研究生']
+const SCORE_RANKS = ['TOP5%', 'TOP10%', 'TOP20%', 'TOP25%', 'TOP50%', '其他']
+const NATURES = ['全职', '实习', '其他']
+const CERT_TYPES = ['身份证', '港澳台通行证', '护照']
+const WORKPLACES = ['北京市', '上海市']
+const esc = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+function item(label, body, required = false, emptyLabel = false) {
+  const labelHtml = emptyLabel ? '<label></label>' : `<label class="${required ? 'ant-form-item-required' : ''}">${esc(label)}</label>`
+  return `<div class="ant-row ant-form-item"><div class="ant-col ant-form-item-label">${labelHtml}</div><div class="ant-col ant-form-item-control"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content">${body}</div></div></div></div>`
+}
+function input(id, placeholder = '请输入', value = '', disabled = false, maxLength = 100) {
+  return `<input class="ant-input" id="${id}" placeholder="${esc(placeholder)}" value="${esc(value)}" maxlength="${maxLength}" ${disabled ? 'disabled' : ''}>`
+}
+function textarea(id, placeholder = '请输入', maxLength = 1500) {
+  return `<textarea class="ant-input ant-input-borderless" id="${id}" placeholder="${esc(placeholder)}" maxlength="${maxLength}"></textarea>`
+}
+function selectControl({ id, key, kind = 'select', options = [], popup = 'inside', placeholder = '请选择', selected = '', rankFor = '', clearTarget = '' }) {
+  const multiple = kind === 'multi' ? 'ant-select-multiple' : 'ant-select-single'
+  const auto = kind === 'autocomplete' ? 'ant-select-auto-complete ant-select-show-search' : ''
+  const selection = kind === 'autocomplete' ? '' : selected
+    ? `<span class="ant-select-selection-item" title="${esc(selected)}">${esc(selected)}</span>`
+    : `<span class="ant-select-selection-placeholder">${esc(placeholder)}</span>`
+  return `<div class="ant-select w-full bg-white ${multiple} ${auto}" data-select-id="${id}" data-key="${key}" data-kind="${kind}" data-listbox="${id}_list" data-popup="${popup}" data-options="${esc(JSON.stringify(options))}" data-placeholder="${esc(placeholder)}" data-rank-for="${rankFor}" data-clear-target="${clearTarget}"><div class="ant-select-selector"><span class="ant-select-selection-search"><input type="search" class="ant-select-selection-search-input" id="${id}" role="combobox" aria-haspopup="listbox" aria-controls="${id}_list" aria-owns="${id}_list" aria-expanded="false" autocomplete="off"></span>${selection}</div></div>`
+}
+function picker(id, placeholder) {
+  return `<div class="ant-picker"><input type="text" id="${id}" placeholder="${esc(placeholder)}" readonly></div>`
+}
+function sectionHeader(title, description = '') {
+  return `<div class="mb-4"><div class="flex items-center text-h6 font-medium"><div class="w-[3px]"></div><div>${esc(title)}</div></div>${description ? `<div class="text-description text-sm">${esc(description)}</div>` : ''}</div>`
+}
+function sectionBlock(title, body, description = '') {
+  return `<div>${sectionHeader(title, description)}<div>${body}</div></div>`
+}
+function repeatableBody(records, addLabel) {
+  const add = params.get('noadd') === 'work' && addLabel === '添加实习经历' ? '' : `<button type="button" class="ant-btn h-10 ant-btn-stroke" data-action="add">${esc(addLabel)}</button>`
+  return `<div class="flex flex-col gap-4">${records.join('')}${add}</div>`
+}
+function deleteButton() {
+  return `<button type="button" class="ant-btn ant-btn-text px-2 mt-2" data-action="delete" aria-label="删除">×</button>`
+}
+
+function educationRecord(index) {
+  const p = `form_item_resumeVo_resumeEducationInfo_${index}`
+  return `<div class="bg-[#FAFAFA]" data-record="education-${index}">
+    ${item('起止时间', `${picker(`${p}_startDate`, '入学时间')}${picker(`${p}_startDate`, '毕业时间')}`, true)}
+    ${item('学历', selectControl({ id: `${p}_degree`, key: 'degree', options: DEGREES }), true)}
+    ${item('学校', input(`${p}_schoolName`, '请输入学校全称'), true)}
+    ${item('学校所在城市', input(`${p}_city`), true)}
+    ${item('院系', input(`${p}_collegeName`), true)}
+    ${item('专业', input(`${p}_major`), true)}
+    ${item('成绩排名', selectControl({ id: `${p}_scoreRank`, key: 'scoreRank', options: SCORE_RANKS }))}
+    ${item('导师', input(`${p}_mentor`, '请输入导师姓名'))}
+    ${item('实验室', input(`${p}_laboratory`))}
+    ${item('研究方向', input(`${p}_researchDirection`))}
+    ${deleteButton()}
+  </div>`
+}
+function workRecord(index) {
+  const p = `form_item_resumeVo_resumeEmploymentInfo_${index}`
+  return `<div class="bg-[#FAFAFA]" data-record="work-${index}">
+    ${item('起止时间', `<div class="date-range">${picker(`${p}_startDate`, '开始时间')}${picker(`${p}_startDate`, '结束时间')}<label class="ant-checkbox-wrapper"><span class="ant-checkbox"><input class="ant-checkbox-input" type="checkbox"></span><span>至今</span></label></div>`, true)}
+    ${item('公司', input(`${p}_companyName`), true)}
+    ${item('部门', input(`${p}_department`), true)}
+    ${item('职位', input(`${p}_title`), true)}
+    ${item('工作性质', selectControl({ id: `${p}_jobNature`, key: 'jobNature', options: NATURES }), true)}
+    ${item('工作描述', textarea(`${p}_description`, '请输入', 1500), true)}
+    ${deleteButton()}
+  </div>`
+}
+function awardRecord(index) {
+  const p = `form_item_resumeVo_resumePaperInfo_${index}`
+  const nameId = `${p}_name`
+  return `<div class="bg-[#FAFAFA]" data-record="awards-${index}">
+    ${item('竞赛/奖项名称', selectControl({ id: nameId, key: 'awardName', kind: 'autocomplete', options: AWARD_NAMES, popup: 'body', placeholder: '请输入' }))}
+    ${item('获奖名次', selectControl({ id: `${p}_rank`, key: 'awardRank', kind: 'autocomplete', options: [], popup: 'inside', placeholder: '请选择', rankFor: nameId }))}
+    ${item('获奖时间', picker(`${p}_time`, '获奖时间'))}
+    ${item('获奖情况描述/链接', textarea(`${p}_remark`, '请输入获奖描述或链接', 1500))}
+    ${deleteButton()}
+  </div>`
+}
+
+const initialEducation = [educationRecord(0)]
+const initialWork = []
+const initialAwards = [awardRecord(0)]
+const formHtml = `
+<form class="ant-form">
+  ${sectionBlock('申请信息', `<div class="ant-row">${item('职位', '<div class="readonly-position">【2027校招】产品经理（AI Coding）-AI 应用</div>')}${item('意向工作城市', selectControl({ id: 'form_item_intentionVoList_0_workplaces', key: 'workplaceIntentionList', kind: 'multi', options: WORKPLACES, popup: 'body' }), true)}</div>`, '2027 校园招聘')}
+  ${sectionBlock('推荐人信息', `<div class="ant-row">${item('推荐码', input('form_item_referralCode', '请输入'))}</div>`)}
+  ${sectionBlock('基础信息', `<div class="ant-row">
+    ${item('姓名', input('form_item_name', '请输入'), true)}
+    ${item('证件号码（用于实名认证）', `${selectControl({ id: 'form_item_certificateNo', key: 'certificateType', options: CERT_TYPES, selected: '身份证', clearTarget: 'form_item_certificateNo_input' })}${input('form_item_certificateNo_input', '请输入证件号码')}`, true)}
+    ${item('性别', selectControl({ id: 'form_item_gender', key: 'gender', options: ['男', '女'] }), true)}
+    ${item('出生年月', picker('form_item_birthday', '请选择日期'), true)}
+    ${item('手机号', input('form_item_mobile', '请输入', '+86 13800000000', true), true)}
+    ${item('邮箱', input('form_item_email', '请输入'), true)}
+  </div>`, '请勿使用多个手机/邮箱重复投递，一经发现将取消面试资格')}
+  ${sectionBlock('教育经历', repeatableBody(initialEducation, '添加教育经历'))}
+  ${sectionBlock('工作/实习经历', repeatableBody(initialWork, '添加实习经历'))}
+  ${sectionBlock('竞赛/奖项', repeatableBody(initialAwards, '添加竞赛/奖项'))}
+  ${sectionBlock('作品/其他附件', `<div class="ant-row">
+    ${item('Github 链接', textarea('form_item_workLink', '请输入所有 Github 链接', 1500))}
+    ${item('Github 星级', `<div class="ant-input-number"><div class="ant-input-number-input-wrap"><input class="ant-input-number-input" role="spinbutton" step="1" placeholder="请输入github 获得过最高的星级"></div></div>`)}
+    ${item('上传附件', '<input class="hidden" type="file" accept=".pdf,.doc,.docx,.zip">')}
+  </div>`)}
+  ${sectionBlock('是否服从调剂', `<div class="ant-row">${item('', `<div class="ant-radio-group" id="form_item_allowAdjustment"><label class="ant-radio-wrapper ant-radio-wrapper-checked"><input type="radio" class="ant-radio-input" name="allowAdjustment" value="true" checked><span>是，服从调剂</span></label><label class="ant-radio-wrapper"><input type="radio" class="ant-radio-input" name="allowAdjustment" value="false"><span>否，不调剂</span></label></div>`, false, true)}</div>`)}
+</form>`
+document.getElementById('app').innerHTML = formHtml
+if (params.get('existing') === 'education') {
+  document.getElementById('form_item_resumeVo_resumeEducationInfo_0_schoolName').value = 'TEST_EXISTING_SCHOOL'
+}
+
+const selectConfigs = new Map()
+let activePopupOwner = null
+function closeAllPopups() {
+  document.querySelectorAll('.ant-select-dropdown,.ant-picker-dropdown').forEach(node => node.remove())
+  document.querySelectorAll('.ant-select [aria-expanded="true"]').forEach(node => node.setAttribute('aria-expanded', 'false'))
+  activePopupOwner = null
+}
+function currentValues(select) {
+  return [...select.querySelectorAll('.ant-select-selection-item')].map(node => node.getAttribute('title') || node.textContent.trim())
+}
+function setSelected(select, values, placeholder) {
+  const selector = select.querySelector('.ant-select-selector')
+  selector.querySelectorAll('.ant-select-selection-item,.ant-select-selection-placeholder').forEach(node => node.remove())
+  for (const value of values) {
+    const node = document.createElement('span')
+    node.className = 'ant-select-selection-item'
+    node.setAttribute('title', value)
+    node.textContent = value
+    selector.appendChild(node)
+  }
+  if (!values.length && select.dataset.kind !== 'autocomplete') {
+    const placeholderNode = document.createElement('span')
+    placeholderNode.className = 'ant-select-selection-placeholder'
+    placeholderNode.textContent = select.dataset.placeholder || '请选择'
+    selector.appendChild(placeholderNode)
+  }
+}
+function optionsFor(select, query = '') {
+  if (select.dataset.kind === 'autocomplete') {
+    if (select.dataset.rankFor) {
+      const chosen = document.getElementById(select.dataset.rankFor)?.value || ''
+      return AWARD_RANKS[chosen] || []
+    }
+    if (query) return AWARD_NAMES.filter(name => name.toLowerCase().includes(query.toLowerCase()))
+    return AWARD_NAMES.slice(0, 10)
+  }
+  const values = JSON.parse(select.dataset.options || '[]')
+  if (params.get('duplicate') === 'degree' && select.dataset.key === 'degree') return [...values, '本科']
+  return values
+}
+function renderOptions(select, options) {
+  const dropdown = document.querySelector(`.ant-select-dropdown[data-owner="${select.dataset.selectId}"]`)
+  if (!dropdown) return
+  const inner = dropdown.querySelector('.rc-virtual-list-holder-inner')
+  const selected = currentValues(select)
+  inner.innerHTML = options.map(value => `<div class="ant-select-item ant-select-item-option" data-value="${esc(value)}" title="${esc(value)}" aria-selected="${selected.includes(value) ? 'true' : 'false'}"><div class="ant-select-item-option-content">${esc(value)}</div></div>`).join('')
+  inner.querySelectorAll('.ant-select-item-option').forEach(option => option.addEventListener('click', event => {
+    event.stopPropagation()
+    const value = option.getAttribute('title') || ''
+    const kind = select.dataset.kind
+    if (kind === 'multi') {
+      const next = currentValues(select)
+      const at = next.findIndex(item => item === value)
+      if (at >= 0) next.splice(at, 1)
+      else next.push(value)
+      setSelected(select, next, select.dataset.placeholder)
+      renderOptions(select, options)
+      return
+    }
+    if (kind === 'autocomplete') {
+      const input = select.querySelector('input')
+      input.value = value
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      closeAllPopups()
+      return
+    }
+    const fieldKey = select.dataset.key
+    setSelected(select, [value], select.dataset.placeholder)
+    if (fieldKey === 'certificateType' && select.dataset.clearTarget) {
+      const target = document.getElementById(select.dataset.clearTarget)
+      if (target) target.value = ''
+    }
+    closeAllPopups()
+  }))
+}
+function openSelect(select) {
+  if (params.get('nopopup') === select.dataset.key) return
+  closeAllPopups()
+  const input = select.querySelector('input')
+  let options = optionsFor(select, '')
+  const wrapper = document.createElement('div')
+  wrapper.className = 'ant-select-dropdown ant-select-dropdown-placement-bottomLeft'
+  wrapper.dataset.owner = select.dataset.selectId
+  wrapper.innerHTML = `<div><div role="listbox" id="${select.dataset.listbox}"></div><div class="rc-virtual-list"><div class="rc-virtual-list-holder"><div class="rc-virtual-list-holder-inner"></div></div></div></div>`
+  if (select.dataset.popup === 'body') document.body.appendChild(wrapper)
+  else select.appendChild(wrapper)
+  input.setAttribute('aria-expanded', 'true')
+  activePopupOwner = select.dataset.selectId
+  renderOptions(select, options)
+}
+function wireSelects(scope) {
+  scope.querySelectorAll('.ant-select[data-select-id]').forEach(select => {
+    if (select.dataset.wired) return
+    select.dataset.wired = '1'
+    selectConfigs.set(select.dataset.selectId, select)
+    select.querySelector('.ant-select-selector')?.addEventListener('click', event => {
+      if (event.target.closest('.ant-select-dropdown')) return
+      event.stopPropagation()
+      openSelect(select)
+    })
+    const input = select.querySelector('input')
+    if (select.dataset.kind === 'autocomplete') {
+      input.addEventListener('input', () => {
+        if (!document.querySelector(`.ant-select-dropdown[data-owner="${select.dataset.selectId}"]`)) return
+        renderOptions(select, optionsFor(select, input.value))
+      })
+    }
+  })
+}
+
+function closePickerPopups() { closeAllPopups() }
+function renderPickerMonth(dropdown, picker, year) {
+  dropdown.innerHTML = `<div class="ant-picker-panel"><div class="ant-picker-header"><button type="button" class="ant-picker-year-btn">${year}年</button></div><div class="ant-picker-content">${Array.from({ length: 12 }, (_, i) => `<div class="ant-picker-cell ant-picker-cell-in-view" title="${year}-${String(i + 1).padStart(2, '0')}">${i + 1}月</div>`).join('')}</div></div>`
+  dropdown.querySelector('.ant-picker-year-btn').addEventListener('click', event => { event.stopPropagation(); renderPickerYears(dropdown, picker, year) })
+  dropdown.querySelectorAll('.ant-picker-cell').forEach(cell => cell.addEventListener('click', event => {
+    event.stopPropagation()
+    picker.querySelector('input').value = cell.getAttribute('title')
+    closePickerPopups()
+  }))
+}
+function renderPickerYears(dropdown, picker, year) {
+  const start = Math.floor(year / 10) * 10
+  dropdown.innerHTML = `<div class="ant-picker-panel"><div class="ant-picker-header"><button type="button" class="ant-picker-header-super-prev-btn">«</button><button type="button" class="ant-picker-decade-btn">${start}-${start + 9}</button><button type="button" class="ant-picker-header-super-next-btn">»</button></div><div class="ant-picker-content">${Array.from({ length: 12 }, (_, i) => start - 1 + i).map(y => `<div class="ant-picker-cell ${y >= start && y <= start + 9 ? 'ant-picker-cell-in-view' : ''}" title="${y}">${y}</div>`).join('')}</div></div>`
+  dropdown.querySelector('.ant-picker-header-super-prev-btn').addEventListener('click', event => { event.stopPropagation(); renderPickerYears(dropdown, picker, start - 10) })
+  dropdown.querySelector('.ant-picker-header-super-next-btn').addEventListener('click', event => { event.stopPropagation(); renderPickerYears(dropdown, picker, start + 10) })
+  dropdown.querySelectorAll('.ant-picker-cell').forEach(cell => cell.addEventListener('click', event => {
+    event.stopPropagation()
+    renderPickerMonth(dropdown, picker, Number(cell.getAttribute('title')))
+  }))
+}
+function wirePickers(scope) {
+  scope.querySelectorAll('.ant-picker').forEach(picker => {
+    if (picker.dataset.wired) return
+    picker.dataset.wired = '1'
+    picker.addEventListener('click', event => {
+      if (event.target.closest('.ant-picker-dropdown')) return
+      event.stopPropagation()
+      if (picker.querySelector('input')?.disabled) return
+      closeAllPopups()
+      const holder = picker.closest('.ant-form-item-control-input-content') || picker.parentElement
+      const dropdown = document.createElement('div')
+      dropdown.className = 'ant-picker-dropdown ant-picker-dropdown-placement-bottomLeft'
+      holder.appendChild(dropdown)
+      activePopupOwner = 'picker'
+      renderPickerMonth(dropdown, picker, new Date().getFullYear())
+    })
+  })
+}
+
+function refreshRecordWiring(scope) {
+  wireSelects(scope)
+  wirePickers(scope)
+  scope.querySelectorAll('.ant-checkbox-wrapper').forEach(wrapper => {
+    const input = wrapper.querySelector('input[type="checkbox"]')
+    if (!input || input.dataset.wired) return
+    input.dataset.wired = '1'
+    input.addEventListener('change', () => {
+      const formItem = input.closest('.ant-form-item')
+      const pickers = [...formItem.querySelectorAll('.ant-picker')]
+      if (pickers[1]) pickers[1].querySelector('input').disabled = input.checked
+      if (input.checked && pickers[1]) pickers[1].querySelector('input').value = ''
+    })
+  })
+}
+function appendRecord(key) {
+  const title = key === 'education' ? '教育经历' : key === 'work' ? '工作/实习经历' : '竞赛/奖项'
+  const section = [...document.querySelectorAll('form.ant-form > div')].find(node => node.querySelector('.flex.items-center.text-h6.font-medium')?.textContent.trim() === title)
+  const list = section?.querySelector('.flex.flex-col.gap-4')
+  if (!list) return
+  const index = [...list.children].filter(node => node.matches('[data-record]')).length
+  const html = key === 'education' ? educationRecord(index) : key === 'work' ? workRecord(index) : awardRecord(index)
+  const addButton = [...list.children].find(node => node.tagName === 'BUTTON')
+  if (addButton) addButton.insertAdjacentHTML('beforebegin', html)
+  else list.insertAdjacentHTML('beforeend', html)
+  refreshRecordWiring(list)
+}
+refreshRecordWiring(document)
+const certificateNoInput = document.getElementById('form_item_certificateNo_input')
+certificateNoInput?.addEventListener('change', () => {
+  const certType = document.querySelector('[data-select-id="form_item_certificateNo"]')
+  if (certType?.querySelector('.ant-select-selection-item')?.textContent?.trim() !== '身份证') return
+  const raw = certificateNoInput.value.toUpperCase()
+  if (!/^\d{17}[\dX]$/.test(raw)) return
+  const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
+  const check = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2']
+  const sum = raw.slice(0, 17).split('').reduce((total, digit, index) => total + Number(digit) * weights[index], 0)
+  if (check[sum % 11] !== raw[17]) return
+  const genderSelect = document.querySelector('[data-select-id="form_item_gender"]')
+  if (genderSelect && !currentValues(genderSelect).length) setSelected(genderSelect, [Number(raw[16]) % 2 === 1 ? '男' : '女'], '请选择')
+  const birthday = document.getElementById('form_item_birthday')
+  if (birthday && !birthday.value) birthday.value = `${raw.slice(6, 10)}-${raw.slice(10, 12)}`
+})
+document.addEventListener('click', event => {
+  const action = event.target.closest('[data-action]')?.getAttribute('data-action')
+  if (action && Object.prototype.hasOwnProperty.call(clicks, action)) clicks[action]++
+  if (action === 'add') appendRecord(event.target.closest('form.ant-form > div')?.querySelector('.flex.items-center.text-h6.font-medium')?.textContent.trim() === '教育经历' ? 'education' : event.target.closest('form.ant-form > div')?.querySelector('.flex.items-center.text-h6.font-medium')?.textContent.trim() === '工作/实习经历' ? 'work' : 'awards')
+})
+document.addEventListener('click', event => {
+  if (event.target.closest('.ant-select,.ant-select-dropdown,.ant-picker,.ant-picker-dropdown')) return
+  closeAllPopups()
+})
+</script>
+</body>
+</html>

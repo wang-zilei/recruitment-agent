@@ -222,6 +222,7 @@ while (Date.now() < deadline) {
 const readDom = () => page.evaluate(() => {
   const clean = value => (value || '').replace(/\s+/g, ' ').trim()
   const visible = element => !!element && !!element.getClientRects().length && !element.closest('[hidden],[aria-hidden="true"]')
+  const isDisabled = element => !!element.disabled || element.getAttribute('aria-disabled') === 'true' || element.classList.contains('ant-select-disabled') || element.classList.contains('ant-picker-disabled') || element.classList.contains('ant-cascader-picker-disabled') || (element.classList.contains('is-disabled') && element.matches('.el-select,.el-input,.el-date-editor'))
   const labelOf = row => {
     const root = row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')
     if (!root) return ''
@@ -234,20 +235,56 @@ const readDom = () => page.evaluate(() => {
   const rows = [...document.querySelectorAll('.ant-row.ant-form-item, .ant-form-item, .rocket-form-field-item')].filter(visible)
   return rows.map(row => {
     const label = labelOf(row)
-    const pickerInputs = [...row.querySelectorAll('.ant-picker-input input')].filter(visible)
-    const native = [...row.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="radio"]):not([type="checkbox"]), textarea')].find(node => visible(node) && !node.closest('.ant-select'))
-    const select = row.querySelector('.ant-select')
-    const autoCompleteInput = row.querySelector('.ant-select-auto-complete input')
-    const selected = [...(select?.querySelectorAll('.ant-select-selection-item, .ant-select-selection-selected-value') || [])].filter(visible)
-    const checked = [...row.querySelectorAll('input[type="radio"]:checked, input[type="checkbox"]:checked')].map(node => clean(node.closest('label')?.textContent)).filter(Boolean)
+    const content = row.querySelector('.ant-form-item-control-input-content, .ant-form-item-control, .rocket-form-field-item-control') || row
+    const radioGroup = content.querySelector('.ant-radio-group, .rocket-radio-group')
+    const checkedRadio = radioGroup?.querySelector('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
+    const pickerInputs = [...content.querySelectorAll('.ant-picker input')].filter(visible)
+    // Ant Design Vue 4 的 Select 输入框是 search 类型，不能把筛选文本误当成已选值。
+    const textInputs = [...content.querySelectorAll('input, textarea')].filter(element => {
+      if (!visible(element) && !element.closest('.ant-picker')) return false
+      if (element.matches('input[type="hidden"], input[type="file"], input[type="radio"], input[type="checkbox"]')) return false
+      if (element.matches('input[type="search"]') && !element.closest('.ant-select-auto-complete')) return false
+      if (element.closest('.ant-select:not(.ant-select-auto-complete)')) return false
+      return true
+    })
+    const select = content.querySelector('.ant-select')
+    const autoCompleteInput = content.querySelector('.ant-select-auto-complete input')
+    const selectedItems = [...content.querySelectorAll('.ant-select-selection-item, .ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')].filter(visible)
+    const selectedText = selectedItems.map(element => clean(element.getAttribute('title') || element.textContent)).filter(Boolean)
+    const ongoing = content.querySelector('input[type="checkbox"]')?.checked === true
+    const checkedList = [...content.querySelectorAll('input[type="radio"]:checked, input[type="checkbox"]:checked')].map(node => clean(node.closest('label')?.textContent)).filter(Boolean)
     let value = ''
-    if (pickerInputs.length) value = pickerInputs.map(input => clean(input.value) || (input.getAttribute('placeholder') === '至今' ? '至今' : '')).filter(Boolean).join('~')
-    else if (native) value = clean(native.value)
-    else if (autoCompleteInput) value = clean(autoCompleteInput.value)
-    else if (selected.length) value = selected.map(node => clean(node.getAttribute('title') || node.textContent)).join(' / ')
-    else if (checked.length) value = checked.join(' / ')
-    const control = pickerInputs[0] || native || select || row.querySelector('.ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
-    const disabled = row.classList.contains('ant-form-item-disabled') || !!row.querySelector('.ant-select-disabled, .ant-picker-disabled') || !!control?.disabled
+    if (pickerInputs.length) {
+      const parts = pickerInputs.map(input => clean(input.value) || (input.getAttribute('placeholder') === '至今' ? '至今' : ''))
+      const nonEmpty = parts.filter(Boolean)
+      value = parts.every(Boolean) || (ongoing && nonEmpty.length) ? (ongoing && !nonEmpty.includes('至今') ? [...nonEmpty, '至今'] : nonEmpty).join('~') : ''
+    } else if (radioGroup) {
+      value = clean(checkedRadio?.textContent)
+    } else if (textInputs.length) {
+      const parts = textInputs.map(element => clean(element.value))
+      value = parts.every(Boolean) ? parts.join(' - ') : ''
+    } else if (autoCompleteInput) {
+      value = clean(autoCompleteInput.value)
+    } else if (selectedText.length) {
+      value = selectedText.join(' / ')
+    } else if (checkedList.length) {
+      value = checkedList.join(' / ')
+    }
+    const legacyControl = content.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
+    if (!value && legacyControl && !radioGroup) {
+      const selected = legacyControl.querySelector('.ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')
+      const checkedLegacy = legacyControl.querySelector('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
+      const input = legacyControl.matches('input, textarea') ? legacyControl : legacyControl.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
+      value = checkedLegacy ? clean(checkedLegacy.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
+    }
+    const roots = [...new Set([
+      ...textInputs,
+      ...pickerInputs,
+      ...(radioGroup ? [radioGroup] : []),
+      ...content.querySelectorAll('.ant-select:not(.ant-select-auto-complete), .ant-picker, .ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-input-number'),
+    ].filter(Boolean))]
+    const control = textInputs[0] || pickerInputs[0] || radioGroup || autoCompleteInput || select || roots[0] || legacyControl
+    const disabled = row.classList.contains('ant-form-item-disabled') || (roots.length > 0 && roots.every(isDisabled)) || !!control?.disabled
     return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required, [aria-required="true"]'), value, error: clean(row.querySelector('.ant-form-item-explain-error, .ant-form-explain')?.textContent) || null, disabled, control: control ? `${control.tagName.toLowerCase()}${control.id ? '#' + control.id : ''}` : null, rowHTML: row.outerHTML.slice(0, 400) }
   }).filter(row => row.label)
 })

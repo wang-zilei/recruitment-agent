@@ -1064,3 +1064,14 @@ Web 已移除独立“经历声明”导航、整个区块、专用样式及任�
    - 空简历账号意向确认后会短暂渲染「简历确认」占位态再自动进入编辑态，导致编辑门控在过渡态被误判为 `step_gate_unavailable`。适配器改为等待落定，且已进入编辑态时门控直接视为完成；Fixture 用 `transient` 参数复现。
 6. 新增回归：`extension/test/antgroup.test.ts` 增至 8 项，覆盖空编辑态采集、意向门控与无匹配/已有勾选、瞬态预览、已保存预览与已有记录保护、单字段失败隔离与安全点击审计、校验失败 DOM、分步与增栏后的服务端会话核对。
 7. 安全边界：未点击「保存简历」「投递简历」「确认投递」「上一步」「调整意向」、上传、删除或声明条款；未调用保存/投递接口。真实登录账号当前没有已保存简历，已有值编辑态和已有记录保护仅由本地读取拦截和脱敏 Fixture 覆盖，不能表述为真实账号已有值验收。
+
+## 2026-12-16 小红书校招投递页专用适配器
+
+完成 `xiaohongshu-apply-v1`，目标是 `https://job.xiaohongshu.com/campus/position/22065/apply`。源码契约、真实运行时 DOM、全状态表、动作状态机、失败作用域和 Fixture 场景见 `docs/xiaohongshu-form-adaptation-evidence.md`。
+
+1. 小红书分支验收版本 `0.2.25`，合并后主分支统一版本 `0.2.27`；新增共享平台标识 `xiaohongshu` 和扩展路由注册。专用路径结构不符时停止，不降级通用层。
+2. 脱敏 Fixture `fixtures/xiaohongshu/application.html` 复现 Ant Design Vue 4 的分区、下拉、多选城市、AutoComplete 奖项/名次、月面板、至今复选框和增栏。`extension/test/xiaohongshu.test.ts` 4 项通过；全量 `npm run check` 323/323 测试、类型检查、三端构建和 40 个 JSON 文件校验通过。
+3. 真实登录态目标页使用固定参数 `--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu.json` 和脱敏确认资料执行：识别 `site_xiaohongshu`，49 filled（全部 verified）、0 failed、9 manual；页面必填未填 0、页面报错 0。
+4. 人工边界：上传简历/上传附件 `file_metadata_local_only`，推荐码/Github 星级 `no_profile_source`，手机号 `not_editable`，是否服从调剂 `user_application_answer_required`，第二条奖项的获奖名次/时间/描述 `missing_confirmed_fact`。未点击保存、提交、上传、删除或条款，未产生投递记录。
+5. 固定参数验收期间未重启共享 4318 服务，任务登记为 `offline_cached_plan`；页面填写和逐字段回读均在真实页完成，在线任务登记需在共享服务重启后复验。
+6. 合并后主分支回归通过：331/331 测试、类型检查、三端构建、40 个 JSON 文件校验，扩展打包版本 `0.2.27`。

@@ -5,7 +5,7 @@ import type { ScanRoot } from '../dom'
 export type SiteAdapter = {
   // `generic` is used by company adapters whose platform id is not in the shared contract yet;
   // the adapter identity is still isolated by route and parser.
-  platform: 'alibaba' | 'baidu' | 'bytedance' | 'pingan' | 'meituan' | 'tencent' | 'kuaishou' | 'netease' | 'pdd' | 'generic'
+  platform: 'alibaba' | 'baidu' | 'bytedance' | 'pingan' | 'meituan' | 'tencent' | 'kuaishou' | 'netease' | 'xiaohongshu' | 'pdd' | 'generic'
   parser: string
   /** Re-capture after every verified write when the page reveals dependent controls or records. */
   refreshAfterWrite?: boolean

@@ -1,0 +1,138 @@
+{
+  "resumes": [
+    {
+      "id": "xiaohongshu-acceptance-fixture",
+      "name": "小红书脱敏验收样本",
+      "profile": {
+        "basic": {
+          "fullName": "TEST_NAME",
+          "gender": "男",
+          "phone": "13800000000",
+          "email": "test@example.invalid",
+          "idNumber": "110101199805120009",
+          "birthDate": "1998-05-12",
+          "maritalStatus": "",
+          "height": "",
+          "weight": "",
+          "healthStatus": "",
+          "nativePlace": { "province": "江苏省", "city": "南京市", "district": "" },
+          "currentLocation": { "province": "上海市", "city": "上海市", "district": "" },
+          "ethnicity": "",
+          "politicalStatus": "",
+          "targetPosition": "",
+          "targetLocations": "上海市、北京市",
+          "currentAddress": "",
+          "idType": "居民身份证",
+          "nationality": "中国",
+          "wechat": "TEST_WECHAT",
+          "skills": "",
+          "hobbies": "",
+          "emergencyContact": "",
+          "emergencyPhone": "",
+          "emergencyRelationship": ""
+        },
+        "education": [
+          {
+            "id": "EDU_1",
+            "start": "2016-09-01",
+            "end": "2020-06-30",
+            "school": "测试大学",
+            "college": "测试学院",
+            "schoolLocation": { "province": "上海市", "city": "上海市", "district": "" },
+            "level": "本科",
+            "academicDegree": "",
+            "degree": "",
+            "major": "测试专业",
+            "majorCategory": "",
+            "tutorName": "测试导师",
+            "labLevel": "",
+            "laboratory": "测试实验室",
+            "studyMode": "",
+            "isHighestDegree": "",
+            "gpa": "",
+            "ranking": "",
+            "classRanking": "前10%",
+            "majorRanking": "",
+            "studyLength": "",
+            "schoolType": "",
+            "courses": "",
+            "researchDirection": "测试方向"
+          },
+          {
+            "id": "EDU_2",
+            "start": "2020-09-01",
+            "end": "2023-06-30",
+            "school": "测试研究生院",
+            "college": "测试研究院",
+            "schoolLocation": { "province": "北京市", "city": "北京市", "district": "" },
+            "level": "硕士研究生",
+            "academicDegree": "",
+            "degree": "",
+            "major": "人工智能",
+            "majorCategory": "",
+            "tutorName": "测试导师二",
+            "labLevel": "",
+            "laboratory": "测试实验室二",
+            "studyMode": "",
+            "isHighestDegree": "是",
+            "gpa": "",
+            "ranking": "",
+            "classRanking": "前5%",
+            "majorRanking": "",
+            "studyLength": "",
+            "schoolType": "",
+            "courses": "",
+            "researchDirection": "测试方向二"
+          }
+        ],
+        "work": [
+          {
+            "id": "WORK_1",
+            "start": "2021-07-01",
+            "end": "2024-08-31",
+            "organization": "测试科技公司",
+            "department": "测试产品部",
+            "industry": "",
+            "location": "",
+            "role": "测试产品经理",
+            "description": "TEST_WORK_DESCRIPTION",
+            "achievements": ""
+          }
+        ],
+        "internships": [
+          {
+            "id": "INTERN_1",
+            "start": "2020-07-01",
+            "end": "至今",
+            "organization": "测试实习公司",
+            "department": "测试实习部门",
+            "industry": "",
+            "location": "",
+            "role": "测试实习生",
+            "description": "TEST_INTERN_DESCRIPTION",
+            "achievements": ""
+          }
+        ],
+        "projects": [],
+        "campusActivities": [],
+        "papers": [],
+        "patents": [],
+        "certificates": [],
+        "languages": [],
+        "portfolio": [
+          { "id": "PORTFOLIO_1", "name": "GitHub", "url": "https://github.com/example/test", "fileName": "", "fileType": "", "fileSize": 0 },
+          { "id": "PORTFOLIO_2", "name": "作品集", "url": "https://example.invalid/portfolio", "fileName": "", "fileType": "", "fileSize": 0 }
+        ],
+        "awards": [
+          { "id": "AWARD_1", "type": "竞赛", "name": "ACM国际大学生程序设计竞赛（ICPC）", "date": "2022-10-15", "level": "金牌", "description": "TEST_AWARD_DESCRIPTION" },
+          { "id": "AWARD_2", "type": "奖学金", "name": "国家奖学金", "date": "", "level": "", "description": "" }
+        ],
+        "selfEvaluation": "",
+        "confirmedAbsences": []
+      },
+      "updatedAt": "2026-12-16T00:00:00.000Z",
+      "revision": 1
+    }
+  ],
+  "activeResumeId": "xiaohongshu-acceptance-fixture"
+}
