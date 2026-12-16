@@ -69,6 +69,7 @@ test('通用层写入 Element UI 控件并逐字段回读，重复叶子节点�
       const results = {
         degree: await run('学历', 'select_option', '本科'),
         nationality: await run('国籍', 'select_option', '中国'),
+        school: await run('学校全称', 'select_option', '示范测试大学'),
         nativePlace: await run('籍贯', 'select_option', '江苏省/南京市/鼓楼区'),
         birth: await run('出生日期', 'set_date', '1998-05-12'),
         range: await run('起止时间', 'set_date_range', ['2015-09-01', '2019-06-30']),
@@ -83,6 +84,8 @@ test('通用层写入 Element UI 控件并逐字段回读，重复叶子节点�
         values: {
           degree: value('学历'),
           nationality: value('国籍'),
+          school: value('学校全称'),
+          selected: document.querySelector<HTMLElement>('[data-cascader="school"]')!.dataset.selection,
           nativePlace: value('籍贯'),
           birth: value('出生日期'),
           range: rangeValues,
@@ -93,6 +96,7 @@ test('通用层写入 Element UI 控件并逐字段回读，重复叶子节点�
     })
     assert.deepEqual(output.results.degree, { status: 'filled', reason: 'verified', verified: true })
     assert.deepEqual(output.results.nationality, { status: 'filled', reason: 'verified', verified: true })
+    assert.deepEqual(output.results.school, { status: 'filled', reason: 'verified', verified: true })
     assert.deepEqual(output.results.nativePlace, { status: 'filled', reason: 'verified', verified: true })
     assert.deepEqual(output.results.birth, { status: 'filled', reason: 'verified', verified: true })
     assert.deepEqual(output.results.range, { status: 'filled', reason: 'verified', verified: true })
@@ -101,6 +105,8 @@ test('通用层写入 Element UI 控件并逐字段回读，重复叶子节点�
     assert.match(output.results.ambiguous.reason, /^option_not_found/)
     assert.equal(output.values.degree, '本科')
     assert.equal(output.values.nationality, '亚洲 / 中国')
+    assert.equal(output.values.school, '中国 / 江苏省 / 示范测试大学')
+    assert.equal(output.values.selected, output.values.school)
     assert.equal(output.values.nativePlace, '江苏省 / 南京市 / 鼓楼区')
     assert.equal(output.values.birth, '1998-05-12')
     assert.deepEqual(output.values.range, ['2015-09-01', '2019-06-30'])

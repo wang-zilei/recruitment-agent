@@ -3,6 +3,22 @@
 日期：2026-12-08。页面：`https://job.byd.com/portal/pc/#/school/schoolPositionApplyEdit`。
 证据：匿名抓取的站点 chunk（`.local/byd-src/`）+ 匿名可取的字典接口。未使用登录态，未提交任何表单。
 
+## 2026-12-16 通用层 0.2.42 复测
+
+用户反馈检索到地址、学校候选后字段仍为空。核对 [Element UI 2.15.14 级联源码](https://github.com/ElemeFE/element/blob/v2.15.14/packages/cascader/src/cascader.vue) 后确认，单选过滤框与展示框共用主输入，另设的搜索框属于多选。原脱敏页只模拟独立输入框，漏掉了该分支。现在覆盖了两种输入结构，真实组件测试使用单选。
+
+本地按本页的 `itemName/id` 配置加载 Vue 2.6.14 和 Element UI 2.15.14，使用合成字典，确认级联建议项点击、输入框、菜单关闭和组件 `v-model` 中的 ID 路径。结果仅适用于这个样例，未登录比亚迪或操作用户简历。
+
+| 字段 | 0.2.41 | 0.2.42 |
+| --- | --- | --- |
+| 国籍 | 未选中 | 亚洲 / 中国 |
+| 籍贯 | 选中 | 吉林省 / 长春市 / 朝阳区，排除另一城市的同名区 |
+| 毕业学校 | 未选中 | 中国 / 江苏省 / 示范测试大学，排除南校区 |
+| 校区所在地址 | 连点两次第一列 | 北京市 / 北京市 / 海淀区，按列等待和点击 |
+| 专业 | 未选中 | 管理学 / 工商管理类 / 工商管理 |
+
+旧版 1/5、新版 5/5。点击候选即可让单选控件收起，不执行页面底部的「保存」。重复学校名称无法唯一定位、地址路径不一致或回读变空时保持失败。可复测脚本和隔离安装步骤见 [通用层验证说明](generic-fill-fallback.md)。
+
 ## 1. 结论
 
 1. 上次实站采集的页面是 **投递编辑页（chunk-7e88）**，不是交接文档里的 chunk-0fe3。chunk-0fe3 是「新建投递页」，只渲染校园经历、工作经历、语言证书、证书、求职意向 5 个表单，**没有基本信息与教育经历**，不能作为本次表单契约来源。
@@ -96,7 +112,7 @@ cascaderValue: isMultiCode(value) ? value.split("-") : value；isMultiCode = /^\
 | 控件 | 触发 | 弹层 | 选项节点 | 读回节点 |
 | --- | --- | --- | --- | --- |
 | `el-select` | 点击 shell | `div.el-select-dropdown`（挂 body） | `li.el-select-dropdown__item` | 内部 `input.el-input__inner`（`readonly`，值为选中标签） |
-| `el-cascader`（filterable） | 点击 shell；搜索框 `input.el-cascader__search-input` 在 shell 内 | `div.el-popper.el-cascader__dropdown`（挂 body） | 面板态 `div.el-cascader-node` + `span.el-cascader-node__label`；过滤态 `li.el-cascader__suggestion-item` | 内部 `input.el-input__inner`（`presentText`，`showAllLevels` 全路径） |
+| `el-cascader`（filterable） | 点击 shell，单选检索用可写的 `input.el-input__inner`，多选另设 `input.el-cascader__search-input` | `div.el-popper.el-cascader__dropdown`（挂 body） | 面板态 `div.el-cascader-node` + `span.el-cascader-node__label`；过滤态 `li.el-cascader__suggestion-item` | 内部 `input.el-input__inner`（`presentText`，`showAllLevels` 全路径） |
 | `el-date-picker type="date"` | 点击或直接输入 | `div.el-picker-panel`（挂 body） | `td.el-date-table__cell` | 内部 `input.el-input__inner` |
 
 补充事实：
@@ -321,7 +337,7 @@ cascaderValue: isMultiCode(value) ? value.split("-") : value；isMultiCode = /^\
 1. 单日期识别为 `date`：`.el-date-editor` / `.ant-picker`（非 range）不再落到 `search_select`。
 2. 禁用态从内部 input 判定：新增 `controlDisabled()`，命中 `input[disabled]`、`.is-disabled`、`aria-disabled` 即 `readonly`；执行器同源判断后返回 `not_editable`。
 3. 选择器对齐：`popups.ts` 的 `popupSelector` / `optionSelector` 补齐 `.el-picker-panel`、`.el-cascader__dropdown`、`.ant-picker-dropdown`、`.ant-cascader-dropdown`、`.el-cascader-node`、`.el-cascader__suggestion-item`、`.el-date-table td`。
-4. cascader 走搜索路径：`input.el-cascader__search-input` → `li.el-cascader__suggestion-item`，按最后一段精确匹配；叶子重复时用全路径前缀消歧，仍不唯一则 `option_not_found`，不取第一个候选。
+4. 级联建议项按完整标签路径选择。旧版只查找 `input.el-cascader__search-input`，遗漏了单选主输入框，见下文 0.2.42 复测。
 5. 日期写入走内部 input：`innerTextInput()` + `nativeWrite`（`input`/`change`/`blur`），不操作日期面板；`date_range` 新增「2 成员 + 全日期」语义（`compoundDateType(label, 2, true)`）。
 6. 弹层归属：搜索路径允许复用已打开的弹层（几何唯一命中），避免二次点击把下拉关掉。
 7. 读回保持不变：select / cascader 都从内部 input 取值，不依赖 Element Plus 的 `.el-select__selected-item`。

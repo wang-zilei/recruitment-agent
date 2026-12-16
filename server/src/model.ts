@@ -1,7 +1,7 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
 import { z } from 'zod'
 import type { FieldSnapshot, FillPlan, PageModel, PageOption, PageSnapshot, Profile } from '@recruitment/contracts'
-import { isPlaceholderOption, resolveProfileFact } from '@recruitment/profile'
+import { isPlaceholderOption, resolveProfileFact, strictGenericChoice } from '@recruitment/profile'
 import { catalogMetadata, modelFields, projectFacts, safeMapping } from './planner.js'
 
 export type ModelOptions = { baseUrl?: string; key?: string; name?: string; timeoutMs?: number; fetch?: typeof fetch }
@@ -107,6 +107,7 @@ export class ModelGateway {
       const field = snapshot.fields.find(candidate => candidate.fieldId === item.fieldId)
       const mapping = model.fields.find(candidate => candidate.fieldId === item.fieldId)
       if (!field || !mapping?.canonicalPath || !field.options.length || !['select', 'search_select', 'radio', 'checkbox'].includes(field.controlType)) return []
+      if (snapshot.page.platform === 'generic' && strictGenericChoice(mapping.canonicalPath)) return []
       const resolved = resolveProfileFact(profile, mapping.canonicalPath, mapping.recordIndex)
       if (!resolved) return []
       const value = Array.isArray(resolved.value) ? resolved.value.map(String) : String(resolved.value)

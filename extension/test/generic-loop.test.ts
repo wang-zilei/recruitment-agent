@@ -10,6 +10,8 @@ import type { PageCapture } from '../src/capture'
 import { cascaderSuggestion, type FormExecutor } from '../src/executor'
 import { testProfile } from '../../tests/support/profile'
 import { harness } from '../../server/test/helpers'
+import { diagnosticLogSchema } from '@recruitment/contracts'
+import { genericChoiceValue, genericOption, resolveFormMapping } from '@recruitment/profile'
 
 type Fixture = {
   RecruitmentRuntime: typeof RecruitmentRuntime
@@ -47,10 +49,10 @@ async function openForm(html: string) {
   return page
 }
 
-async function fill(page: Page, online = false) {
-  return page.evaluate(async connected => {
+async function fill(page: Page, online = false, profile = testProfile()) {
+  return page.evaluate(async ({ connected, profile }) => {
     const { fixture, request } = window as unknown as { fixture: Fixture; request: <T>(path: string, body: unknown) => Promise<T> }
-    const resume = { id: 'resume-1', name: '测试', profile: fixture.testProfile(), revision: 1, updatedAt: new Date().toISOString() }
+    const resume = { id: 'resume-1', name: '测试', profile, revision: 1, updatedAt: new Date().toISOString() }
     const calls: boolean[] = []
     const transport: RuntimeTransport = {
       loadWorkspace: async () => ({ resumes: [resume], activeResumeId: resume.id, installId: 'test', connected, offline: !connected }),
@@ -70,7 +72,7 @@ async function fill(page: Page, online = false) {
     await runtime.refresh()
     const state = await runtime.startFill()
     return { calls, state, values: Array.from(document.querySelectorAll('input'), input => input.value) }
-  }, online)
+  }, { connected: online, profile })
 }
 
 const basic = '<title>招聘申请</title><label>姓名<input name="fullName"></label><label>手机号<input name="phone"></label><label>邮箱<input name="email"></label>'
@@ -79,6 +81,28 @@ test('唯一的同名末级地区也必须与简历中的上级地区相符', ()
   const choice = { id: '1', label: '中国 / 长春市 / 朝阳区', value: '1' }
   assert.equal(cascaderSuggestion([choice], ['北京市', '朝阳区']), undefined)
   assert.equal(cascaderSuggestion([choice], ['长春市', '朝阳区']), choice)
+  const municipality = { id: '2', label: '北京市 / 市辖区 / 朝阳区', value: '2' }
+  assert.equal(cascaderSuggestion([choice, municipality], ['北京', '北京市', '朝阳区'], true), municipality)
+  assert.equal(cascaderSuggestion([choice, municipality], ['朝阳区'], true), undefined)
+})
+
+test('十二字段固定回归页按 DOM 真值核对选项和确认次数，重跑不重复保存', async t => {
+  const page = await openForm(await readFile(new URL('../../fixtures/generic-fill/picker-commit.html', import.meta.url), 'utf8'))
+  t.after(() => page.close())
+  const profile = testProfile()
+  profile.education = [{ ...profile.education[0], college: 'TEST_COLLEGE', studyMode: '全日制统招', majorRanking: '前15%' }]
+  for (const repeat of [false, true]) {
+    const { state } = await fill(page, false, profile)
+    assert.equal(state.status, 'closed')
+    assert.deepEqual(state.fieldSummary, { filled: repeat ? 0 : 12, failed: 0, manual: repeat ? 12 : 0, skipped: 0 })
+    assert.deepEqual(await page.evaluate(() => {
+      const { choice, saved, forbidden } = window as unknown as { choice: number; saved: number; forbidden: number }
+      return { choice, saved, forbidden, label: document.querySelector('[data-selected-label]')?.getAttribute('data-selected-label'),
+        values: Array.from(document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('form [name]'), item => item.value) }
+    }), { choice: 1, saved: 1, forbidden: 0, label: '女',
+      values: ['TEST_NAME', '00000000000', 'test@example.invalid', 'TEST_SCHOOL_A', 'TEST_COLLEGE', 'a', 'u', 'full', 'y', '20', '学士学位'] })
+    assert.equal(await page.locator('input:invalid, select:invalid, [aria-invalid="true"]').count(), 0)
+  }
 })
 
 test('分模块表单中独立的可编辑日期框按日回读，无候选的地点和未确认薪资留给用户', async t => {
@@ -248,4 +272,159 @@ test('先有热门项再返回远程候选，查询文字和同名候选均不�
   assert.deepEqual(output.absent, { status: 'failed', reason: 'option_not_found:restored', value: '', clicks: 0 })
   assert.deepEqual(output.duplicate, { status: 'failed', reason: 'ambiguous_option:restored', value: '', clicks: 0 })
   assert.deepEqual(output.exact, { status: 'filled', reason: 'verified', value: '测试院校', clicks: 1 })
+})
+
+test('远程列表加载后点选，等待同一弹层的保存按钮启用，回读确认并输出不含值的路径', async t => {
+  const page = await openForm(`${basic}
+    <div class="ant-select" aria-label="性别"><input role="combobox" aria-controls="items"><span data-selected-label="">请选择</span></div>
+    <section role="dialog" hidden id="picker"><div id="items" role="listbox">搜索中</div>
+      <button id="choose" disabled type="button">保 存</button></section>
+    <button type="button" id="outside">保存</button><button type="submit">提交申请</button>
+    <script>
+      const shell = document.querySelector('.ant-select'), input = shell.querySelector('input')
+      const picker = document.querySelector('#picker'), choices = document.querySelector('#items'), save = document.querySelector('#choose')
+      document.body.dataset.clicks = ''
+      shell.onclick = () => { picker.hidden = false }
+      input.oninput = () => {
+        if (input.value) setTimeout(() => { choices.innerHTML = '<div role="option">女性</div>' }, 1800)
+      }
+      choices.onclick = () => {
+        document.body.dataset.clicks += 'point'
+        choices.hidden = true
+        setTimeout(() => { save.disabled = false }, 420)
+      }
+      save.onclick = () => {
+        document.body.dataset.clicks += 'save'
+        input.value = ''
+        picker.hidden = true
+        setTimeout(() => shell.querySelector('span').dataset.selectedLabel = '女性', 220)
+      }
+      document.querySelectorAll('body > button').forEach(button => button.onclick = () => document.body.dataset.clicks += 'wrong')
+    </script>`)
+  t.after(() => page.close())
+  const { state } = await fill(page)
+  assert.equal(await page.locator('body').getAttribute('data-clicks'), 'pointsave')
+  assert.equal(state.results.find(field => field.label === '性别')?.verified, true)
+  const logs = state.log.at(-1)!.diagnostics!.map(log => diagnosticLogSchema.parse(log))
+  const detail = logs.find(log => log.phase === 'readback')!.details.find(item => item.field === '性别')!
+  assert.equal(detail.profileFact, 'confirmed')
+  assert.equal(detail.optionCount, 1)
+  assert.equal(detail.sourcePath, 'basic.gender')
+  for (const step of ['search', 'alias', 'option_clicked', 'waiting_for_confirm', 'confirm_clicked', 'confirmed_closed', 'stable_readback']) assert.ok(detail.attemptedStrategies?.includes(step), step)
+  assert.doesNotMatch(JSON.stringify(logs), /女性|TEST_NAME|test@example|00000000000/)
+})
+
+test('明确的只读下拉可选，普通只读字段不可写，多按钮、提交、整条记录及禁用确认都不点击', async t => {
+  const page = await openForm(`${basic}<input readonly aria-label="身高">
+    <input readonly role="combobox" aria-label="性别" aria-controls="items">
+    <div id="items" role="listbox" hidden><div role="option">女</div><footer></footer></div>`)
+  t.after(() => page.close())
+  const output = await page.evaluate(async () => {
+    const { fixture } = window as unknown as { fixture: Fixture }
+    const input = document.querySelector<HTMLInputElement>('[role=combobox]')!
+    const menu = document.querySelector<HTMLElement>('#items')!
+    const footer = menu.querySelector('footer')!
+    let clicks = 0
+    input.onclick = () => { menu.hidden = !menu.hidden }
+    footer.onclick = () => { clicks++; input.value = '女'; menu.hidden = true }
+    const capture = new fixture.PageCapture(document)
+    const snapshot = capture.capture()
+    const executor = new fixture.FormExecutor(capture)
+    const run = async (html: string) => {
+      footer.innerHTML = html
+      const result = await executor.executeAction({ actionId: 'choice', type: 'select_option', fieldId: snapshot.fields.at(-1)!.fieldId,
+        source: { type: 'profile', path: 'basic.gender' }, value: '女', confidence: 1 })
+      return result.reason
+    }
+    return {
+      readonly: snapshot.fields.find(item => item.label === '身高')?.editable,
+      ambiguous: await run('<button type="button">确认</button><button type="button">完成</button>'),
+      submit: await run('<button type="submit">确定</button>'),
+      record: await run('<textarea></textarea><button type="button">保存</button>'),
+      disabled: await run('<button type="button" disabled>保存</button>'),
+      valid: await run('<span role="button">确定</span>'), clicks, value: input.value,
+    }
+  })
+  assert.deepEqual(output, { readonly: false, ambiguous: 'confirm_ambiguous:restored', submit: 'confirm_unsafe:restored',
+    record: 'confirm_unsafe:restored', disabled: 'confirm_disabled:restored', valid: 'verified', clicks: 1, value: '女' })
+})
+
+test('在线和离线都采用同组映射与本条学历后缀，表单加载时先等延迟字段和下拉值域就绪', async t => {
+  const h = await harness(t, { unknownFormFallback: true })
+  const session = await h.create()
+  for (const online of [false, true]) {
+    const page = await openForm(`${basic}
+      <section data-repeat-group="education"><h2>教育经历</h2><div class="record">
+      <label>学校全称<input name="alias"></label>
+      <label>专业<select name="study"><option value="">请选择</option></select></label>
+      <label>学历<select name="level"><option value="">请选择</option></select></label>
+      </div></section>`)
+    t.after(() => page.close())
+    if (online) await page.exposeFunction('request', (path: string, body: unknown) => h.request(`/v1/sessions/${session.sessionId}/${path}`, session.sessionToken, body))
+    await page.evaluate(() => {
+      const record = document.querySelector('.record')!
+      setTimeout(() => record.insertAdjacentHTML('beforeend', '<label>学位<input name="academicDegree"></label>'), 240)
+      setTimeout(() => {
+        document.querySelector('select[name=study]')!.insertAdjacentHTML('beforeend', '<option value="a">TEST_MAJOR（本科）</option><option value="b">TEST_MAJOR（硕士）</option>')
+        document.querySelector('select[name=level]')!.insertAdjacentHTML('beforeend', '<option value="c">本科生</option>')
+      }, 580)
+    })
+    const { state, calls } = await fill(page, online)
+    assert.equal(state.status, 'closed', state.reason)
+    assert.deepEqual(calls, online ? [false] : [])
+    assert.deepEqual(await page.locator('.record input,.record select').evaluateAll(controls => controls.map(item => (item as HTMLInputElement).value)), ['TEST_SCHOOL_A', 'a', 'c', '学士学位'])
+    assert.equal(state.fieldSummary?.failed, 0)
+    assert.equal(state.fieldSummary?.filled, 7)
+    assert.doesNotMatch(JSON.stringify(state.log), /TEST_MAJOR|TEST_SCHOOL/)
+  }
+})
+
+test('通用检索不跨组，不把学习形式扩展成统招，不提升排名，也不忽略重名或分校', () => {
+  const options = (...labels: string[]) => labels.map((label, index) => ({ id: String(index), label, value: label }))
+  const page = { platform: 'generic' as const, url: 'https://example.com/apply', hostname: 'example.com', title: '' }
+  const field = { label: '院校', controlType: 'search_select' as const, ariaLabel: '', name: '' }
+  assert.equal(resolveFormMapping(page, field, 'education').path, 'education[].school')
+  assert.equal(resolveFormMapping(page, field, 'work').path, null)
+  assert.equal(genericChoiceValue({ ...field, label: '是否全日制' }, 'education[].studyMode', '非全日制'), '否')
+  assert.equal(genericChoiceValue({ ...field, label: '是否全日制' }, 'education[].studyMode', '全日制统招'), '是')
+  assert.equal(genericChoiceValue({ ...field, label: '是否统招' }, 'education[].studyMode', '全日制'), '')
+  assert.equal(genericChoiceValue({ ...field, label: '是否统招' }, 'education[].studyMode', '全日制非统招'), '否')
+  assert.equal(genericOption(options('四年', '3年'), '3', 'education[].studyLength').option?.label, '3年')
+  assert.equal(genericOption(options('统招全日制'), '全日制', 'education[].studyMode').option, undefined)
+  assert.equal(genericOption(options('统招全日制'), '全日制统招', 'education[].studyMode').strategy, 'alias')
+  assert.equal(genericOption(options('TOP10%', 'TOP20%', '其他'), '前15%', 'education[].majorRanking').option?.label, 'TOP20%')
+  assert.equal(genericOption(options('TOP10%', '其他'), '前15%', 'education[].majorRanking').option, undefined)
+  assert.equal(genericOption(options('院校（分校）'), '院校', 'education[].school', '本科').option, undefined)
+  assert.equal(genericOption(options('法学(硕士)', '法学(硕士研究生)'), '法学', 'education[].major', '硕士').strategy, 'ambiguous')
+  assert.equal(genericOption(options('学士学位'), '本科', 'education[].level').option, undefined)
+})
+
+test('只读触发器可以在所属弹窗搜索，只有查询词而选中标记为空时撤销成功', async t => {
+  const page = await openForm(`${basic}
+    <input readonly aria-label="性别" aria-haspopup="dialog" aria-controls="picker">
+    <div role="dialog" id="picker" hidden>
+      <input type="search"><div role="listbox"></div><button type="button" disabled>完成</button>
+    </div>
+    <div role="combobox" aria-label="婚姻状况" aria-controls="other">
+      <input placeholder="请选择"><span data-selected-label=""></span>
+    </div>
+    <div role="listbox" id="other" hidden>候选</div>
+    <script>
+      const trigger = document.querySelector('input[readonly]'), picker = document.querySelector('#picker')
+      const list = picker.querySelector('[role=listbox]'), done = picker.querySelector('button')
+      trigger.onclick = () => { picker.hidden = !picker.hidden }
+      picker.querySelector('input').oninput = () => { list.innerHTML = '<div role="option">女</div>' }
+      list.onclick = () => { done.disabled = false }
+      done.onclick = () => { trigger.value = '女'; picker.hidden = true }
+      const other = document.querySelector('#other'), shell = document.querySelector('[role=combobox]')
+      shell.onclick = () => { other.hidden = !other.hidden }
+      shell.querySelector('input').oninput = () => { other.innerHTML = '<div role="option">未婚</div>' }
+      other.onclick = () => { other.hidden = true }
+    </script>`)
+  t.after(() => page.close())
+  const { state } = await fill(page)
+  assert.equal(state.results.find(item => item.label === '性别')?.verified, true)
+  assert.equal(state.results.find(item => item.label === '婚姻状况')?.reason, 'readback_mismatch:restored')
+  assert.equal(await page.locator('[role=combobox] input').inputValue(), '')
+  assert.equal(await page.locator('#other').isVisible(), false)
 })

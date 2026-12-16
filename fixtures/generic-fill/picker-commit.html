@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- 通用层回归页，只包含合成候选。整页保存和提交均不得触发。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>招聘申请</title>
+<form>
+<label>姓名<input name="name" required></label>
+<label>手机<input name="phone" required></label>
+<label>邮箱<input type="email" name="email" required></label>
+<div class="ant-select" aria-label="性别"><input role="combobox" aria-controls="menu"><span data-selected-label=""></span></div>
+<section data-repeat-group="education"><h2>教育经历</h2>
+<div class="record">
+<label>学校全称<input name="schoolName"></label>
+<label>学院名称<input name="collegeName"></label>
+<label>专业<select name="major"><option value="">请选择</option><option value="a">TEST_MAJOR（本科）</option><option value="b">TEST_MAJOR（硕士）</option></select></label>
+<label>学历<select name="level"><option value="">请选择</option><option value="u">本科生</option><option value="g">研究生</option></select></label>
+<label>学习形式<select name="studyMode"><option value="">请选择</option><option value="full">统招全日制</option><option value="part">非全日制</option></select></label>
+<label>是否全日制<select name="isFullTime"><option value="">请选择</option><option value="y">是</option><option value="n">否</option></select></label>
+<label>专业排名<select name="majorRanking"><option value="">请选择</option><option value="10">TOP10%</option><option value="20">TOP20%</option><option value="other">其他</option></select></label>
+<label>学位<input name="academicDegree"></label>
+</div></section>
+<button type="button" onclick="window.forbidden++">保存</button><button type="submit" onclick="window.forbidden++">提交申请</button>
+</form>
+<div role="dialog" hidden><div role="listbox" id="menu"><div role="option">女</div></div>
+<button type="button" disabled>保存</button></div>
+<script>
+  const shell = document.querySelector('.ant-select')
+  const modal = document.querySelector('[role=dialog]')
+  const list = document.querySelector('#menu')
+  const save = modal.querySelector('button')
+  window.forbidden = 0
+  window.choice = 0
+  window.saved = 0
+  shell.onclick = () => { modal.hidden = !modal.hidden }
+  list.onclick = () => {
+    window.choice++
+    setTimeout(() => { save.disabled = false }, 350)
+  }
+  save.onclick = () => {
+    window.saved++
+    shell.querySelector('span').dataset.selectedLabel = '女'
+    modal.hidden = true
+  }
+</script>
+</html>

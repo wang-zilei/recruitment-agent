@@ -1,7 +1,7 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillPlan, PageModel, PageSnapshot, Profile, FieldSnapshot } from '@recruitment/contracts'
 import { pageModelSchema } from '@recruitment/contracts'
-import { applicationAnswerRequired, categoricalOptionReason, formatValue, matchProfileField, projectCalendarDate, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, formatValue, genericChoiceValue, matchProfileField, projectCalendarDate, resolveFormMapping, resolveProfileFact, planRecordStructure } from '@recruitment/profile'
 import { safeField } from './safety'
 
 export function matchPath(field: FieldSnapshot, group: string | null): string | null {
@@ -33,6 +33,10 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
       if (path?.endsWith('.start') && group && ['education', 'work', 'internships', 'projects', 'campusActivities'].includes(group)) raw = [resolveProfileFact(profile, `${group}[].start`, field.recordIndex)?.value, resolveProfileFact(profile, `${group}[].end`, field.recordIndex)?.value].map(formatValue)
     }
     let value = Array.isArray(raw) ? raw.map(formatValue) : formatValue(raw)
+    if (snapshot.page.platform === 'generic' && typeof value === 'string' && value) {
+      value = genericChoiceValue(field, path, value)
+      if (!value) { manualFields.push({ fieldId: field.fieldId, reason: 'study_mode_ambiguous' }); continue }
+    }
     if (!value || (Array.isArray(value) && value.some(item => !item))) { manualFields.push({ fieldId: field.fieldId, reason: path ? 'missing_confirmed_fact' : applicationAnswerRequired(field) ? 'user_application_answer_required' : 'unknown_field' }); continue }
     const categoryReason = categoricalOptionReason(path, raw, field.options)
     if (categoryReason) { manualFields.push({ fieldId: field.fieldId, reason: categoryReason }); continue }

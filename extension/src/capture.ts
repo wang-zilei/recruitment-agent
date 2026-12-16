@@ -3,6 +3,7 @@ import { repeatableKeys, type FieldSnapshot, type PageSnapshot, type PageOption,
 import { groupLabels, isPlaceholderOption } from '@recruitment/profile'
 import { contexts, controlDisabled, controlSelector, labelEvidenceOf, labelOf, labelText, ownerWindow, visible, type ScanRoot } from './dom'
 import { forbiddenControl, safeAddButton, safeField, safePageUrl } from './safety'
+import { readonlyPicker } from './genericInteraction'
 
 export type CaptureAdapter = {
   platform: PageSnapshot['page']['platform']
@@ -199,10 +200,11 @@ function controlType(element: Element, label: string, adapter: CaptureAdapter = 
   if (type === 'file') return 'file'
   if (/captcha|验证码|短信码|校验码|验证代码/i.test(`${label} ${element.getAttribute('name')}`)) return 'captcha'
   if (/consent|terms|同意|条款|隐私协议/i.test(`${label} ${element.getAttribute('name')}`)) return 'consent'
-  if (forbiddenControl(element, label) || element.hasAttribute('readonly') || controlDisabled(element)) return 'readonly'
+  const picker = adapter.platform === 'generic' && readonlyPicker(element)
+  if (forbiddenControl(element, label) || (element.hasAttribute('readonly') && !picker) || controlDisabled(element)) return 'readonly'
   if (element.matches('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) return 'date_range'
   if (element.matches(singleDateSelector)) return 'date'
-  if (element.matches(adapter.selectShellSelector)) {
+  if (element.matches(adapter.selectShellSelector) || picker || (adapter.platform === 'generic' && element.matches('input[aria-haspopup="listbox"],input[aria-autocomplete="list"][aria-controls]'))) {
     if (Array.from(element.querySelectorAll('input,textarea')).some(input => ['password', 'file'].includes(input.getAttribute('type') || ''))) return 'readonly'
     return /地区|籍贯|所在地|居地|region|location/i.test(label) ? 'cascade' : 'search_select'
   }
@@ -233,6 +235,15 @@ function controlText(element: HTMLElement, selectShellSelector = genericCaptureA
     const readonly = element.querySelector<HTMLInputElement>('input[readonly]')
     const nested = element.querySelector<HTMLInputElement>('input:not([type="file"]):not([type="password"])')
     const selectedText = selected?.getAttribute('data-selected-label') || selected?.textContent?.trim() || ''
+    if (selectShellSelector === genericCaptureAdapter.selectShellSelector) {
+      const label = element.getAttribute('data-selected-label') || element.getAttribute('aria-valuetext') || selectedText
+      if (/^(?:请选择.*|please select.*|select|choose)$/i.test(label.trim())) return (readonly?.value || nested?.value || '').trim()
+      if (label) return label.trim()
+      if (element.matches('button[role="combobox"],[role="combobox"]:not(:has(input))')) {
+        const text = Array.from(element.childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join('').trim()
+        if (text && !/^(?:请选择.*|please select.*|select|choose)$/i.test(text)) return text
+      }
+    }
     return (selectedText || element.getAttribute('aria-valuetext') || element.getAttribute('data-value') || readonly?.value || nested?.value || '').trim()
   }
   return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || element.textContent || '').trim()
@@ -464,7 +475,8 @@ export class PageCapture {
       const candidates = Array.from(root.querySelectorAll<HTMLElement>(this.adapter.optionSelector))
       const nodes = candidates.filter(option => !candidates.some(parent => parent !== option && parent.contains(option)))
       for (const option of nodes) {
-        if (!visible(option) || option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled')) continue
+        if (!visible(option) || option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled') ||
+          this.adapter.platform === 'generic' && option.matches('.is-disabled,.ant-select-item-option-disabled,.ant-cascader-menu-item-disabled')) continue
         const id = `${binding.field.fieldId}_p${options.length}`
         const label = (option.textContent || option.getAttribute('aria-label') || '').trim().slice(0, 300)
         binding.options.set(id, option)

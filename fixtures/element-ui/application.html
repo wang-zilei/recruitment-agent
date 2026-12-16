@@ -32,8 +32,13 @@
   <div class="el-form-item">
     <label class="el-form-item__label">国籍</label>
     <div class="el-cascader" data-cascader="nationality">
-      <div class="el-input"><input class="el-input__inner" type="text" readonly placeholder="请选择"></div>
-      <input class="el-cascader__search-input" type="text" placeholder="搜索">
+      <div class="el-input"><input class="el-input__inner" type="text" placeholder="请选择"></div>
+    </div>
+  </div>
+  <div class="el-form-item">
+    <label class="el-form-item__label">学校全称</label>
+    <div class="el-cascader" data-cascader="school">
+      <div class="el-input"><input class="el-input__inner" type="text" placeholder="请选择"></div>
     </div>
   </div>
 
@@ -129,6 +134,7 @@
 /** 脱敏仿真：只复现 Element UI 2.15.14 的弹层归属、类名和过滤行为，不含任何真实站点数据。 */
 const selectOptions = ['本科', '硕士', '博士']
 const cascaderData = {
+  school: [{ label: '中国', children: [{ label: '江苏省', children: [{ label: '示范测试大学' }, { label: '示范测试大学南校区' }] }] }],
   nationality: [{ label: '亚洲', children: [{ label: '中国' }, { label: '蒙古' }] }, { label: '欧洲', children: [{ label: '法国' }] }],
   nativePlace: [
     { label: '江苏省', children: [{ label: '南京市', children: [{ label: '鼓楼区' }, { label: '玄武区' }] }] },
@@ -229,7 +235,8 @@ document.querySelectorAll('[data-cascader]').forEach(shell => {
   suggestionPanel.appendChild(suggestionList)
   popup.append(panel, suggestionPanel)
   const input = shell.querySelector('.el-input__inner')
-  const search = shell.querySelector('.el-cascader__search-input')
+  // 单选搜索和显示共用主输入框，另保留一个独立搜索框用例。
+  const search = shell.querySelector('.el-cascader__search-input') || input
   let timer = 0
   const render = matches => {
     suggestionList.innerHTML = matches.length
@@ -238,6 +245,7 @@ document.querySelectorAll('[data-cascader]').forEach(shell => {
     suggestionList.querySelectorAll('.el-cascader__suggestion-item').forEach(item => item.addEventListener('click', event => {
       event.stopPropagation()
       input.value = item.textContent.trim()
+      shell.dataset.selection = input.value
       popup.style.display = 'none'
     }))
   }

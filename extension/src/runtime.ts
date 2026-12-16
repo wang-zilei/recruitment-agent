@@ -12,6 +12,8 @@ import { addDayeeRecord, captureDayeePage, dayeePageSnapshot, dayeeValueMatches,
 import { createMokaCapture, mokaControlAdapter } from './platforms/moka'
 import { actionAllowed, safePageUrl } from './safety'
 import { popupOpen } from './popups'
+import { settleForm } from './genericInteraction'
+import { genericOption, resolveFormMapping } from '@recruitment/profile'
 import { routeForm, type FormRoute } from './form-router'
 import { legacyResults } from './legacy'
 import { companySiteAdapters, type CompanyRouteEntry } from './sites'
@@ -83,7 +85,7 @@ function pendingStructure(snapshot: PageSnapshot, processed: Set<string>) {
   return JSON.stringify([
     snapshot.repeatableGroups.map(group => [group.groupId, group.recordCount, group.addButtonId]),
     snapshot.fields.filter(field => field.editable && !processed.has(field.fieldId))
-      .map(field => [field.fieldId, field.occupied, field.options.map(option => [option.value, option.label])]),
+      .map(field => [field.fieldId, field.required, field.occupied, field.options.map(option => [option.value, option.label])]),
   ])
 }
 
@@ -225,7 +227,11 @@ export class RecruitmentRuntime {
 
   /** Read-only preflight: resolve the route and return field metadata before any write is allowed. */
   async inspect(confirmedResume?: Resume | null): Promise<RuntimeInspection> {
-    const route = await this.routeForInspection()
+    let route = await this.routeForInspection()
+    if (route.kind === 'generic') {
+      await settleForm(route.root, 'inspect')
+      route = this.route()
+    }
     const runtime = this.routeRuntime(route)
     const snapshot = this.captureRoute(route)
     let autoFillable: number | undefined
@@ -288,7 +294,16 @@ export class RecruitmentRuntime {
   private async fill(signal: AbortSignal): Promise<RuntimeState> {
     await this.refresh()
     if (signal.aborted || this.disposed) return this.getState()
-    const route = this.runRoute = this.route()
+    let route = this.route()
+    if (route.kind === 'generic' || route.kind === 'none' && route.detection.reason === 'not_recruitment_form') {
+      this.update({ status: 'analyzing', currentField: undefined })
+      const start = Date.now()
+      await settleForm(route.kind === 'generic' ? route.root : this.root, route.kind === 'generic' ? 'initial' : 'discovery', signal)
+      if (signal.aborted || this.disposed) return this.getState()
+      route = this.route()
+      if (route.kind === 'generic') this.addDiagnostic({ phase: 'capture', level: 'info', code: 'form_settled', message: `初次采集前等待表单渲染 ${Date.now() - start} ms`, parser: route.parser, counts: { fields: route.detection.controls } })
+    }
+    this.runRoute = route
     const { detection } = route
     this.update({ detection, eligible: detection.eligible, sessionId: null })
     this.addDiagnostic({ phase: 'detect', level: detection.eligible ? 'info' : 'warning', code: detection.reason, message: detection.eligible ? '页面已识别为可填写表单' : '页面未达到可填写条件', parser: this.runtimeInfo().parser, counts: { controls: detection.controls, fields: detection.recognized } })
@@ -334,6 +349,7 @@ export class RecruitmentRuntime {
       const structureIds = new Set<string>()
       const generic = route.kind === 'generic'
       const executed = new Map<string, FillAction>()
+      const evidence = new Map<string, { path?: string; rule?: string; fact: 'confirmed' | 'missing' | 'unknown' }>()
       let preserved = new Map<string, FillAction>()
       if (this.state.connected) {
         try {
@@ -372,6 +388,13 @@ export class RecruitmentRuntime {
         this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: runtime.parser, counts: { fields: snapshot.fields.length, mapped }, details: snapshot.fields.map(field => {
           const manual = next.manualFields.find(item => item.fieldId === field.fieldId)
           const action = next.actions.find(item => item.fieldId === field.fieldId)
+          if (generic && !processed.has(field.fieldId)) {
+            const mapping = resolveFormMapping(snapshot.page, field, snapshot.sections.find(item => item.sectionId === field.sectionId)?.canonicalGroup)
+            const path = action?.source.path || mapping.path || undefined
+            const hasValue = !!action?.source.path || local.actions.some(item => item.fieldId === field.fieldId && item.source.path === path)
+            evidence.set(field.fieldId, { path, rule: mapping.path === path && mapping.reason.startsWith('shared:') ? mapping.reason : undefined,
+              fact: hasValue ? 'confirmed' : manual?.reason === 'missing_confirmed_fact' ? 'missing' : 'unknown' })
+          }
           return { field: field.label || '未识别字段', status: action ? 'mapped' : manual ? 'manual' : 'ignored', reason: manual?.reason, recordIndex: field.recordIndex, section: sectionLabels.get(field.sectionId) || field.sectionId, controlType: field.controlType, placeholder: field.placeholder || undefined, name: field.name || undefined }
         }) })
         this.addDiagnostic({ phase: 'plan', level: 'info', code: 'fill_plan_ready', message: '已生成包含门控与增栏条件的填写计划', parser: runtime.parser, counts: { fields: next.actions.length, manual: next.manualFields.length } })
@@ -411,6 +434,16 @@ export class RecruitmentRuntime {
       for (let turn = 0; turn < 1000; turn++) {
         if (signal.aborted || this.disposed) return this.getState()
         if (executor.blocked) break
+        if (generic) {
+          // 等待服务端分析时选项也可能已经换过。首个动作前就废弃过期的选项 ID。
+          const current = this.captureEngine.capture()
+          if (pendingStructure(snapshot, processed) !== pendingStructure(current, processed)) {
+            if (refillPasses >= maxRefreshes) { replanLimit = true; break }
+            refillPasses++
+            await replan(current)
+            continue
+          }
+        }
         let batch = plan.actions.filter(action => !groupFor(action) && !processed.has(action.fieldId))
         if (!batch.length) for (const task of plan.recordTasks || []) {
           if (blockedGroups.has(task.groupId)) continue
@@ -429,7 +462,13 @@ export class RecruitmentRuntime {
             const matchesExisting = (field: PageSnapshot['fields'][number]) => {
               const action = preserved.get(field.fieldId)
               const binding = this.captureEngine.fields.get(field.fieldId)
-              return !!action && !!binding && typeof action.value === 'string' && readBinding(binding).trim() === action.value.trim()
+              if (!action || !binding || typeof action.value !== 'string') return false
+              const current = readBinding(binding).trim()
+              if (current === action.value.trim()) return true
+              if (!current || !['select', 'radio', 'search_select', 'popup'].includes(field.controlType)) return false
+              const options = field.options.length ? field.options : [{ id: 'current', label: current, value: current }]
+              const choice = genericOption(options, action.value, action.source.path, action.selectionContext?.educationLevel)
+              return !!choice.option && choice.strategy !== 'ranking_bucket' && [choice.option.label, choice.option.value].includes(current)
             }
             const conflicts = occupied.some(field => {
               const path = preserved.get(field.fieldId)?.source.path
@@ -462,7 +501,7 @@ export class RecruitmentRuntime {
         if (!batch.length) {
           if (generic) {
             // 留一次异步联动窗口；覆盖率仍按服务端最后确认的快照计算。
-            await new Promise(resolve => ownerWindow(this.root).setTimeout(resolve, 220))
+            await settleForm(this.captureEngine.root, 'final', signal)
             if (signal.aborted || this.disposed) return this.getState()
             const fresh = this.captureEngine.capture()
             if (refillPasses < maxRefreshes && pendingStructure(snapshot, processed) !== pendingStructure(fresh, processed)) {
@@ -484,6 +523,12 @@ export class RecruitmentRuntime {
             ? { fieldId: action.fieldId, actionId: action.actionId, label: this.captureEngine.fields.get(action.fieldId)?.field.label, status: 'manual', reason: 'existing_value_preserved', verified: false }
             : await executor.executeAction(action, signal, completeRecords)
           append(result)
+          if (generic && result.status === 'filled') {
+            // 文本只做短暂停顿。下拉、单选和增栏可能触发异步校验或新的一组控件。
+            const simple = action.type === 'set_text' || action.type === 'set_date'
+            await settleForm(this.captureEngine.root, simple ? 'text' : 'choice', signal)
+            if (signal.aborted || this.disposed) return this.getState()
+          }
           if (generic && !action.purpose && action.type !== 'add_record' && !executor.blocked) {
             const fresh = this.captureEngine.capture()
             if (pendingStructure(snapshot, processed) !== pendingStructure(fresh, processed)) {
@@ -538,7 +583,14 @@ export class RecruitmentRuntime {
         const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
         const action = executed.get(result.actionId) || plan.actions.find(item => item.actionId === result.actionId)
         const profileFact = result.reason === 'missing_confirmed_fact' || result.reason === 'date_precision_or_format' || result.reason === 'date_range_incomplete' ? 'missing' : action?.source.path ? 'confirmed' : 'unknown'
-        return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, failureLayer: result.failureLayer, reasonCode: result.reasonCode, sourcePath: action?.source.path, profileFact, attemptedStrategies: action ? [action.type, action.mappingTier || action.source.type] : undefined, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType, placeholder: field?.placeholder || undefined, name: field?.name || undefined, optionCount: field?.options.length, optionLabels: field?.options.slice(0, 20).map(option => option.label) }
+        const trace = executor.traceFor(result.actionId)
+        const info = evidence.get(result.fieldId)
+        const steps = [...(info?.rule ? [info.rule] : []), ...(action ? [action.type, action.mappingTier || action.source.type] : []), ...(trace?.steps || [])]
+        return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, failureLayer: result.failureLayer, reasonCode: result.reasonCode,
+          sourcePath: action?.source.path || info?.path, profileFact: info?.fact || profileFact, attemptedStrategies: steps.length ? steps.slice(0, 20) : undefined,
+          recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined,
+          controlType: field?.controlType, placeholder: field?.placeholder || undefined, name: field?.name || undefined, optionCount: trace?.optionCount ?? field?.options.length,
+          optionLabels: generic ? undefined : field?.options.slice(0, 20).map(option => option.label) }
       }) })
       if (signal.aborted || this.disposed) return this.getState()
       let resultError: string | undefined
@@ -1690,7 +1742,11 @@ export class RecruitmentRuntime {
   }
   private addDiagnostic(input: Omit<DiagnosticLog, 'id' | 'at' | 'sessionId' | 'hostname' | 'pageUrl' | 'pageTitle' | 'counts' | 'details'> & Partial<Pick<DiagnosticLog, 'counts' | 'details'>>) {
     const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
-    this.diagnostics.push({ ...input, counts: input.counts || {}, details: input.details || [], id: crypto.randomUUID(), at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, pageUrl: safePageUrl(ownerWindow(this.root).location.href), pageTitle: document.title })
+    const details = input.details || []
+    // 契约每条最多 200 个字段，大表单按批写入，避免整轮日志因一条超限丢失。
+    for (let offset = 0; offset < Math.max(1, details.length); offset += 200) {
+      this.diagnostics.push({ ...input, counts: input.counts || {}, details: details.slice(offset, offset + 200), id: crypto.randomUUID(), at: new Date().toISOString(), sessionId: this.state.sessionId, hostname: ownerWindow(this.root).location.hostname, pageUrl: safePageUrl(ownerWindow(this.root).location.href), pageTitle: document.title.slice(0, 300) })
+    }
   }
   /** Attach a stable failure bucket while preserving the original user-facing reason. */
   private annotateResult(result: FieldResult): FieldResult {

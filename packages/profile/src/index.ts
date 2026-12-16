@@ -1,6 +1,7 @@
 /** 文件作用：标准资料模型，定义字段目录、重复记录和本地资料读取方法。 */
 import { profileSchema, type FillAction, type FieldSnapshot, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 export { planRecordStructure } from './recordPlan'
+export { genericChoiceValue, genericOption, strictGenericChoice } from './genericOptions'
 export { absenceLabels, hasPotentialRecords, presenceFieldKeys, profileRowsForGroup, recordGateKey, resolvePresenceFact } from './presence'
 export { CONFIDENCE_THRESHOLD, MIN_FUZZY_TARGET_LENGTH, RUNNER_UP_MARGIN, isOptionMatch, isOpaqueTarget, isPlaceholderOption, matchOption, matchRankingBucket, normalizeOptionText, scoreOptionText } from './optionMatch'
 export type { OptionMatch, OptionMatchFailure, RankingBucketMatch } from './optionMatch'
@@ -145,7 +146,7 @@ export function applicationAnswerRequired(field: Pick<FieldSnapshot, 'label' | '
   return /推荐码|获取招聘信息渠道|是否内推|岗位调剂|工作地点调剂|面试地点|意向工作地点|亲友受雇|在职员工|背景调查|recommend|referr|relocat|interview location/i.test(`${field.label} ${field.name}`)
 }
 
-export const FIELD_CATALOG_VERSION = '2026-12-15.1'
+export const FIELD_CATALOG_VERSION = '2026-12-16.1'
 export type FormMappingRule = { id: string; revision: number; platform?: 'beisen' | 'feishu' | 'moka' | 'dayee'; hostname?: string; pathname?: string; group: string; label: string; path: string; allowCrossGroup?: boolean }
 export const platformFieldMappings: FormMappingRule[] = [
   { id: 'moka-basic-health', revision: 1, platform: 'moka', group: 'basic', label: '健康状况', path: 'basic.healthStatus' },
@@ -199,6 +200,17 @@ export const platformFieldMappings: FormMappingRule[] = [
 ]
 
 /** Trusted rules are code-managed, route-scoped and cannot supply values or executable selectors. */
+// 只提取复核过的跨站同义标签。新增平台规则、跨组派生值和租户例外不会自动进入通用层。
+const reusableMappings = new Set([
+  'moka-education-school', 'beisen-education-study-mode', 'beisen-education-college-name', 'beisen-education-gpa',
+  'dayee-education-major-category', 'dayee-education-gpa', 'dayee-education-research-direction',
+  'dayee-work-organization', 'dayee-internship-organization', 'beisen-internship-organization',
+  'dayee-project-role', 'dayee-paper-details', 'dayee-language-score', 'feishu-language-proficiency',
+  'feishu-award-title', 'beisen-award-name', 'beisen-award-level', 'dayee-award-name', 'dayee-award-level',
+  'dayee-basic-wechat', 'feishu-basic-nationality',
+])
+
+/** 优先采用站点规则和标准目录，其次按分组检索可复用的精确标签，最后才允许模糊匹配。 */
 export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null, rules: FormMappingRule[] = platformFieldMappings): { path: string | null; reason: string; tier?: 'tenant_exact' | 'platform_exact' | 'global_exact' | 'fuzzy'; score?: number; margin?: number; runnerUpLabel?: string | null } {
   let pathname = ''
   try { pathname = new URL(page.url).pathname } catch { return { path: null, reason: 'invalid_page' } }
@@ -214,6 +226,33 @@ export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<Field
     return { path: paths.length === 1 ? paths[0] : null, reason: paths.length === 1 ? `mapping:${applicable.map(rule => `${rule.id}@${rule.revision}`).join(',')}` : 'mapping_conflict', ...(paths.length === 1 ? { tier: tenant.length ? 'tenant_exact' as const : 'platform_exact' as const } : {}) }
   }
   const matched = matchProfileFieldDetailed(field, group)
+  if (page.platform === 'generic' && matched?.tier !== 'exact' && !applicationAnswerRequired(field)) {
+    const owner = group || 'basic'
+    const reuse = rules.filter(rule => reusableMappings.has(rule.id) && !rule.hostname && !rule.pathname && !rule.allowCrossGroup &&
+      rule.group === owner && rule.path.split(/[.[]/)[0] === owner && isProfilePath(rule.path) &&
+      normalizeFieldLabel(rule.label) === normalizeFieldLabel(field.label))
+    // 阿里、蚂蚁的学校全称与网易的单项全日制勾选，均依赖当前教育记录。
+    if (owner === 'education' && normalizeFieldLabel(field.label) === '学校全称') {
+      return { path: 'education[].school', reason: 'shared:school-full-name@1', tier: 'global_exact', score: 1, margin: 1 }
+    }
+    if (owner === 'education' && field.controlType === 'checkbox' && normalizeFieldLabel(field.label) === '全日制') {
+      return { path: 'education[].studyMode', reason: 'shared:full-time-checkbox@1', tier: 'global_exact', score: 1, margin: 1 }
+    }
+    if (owner === 'education' && /^是否(?:为)?统招[?？]?$/.test(normalizeFieldLabel(field.label))) {
+      return { path: 'education[].studyMode', reason: 'shared:recruitment-mode@1', tier: 'global_exact', score: 1, margin: 1 }
+    }
+    if (owner === 'education' && normalizeFieldLabel(field.label) === '标准学制') {
+      return { path: 'education[].studyLength', reason: 'shared:study-length@1', tier: 'global_exact', score: 1, margin: 1 }
+    }
+    if (owner === 'basic' && (/^(?:当前居住城市|当前所在城市|目前居住城市)$/.test(normalizeFieldLabel(field.label)) ||
+        (normalizeFieldLabel(field.label) === '现居地点' && normalizeFieldLabel(field.name) === 'currentcity' && ['search_select', 'select', 'text'].includes(field.controlType)))) {
+      return { path: 'basic.currentLocation.city', reason: 'shared:current-city@1', tier: 'global_exact', score: 1, margin: 1 }
+    }
+    if (reuse.length) {
+      if (new Set(reuse.map(rule => rule.path)).size !== 1) return { path: null, reason: 'mapping_conflict' }
+      return { path: reuse[0].path, reason: `shared:${reuse[0].id}@${reuse[0].revision}`, tier: 'global_exact', score: 1, margin: 1 }
+    }
+  }
   return matched
     ? { path: matched.path, reason: matched.tier === 'fuzzy' ? 'catalog_fuzzy' : 'catalog_match', tier: matched.tier === 'fuzzy' ? 'fuzzy' : 'global_exact', score: matched.score, margin: matched.margin, runnerUpLabel: matched.runnerUpLabel }
     : { path: null, reason: 'catalog_match' }

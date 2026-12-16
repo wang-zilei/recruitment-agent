@@ -1,5 +1,5 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
-import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, isOptionMatch, matchOption, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, genericChoiceValue, genericOption, isOptionMatch, matchOption, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate, strictGenericChoice } from '@recruitment/profile'
 import { pageModelSchema, repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
@@ -126,13 +126,19 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     if (raw === undefined || raw === null || formatValue(raw) === '' || (typeof raw === 'number' && raw === 0)) { manual(path ? 'missing_confirmed_fact' : applicationAnswerRequired(field) ? 'user_application_answer_required' : 'unknown_field'); continue }
     let value: string | string[] = typeof raw === 'object' ? regions.includes(path ?? '') ? Object.values(raw).filter(Boolean) as string[] : '' : String(raw)
     let type: FillAction['type'] = 'set_text'
+    const generic = snapshot.page.platform === 'generic'
+    if (generic && typeof value === 'string' && value) {
+      value = genericChoiceValue(field, path, value)
+      if (!value) { manual('study_mode_ambiguous'); continue }
+    }
+    const educationLevel = path && /^education\[\]\.(school|major)$/.test(path) ? formatValue(fact(profile, 'education[].level', mapping.recordIndex)) : ''
+    let choiceEvidence: Pick<FillAction, 'mappingTier' | 'matchScore' | 'matchMargin' | 'runnerUpLabel'> | undefined
     if (field.controlType === 'date' || field.controlType === 'month') {
       const date = projectCalendarDate(String(raw), field.controlType)
       if (!date) { manual('date_precision_or_format'); continue }
       value = date; type = 'set_date'
     } else if (field.controlType === 'date_range' && path?.endsWith('.start')) {
       const end = fact(profile, path.replace(/\.start$/, '.end'), mapping.recordIndex)
-      const generic = snapshot.page.platform === 'generic'
       const signals = field.evidence?.controlSignals || []
       const precision = !generic || signals.includes('range_month') ? 'month' : signals.includes('range_date') ? 'date' : undefined
       const project = (part: string) => precision ? projectCalendarDate(part, precision) : part.trim()
@@ -147,15 +153,30 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
       const categoryReason = categoricalOptionReason(path, raw, field.options)
       if (categoryReason) { manual(categoryReason); continue }
       const requested = field.controlType === 'checkbox' ? Array.isArray(value) ? value : value.split(/\s*[/、]\s*/) : [Array.isArray(value) ? value.join(' / ') : value]
-      const selected = requested.map(part => chooseOption(field.options, part))
+      const choices = generic ? requested.map(part => genericOption(field.options, part, path || '', educationLevel)) : []
+      if (choices.some(choice => choice.strategy === 'ambiguous')) { manual('ambiguous_option'); continue }
+      const selected = generic ? choices.map(choice => choice.option) : requested.map(part => chooseOption(field.options, part))
+      if (generic && requested.length === 1 && !selected[0] && !strictGenericChoice(path || '')) {
+        const fallback = matchOption(requested[0], field.options)
+        if (isOptionMatch(fallback)) {
+          selected[0] = fallback.option
+          choiceEvidence = { mappingTier: fallback.tier, matchScore: fallback.score, matchMargin: fallback.margin, runnerUpLabel: fallback.runnerUpLabel || undefined }
+        }
+      }
       if (!requested.length || selected.some(option => !option)) { manual('option_not_found'); continue }
+      if (generic && !choiceEvidence) choiceEvidence = choices.every(choice => choice.strategy === 'exact')
+        ? { mappingTier: 'exact', matchScore: 1, matchMargin: 1 } : { mappingTier: 'normalized' }
       value = field.controlType === 'checkbox' ? selected.map(option => option!.value || option!.label) : selected[0]!.value || selected[0]!.label
       type = field.controlType === 'radio' ? 'choose_radio' : field.controlType === 'checkbox' ? 'choose_checkbox' : 'select_option'
     } else if (Array.isArray(value)) value = value.join(' / ')
-    const educationLevel = path && /^education\[\]\.(school|major)$/.test(path) ? formatValue(fact(profile, 'education[].level', mapping.recordIndex)) : ''
-    const match = ['select', 'search_select', 'radio', 'checkbox'].includes(field.controlType) ? matchOption(Array.isArray(value) ? value[0] : String(value), field.options) : null
-    const fromModel = snapshot.page.platform === 'generic' && mapping.mappingTier === 'model'
-    actions.push({ actionId: `field:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: fromModel ? mapping.confidence : 0.98, ...(fromModel ? { mappingTier: 'model' as const } : match && isOptionMatch(match) ? { mappingTier: match.tier, matchScore: match.score, matchMargin: match.margin, ...(match.runnerUpLabel ? { runnerUpLabel: match.runnerUpLabel } : {}) } : {}), recordIndex: mapping.recordIndex, ...(educationLevel ? { selectionContext: { educationLevel } } : {}), expected: { text: Array.isArray(value) ? value.join(' / ') : value } })
+    if (!generic && ['select', 'search_select', 'radio', 'checkbox'].includes(field.controlType)) {
+      const match = matchOption(Array.isArray(value) ? value[0] : String(value), field.options)
+      if (isOptionMatch(match)) choiceEvidence = { mappingTier: match.tier, matchScore: match.score, matchMargin: match.margin, ...(match.runnerUpLabel ? { runnerUpLabel: match.runnerUpLabel } : {}) }
+    }
+    const fromModel = generic && mapping.mappingTier === 'model'
+    actions.push({ actionId: `field:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: fromModel ? mapping.confidence : 0.98,
+      ...(fromModel ? { mappingTier: 'model' as const } : choiceEvidence), recordIndex: mapping.recordIndex,
+      ...(educationLevel ? { selectionContext: { educationLevel } } : {}), expected: { text: Array.isArray(value) ? value.join(' / ') : value } })
   }
   return { status: 'values_ready', actions, manualFields, modelMode: mode, recordTasks: structure.recordTasks }
 }

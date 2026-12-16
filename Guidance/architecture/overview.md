@@ -68,7 +68,7 @@ recruitment-agent/
 1. 标准 ATS：先 Moka，再北森，后大易；优先打磨通用准确率。
 2. 大厂清单：`sites/` 登记已取证自研站点，按 origin+pathname 匹配，结构由适配器最终裁决。
 3. 三层路由：标准 ATS 优先；未命中后匹配大厂清单；仍未命中才启用通用 AI 路由。专用路径失败不得降级。见 `docs/generic-fill-fallback.md`。
-4. 通用层使用 `PageSnapshot -> PageModel -> FillPlan -> FormExecutor -> Readback`。内容脚本根据联动结果有界重规划，服务端在同会话复用已核对的路径，插件最终复查本轮写入。
+4. 通用层使用 `PageSnapshot -> PageModel -> FillPlan -> FormExecutor -> Readback`。同组标签和选项映射由共享资料包维护。内容脚本等待表单稳定，在所属弹层内确认选项，依据联动有限次重规划并最终回读。
 5. AI 只在本地规则、字段目录和适配器覆盖不足时启用，只返回字段 ID、标准资料路径或候选 ID，不生成个人事实、不执行 DOM。
 
 ## 关键边界
