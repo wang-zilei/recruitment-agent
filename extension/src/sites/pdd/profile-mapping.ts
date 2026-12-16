@@ -1,6 +1,6 @@
 /** 拼多多两页共用的字段规格与资料映射；页面差异只在区块定位与保存语义。 */
 import type { FillAction, Profile, RepeatableKey } from '@recruitment/contracts'
-import { matchRankingBucket, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { joinConfirmedLines, matchRankingBucket, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
 import { clean, same, type ControlKind } from './shared'
 
 export type { ControlKind }
@@ -132,9 +132,8 @@ export function basicFact(profile: Profile, path: string): string {
   return fact ? clean(String(fact.value)) : ''
 }
 
-export function joinedList(rows: Array<Record<string, unknown>>, keys: string[], limit = 500): string {
-  const parts = rows.map(row => keys.map(key => clean(String(row[key] || ''))).filter(Boolean).join(' ')).filter(Boolean)
-  return parts.join('；').slice(0, limit)
+export function joinedList(rows: Array<Record<string, unknown>>, keys: string[]): string {
+  return joinConfirmedLines(rows.map(row => keys.map(key => clean(String(row[key] || ''))).filter(Boolean).join(' ')).filter(Boolean))
 }
 
 export function mappedValue(profile: Profile, section: MappingSection, spec: ItemSpec, recordIndex: number): { value: string | string[]; source: FillAction['source']; reason?: string; mappingTier?: FillAction['mappingTier'] } | undefined {

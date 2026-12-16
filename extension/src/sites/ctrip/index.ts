@@ -1,6 +1,6 @@
 /** 携程校招简历编辑页：Ant Design 4 表单按记录采集、写入并逐字段回读；不点击整页保存、上传或删除。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -142,10 +142,7 @@ const educationLevels = aliasMap({
   高中: '高中', 高中毕业: '高中', 大专: '大专', 专科: '大专', 本科: '本科', 大学本科: '本科', 学士: '本科',
   硕士: '硕士', 硕士研究生: '硕士', 研究生: '硕士', 博士: '博士', 博士研究生: '博士', 其他: '其他',
 })
-const scoreRankings = aliasMap({
-  '前10%': '前10%', 前10: '前10%', '前20%': '前20%', 前20: '前20%', '前30%': '前30%', 前30: '前30%',
-  '前40%': '前40%', 前40: '前40%', '前50%': '前50%', 前50: '前50%', 其他: '其他',
-})
+const scoreRankOptions = ['前10%', '前20%', '前30%', '前40%', '前50%', '其他']
 const publicationChannels = aliasMap({
   SCI: 'SCI', EI: 'EI', 'CCF-A': 'CCF-A', 'CCF-B': 'CCF-B', 'CCF-C': 'CCF-C', IEEE: 'IEEE', 其他: '其他',
 })
@@ -302,7 +299,7 @@ function pickerInput(element: HTMLElement): HTMLInputElement | undefined {
 
 function selectionText(select: HTMLElement): string {
   const item = select.querySelector<HTMLElement>('.ant-select-selection-item')
-  return clean(item?.getAttribute('title') || item?.textContent || '')
+  return clean(item?.getAttribute('label') || item?.getAttribute('title') || item?.textContent || '')
 }
 
 function currentValue(element: HTMLElement, spec: ItemSpec): string {
@@ -598,14 +595,17 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
   if (!fact) return undefined
   if (spec.kind === 'school') return { value: fact.text, source: fact.source }
   if (spec.kind === 'select') {
+    if (spec.transform === 'scoreRanking') {
+      const bucket = matchRankingBucket(fact.text, scoreRankOptions)
+      return bucket ? { value: bucket.value, source: fact.source, mappingTier: bucket.tier } : { value: '', source: fact.source, reason: 'page_option_not_found' }
+    }
     const table = spec.transform === 'educationLevel' ? educationLevels
-      : spec.transform === 'scoreRanking' ? scoreRankings
-        : spec.transform === 'publicationChannel' ? publicationChannels
+      : spec.transform === 'publicationChannel' ? publicationChannels
           : spec.transform === 'authorOrder' ? authorOrders
             : spec.transform === 'languageLevel' ? languageLevels
               : undefined
     if (!table) return undefined
-    if (spec.transform === 'scoreRanking' || spec.transform === 'publicationChannel') {
+    if (spec.transform === 'publicationChannel') {
       const mapped = choice(fact.text, table, '其他')
       if (!mapped) return undefined
       return 'value' in mapped ? { ...mapped, source: fact.source } : { value: '', source: fact.source, reason: mapped.reason }
@@ -766,7 +766,7 @@ function optionNodes(dropdown: HTMLElement): HTMLElement[] {
 }
 
 function optionLabel(node: HTMLElement): string {
-  return clean(node.getAttribute('title') || node.querySelector('.ant-select-item-option-content')?.textContent || node.textContent)
+  return clean(node.getAttribute('label') || node.getAttribute('title') || node.querySelector('.ant-select-item-option-content')?.textContent || node.textContent)
 }
 
 function typeInto(input: HTMLInputElement, value: string) {
@@ -794,12 +794,14 @@ async function chooseSelect(select: HTMLElement, value: string, signal: AbortSig
   }
   let matches = matching()
   const search = select.querySelector<HTMLInputElement>('.ant-select-selection-search-input')
+  const originalSearch = search?.value || ''
   if (matches.length !== 1 && search && !search.readOnly) {
     typeInto(search, value)
     await pause(select, 260, signal)
     matches = matching()
   }
   if (matches.length !== 1) {
+    if (search && !search.readOnly) typeInto(search, originalSearch)
     closePopups(document)
     throw new Error(matches.length ? 'ambiguous_option' : 'page_option_not_found')
   }
@@ -821,6 +823,7 @@ async function chooseSchool(select: HTMLElement, value: string, signal: AbortSig
   pointer(select.querySelector<HTMLElement>('.ant-select-selector') || select)
   if (!await until(select, () => !!portalDropdownFor(select, '.ant-select-dropdown'), 1600, signal)) throw new Error('popup_not_opened')
   const search = select.querySelector<HTMLInputElement>('.ant-select-selection-search-input')
+  const originalSearch = search?.value || ''
   if (search) typeInto(search, value)
   await pause(select, 260, signal)
   const wanted = normalizeOptionText(value)
@@ -844,6 +847,7 @@ async function chooseSchool(select: HTMLElement, value: string, signal: AbortSig
     const dropdown = portalDropdownFor(select, '.ant-select-dropdown')
     const addOption = dropdown ? optionNodes(dropdown).find(node => /未找到院校|添加学校/.test(clean(node.textContent))) : undefined
     if (!addOption) {
+      if (search && !search.readOnly) typeInto(search, originalSearch)
       closePopups(document)
       throw new Error('page_option_not_found')
     }
@@ -870,6 +874,14 @@ async function chooseSchool(select: HTMLElement, value: string, signal: AbortSig
   await until(select, () => !select.isConnected || (normalizeOptionText(selectionText(select)) === wanted && !portalDropdownFor(select, '.ant-select-dropdown')), 1600, signal)
   if (!select.isConnected) return
   if (normalizeOptionText(selectionText(select)) !== wanted) {
+    if (search && !search.readOnly) typeInto(search, originalSearch)
+    closePopups(document)
+    throw new Error('readback_mismatch')
+  }
+  await pause(select, 140, signal)
+  if (!select.isConnected) return
+  if (normalizeOptionText(selectionText(select)) !== wanted) {
+    if (search && !search.readOnly) typeInto(search, originalSearch)
     closePopups(document)
     throw new Error('readback_mismatch')
   }
@@ -1057,7 +1069,8 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
   const value = values[0]
   const current = currentValue(unit.element, unit.spec)
-  if (unit.spec.kind === 'select' || unit.spec.kind === 'school') return normalizeOptionText(current) === normalizeOptionText(value)
+  if (unit.spec.kind === 'select' || unit.spec.kind === 'school') return normalizeOptionText(current) === normalizeOptionText(value) || sameRankingBucket(value, current)
+  if (unit.spec.kind === 'textarea') return sameConfirmedLines(current, value)
   if (unit.spec.kind === 'date') return current === value && !pickerDropdownFor(unit.element)
   return current === value
 }
@@ -1081,5 +1094,4 @@ export const ctripSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => { writableRecordsByRoot.delete(root) },
 }

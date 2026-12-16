@@ -113,7 +113,7 @@
   }
 
   function optionText(item) {
-    return item && (item.getAttribute("title") || textOf(item));
+    return item && (item.getAttribute("label") || item.getAttribute("title") || textOf(item));
   }
 
   function matchesOption(item, wanted) {
@@ -125,6 +125,11 @@
   async function setAntSelect(selectEl, optionTextValue, options) {
     const typed = options && options.type;
     if (!selectEl || !optionTextValue) return "skipped";
+    const current = selectEl.querySelector(".ant-select-selection-selected-value");
+    if (current?.textContent?.trim()) {
+      const selected = optionText(current);
+      if (normalize(selected) !== normalize(optionTextValue)) return "needs_review";
+    }
     selectEl.scrollIntoView({ block: "center" });
     const selector = selectEl.querySelector(".ant-select-selection, .ant-select-selector, [role=combobox]") || selectEl;
     if (selector.getAttribute("aria-disabled") === "true") return "needs_review";

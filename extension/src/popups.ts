@@ -16,7 +16,7 @@ export function popupOpen(element: Element): boolean {
 }
 
 /** Explicit ownership wins; otherwise only a unique new layer close to its trigger is trusted. */
-export function ownedPopup(trigger: HTMLElement, previous: Set<Element>, selector = popupSelector): Element | undefined {
+export function ownedPopup(trigger: HTMLElement, previous: Set<Element>, selector = popupSelector): HTMLElement | undefined {
   const root = trigger.getRootNode() as Document | ShadowRoot
   const declared = trigger.getAttribute('aria-controls')?.split(/\s+/).map(id => root.getElementById?.(id)).filter((node): node is HTMLElement => !!node && popupOpen(node)) || []
   if (declared.length === 1) return declared[0]

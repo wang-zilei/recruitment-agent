@@ -210,15 +210,19 @@ test('美团实验室等级为无时不填写实验室名称', async () => {
 test('美团成绩排名按页面档位向上归并，不猜测原始百分比', async () => {
   const { browser, target } = await runFixture()
   try {
-    const output = await target.evaluate(profile => {
+    const output = await target.evaluate(async profile => {
       const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
       document.querySelector<HTMLElement>('.edu_experience_edit .list_add')!.click()
       profile.education[0].classRanking = '前15%'
       const plan = site.plan(site.capture(document), profile as unknown as Profile)
-      return plan.actions.find(action => action.fieldId.endsWith('education:0:scoreRankingName'))
+      const action = plan.actions.find(action => action.fieldId.endsWith('education:0:scoreRankingName'))!
+      const outcome = await site.execute(document, action, new AbortController().signal)
+      return { action, outcome }
     }, testProfile())
-    assert.equal(output?.value, '前20%')
-    assert.equal(output?.mappingTier, 'normalized')
+    assert.equal(output.action.value, '前20%')
+    assert.equal(output.action.mappingTier, 'normalized')
+    assert.equal(output.outcome.status, 'filled')
+    assert.equal(output.outcome.mappingTier, 'normalized')
   } finally {
     await browser.close()
   }

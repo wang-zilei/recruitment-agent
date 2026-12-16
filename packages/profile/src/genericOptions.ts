@@ -17,7 +17,7 @@ const aliases: Record<string, string[][]> = {
 }
 const yesNo = [['是', '有', '具备', 'yes', 'true'], ['否', '无', '没有', '不具备', 'no', 'false']]
 const dictionaryPaths = new Set(['education[].school', 'education[].major', 'derived.highestSchool', 'derived.highestMajor'])
-const rankingPaths = new Set(['education[].majorRanking', 'education[].classRanking'])
+const rankingPaths = new Set(['education[].ranking', 'education[].majorRanking', 'education[].classRanking'])
 
 /** 学历类型在不同站点分别指学历层次或学习形式。只按选项文案消歧，不使用内部代码推断。 */
 export function educationKind(options: readonly PageOption[]) {
@@ -55,7 +55,17 @@ export function genericChoiceValue(field: Pick<FieldSnapshot, 'label' | 'control
   return ''
 }
 
-type Choice = { option?: PageOption; strategy: 'exact' | 'alias' | 'ranking_bucket' | 'education_level' | 'ambiguous' | 'unmatched' }
+type Choice = { option?: PageOption; strategy: 'exact' | 'alias' | 'ranking_bucket' | 'education_level' | 'fallback_other' | 'ambiguous' | 'unmatched' }
+export type GenericOptionStrategy = Choice['strategy']
+export type GenericChoiceTier = 'exact' | 'normalized' | 'fallback_other'
+
+/** 将通用选项命中策略映射为可审计的映射层级；模糊命中仍由服务端单独处理。 */
+export function genericChoiceTier(strategy: GenericOptionStrategy): GenericChoiceTier | undefined {
+  if (strategy === 'exact') return 'exact'
+  if (strategy === 'fallback_other') return 'fallback_other'
+  if (strategy === 'alias' || strategy === 'ranking_bucket' || strategy === 'education_level') return 'normalized'
+  return undefined
+}
 
 /** 同一套规则用于服务端静态选项、离线执行和异步弹层。重名或未知的子类不猜测。 */
 export function genericOption(options: readonly PageOption[], value: string, path = '', level = ''): Choice {
@@ -82,7 +92,7 @@ export function genericOption(options: readonly PageOption[], value: string, pat
   }
   if (rankingPaths.has(path)) {
     const bucket = matchRankingBucket(value, usable.map(option => option.label))
-    if (bucket && bucket.tier !== 'fallback_other') return unique(usable.filter(option => option.label === bucket.value), 'ranking_bucket')
+    if (bucket) return unique(usable.filter(option => option.label === bucket.value), bucket.tier === 'fallback_other' ? 'fallback_other' : 'ranking_bucket')
   }
   if (dictionaryPaths.has(path)) {
     // 仅接受完整的学历后缀，不把分校、校区、专业方向或任意括号说明当作同义词。

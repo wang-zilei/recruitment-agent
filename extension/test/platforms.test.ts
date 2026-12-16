@@ -1,9 +1,13 @@
 /** Test platform identity and dictionary selection without real company pages or user data. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { educationSchema, pageSnapshotSchema } from '@recruitment/contracts'
+import { emptyProfile } from '@recruitment/profile'
 import { detectPlatform } from '../src/platforms'
 import { dictionaryCandidate } from '../src/popups'
-import { regionOption } from '../src/executor'
+import { localOption, regionOption } from '../src/executor'
+import { planOffline } from '../src/planner'
+import { effectiveMappingTier } from '../src/runtime'
 import type { ScanRoot } from '../src/dom'
 
 test('platform fingerprints require structural signals, never just a tenant hostname', () => {
@@ -46,4 +50,38 @@ test('region candidates accept omitted administrative suffixes without collapsin
   assert.equal(regionOption([{ id: 'a', label: '福建', value: 'a' }, { id: 'b', label: '福建', value: 'b' }], '福建省'), undefined)
   assert.equal(regionOption([{ id: 'a', label: '宁德市', value: 'a' }, { id: 'b', label: '宁德地区', value: 'b' }], '宁德'), undefined)
   assert.equal(regionOption([{ id: 'c', label: '蕉城区', value: 'c' }], '蕉城区')?.id, 'c')
+})
+
+test('shared executor and offline planner keep conservative ranking tiers for ATS pages', () => {
+  const options = [
+    { id: '1', label: 'TOP10%', value: 'TOP10%' },
+    { id: '2', label: 'TOP20%', value: 'TOP20%' },
+    { id: '3', label: '其他', value: '其他' },
+  ]
+  assert.equal(localOption(options, '前15%')?.label, 'TOP20%')
+  assert.equal(localOption(options, '前60%')?.label, '其他')
+  assert.equal(localOption(options, '前10名'), undefined)
+
+  const profile = emptyProfile()
+  profile.education = [educationSchema.parse({ id: 'E1', classRanking: '前15%', schoolLocation: {} })]
+  const snapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-17', page: { platform: 'feishu', url: 'https://example.invalid/apply', hostname: 'example.invalid', title: '' },
+    sections: [{ sectionId: 'feishu:education', label: '教育经历', canonicalGroup: 'education' }],
+    repeatableGroups: [],
+    fields: [{
+      fieldId: 'feishu:education:0:rank', sectionId: 'feishu:education', recordIndex: 0, label: '班级排名', controlType: 'search_select',
+      placeholder: '', name: '', ariaLabel: '', required: false, currentValue: '', occupied: false, options, editable: true, framePath: [], sensitive: false,
+      evidence: { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: '班级排名' }], controlSignals: [], confidence: 1 },
+    }],
+  })
+  const action = planOffline(snapshot, profile).actions.find(item => item.fieldId === 'feishu:education:0:rank')
+  assert.equal(action?.value, '前15%')
+  assert.equal(action?.mappingTier, 'normalized')
+})
+
+test('planned non-exact mapping tiers survive a later exact page-value readback', () => {
+  assert.equal(effectiveMappingTier('normalized', 'exact'), 'normalized')
+  assert.equal(effectiveMappingTier('exact', 'normalized'), 'normalized')
+  assert.equal(effectiveMappingTier('fallback_other', 'exact'), 'fallback_other')
+  assert.equal(effectiveMappingTier('model', 'exact'), 'model')
 })

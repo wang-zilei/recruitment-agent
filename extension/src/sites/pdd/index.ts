@@ -1,6 +1,6 @@
 /** 拼多多校园招聘简历页：antd v4 + rocket 混合控件按记录采集与保存；不执行上传、门控切换、删除与任何提交。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { normalizeOptionText } from '@recruitment/profile'
+import { normalizeOptionText, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import { antSelectValue, chooseAntSelect, chooseCascader, chooseMonth, chooseRadio, chooseRocketSelect, clean, closePopups, controlDisabled, controlOf, controlTypeOf, currentValue, documentOf, evidence, pause, pointer, rocketSelectValues, rowElements, rowLabel, rowRequired, same, scopeOf, until } from './shared'
 import { basicFact, highestEducation, joinedList, mapAlias, mappedValue, rowsFor, sectionItems, type ItemSpec, type MappingSection, type RowEntry, type Transform } from './profile-mapping'
@@ -12,8 +12,8 @@ const occupiedRecord = 'pdd:existing_record'
 const addPrefix = 'pdd:add'
 /** 适配器自己新增或写过、仍停在编辑态的记录，允许在后续重采集中继续写。 */
 const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
-/** 本轮写过的记录范围；重规划时字段已全部占用，保存动作必须靠它保留。 */
-const pendingSaveRecords = new Set<string>()
+/** 本轮写过的记录范围按页面路径隔离；重规划时字段已全部占用，保存动作必须靠它保留。 */
+const pendingSaveRecordsByPage = new Map<string, Set<string>>()
 const draftStoragePrefix = 'pdd:adapter-draft'
 
 /** antd 月面板用中文月份名，真实页面没有「9月」这种写法。 */
@@ -76,6 +76,16 @@ function writableRecords(root: ScanRoot): Set<string> {
   if (existing) return existing
   const created = new Set<string>()
   writableRecordsByRoot.set(root, created)
+  return created
+}
+
+function pendingSaveRecords(pageUrl: string): Set<string> {
+  let key = pageUrl
+  try { const url = new URL(pageUrl); key = `${url.origin}${url.pathname}` } catch { /* keep the provided key */ }
+  const existing = pendingSaveRecordsByPage.get(key)
+  if (existing) return existing
+  const created = new Set<string>()
+  pendingSaveRecordsByPage.set(key, created)
   return created
 }
 
@@ -340,14 +350,14 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     else if (spec.kind === 'cascader') push(actions, field, 'select_option', mapped.value, mapped.source, Array.isArray(mapped.value) ? mapped.value.join('/') : text, mapped.mappingTier)
     else push(actions, field, 'select_option', mapped.value, mapped.source, text, mapped.mappingTier)
     plannedScopes.add(scopeKey)
-    pendingSaveRecords.add(scopeKey)
+    pendingSaveRecords(snapshot.page.url).add(scopeKey)
   }
   for (const field of snapshot.fields) {
     if (field.semanticRole !== 'save_record') continue
     const scopeKey = `${field.sectionId}:${field.recordIndex}`
     // 只要本轮写过且必填全部可解就保存；字段写完后重规划不再产出写入动作，必须靠 pendingSaveRecords 保留。
     const adapterDraft = field.evidence?.controlSignals.includes('pdd:adapter_draft')
-    if ((!pendingSaveRecords.has(scopeKey) && !adapterDraft) || blockedScopes.has(scopeKey)) continue
+    if ((!pendingSaveRecords(snapshot.page.url).has(scopeKey) && !adapterDraft) || blockedScopes.has(scopeKey)) continue
     actions.push({
       actionId: `save:${field.fieldId}`, fieldId: field.fieldId, type: 'save_record', value: '',
       source: { type: 'rule' }, confidence: 1, recordIndex: field.recordIndex, groupId: `pdd:${field.sectionId}`,
@@ -456,7 +466,7 @@ async function saveRecord(root: ScanRoot, action: FillAction, signal: AbortSigna
     return !saveControl(container, section)
   }, 4500, signal)
   if (!saved) return { status: 'failed' as const, verified: false, reason: 'record_not_saved' }
-  pendingSaveRecords.delete(`${sectionKey}:${recordIndex}`)
+  pendingSaveRecords(ownerWindow(root).location.href).delete(`${sectionKey}:${recordIndex}`)
   clearDraft(root, section, recordIndex)
   await pause(button, 280, signal)
   return { status: 'filled' as const, verified: true, reason: 'verified' }
@@ -491,7 +501,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     else if (action.type === 'choose_radio' && unit.spec.kind === 'radio') await chooseRadio(unit.element, values[0], signal, readValue)
     else throw new Error('unsupported_action')
     await pause(unit.element, 160, signal)
-    if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified' }
+    if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier && action.mappingTier !== 'exact' ? { mappingTier: action.mappingTier } : {}) }
     closePopups(document)
     return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
   } catch (error) {
@@ -528,6 +538,10 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   }
   // 级联回读的是「省/市」全路径，不能只比第一段。
   if (unit.spec.kind === 'cascader') return same(currentValue(unit.element, 'cascader'), values.join('/'))
+  if (unit.spec.kind === 'textarea') return sameConfirmedLines(currentValue(unit.element, 'textarea'), values[0])
+  if (unit.spec.kind === 'ant_select' || unit.spec.kind === 'rocket_select') {
+    return sameRankingBucket(values[0], currentValue(unit.element, unit.spec.kind)) || same(currentValue(unit.element, unit.spec.kind), values[0])
+  }
   return same(currentValue(unit.element, unit.spec.kind), values[0])
 }
 

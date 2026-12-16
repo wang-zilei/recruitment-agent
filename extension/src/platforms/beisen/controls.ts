@@ -1,4 +1,6 @@
 /** 文件作用：执行北森 Phoenix 控件动作，并在每一步后做字段级回读。 */
+import type { FillAction } from '@recruitment/contracts'
+import { matchRankingBucket, normalizeOptionText, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import {
   collapseRepeatedText,
   captureBeisenPage,
@@ -12,6 +14,7 @@ export type BeisenActionResult = {
   status: 'filled' | 'failed' | 'blocked'
   reason: string
   verified: boolean
+  mappingTier?: FillAction['mappingTier']
 }
 
 type FieldValue = string | string[] | boolean
@@ -197,7 +200,7 @@ async function positionTrigger(trigger: HTMLElement, targetY: number): Promise<v
 }
 
 function textOf(element: Element): string {
-  return clean(element.textContent || '')
+  return clean(element.getAttribute?.('label') || element.getAttribute?.('title') || element.getAttribute?.('aria-label') || element.textContent || '')
 }
 
 function exactIn(root: Element, selector: string, text: string): HTMLElement | undefined {
@@ -236,7 +239,8 @@ function readSelectedDisplay(binding: BeisenFieldBinding): string {
 }
 
 function sameValue(binding: BeisenFieldBinding, expected: string): boolean {
-  return equivalentValue(readSelectedDisplay(binding), expected)
+  const actual = readSelectedDisplay(binding)
+  return equivalentValue(actual, expected) || sameRankingBucket(expected, actual)
 }
 
 function arraysEqual(actual: string[], expected: string[]): boolean {
@@ -274,7 +278,7 @@ export async function fillBeisenText(binding: BeisenFieldBinding, value: string)
     input.blur()
     // Phoenix may commit its model on blur; do not treat the immediate input.value as final.
     await sleep(input, 120)
-    const verified = input.isConnected && input.value === value
+    const verified = input.isConnected && (binding.field.controlType === 'textarea' ? sameConfirmedLines(input.value, value) : input.value === value)
     return verified
       ? { status: 'filled', reason: 'value_readback_matched', verified: true }
       : { status: 'failed', reason: 'value_readback_mismatch', verified: false }
@@ -318,16 +322,33 @@ export async function chooseBeisenSelect(binding: BeisenFieldBinding, value: str
       setNativeValue(search, value)
       await sleep(layer, 160)
     }
-    const option = await waitFor(
+    const listOptions = () => Array.from(layer!.querySelectorAll<HTMLElement>('.phoenix-selectList__listItem')).filter(visible)
+    let option = await waitFor(
       () => equivalentOption(layer!, '.phoenix-selectList__listItem', clean(value)),
       layer,
       1800,
     )
+    let mappingTier: FillAction['mappingTier'] | undefined
+    if (!option && search) {
+      setNativeValue(search, '')
+      await sleep(layer, 140)
+    }
+    if (!option) {
+      const bucket = matchRankingBucket(value, listOptions().map(textOf))
+      if (bucket) {
+        const matches = listOptions().filter(element => normalizeOptionText(textOf(element)) === normalizeOptionText(bucket.value))
+        if (matches.length === 1) {
+          option = matches[0]
+          mappingTier = bucket.tier
+        }
+      }
+    }
     if (!option) throw new Error('option_not_found')
+    mappingTier ??= normalizeOptionText(textOf(option)) === normalizeOptionText(value) ? 'exact' : 'normalized'
     await clickElement(option)
     await waitLayerClosed(layer, trigger)
     return sameValue(binding, value)
-      ? { status: 'filled', reason: 'select_readback_matched', verified: true }
+      ? { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier }
       : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
   } catch (error) {
     if (trigger) await discardLayer(layer, trigger)
@@ -557,27 +578,46 @@ export async function chooseBeisenAutocomplete(binding: BeisenFieldBinding, valu
     if (!input) throw new Error('autocomplete_input_not_found')
     trigger = input
     if (value.length < 2) throw new Error('autocomplete_query_too_short')
+    const original = input.value
     setNativeValue(input, '')
     for (let index = 1; index <= value.length; index++) {
       setNativeValue(input, value.slice(0, index))
       await sleep(input, 35)
     }
     layer = await waitFor(() => layerContaining(input, '.phoenix-selectList'), input, 3500)
-    if (!layer) throw new Error('suggestions_unavailable')
-    const option = await waitFor(
+    const option = layer ? await waitFor(
       () => exactIn(layer!, '.phoenix-selectList__listItem', value),
       layer,
       1500,
-    )
-    if (!option) throw new Error('option_not_found')
-    await clickElement(option)
-    await waitLayerClosed(layer, input)
-    const verified = await waitFor(() => input.value === value, input, 800)
-    return verified
-      ? { status: 'filled', reason: 'autocomplete_readback_matched', verified: true }
-      : { status: 'failed', reason: 'autocomplete_readback_mismatch', verified: false }
+    ) : undefined
+    if (option) {
+      await clickElement(option)
+      await waitLayerClosed(layer!, input)
+      const verified = await waitFor(() => input.value === value, input, 800)
+      return verified
+        ? { status: 'filled', reason: 'autocomplete_readback_matched', verified: true, mappingTier: 'exact' }
+        : { status: 'failed', reason: 'autocomplete_readback_mismatch', verified: false }
+    }
+    if (input.disabled || input.readOnly) throw new Error(layer ? 'option_not_found' : 'suggestions_unavailable')
+    // 候选未命中时尝试写入确认值；只有页面在失焦、关闭弹层后仍连续保留原值才算可自定义。
+    setNativeValue(input, value)
+    await sleep(input, 160)
+    input.blur()
+    await discardLayer(layer, input)
+    if (layer && visible(layer) && layer.isConnected) throw new Error('popup_not_closed')
+    await sleep(input, 140)
+    const first = input.isConnected ? input.value.trim() : ''
+    await sleep(input, 100)
+    const second = input.isConnected ? input.value.trim() : ''
+    if (first && first === value.trim() && second === value.trim()) {
+      return { status: 'filled', reason: 'autocomplete_readback_matched', verified: true }
+    }
+    try { if (input.isConnected) setNativeValue(input, original) } catch { /* best-effort restore */ }
+    await discardLayer(layer, input)
+    throw new Error(layer ? 'option_not_found' : 'suggestions_unavailable')
   } catch (error) {
     if (trigger) await discardLayer(layer, trigger)
+    if (layer && visible(layer) && layer.isConnected) return { status: 'blocked', reason: 'popup_not_closed', verified: false }
     return beisenActionResultFromError(error, layer)
   }
 }
@@ -611,7 +651,9 @@ export function beisenValueMatches(binding: BeisenFieldBinding, value: FieldValu
   }
   if (typeof value === 'boolean') return false
   if (['text', 'textarea', 'autocomplete'].includes(binding.field.controlType)) {
-    return readBeisenField(binding) === value
+    const actual = readBeisenField(binding)
+    if (binding.field.controlType === 'textarea') return sameConfirmedLines(actual, String(value))
+    return actual === value || (binding.field.controlType === 'autocomplete' && sameRankingBucket(String(value), actual))
   }
   return sameValue(binding, value)
 }

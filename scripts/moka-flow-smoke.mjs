@@ -50,7 +50,7 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'gate-uncloseable', 'onl
   console.log(JSON.stringify({ close, ...result }, null, 2))
   assert.ok(result.initialAnalyzed)
   if (close === 'gate-uncloseable') {
-    assert.equal(result.status, 'blocked')
+    assert.equal(result.status, 'closed')
     assert.equal(result.adds.length, 0)
     assert.equal(result.results.some(result => result.reason?.startsWith('popup_not_closed')), true)
     assert.equal(result.results.filter(result => result.label === '学校名称' && result.status === 'filled').length, 0)
@@ -67,7 +67,7 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'gate-uncloseable', 'onl
   if (close === 'online') {
     assert.equal(result.saved.status, 'closed')
     assert.equal(result.saved.platform, 'moka')
-    assert.equal(result.saved.runtimeVersion, '0.1.34')
+    assert.equal(result.saved.runtimeVersion, '0.2.44')
     assert.equal(result.saved.parser, 'moka-sugar-v1')
     assert.equal(result.saved.coverage.failed, 0)
     assert.equal(result.saved.coverage.unaccounted, 0)
@@ -77,4 +77,4 @@ for (const close of ['normal', 'outside', 'gate-stuck', 'gate-uncloseable', 'onl
     assert.ok(result.saved.analysisRounds >= 5)
   }
 }
-console.log('Moka stateful runtime passed: analyze first, fill/readback before add, trigger-close recovery and uncloseable-menu blocking')
+console.log('Moka stateful runtime passed: analyze first, fill/readback before add, trigger-close recovery and uncloseable-menu click isolation')

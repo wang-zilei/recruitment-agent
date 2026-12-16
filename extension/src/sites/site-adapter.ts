@@ -26,7 +26,7 @@ export type SiteAdapter = {
   detect(root: ScanRoot): boolean
   capture(root: ScanRoot): PageSnapshot
   plan(snapshot: PageSnapshot, profile: Profile): FillPlan
-  execute(root: ScanRoot, action: FillAction, signal: AbortSignal): Promise<{ status: 'filled' | 'failed' | 'blocked'; verified: boolean; reason: string; mappingTier?: FillAction['mappingTier']; matchScore?: number; matchMargin?: number; runnerUpLabel?: string }>
+  execute(root: ScanRoot, action: FillAction, signal: AbortSignal): Promise<{ status: 'filled' | 'failed' | 'blocked'; verified: boolean; reason: string; mappingTier?: FillAction['mappingTier']; matchScore?: number; matchMargin?: number; runnerUpLabel?: string; verifiedValue?: FillAction['value'] }>
   verify(root: ScanRoot, action: FillAction): boolean
   dispose?(root: ScanRoot): void
 }

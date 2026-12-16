@@ -133,7 +133,8 @@ function sectionRecords(section: HTMLElement): HTMLElement[] {
   const right = section.querySelector<HTMLElement>(':scope > .form-cell-right')
   if (!right) return []
   return Array.from(right.children)
-    .filter((element): element is HTMLElement => element instanceof HTMLElement && element.classList.contains('form-cell-inner'))
+    .filter((element): element is HTMLElement => element instanceof HTMLElement && element.classList.contains('form-cell-inner')
+      && isVisible(element) && Array.from(element.querySelectorAll<HTMLElement>('.ant-form-item')).some(isVisible))
 }
 
 function addButtonFor(section: HTMLElement): HTMLElement | null {
@@ -188,7 +189,7 @@ export function classifyDayeeControl(item: HTMLElement, label = fieldLabel(item)
 
 function radioOptions(item: HTMLElement): string[] {
   return Array.from(item.querySelectorAll<HTMLElement>('.ant-radio-wrapper'))
-    .map(element => clean(element.textContent))
+    .map(element => clean(element.querySelector<HTMLElement>('.ant-radio+span')?.getAttribute('title') || element.querySelector<HTMLElement>('.ant-radio+span')?.getAttribute('label') || element.textContent))
     .filter(Boolean)
 }
 
@@ -231,6 +232,7 @@ function scanSections(root: ScanRoot): ScannedSection[] {
   if (!form) return []
   const output: ScannedSection[] = []
   for (const section of Array.from(form.querySelectorAll<HTMLElement>(':scope > .form-cell'))) {
+    if (!isVisible(section)) continue
     const label = sectionTitle(section)
     const key = sectionKeyForLabel(label)
     if (!key) continue
@@ -286,6 +288,11 @@ export function resolveDayeeAddButton(root: ScanRoot, sectionKey: DayeeSectionKe
   return section?.addButton || null
 }
 
+function radioOptionText(node: HTMLElement): string {
+  const label = node.querySelector<HTMLElement>('.ant-radio + span, :scope > span:last-child') || node
+  return clean(node.getAttribute('label') || node.getAttribute('title') || label.getAttribute('label') || label.getAttribute('title') || label.textContent)
+}
+
 /** Read a field only after an action or during a dedicated readback pass. */
 export function readDayeeField(binding: DayeeFieldBinding): string {
   const { field, element } = binding
@@ -296,13 +303,15 @@ export function readDayeeField(binding: DayeeFieldBinding): string {
     return control?.value || ''
   }
   if (field.controlType === 'select' || field.controlType === 'autocomplete') {
-    return clean(element.querySelector('.ant-select-selection-selected-value')?.textContent)
+    const selected = element.querySelector<HTMLElement>('.ant-select-selection-selected-value')
+    return clean(selected?.getAttribute?.('label') || selected?.getAttribute?.('title') || selected?.textContent)
   }
   if (field.controlType === 'date') {
     return clean(element.querySelector<HTMLInputElement>('input.ant-calendar-picker-input')?.value)
   }
   if (field.controlType === 'radio') {
-    return clean(element.querySelector('.ant-radio-wrapper-checked')?.textContent)
+    const checked = element.querySelector<HTMLElement>('.ant-radio-wrapper-checked')
+    return checked ? radioOptionText(checked) : ''
   }
   if (field.controlType === 'file') {
     const input = element.matches('input[type="file"]')

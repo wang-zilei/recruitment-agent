@@ -195,6 +195,23 @@ test('腾讯下拉匹配不到且页面有「其他」时落到其他，身份�
   assert.deepEqual(plan.manualFields.map(field => [field.fieldId, field.reason]), [['tencent:basic:0:idType', 'page_option_not_found']])
 })
 
+test('腾讯连续排名按实际候选保守归并并保留 normalized 映射层级', () => {
+  const facts = profile()
+  facts.education[0].classRanking = '前15%'
+  const rankingField = (options: string[]) => ({
+    fieldId: 'tencent:education:0:ranking', sectionId: 'education', recordIndex: 0, name: 'ranking', label: '成绩排名', controlType: 'select',
+    options: options.map((label, index) => ({ id: String(index), label, value: label })),
+  })
+  const plan = tencentSiteAdapter.plan(snapshotWith([rankingField(['前5%', '前10%', '前20%', '其他'])]), facts)
+  const action = plan.actions.find(item => item.fieldId === 'tencent:education:0:ranking')
+  assert.equal(action?.value, '前20%')
+  assert.equal(action?.mappingTier, 'normalized')
+
+  const noCover = tencentSiteAdapter.plan(snapshotWith([rankingField(['前5%', '前10%'])]), facts)
+  assert.equal(noCover.actions.some(item => item.fieldId === 'tencent:education:0:ranking'), false)
+  assert.ok(noCover.manualFields.some(item => item.fieldId === 'tencent:education:0:ranking' && item.reason === 'page_option_not_found'))
+})
+
 test('腾讯记录已有内容时，只补空白的「其他」兜底字段', () => {
   const facts = profile()
   facts.awards[0].type = '荣誉称号'

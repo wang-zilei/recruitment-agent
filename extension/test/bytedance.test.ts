@@ -15,7 +15,7 @@ function profile() {
   const result = emptyProfile()
   Object.assign(result.basic, { fullName: 'TEST_NAME', email: 'test@example.invalid', phone: '13800000000', idType: '居民身份证', idNumber: 'TEST_ID_NUMBER', wechat: 'TEST_WECHAT' })
   result.education = [educationSchema.parse({ id: 'TEST_EDU', schoolLocation: {}, school: '清华大学', college: 'TEST_COLLEGE', major: 'TEST_MAJOR', level: '硕士', studyMode: '全日制统招',
-    tutorName: 'TEST_TUTOR', researchDirection: 'TEST_DIRECTION', start: '2023-09', end: '2026-06' })]
+    tutorName: 'TEST_TUTOR', laboratory: 'TEST_LAB', researchDirection: 'TEST_DIRECTION', start: '2023-09', end: '2026-06' })]
   result.internships = [experienceSchema.parse({ id: 'TEST_INTERN', organization: 'TEST_COMPANY', role: 'TEST_ROLE', description: 'TEST_DESCRIPTION', start: '2025-06', end: '2025-09' })]
   result.projects = [projectSchema.parse({ id: 'TEST_PROJECT', name: 'TEST_PROJECT_NAME', role: 'TEST_PROJECT_ROLE', description: 'TEST_PROJECT_DESC', url: 'https://example.invalid/p', start: '2024-01', end: '2024-06' })]
   result.certificates = [certificateSchema.parse({ id: 'TEST_CERT', name: '教师资格证', description: 'TEST_CERT_DESC' })]
@@ -55,8 +55,9 @@ test('字节计划按 spec 映射资料、别名和结构动作', () => {
   assert.deepEqual(byField.get('bytedance:basic:0:1:education:start_end_time')?.value, ['2023-09', '2026-06'])
   assert.equal(byField.get('bytedance:basic:0:1:education:degree')?.value, '硕士')
   assert.equal(byField.get('bytedance:basic:0:1:education:school')?.type, 'select_option')
+  assert.equal(byField.get('bytedance:basic:0:1:education:label:实验室')?.value, 'TEST_LAB')
   assert.equal(byField.get('bytedance:education:add')?.type, 'add_record')
-  assert.deepEqual(plan.manualFields.map(item => item.reason).sort(), ['existing_value_preserved', 'existing_value_preserved', 'no_profile_source'].sort())
+  assert.deepEqual(plan.manualFields.map(item => item.reason).sort(), ['existing_value_preserved', 'existing_value_preserved'].sort())
   assert.deepEqual(plan.recordTasks, [{ groupId: 'bytedance:education', canonicalGroup: 'education', targetCount: 1 }])
   const empty = fillPlanSchema.parse(bytedanceSiteAdapter.plan(snapshot, emptyProfile()))
   assert.equal(empty.actions.filter(action => action.type !== 'add_record').length, 0)

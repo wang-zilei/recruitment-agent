@@ -16,7 +16,7 @@ test('拼多多只保留简历维护页，岗位投递页显式停止且不进�
   assert.equal(retiredCompanyRoute('https://careers.pddglobalhr.com/campus/resume-apply'), 'site_pdd_apply')
   assert.equal(retiredCompanyRoute('https://careers.pddglobalhr.com/campus/resume-apply/'), 'site_pdd_apply')
   assert.equal(retiredCompanyRoute(url), undefined)
-  // Runtime 每次 capture 后都会调用 dispose；拼多多不能在这里清掉本轮记录保存状态。
+  // 页面状态不能靠每次 capture 后的 dispose 清理；保存资格用草稿标记跨 runtime 续接。
   assert.equal(pddSiteAdapter.dispose, undefined)
 })
 
@@ -241,16 +241,64 @@ test('拼多多连续成绩排名向覆盖档位保守归并', async () => {
   try {
     await target.evaluate(facts => {
       const value = structuredClone(facts) as Profile
+      value.education[0].classRanking = ''
+      value.education[0].majorRanking = ''
       value.education[0].ranking = '前15%'
       ;(window as unknown as { __PROFILE__: unknown }).__PROFILE__ = value
     }, profile())
-    const output = await target.evaluate(() => {
+    const output = await target.evaluate(async () => {
       const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
       const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
-      const action = site.plan(site.capture(document), facts).actions.find(item => item.fieldId === 'pdd:education:0:rank')
-      return action && { value: action.value, mappingTier: action.mappingTier }
+      const action = site.plan(site.capture(document), facts).actions.find(item => item.fieldId === 'pdd:education:0:rank')!
+      const outcome = await site.execute(document, action, new AbortController().signal)
+      return { value: action.value, mappingTier: action.mappingTier, outcome }
     })
-    assert.deepEqual(output, { value: 'top30%', mappingTier: 'normalized' })
+    assert.equal(output.value, 'top30%')
+    assert.equal(output.mappingTier, 'normalized')
+    assert.equal(output.outcome.status, 'filled')
+    assert.equal(output.outcome.mappingTier, 'normalized')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多多条奖励和论文按行写入且超长不静默截断', async () => {
+  const { browser, target } = await runFixture('?state=basic-edit')
+  try {
+    const facts = profile()
+    facts.awards = [
+      { id: 'A1', type: '奖学金', name: '一等奖', level: '校级', date: '', description: '' },
+      { id: 'A2', type: '奖学金', name: '二等奖', level: '国家级', date: '', description: '' },
+    ]
+    facts.papers = [
+      { id: 'P1', title: '论文一', venue: '会议A', authorOrder: '', publishedAt: '', submissionChannel: '', influenceFactor: '', isCoreJournal: '', details: '' },
+      { id: 'P2', title: '论文二', venue: '期刊B', authorOrder: '', publishedAt: '', submissionChannel: '', influenceFactor: '', isCoreJournal: '', details: '' },
+    ]
+    const output = await target.evaluate(async profileValue => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, profileValue)
+      const awards = plan.actions.find(action => action.fieldId === 'pdd:basic:0:awards')!
+      const papers = plan.actions.find(action => action.fieldId === 'pdd:basic:0:theoryPublish')!
+      const longValue = structuredClone(profileValue)
+      longValue.awards[0].name = '超长奖项'.repeat(200)
+      const longPlan = site.plan(snapshot, longValue)
+      const outcome = await site.execute(document, awards, new AbortController().signal)
+      return {
+        awardsValue: awards.value,
+        papersValue: papers.value,
+        domValue: document.querySelector<HTMLTextAreaElement>('#awards')?.value || '',
+        outcome,
+        longAction: longPlan.actions.some(action => action.fieldId === 'pdd:basic:0:awards'),
+        longManual: longPlan.manualFields.find(item => item.fieldId === 'pdd:basic:0:awards')?.reason,
+      }
+    }, facts)
+    assert.equal(output.awardsValue, '一等奖 校级\n二等奖 国家级')
+    assert.equal(output.papersValue, '论文一 会议A\n论文二 期刊B')
+    assert.equal(output.domValue, output.awardsValue)
+    assert.deepEqual(output.outcome, { status: 'filled', verified: true, reason: 'verified' })
+    assert.equal(output.longAction, false)
+    assert.equal(output.longManual, 'value_too_long')
   } finally {
     await browser.close()
   }

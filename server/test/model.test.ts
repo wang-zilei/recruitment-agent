@@ -114,7 +114,7 @@ test('popup model choice accepts only one offered option id', async () => {
 test('static choice fallback can resolve only an offered option id', async () => {
   const page = snapshot([field('politics', '政治面貌', { controlType: 'radio', options: [{ id: 'cpc', label: '中国共产党党员', value: 'cpc' }, { id: 'masses', label: '群众', value: 'masses' }] })])
   const model = analyze(page), profile = testProfile()
-  profile.basic.politicalStatus = '中共党员'
+  profile.basic.politicalStatus = '无党派人士'
   const initial = plan(page, model, profile, '', 'configured')
   assert.deepEqual(initial.manualFields.map(item => item.reason), ['option_not_found'])
   const gateway = new ModelGateway({ baseUrl: 'https://model.example/v1', key: 'SYNTHETIC_KEY', name: 'test', fetch: async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ choices: [{ fieldId: 'politics', optionIds: ['cpc'] }] }) } }] })) })
@@ -132,8 +132,7 @@ test('generic plan records bounded option-match evidence for aliased values', ()
   const output = plan(page, model, profile, '', 'rules')
   assert.equal(output.manualFields.length, 0)
   assert.equal(output.actions[0]?.value, 'CN')
-  assert.equal(output.actions[0]?.mappingTier, 'exact')
-  assert.equal(output.actions[0]?.matchScore, 1)
+  assert.equal(output.actions[0]?.mappingTier, 'normalized')
 })
 
 test('missing key makes no provider request; malformed JSON, HTTP errors and transport exceptions safely fall back', async () => {

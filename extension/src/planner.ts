@@ -1,7 +1,7 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
-import type { FillPlan, PageModel, PageSnapshot, Profile, FieldSnapshot } from '@recruitment/contracts'
+import type { FillAction, FillPlan, PageModel, PageSnapshot, Profile, FieldSnapshot } from '@recruitment/contracts'
 import { pageModelSchema } from '@recruitment/contracts'
-import { applicationAnswerRequired, categoricalOptionReason, formatValue, genericChoiceValue, matchProfileField, pendingEducationKind, projectCalendarDate, resolveFormMapping, resolveProfileFact, planRecordStructure, yearOnlyField } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, formatValue, genericChoiceTier, genericChoiceValue, genericOption, matchProfileField, pendingEducationKind, projectCalendarDate, resolveFormMapping, resolveProfileFact, planRecordStructure, yearOnlyField } from '@recruitment/profile'
 import { safeField } from './safety'
 
 export function matchPath(field: FieldSnapshot, group: string | null): string | null {
@@ -24,8 +24,8 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
     const mapped = model.fields.find(item => item.fieldId === field.fieldId)
     const path = mapped?.canonicalPath
     if (field.evidence?.controlSignals.includes('record_owner_ambiguous')) { manualFields.push({ fieldId: field.fieldId, reason: 'record_owner_ambiguous' }); continue }
-    if (!safeField(field)) { manualFields.push({ fieldId: field.fieldId, reason: 'user_only_control' }); continue }
     if (field.occupied && !options.overwriteExisting) { manualFields.push({ fieldId: field.fieldId, reason: 'existing_value_preserved' }); continue }
+    if (!safeField(field)) { manualFields.push({ fieldId: field.fieldId, reason: 'user_only_control' }); continue }
     const kindPicker = snapshot.page.platform === 'generic' && path === 'education[].studyMode' && pendingEducationKind(field)
     const fact = path ? resolveProfileFact(profile, path, field.recordIndex) ??
       (kindPicker ? resolveProfileFact(profile, 'education[].level', field.recordIndex) : undefined) : undefined
@@ -68,7 +68,19 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
     const type = field.controlType === 'radio' ? 'choose_radio' : field.controlType === 'checkbox' ? 'choose_checkbox' : field.controlType === 'date' || field.controlType === 'month' ? 'set_date' : field.controlType === 'date_range' ? 'set_date_range' : ['select', 'search_select', 'cascade', 'popup'].includes(field.controlType) ? 'select_option' : 'set_text'
     if (fact && type === 'set_date_range' && path) fact.source.inputPaths = [path, path.replace(/\.start$/, '.end')]
     const educationLevel = path && (kindPicker || /^education\[\]\.(school|major)$/.test(path)) ? formatValue(resolveProfileFact(profile, 'education[].level', field.recordIndex)?.value) : ''
-    actions.push({ actionId: `offline_${field.fieldId}`, fieldId: field.fieldId, type, value, source: fact?.source || { type: 'profile', path: path! }, confidence: 1, recordIndex: field.recordIndex, ...(educationLevel ? { selectionContext: { educationLevel } } : {}) })
+    let mappingTier: FillAction['mappingTier'] | undefined
+    if (field.options.length && ['select', 'search_select', 'radio', 'checkbox'].includes(field.controlType)) {
+      const wanted = field.controlType === 'checkbox'
+        ? (Array.isArray(value) ? value.map(String) : String(value).split(/\s*[/、]\s*/).filter(Boolean))
+        : [Array.isArray(value) ? value.join(' / ') : String(value)]
+      const choices = wanted.map(part => genericOption(field.options, part, path || '', educationLevel))
+      if (choices.length && choices.every(choice => choice.option)) {
+        const tiers = choices.map(choice => genericChoiceTier(choice.strategy))
+        mappingTier = tiers.every(tier => tier === 'exact') ? 'exact'
+          : tiers.every(tier => tier === 'fallback_other') ? 'fallback_other' : 'normalized'
+      }
+    }
+    actions.push({ actionId: `offline_${field.fieldId}`, fieldId: field.fieldId, type, value, source: fact?.source || { type: 'profile', path: path! }, confidence: 1, recordIndex: field.recordIndex, ...(mappingTier ? { mappingTier } : {}), ...(educationLevel ? { selectionContext: { educationLevel } } : {}) })
   }
   return { status: 'values_ready', actions, manualFields, modelMode: 'rules', recordTasks: structure.recordTasks }
 }

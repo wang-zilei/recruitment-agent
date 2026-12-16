@@ -110,7 +110,7 @@
     }
     if (kind === "select" && row.querySelector(".ant-select")) {
       const resolveSelect = () => resolveRow()?.querySelector(".ant-select");
-      if (extra?.preserveExisting && row.querySelector(selectedValue)) {
+      if (row.querySelector(selectedValue)?.textContent?.trim()) {
         return log(report, { field, status: "needs_review", reason: "existing_value_preserved" });
       }
       const status = await antd().setAntSelect(resolveSelect(), value, { ...extra, resolveSelect });
@@ -253,6 +253,8 @@
       await fillCascader(report, "education.majorCategory", nthRow(root, "专业类别", i), categoryPath);
       await fillRow(report, "education.major", nthRow(root, "专业名称", i), "text", item.major);
       await fillRow(report, "education.tutorName", nthRow(root, "导师", i), "text", item.tutorName);
+      const laboratoryRow = nthRow(root, "实验室", i);
+      if (laboratoryRow && item.laboratory) await fillRow(report, "education.laboratory", laboratoryRow, "text", item.laboratory);
       await fillRow(report, "education.researchDirection", nthRow(root, "研究方向", i), "text", item.researchDirection);
       await fillRow(report, "education.degree", nthRow(root, "学历层次", i), "select", degree.value);
       await fillRow(report, "education.studyMode", nthRow(root, "学习形式", i), "select", mode.value);

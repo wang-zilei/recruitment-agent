@@ -264,6 +264,26 @@ test('百度日期在键入无效时回退到月份面板并回读', async () =>
   }
 })
 
+test('百度连续成绩排名按页面实际候选保守归并并记录 mappingTier', async () => {
+  const { browser, target } = await runFixture('?type=graduate')
+  try {
+    const output = await target.evaluate(async facts => {
+      const site = (window as unknown as { baiduFixture: { baiduSiteAdapter: typeof baiduSiteAdapter } }).baiduFixture.baiduSiteAdapter
+      facts.education[0].classRanking = '前15%'
+      facts.education[0].majorRanking = ''
+      const action = site.plan(site.capture(document), facts).actions.find(item => item.fieldId === 'baidu:edu:0:scoreRank')!
+      const outcome = await site.execute(document, action, new AbortController().signal)
+      return { value: action.value, outcome }
+    }, profile())
+    assert.equal(output.value, '前15%')
+    assert.equal(output.outcome.status, 'filled')
+    assert.equal(output.outcome.mappingTier, 'normalized')
+    assert.equal(output.outcome.verifiedValue, '前20%')
+  } finally {
+    await browser.close()
+  }
+})
+
 test('百度校招按候选归类获奖类型，名称缺失时落到该类型「其他」，GPA 写入且只在显式满分时推断分制', async () => {
   const { browser, target } = await runFixture('?type=graduate')
   try {

@@ -1,6 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillAction, FillPlan, FieldResult, PageOption } from '@recruitment/contracts'
-import { educationKind, genericOption, pendingEducationKind, sameConfirmedLines, strictGenericChoice, yearOnlyField } from '@recruitment/profile'
+import { educationKind, genericChoiceTier, genericOption, matchRankingBucket, normalizeOptionText, pendingEducationKind, sameConfirmedLines, strictGenericChoice, yearOnlyField } from '@recruitment/profile'
 import { pickerConfirmation, pickerLayer, readonlyPicker } from './genericInteraction'
 import { genericAddButton } from './genericSections'
 import { addressChoice, regionSegments, sameRegion } from './genericAddress'
@@ -77,7 +77,13 @@ async function waitFor<T>(node: Node, read: () => T | undefined | false, timeout
 export function localOption(options: PageOption[], value: string): PageOption | undefined {
   const aliases = equivalents.find(group => group.map(normalized).includes(normalized(value))) || [value]
   const found = options.filter(option => aliases.some(alias => normalized(option.label) === normalized(alias) || normalized(option.value) === normalized(alias) || option.id === value))
-  return found.length === 1 ? found[0] : undefined
+  if (found.length === 1) return found[0]
+  if (found.length > 1) return undefined
+  // Moka 等共享执行器路径在运行期才看到页面候选，连续排名在这里按真实档位保守归并。
+  const bucket = matchRankingBucket(value, options.map(option => option.label))
+  if (!bucket) return undefined
+  const ranked = options.filter(option => normalizeOptionText(option.label) === normalizeOptionText(bucket.value))
+  return ranked.length === 1 ? ranked[0] : undefined
 }
 
 function regionName(value: string): string {
@@ -114,6 +120,12 @@ function monthParts(value: string): [string, string] {
   const match = value.match(/^(\d{4})[-/.年](\d{1,2})(?:月|[-/.](\d{1,2})日?)?$/)
   if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) throw new Error('date_range_incomplete')
   return [match[1], match[2]]
+}
+
+function monthNumber(text: string): number {
+  const digits = /(\d{1,2})/.exec(text)
+  if (digits) return Number(digits[1])
+  return ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'].indexOf(text.replace(/月$/, '')) + 1
 }
 
 
@@ -166,6 +178,7 @@ export class FormExecutor {
   // 本轮内存里保留校验逻辑，结果和日志中不传输填写值。
   private readonly checks = new Map<string, (binding: FieldBinding) => boolean>()
   private readonly traces = new Map<string, { steps: string[]; count?: number; started: number; elapsed?: number }>()
+  private readonly customSearchActions = new Set<string>()
 
   /** 仅保留动作名、耗时和候选数量，不记录查询词、选项文字或简历值。 */
   traceFor(actionId: string) {
@@ -248,10 +261,20 @@ export class FormExecutor {
   async executeAction(action: FillAction, signal?: AbortSignal, completedRecords: ReadonlySet<string> = new Set()): Promise<FieldResult> {
     const generic = this.capture.adapter.platform === 'generic'
     if (generic) this.traces.set(action.actionId, { steps: [], started: Date.now() })
+    let mappingEvidence: Pick<FieldResult, 'mappingTier' | 'matchScore' | 'matchMargin' | 'runnerUpLabel'> | undefined =
+      action.mappingTier ? {
+        mappingTier: action.mappingTier,
+        ...(action.matchScore !== undefined ? { matchScore: action.matchScore } : {}),
+        ...(action.matchMargin !== undefined ? { matchMargin: action.matchMargin } : {}),
+        ...(action.runnerUpLabel ? { runnerUpLabel: action.runnerUpLabel } : {}),
+      } : undefined
+    const recordMappingTier = (tier: FillAction['mappingTier'] | undefined) => {
+      if (!mappingEvidence && tier) mappingEvidence = { mappingTier: tier }
+    }
     const result = (status: FieldResult['status'], reason: string, verified = false): FieldResult => {
       const trace = this.traces.get(action.actionId)
       if (trace) trace.elapsed = Date.now() - trace.started
-      return { actionId: action.actionId, fieldId: action.fieldId, status, reason, verified, label: this.capture.fields.get(action.fieldId)?.field.label || '重复记录' }
+      return { actionId: action.actionId, fieldId: action.fieldId, status, reason, verified, label: this.capture.fields.get(action.fieldId)?.field.label || '重复记录', ...(mappingEvidence || {}) }
     }
     if (signal?.aborted) return result('skipped', 'operation_cancelled')
     if (this.blocked) return result('skipped', 'page_popup_blocked')
@@ -319,6 +342,7 @@ export class FormExecutor {
       const selection = genericOption(options, value, action.source.path, action.selectionContext?.educationLevel)
       this.step(action, selection.strategy, options.length)
       if (selection.strategy === 'ambiguous') throw new Error('ambiguous_option')
+      recordMappingTier(genericChoiceTier(selection.strategy))
       return selection.option
     }
     const membersBefore = binding.members.map(member => ({ value: ['INPUT', 'SELECT', 'TEXTAREA'].includes(member.tagName) ? (member as HTMLInputElement).value : '', checked: member.getAttribute('type') === 'checkbox' || member.getAttribute('type') === 'radio' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true' }))
@@ -340,12 +364,17 @@ export class FormExecutor {
           for (const [index, part] of parts.entries()) await this.selectCustom(this.memberBinding(binding, binding.members[index]), part, signal, dateOption)
         } else {
           const target = innerTextInput(binding.element)
-          if (!target || Array.isArray(action.value)) throw new Error('unsupported_text_control')
-          write(target, '')
-          binding = this.capture.resolve(action.fieldId)!
-          const next = binding && innerTextInput(binding.element)
-          if (!binding || !next || !safeField(binding.field)) throw new Error('binding_changed')
-          write(next, action.value)
+          if (!target && generic && typeof action.value === 'string' && ['date', 'month'].includes(binding.field.controlType) &&
+            binding.element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector)) {
+            await this.pickGenericDate(binding, action.value, signal)
+          } else {
+            if (!target || Array.isArray(action.value)) throw new Error('unsupported_text_control')
+            write(target, '')
+            binding = this.capture.resolve(action.fieldId)!
+            const next = binding && innerTextInput(binding.element)
+            if (!binding || !next || !safeField(binding.field)) throw new Error('binding_changed')
+            write(next, action.value)
+          }
         }
       } else if (action.type === 'select_option' && binding.field.controlType === 'select') {
         const option = selectStatic(binding.field.options, joined(action.value))
@@ -360,6 +389,15 @@ export class FormExecutor {
         const selected = wanted.map(value => selectStatic(binding!.field.options, value))
         if (selected.some(option => !option)) throw new Error('option_not_found')
         expected = selected.map(option => option!.value || option!.label).join(' / ')
+        if (action.type === 'choose_radio') {
+          selectedLabels = selected.map(option => option!.label)
+          if (selectedLabels.length === 1) expected = selectedLabels[0]
+          if (!mappingEvidence && selectedLabels.length) {
+            const exact = normalizeOptionText(joined(action.value)) === normalizeOptionText(selectedLabels.join(' / '))
+            const bucket = !exact && selectedLabels.length === 1 ? matchRankingBucket(joined(action.value), selectedLabels) : undefined
+            recordMappingTier(exact ? 'exact' : bucket?.tier === 'fallback_other' ? 'fallback_other' : 'normalized')
+          }
+        }
         if (binding.field.controlType === 'checkbox' && binding.members.length === 1) {
           if (selected.length !== 1 || !['true', 'false'].includes(selected[0]!.value)) throw new Error('option_not_found')
           const checked = selected[0]!.value === 'true'
@@ -388,6 +426,11 @@ export class FormExecutor {
         changed = true
         selectedLabels = await this.selectCustom(binding, action.value, signal, localOption, action)
         if (selectedLabels.length === 1) expected = selectedLabels[0]
+        if (!mappingEvidence && selectedLabels.length) {
+          const exact = normalizeOptionText(joined(action.value)) === normalizeOptionText(selectedLabels.join(' / '))
+          const bucket = !exact && selectedLabels.length === 1 ? matchRankingBucket(joined(action.value), selectedLabels) : undefined
+          recordMappingTier(exact ? 'exact' : bucket?.tier === 'fallback_other' ? 'fallback_other' : 'normalized')
+        }
         checkCancelled(signal)
       } else throw new Error('unsupported_action')
       const matchesReadback = (current: FieldBinding, raw: string) => {
@@ -396,8 +439,8 @@ export class FormExecutor {
           const trigger = current.element
           if (trigger.matches('[aria-expanded="true"]') || trigger.querySelector('input[aria-expanded="true"]')) return false
           const marker = trigger.matches('[data-selected-label]') ? trigger : trigger.querySelector('[data-selected-label]')
-          const selected = (marker?.getAttribute('data-selected-label') || marker?.textContent || '').trim()
-          if (marker && (!selected || /^(请选择|please select)/i.test(selected)) && !allowsCustomInput(writableSearchInput(trigger))) return false
+          const selected = (marker?.getAttribute('data-selected-label') || marker?.getAttribute('label') || marker?.getAttribute('title') || marker?.textContent || '').trim()
+          if (marker && (!selected || /^(请选择|please select)/i.test(selected)) && !this.customSearchActions.has(action.actionId) && !allowsCustomInput(writableSearchInput(trigger))) return false
         }
         if (this.capture.adapter.platform === 'generic' && (
           current.element.matches('[aria-invalid="true"]') || current.members.some(member => member.matches('[aria-invalid="true"]')) ||
@@ -468,16 +511,182 @@ export class FormExecutor {
           restored = normalized(readBinding(this.capture.resolve(action.fieldId) || binding)) === normalized(before)
         }
       } catch { restored = false }
-      const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'ambiguous_option', 'option_not_committed', 'confirm_disabled', 'confirm_unsafe', 'confirm_ambiguous', 'unsafe_option', 'popup_unavailable', 'popup_not_closed', 'date_range_incomplete', 'binding_changed', 'popup_option_not_found', 'gate_details_unavailable'].includes(error.message) ? error.message : 'write_failed'
+      const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'ambiguous_option', 'option_not_committed', 'confirm_disabled', 'confirm_unsafe', 'confirm_ambiguous', 'unsafe_option', 'popup_unavailable', 'popup_not_closed', 'date_out_of_range', 'date_precision_or_format', 'date_range_incomplete', 'unsupported_control', 'binding_changed', 'popup_option_not_found', 'gate_details_unavailable'].includes(error.message) ? error.message : 'write_failed'
       if (reason === 'popup_not_closed') this.residualPopup = true
       return result('failed', `${reason}:${restored ? 'restored' : 'rollback_unverified'}`)
     }
   }
 
 
+  /** 通用只读日期外壳只走真实面板；支持 Ant Design 3/4 与 Element UI 的常见日期/月面板。 */
+  private async pickGenericDate(binding: FieldBinding, value: string, signal?: AbortSignal): Promise<void> {
+    const element = binding.element
+    const view = ownerWindow(element)
+    const tree = element.getRootNode() as Document | ShadowRoot
+    const clean = (input: string | null | undefined) => (input || '').trim().toLowerCase().replace(/年|月|日/g, '').replace(/\s+/g, '').replace(/^0+(?=\d)/, '')
+    const parts = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value)
+    if (!parts) throw new Error('date_precision_or_format')
+    const [, year, month, day] = parts
+    const fieldId = binding.field.fieldId
+    const interactive = (node: Element) => popupOpen(node) && !(node as HTMLElement).className?.includes('-leave') && view.getComputedStyle(node).pointerEvents !== 'none'
+    await this.healResidualPopups(signal)
+    const before = new Set(Array.from(tree.querySelectorAll(this.adapter.popupSelector)).filter(popupOpen))
+    const menu = () => {
+      const owned = ownedPopup(element, before, this.adapter.popupSelector)
+      if (owned && interactive(owned)) return owned
+      const fresh = Array.from(tree.querySelectorAll<HTMLElement>(this.adapter.popupSelector)).filter(node => !before.has(node) && interactive(node))
+      const outer = fresh.filter(node => !fresh.some(other => other !== node && other.contains(node)))
+      return outer.length === 1 ? outer[0] : undefined
+    }
+    const click = (node: HTMLElement) => {
+      checkCancelled(signal)
+      node.scrollIntoView?.({ block: 'center' })
+      node.dispatchEvent(new view.MouseEvent('mousedown', { bubbles: true, button: 0 }))
+      node.dispatchEvent(new view.MouseEvent('mouseup', { bubbles: true, button: 0 }))
+      node.click()
+    }
+    const input = element.matches('input') ? element as HTMLInputElement : element.querySelector<HTMLInputElement>('input')
+    const open = async (): Promise<HTMLElement> => {
+      if (menu()) return menu()!
+      for (const target of [input, element].filter((node): node is HTMLElement => !!node)) {
+        checkCancelled(signal)
+        target.focus?.()
+        target.click()
+        const found = await waitFor(element, () => menu() || false, 800, signal)
+        if (found) return found
+      }
+      throw new Error('popup_unavailable')
+    }
+    const popup = await open()
+    const elPanel = () => popup.matches('.el-picker-panel') ? popup : popup.querySelector<HTMLElement>('.el-picker-panel') || popup
+    if (popup.matches('.ant-picker-dropdown') || popup.querySelector('.ant-picker-panel,.ant-picker-dropdown,.ant-calendar')) {
+      const ant = popup.matches('.ant-picker-dropdown') ? popup : popup.querySelector<HTMLElement>('.ant-picker-dropdown') || popup
+      const cells = (selector: string) => Array.from(ant.querySelectorAll<HTMLElement>(selector)).filter(node => visible(node) && !node.matches('.ant-picker-cell-disabled,.ant-calendar-disabled-cell') && node.className.indexOf('-leave') < 0)
+      if (!ant.querySelector('.ant-picker-year-panel,.ant-calendar-year-panel')) {
+        const button = ant.querySelector<HTMLElement>('.ant-picker-year-btn,.ant-calendar-year-select')
+        if (button) {
+          click(button)
+          await waitFor(element, () => !!ant.querySelector('.ant-picker-year-panel,.ant-calendar-year-panel'), 900, signal)
+        }
+      }
+      if (ant.querySelector('.ant-picker-year-panel,.ant-calendar-year-panel')) {
+        let picked = false
+        for (let attempt = 0; attempt < 16 && !picked; attempt++) {
+          checkCancelled(signal)
+          const yearCells = cells('.ant-picker-year-panel .ant-picker-cell-in-view,.ant-calendar-year-panel-cell')
+          const numbers = yearCells.map(cell => Number(clean(cell.getAttribute('title') || cell.textContent))).filter(Number.isFinite)
+          if (!numbers.length) throw new Error('date_out_of_range')
+          if (numbers.includes(Number(year))) {
+            const target = yearCells.find(cell => Number(clean(cell.getAttribute('title') || cell.textContent)) === Number(year))
+            if (!target) throw new Error('date_out_of_range')
+            click(target)
+            picked = true
+            await waitFor(element, () => !ant.querySelector('.ant-picker-year-panel,.ant-calendar-year-panel'), 900, signal)
+            break
+          }
+          const back = Number(year) < Math.min(...numbers)
+          const nav = ant.querySelector<HTMLElement>(back ? '.ant-picker-header-super-prev-btn,.ant-calendar-year-panel-prev-decade-btn' : '.ant-picker-header-super-next-btn,.ant-calendar-year-panel-next-decade-btn')
+          if (!nav || controlDisabled(nav)) throw new Error('date_out_of_range')
+          click(nav)
+          await pause(element, 80, signal)
+        }
+        if (!picked) throw new Error('date_out_of_range')
+      }
+      const antMonthPanel = () => ant.querySelector('.ant-picker-month-panel,.ant-calendar-month-panel')
+      if (month) {
+        if (day && !antMonthPanel()) {
+          const monthButton = ant.querySelector<HTMLElement>('.ant-picker-month-btn,.ant-calendar-month-select')
+          if (monthButton && monthNumber(clean(monthButton.textContent)) !== Number(month)) {
+            click(monthButton)
+            await waitFor(element, () => !!antMonthPanel(), 900, signal)
+          }
+        }
+        if (antMonthPanel()) {
+          const target = cells('.ant-picker-month-panel .ant-picker-cell-in-view,.ant-calendar-month-panel-cell').find(cell => {
+            const title = clean(cell.getAttribute('title') || '')
+            return title === `${year}-${month}` || monthNumber(clean(title || cell.textContent)) === Number(month)
+          })
+          if (!target) throw new Error('date_out_of_range')
+          click(target)
+          if (day) await waitFor(element, () => !!ant.querySelector('.ant-picker-date-panel,.ant-calendar-date'), 900, signal)
+        }
+      }
+      if (day) {
+        const target = cells('.ant-picker-date-panel .ant-picker-cell-in-view,.ant-calendar-date').find(cell => {
+          const title = clean(cell.getAttribute('title') || '')
+          if (title === `${year}-${month}-${day}`) return true
+          if (title.includes('-')) return false
+          return clean(cell.textContent) === String(Number(day)) && !cell.closest('.ant-calendar-last-month-cell,.ant-calendar-next-month-btn-next-month-cell,.ant-calendar-next-month-btn-prev-month-cell')
+        })
+        if (!target) throw new Error('date_out_of_range')
+        click(target)
+      }
+    } else if (elPanel().classList.contains('el-picker-panel') || elPanel().querySelector('.el-year-table,.el-month-table,.el-date-table')) {
+      const el = elPanel()
+      const yearLabel = el.querySelector<HTMLElement>('.el-date-picker__header-label')
+      if (!el.querySelector('.el-year-table') && yearLabel) {
+        click(yearLabel)
+        await waitFor(element, () => !!el.querySelector('.el-year-table'), 900, signal)
+      }
+      if (el.querySelector('.el-year-table')) {
+        let picked = false
+        for (let attempt = 0; attempt < 16 && !picked; attempt++) {
+          const yearCells = Array.from(el.querySelectorAll<HTMLElement>('.el-year-table td.available')).filter(node => visible(node) && !node.classList.contains('disabled'))
+          const numbers = yearCells.map(cell => Number(clean(cell.textContent))).filter(Number.isFinite)
+          if (!numbers.length) throw new Error('date_out_of_range')
+          if (numbers.includes(Number(year))) {
+            const target = yearCells.find(cell => Number(clean(cell.textContent)) === Number(year))
+            if (!target) throw new Error('date_out_of_range')
+            click(target.querySelector<HTMLElement>('a') || target)
+            picked = true
+            await waitFor(element, () => !el.querySelector('.el-year-table'), 900, signal)
+            break
+          }
+          const range = clean(el.querySelector('.el-date-picker__header-label')?.textContent).match(/(\d{4})\D+(\d{4})/)
+          const back = !range || Number(year) < Number(range[1])
+          const nav = el.querySelector<HTMLElement>(back ? '.el-date-picker__prev-btn' : '.el-date-picker__next-btn')
+          if (!nav) throw new Error('date_out_of_range')
+          click(nav)
+          await pause(element, 100, signal)
+        }
+        if (!picked) throw new Error('date_out_of_range')
+      }
+      if (month) {
+        const monthCells = () => Array.from(el.querySelectorAll<HTMLElement>('.el-month-table td')).filter(node => visible(node) && !node.classList.contains('disabled'))
+        await waitFor(element, () => !!monthCells().length, 900, signal)
+        const target = monthCells().find(cell => monthNumber(clean(cell.textContent)) === Number(month) || monthNumber(clean(cell.getAttribute('title') || '')) === Number(month))
+        if (!target) throw new Error('date_out_of_range')
+        click(target.querySelector<HTMLElement>('a') || target)
+        if (day) await waitFor(element, () => Array.from(el.querySelectorAll<HTMLElement>('.el-date-table td.available')).some(node => visible(node)), 900, signal)
+      }
+      if (day) {
+        const target = Array.from(el.querySelectorAll<HTMLElement>('.el-date-table td.available'))
+          .filter(node => visible(node) && !node.classList.contains('prev-month') && !node.classList.contains('next-month'))
+          .find(cell => clean(cell.textContent) === String(Number(day)))
+        if (!target) throw new Error('date_out_of_range')
+        click(target.querySelector<HTMLElement>('span') || target)
+      }
+    } else throw new Error('unsupported_control')
+    const current = menu()
+    if (current) {
+      const confirm = pickerConfirmation(current)
+      if (confirm && typeof confirm !== 'string') click(confirm)
+      if (!await waitFor(element, () => !menu() || false, 900, signal)) {
+        element.ownerDocument.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+        if (!await waitFor(element, () => !menu() || false, 600, signal)) throw new Error('popup_not_closed')
+      }
+    }
+    if (!await waitFor(element, () => {
+      const resolved = this.capture.resolve(fieldId)
+      return !!resolved && normalized(readBinding(resolved)) === normalized(value)
+    }, 1200, signal)) throw new Error('readback_mismatch')
+  }
+
+
   private async writeDateRange(binding: FieldBinding, start: string, end: string, signal?: AbortSignal): Promise<void> {
     checkCancelled(signal)
-    const native = binding.members.length === 2 && binding.members.every(member => member.tagName === 'INPUT' && !forbiddenControl(member))
+    const native = binding.members.length === 2 && binding.members.every(member => member.tagName === 'INPUT'
+      && !member.hasAttribute('readonly') && !member.hasAttribute('disabled') && !forbiddenControl(member))
     if (native) {
       for (const [index, value] of [start, end].entries()) {
         checkCancelled(signal)
@@ -672,7 +881,7 @@ export class FormExecutor {
   /** 可搜索和只读下拉共享候选稳定性判断。明确的 ARIA 归属永远优先于位置。 */
   private async searchOption(binding: FieldBinding, input: HTMLInputElement | undefined, target: string, before: Set<Element>, signal?: AbortSignal, action?: FillAction): Promise<string> {
     const { element } = binding
-    const allowCustom = allowsCustomInput(input)
+    const originalValue = input?.value || ''
     const menu = () => {
       const ids = input?.getAttribute('aria-controls') || input?.getAttribute('aria-owns') || element.getAttribute('aria-controls') || element.getAttribute('aria-owns')
       if (!ids) {
@@ -689,6 +898,7 @@ export class FormExecutor {
     let signature = ''
     let stableSince = 0
     let lastMenu: Element | undefined
+    let lastOptionCount = 0
     let ambiguous = false
     const year = yearOnlyField(binding.field, action?.source.path)
     const byKind = pendingEducationKind(binding.field) && /^education\[\]\.(level|studyMode)$/.test(action?.source.path || '')
@@ -700,6 +910,7 @@ export class FormExecutor {
         return false
       }
       const options = this.capture.popupOptions(binding, popup)
+      lastOptionCount = options.length
       this.step(action, 'options_observed', options.length)
       const next = JSON.stringify(options.map(option => [option.label, option.value]))
       if (next !== signature || lastMenu !== popup || !stableSince) {
@@ -794,12 +1005,41 @@ export class FormExecutor {
       input?.blur()
       return match.choice.label
     }
-    if (ambiguous || byKind || year || !allowCustom || !input) throw new Error(ambiguous ? 'ambiguous_option' : lastMenu ? 'option_not_found' : 'popup_unavailable')
-    input.blur()
-    const popup = menu()
-    if (popup) await this.closeMenu(binding, popup, signal)
-    this.step(action, 'explicit_custom_input')
-    return target
+    if (ambiguous || byKind || year) throw new Error(ambiguous ? 'ambiguous_option' : lastMenu ? 'option_not_found' : 'popup_unavailable')
+    const canCustom = allowsCustomInput(input) || (!!lastMenu && lastOptionCount === 0)
+    if (canCustom && input && input.isConnected && !input.disabled && !input.readOnly && !forbiddenControl(input, binding.field.label)) {
+      const actionId = action?.actionId || `custom:${binding.field.fieldId}`
+      this.step(action, 'explicit_custom_input')
+      nativeWrite(input, target, false, true)
+      await pause(element, 180, signal)
+      const open = menu()
+      if (open && popupOpen(open)) {
+        try { await this.closeMenu(binding, open, signal) }
+        catch {
+          this.residualPopup = true
+          try { nativeWrite(input, originalValue, false, true) } catch { /* best-effort restore */ }
+          throw new Error('popup_not_closed')
+        }
+      }
+      await pause(element, 120, signal)
+      const first = this.capture.resolve(binding.field.fieldId) || binding
+      const firstValue = readBinding(first).trim()
+      const firstMarker = first.element.matches(first.selectShellSelector || genericCaptureAdapter.selectShellSelector)
+        ? first.element.querySelector<HTMLElement>(first.selectedValueSelector || genericCaptureAdapter.selectedValueSelector)
+        : null
+      const markerUnfilled = !!firstMarker && !firstMarker.matches('input,textarea,select') &&
+        !(firstMarker.getAttribute('data-selected-label') || firstMarker.getAttribute('label') || firstMarker.getAttribute('title') || firstMarker.textContent || '').trim()
+      await pause(element, 100, signal)
+      const second = this.capture.resolve(binding.field.fieldId) || binding
+      const secondValue = readBinding(second).trim()
+      if (firstValue && secondValue && firstValue === target.trim() && secondValue === target.trim() && !markerUnfilled) {
+        this.customSearchActions.add(actionId)
+        return target
+      }
+      try { if (input.isConnected && !input.disabled && !input.readOnly) nativeWrite(input, originalValue, false, true) } catch { /* best-effort restore */ }
+      throw new Error(lastMenu ? 'option_not_found' : 'popup_unavailable')
+    }
+    throw new Error(ambiguous ? 'ambiguous_option' : lastMenu ? 'option_not_found' : 'popup_unavailable')
   }
 
   /** 同时支持多列级联、原地替换列表、带全路径的检索列表。每一级等到新列表稳定后才点击。 */

@@ -100,6 +100,13 @@
   </div>
 
   <div class="el-form-item">
+    <label class="el-form-item__label">只读出生日期</label>
+    <div class="el-date-editor el-date-editor--date" data-readonly-date>
+      <div class="el-input"><input class="el-input__inner" type="text" readonly placeholder="选择日期"></div>
+    </div>
+  </div>
+
+  <div class="el-form-item">
     <label class="el-form-item__label">黏性下拉</label>
     <div class="el-select" data-sticky-select>
       <div class="el-input"><input class="el-input__inner" type="text" readonly placeholder="请选择"></div>
@@ -168,7 +175,7 @@ function closeAll() {
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closeAll() })
 for (const type of ['pointerdown', 'mousedown', 'click']) {
   document.addEventListener(type, event => {
-    if (!event.target.closest?.('.el-popper,[data-select],[data-custom-select],[data-cascader],[data-sticky-select]')) closeAll()
+    if (!event.target.closest?.('.el-popper,[data-select],[data-custom-select],[data-cascader],[data-sticky-select],[data-readonly-date]')) closeAll()
   })
 }
 
@@ -274,6 +281,64 @@ document.querySelectorAll('[data-cascader]').forEach(shell => {
 document.querySelectorAll('[data-date]').forEach(shell => {
   const input = shell.querySelector('.el-input__inner')
   input.addEventListener('change', () => { input.dataset.committed = input.value.trim() })
+})
+
+/** 只读日期外壳：模拟 Element UI 年 / 月 / 日三级面板，验证通用层只走面板且支持跨年代翻页。 */
+const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
+document.querySelectorAll('[data-readonly-date]').forEach(shell => {
+  const input = shell.querySelector('.el-input__inner')
+  const popup = mountPopup(shell, 'el-picker-panel el-date-picker')
+  let year = 2025
+  let month = 1
+  let day = 1
+  let mode = 'date'
+  const pad = value => String(value).padStart(2, '0')
+  const render = () => {
+    const decade = Math.floor(year / 10) * 10
+    const header = mode === 'year'
+      ? `<button type="button" class="el-date-picker__prev-btn">‹</button><a class="el-date-picker__header-label">${decade} 年 - ${decade + 9} 年</a><button type="button" class="el-date-picker__next-btn">›</button>`
+      : `<a class="el-date-picker__header-label">${year} 年</a><a class="el-date-picker__header-label">${month} 月</a>`
+    let body = ''
+    if (mode === 'year') {
+      body = `<table class="el-year-table"><tbody>${[0, 1, 2, 3, 4].map(row => `<tr>${[0, 1].map(col => `<td class="available"><a>${decade + row * 2 + col}</a></td>`).join('')}</tr>`).join('')}</tbody></table>`
+    } else if (mode === 'month') {
+      body = `<table class="el-month-table"><tbody><tr>${monthNames.map(name => `<td><a>${name}</a></td>`).join('')}</tr></tbody></table>`
+    } else {
+      const first = new Date(year, month - 1, 1).getDay()
+      const total = new Date(year, month, 0).getDate()
+      const cells = []
+      for (let index = 0; index < first; index++) cells.push('<td class="prev-month"><span></span></td>')
+      for (let value = 1; value <= total; value++) cells.push(`<td class="available"><span>${value}</span></td>`)
+      body = `<table class="el-date-table"><tbody><tr>${cells.join('')}</tr></tbody></table>`
+    }
+    popup.innerHTML = `<div class="el-picker-panel el-date-picker">${header}${body}</div>`
+    popup.querySelectorAll('.el-date-picker__header-label')[0]?.addEventListener('click', event => { event.stopPropagation(); mode = 'year'; render() })
+    popup.querySelector('.el-date-picker__prev-btn')?.addEventListener('click', event => { event.stopPropagation(); year = decade - 10; render() })
+    popup.querySelector('.el-date-picker__next-btn')?.addEventListener('click', event => { event.stopPropagation(); year = decade + 10; render() })
+    popup.querySelectorAll('.el-year-table td a').forEach(node => node.addEventListener('click', event => { event.stopPropagation(); year = Number(node.textContent); mode = 'month'; render() }))
+    popup.querySelectorAll('.el-month-table td a').forEach((node, index) => node.addEventListener('click', event => { event.stopPropagation(); month = index + 1; mode = 'date'; render() }))
+    popup.querySelectorAll('.el-date-table td.available span').forEach(node => node.addEventListener('click', event => {
+      event.stopPropagation()
+      day = Number(node.textContent)
+      input.value = `${year}-${pad(month)}-${pad(day)}`
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      popup.style.display = 'none'
+    }))
+  }
+  shell.addEventListener('click', () => {
+    const open = popup.style.display === 'block'
+    closeAll()
+    if (open) return
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value)
+    year = match ? Number(match[1]) : 2025
+    month = match ? Number(match[2]) : 1
+    day = match ? Number(match[3]) : 1
+    mode = 'date'
+    render()
+    place(popup, shell)
+    popup.style.display = 'block'
+  })
+  render()
 })
 
 document.querySelector('textarea[name="collapsedNotes"]').addEventListener('change', event => {

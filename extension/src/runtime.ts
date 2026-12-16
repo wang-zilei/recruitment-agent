@@ -103,6 +103,18 @@ export function pendingRecordSaveGroup(snapshot: PageSnapshot, plan: FillPlan): 
   return undefined
 }
 
+/** 计划阶段已经把连续值归并成页面档位时，执行器不能把改写后的页面值重新记成 exact。 */
+export function effectiveMappingTier(planned?: FillAction['mappingTier'], observed?: FillAction['mappingTier']): FillAction['mappingTier'] | undefined {
+  if (!planned) return observed
+  if (!observed) return planned
+  if (planned === 'exact') return observed
+  if (observed === 'exact') return planned
+  if (planned === 'fallback_other' || observed === 'fallback_other') return 'fallback_other'
+  if (planned === 'fuzzy' || observed === 'fuzzy') return 'fuzzy'
+  if (planned === 'model' || observed === 'model') return 'model'
+  return 'normalized'
+}
+
 /** A failed record save must only block its own section; independent experience groups continue. */
 export function groupLocalSaveFailure(type: FillAction['type'], reason: string | undefined): boolean {
   return type === 'save_record' && (reason === 'record_required_fields_unresolved' || reason === 'record_not_saved')
@@ -210,8 +222,7 @@ export class RecruitmentRuntime {
 
   private captureRoute(route: FormRoute): PageSnapshot {
     if (route.kind === 'site') {
-      try { return route.adapter.capture(this.root) }
-      finally { route.adapter.dispose?.(this.root) }
+      return route.adapter.capture(this.root)
     }
     if (route.kind === 'generic') return new PageCapture(route.root, genericCaptureAdapter).capture()
     if (route.kind === 'ats') {
@@ -431,15 +442,17 @@ export class RecruitmentRuntime {
       }
       let plan = await buildPlan()
       const document = this.root.nodeType === 9 ? this.root as Document : this.root.ownerDocument!
-      if (this.captureAdapter.blocksOnResidualPopup && Array.from(document.querySelectorAll(this.captureAdapter.popupSelector)).some(popupOpen)) executor.blocked = true
+      // 页面带来的选择器/日期残留先尝试收起；真正的模态对话框仍按页面阻断处理。
+      const openPopups = Array.from(document.querySelectorAll(this.captureAdapter.popupSelector)).filter(popupOpen)
+      const residualMenu = '[role="listbox"],.common-unmodeled-layer,.phoenix-selectList,.ant-select-dropdown,.ant-cascader-dropdown,.ant-picker-dropdown,.el-select-dropdown,.el-cascader__dropdown,.el-picker-panel,.next-overlay-wrapper,.ivu-select-dropdown,.mat-select-panel,.p-dropdown-panel,.nz-select-dropdown,.v-menu'
+      if (openPopups.some(node => node.matches(residualMenu))) executor.residualPopup = true
+      else if (openPopups.length) executor.blocked = true
       const groupFor = (action: FillAction) => action.groupId || snapshot.repeatableGroups.find(group => group.sectionId === snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId)?.groupId
       const append = (result: FieldResult) => {
         results.push(this.annotateResult(result))
         processed.add(result.fieldId)
         this.update({ results: [...results], summary: summarize(results), fieldSummary: summarize(results.filter(item => !structureIds.has(item.actionId))), progress: { completed: results.length, total: results.length + plan.actions.filter(action => !processed.has(action.fieldId)).length } })
       }
-      // 条件字段在前置字段写入后才从只读变成可写，重采集发现新增可写字段时再规划一次。
-      let editableIds = new Set(snapshot.fields.filter(field => field.editable).map(field => field.fieldId))
       let refillPasses = 0
       // 通用页在下面的同一个循环逐条增栏，避免空组首次增栏失败后被重复点击。
       const expansion = generic ? [] : await this.expandRecordsWithoutSave(plan, executor, signal)
@@ -455,7 +468,6 @@ export class RecruitmentRuntime {
       const replan = async (fresh: PageSnapshot) => {
         snapshot = fresh
         if (generic) completeRecords.clear()
-        editableIds = new Set(snapshot.fields.filter(field => field.editable).map(field => field.fieldId))
         plan = await buildPlan()
       }
       const maxRefreshes = 6
@@ -576,11 +588,9 @@ export class RecruitmentRuntime {
             }
           } else if (!generic && !action.purpose && action.type !== 'add_record' && result.status === 'filled' && refillPasses < 2) {
             const fresh = this.captureEngine.capture()
-            const grew = fresh.fields.some(field => field.editable && !editableIds.has(field.fieldId))
-            if (grew) {
+            if (companyStructureSignature(fresh) !== companyStructureSignature(snapshot)) {
               mutatedStructure = true
               refillPasses += 1
-              editableIds = new Set(fresh.fields.filter(field => field.editable).map(field => field.fieldId))
             }
           }
           if (action.purpose || action.type === 'add_record') {
@@ -869,17 +879,24 @@ export class RecruitmentRuntime {
         const needsUser = userOwned || outcome.reason === 'page_option_not_found' || saveBlocked
         const routeWritable = canWrite()
         const fieldFailureContinues = siteFieldFailureContinues(routeWritable, action.type)
-        const verifiedWrite = outcome.status === 'filled' && outcome.verified && routeWritable && adapter.verify(this.root, action)
+        const verifyAction = outcome.verifiedValue !== undefined ? { ...action, value: outcome.verifiedValue } : action
+        const verifiedWrite = outcome.status === 'filled' && outcome.verified && routeWritable && adapter.verify(this.root, verifyAction)
         if (!routeWritable) blocked ??= 'form_route_changed'
         if (!fieldFailureContinues && action.type === 'add_record' && !verifiedWrite && actionGroup) blockedGroups.add(actionGroup)
-        const matchEvidence = outcome.mappingTier ? { mappingTier: outcome.mappingTier, ...(outcome.matchScore === undefined ? {} : { matchScore: outcome.matchScore }), ...(outcome.matchMargin === undefined ? {} : { matchMargin: outcome.matchMargin }), ...(outcome.runnerUpLabel ? { runnerUpLabel: outcome.runnerUpLabel } : {}) } : {}
+        const mappingTier = effectiveMappingTier(action.mappingTier, outcome.mappingTier)
+        const matchScore = outcome.matchScore ?? action.matchScore
+        const matchMargin = outcome.matchMargin ?? action.matchMargin
+        const runnerUpLabel = outcome.runnerUpLabel ?? action.runnerUpLabel
+        const matchEvidence = mappingTier ? { mappingTier, ...(matchScore === undefined ? {} : { matchScore }), ...(matchMargin === undefined ? {} : { matchMargin }), ...(runnerUpLabel ? { runnerUpLabel } : {}) } : {}
         if (verifiedWrite) {
-          verified.set(action.actionId, action)
+          verified.set(action.actionId, verifyAction)
           results.push({ ...base, status: 'filled', verified: true, reason: 'verified', ...matchEvidence })
         } else {
           results.push({ ...base, status: outcome.status !== 'blocked' && needsUser ? 'manual' : 'failed', reason: outcome.status === 'filled' ? 'readback_mismatch' : outcome.reason, ...matchEvidence })
         }
         if (saveBlocked && actionGroup) blockedGroups.add(actionGroup)
+        // 适配器显式返回 blocked 表示弹层、验证码或回滚无法确认，必须停在当前字段，不能继续点击后续控件。
+        if (outcome.status === 'blocked') { blocked ??= outcome.reason || 'page_popup_blocked'; break }
         if (verifiedWrite && (action.type === 'add_record' || action.type === 'save_record' || adapter.refreshAfterWrite)) {
           snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
           this.companySnapshot = snapshot
@@ -1075,6 +1092,7 @@ export class RecruitmentRuntime {
               } else {
                 this.update({ status: 'filling', currentField: label })
                 const outcome = await fillBeisenField(binding, action.value)
+                const mappingTier = effectiveMappingTier(action.mappingTier, outcome.mappingTier)
                 result = {
                   actionId: action.actionId,
                   fieldId: action.fieldId,
@@ -1082,12 +1100,13 @@ export class RecruitmentRuntime {
                   reason: outcome.reason,
                   verified: outcome.verified,
                   label,
+                  ...(mappingTier ? { mappingTier } : {}),
                 }
                 if (outcome.status === 'blocked') blocked = true
               }
             }
           }
-          results.push(result)
+          results.push(this.annotateResult(result))
           processed.add(action.actionId)
           if (result.status === 'filled' && action.type !== 'add_record') executedActions.set(action.actionId, action)
           this.update({
@@ -1097,6 +1116,13 @@ export class RecruitmentRuntime {
             progress: { completed: results.length, total: Math.max(results.length, plan.actions.length) },
           })
           if (blocked || structure) break
+          if (result.status === 'filled' && ['select_option', 'choose_radio', 'choose_checkbox'].includes(action.type)) {
+            await new Promise(resolve => ownerWindow(this.root).setTimeout(resolve, 160))
+            if (companyStructureSignature(beisenPageSnapshot(this.root)) !== companyStructureSignature(snapshot)) {
+              mutatedStructure = true
+              break
+            }
+          }
         }
         if (blocked) break
         if (mutatedStructure) refreshPlan()
@@ -1140,16 +1166,17 @@ export class RecruitmentRuntime {
         actionFields.add(manual.fieldId)
       }
       for (const action of plan.actions) {
-        if (processed.has(action.actionId) || !(action.type === 'add_record' || action.purpose)) continue
-        structureIds.add(action.actionId)
+        if (processed.has(action.actionId)) continue
+        const structure = action.type === 'add_record' || !!action.purpose
+        if (structure) structureIds.add(action.actionId)
         const group = snapshot.repeatableGroups.find(item => item.groupId === action.groupId)
         results.push({
           actionId: action.actionId,
           fieldId: action.fieldId,
           status: 'skipped',
-          reason: blocked ? 'page_popup_blocked' : 'record_dependency_unresolved',
+          reason: blocked ? 'page_popup_blocked' : structure ? 'record_dependency_unresolved' : 'not_executed',
           verified: false,
-          label: action.type === 'add_record' ? group ? `新增${group.label}` : '新增经历' : catalog.fields.find(field => field.fieldKey === action.fieldId)?.label,
+          label: action.type === 'add_record' ? group ? `新增${group.label}` : '新增经历' : catalog.fields.find(field => field.fieldKey === action.fieldId)?.label || action.fieldId,
         })
       }
       const summary = summarize(results)
@@ -1297,6 +1324,7 @@ export class RecruitmentRuntime {
               } else {
                 this.update({ status: 'filling', currentField: label })
                 const outcome = await fillFeishuField(binding, action.value)
+                const mappingTier = effectiveMappingTier(action.mappingTier, outcome.mappingTier)
                 result = {
                   actionId: action.actionId,
                   fieldId: action.fieldId,
@@ -1304,12 +1332,13 @@ export class RecruitmentRuntime {
                   reason: outcome.reason,
                   verified: outcome.verified,
                   label,
+                  ...(mappingTier ? { mappingTier } : {}),
                 }
                 if (outcome.status === 'blocked') blocked = true
               }
             }
           }
-          results.push(result)
+          results.push(this.annotateResult(result))
           processed.add(action.actionId)
           if (result.status === 'filled' && action.type !== 'add_record') executedActions.set(action.actionId, action)
           this.update({
@@ -1319,6 +1348,13 @@ export class RecruitmentRuntime {
             progress: { completed: results.length, total: Math.max(results.length, plan.actions.length) },
           })
           if (blocked || structure) break
+          if (result.status === 'filled' && ['select_option', 'choose_radio', 'choose_checkbox'].includes(action.type)) {
+            await new Promise(resolve => ownerWindow(this.root).setTimeout(resolve, 160))
+            if (companyStructureSignature(feishuPageSnapshot(this.root)) !== companyStructureSignature(snapshot)) {
+              mutatedStructure = true
+              break
+            }
+          }
         }
         if (blocked) break
         if (mutatedStructure) refreshPlan()
@@ -1362,16 +1398,17 @@ export class RecruitmentRuntime {
         actionFields.add(manual.fieldId)
       }
       for (const action of plan.actions) {
-        if (processed.has(action.actionId) || !(action.type === 'add_record' || action.purpose)) continue
-        structureIds.add(action.actionId)
+        if (processed.has(action.actionId)) continue
+        const structure = action.type === 'add_record' || !!action.purpose
+        if (structure) structureIds.add(action.actionId)
         const group = snapshot.repeatableGroups.find(item => item.groupId === action.groupId)
         results.push({
           actionId: action.actionId,
           fieldId: action.fieldId,
           status: 'skipped',
-          reason: blocked ? 'page_popup_blocked' : 'record_dependency_unresolved',
+          reason: blocked ? 'page_popup_blocked' : structure ? 'record_dependency_unresolved' : 'not_executed',
           verified: false,
-          label: action.type === 'add_record' ? group ? `新增${group.label}` : '新增经历' : catalog.fields.find(field => field.fieldKey === action.fieldId)?.label,
+          label: action.type === 'add_record' ? group ? `新增${group.label}` : '新增经历' : catalog.fields.find(field => field.fieldKey === action.fieldId)?.label || action.fieldId,
         })
       }
       const summary = summarize(results)
@@ -1601,6 +1638,7 @@ export class RecruitmentRuntime {
               } else {
                 this.update({ status: 'filling', currentField: label })
                 const outcome = await fillDayeeField(binding, action.value, action.selectionContext?.educationLevel || '')
+                const mappingTier = effectiveMappingTier(action.mappingTier, outcome.mappingTier)
                 result = {
                   actionId: action.actionId,
                   fieldId: action.fieldId,
@@ -1608,12 +1646,13 @@ export class RecruitmentRuntime {
                   reason: outcome.reason,
                   verified: outcome.verified,
                   label,
+                  ...(mappingTier ? { mappingTier } : {}),
                 }
                 if (outcome.status === 'blocked') blocked = true
               }
             }
           }
-          results.push(result)
+          results.push(this.annotateResult(result))
           processed.add(action.actionId)
           if (result.status === 'filled' && action.type !== 'add_record') executedActions.set(action.actionId, action)
           this.update({

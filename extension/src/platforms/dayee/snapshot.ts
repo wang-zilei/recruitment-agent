@@ -2,7 +2,7 @@
 import type { FieldSnapshot, PageSnapshot, RepeatableKey } from '@recruitment/contracts'
 import type { ScanRoot } from '../../dom'
 import { safePageUrl } from '../../safety'
-import { captureDayeePage, type DayeeControlType, type DayeeSectionKey } from './capture'
+import { captureDayeePage, readDayeeField, resolveDayeeField, type DayeeControlType, type DayeeFieldBinding, type DayeeFieldCapture, type DayeeSectionKey } from './capture'
 
 export const dayeeRepeatableGroups: Partial<Record<DayeeSectionKey, RepeatableKey>> = {
   education: 'education',
@@ -31,6 +31,23 @@ function contractType(type: DayeeControlType): FieldSnapshot['controlType'] {
     default:
       return type
   }
+}
+
+function isEditable(binding: DayeeFieldBinding | null, field: DayeeFieldCapture): boolean {
+  if (!binding || ['file', 'unsupported'].includes(field.controlType)) return false
+  if (field.controlType === 'text' || field.controlType === 'textarea') {
+    const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.ant-input,textarea.ant-input')
+    if (input?.disabled || input?.readOnly) return false
+  }
+  const controls = [binding.element, ...Array.from(binding.element.querySelectorAll<HTMLElement>('input,textarea,select,button'))]
+  return !controls.some(control => control.hasAttribute('disabled') || control.getAttribute('aria-disabled') === 'true' ||
+    control.matches('.is-disabled,.ant-select-disabled,.ant-picker-disabled,.ant-calendar-picker-disabled'))
+}
+
+function occupied(binding: DayeeFieldBinding | null, field: DayeeFieldCapture): boolean {
+  if (!binding) return false
+  const value = readDayeeField(binding).trim()
+  return field.controlType === 'file' ? value !== '' && value !== '0' : value !== ''
 }
 
 /** Snapshot values remain empty; only labels, structure and safe control metadata leave the page. */
@@ -69,6 +86,13 @@ export function dayeePageSnapshot(root: ScanRoot): PageSnapshot {
       })
     }
     for (const field of sectionFields) {
+      const binding = resolveDayeeField(root, {
+        fieldKey: field.fieldKey,
+        sectionKey: field.sectionKey,
+        recordIndex: field.recordIndex,
+        label: field.label,
+        occurrence: field.occurrence,
+      })
       const type = contractType(field.controlType)
       fields.push({
         fieldId: field.fieldKey,
@@ -80,9 +104,9 @@ export function dayeePageSnapshot(root: ScanRoot): PageSnapshot {
         name: field.elementId,
         ariaLabel: '',
         required: field.required,
-        currentValue: '', occupied: false,
+        currentValue: '', occupied: occupied(binding, field),
         options: field.options.map((label, index) => ({ id: `${field.fieldKey}_o${index}`, label, value: label })),
-        editable: !['file', 'readonly'].includes(type),
+        editable: type !== 'file' && type !== 'readonly' && isEditable(binding, field),
         framePath: [],
         sensitive: field.sensitive,
         adapterId: field.controlType === 'dictionary' ? 'dayee-dictionary' : 'ant',

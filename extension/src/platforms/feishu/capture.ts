@@ -151,7 +151,7 @@ function fieldLabel(item: HTMLElement): string {
 
 function radioOptions(item: HTMLElement): string[] {
   return Array.from(item.querySelectorAll<HTMLElement>('.atsx-radio-wrapper > span:last-child'))
-    .map(option => clean(option.textContent))
+    .map(option => clean(option.getAttribute('label') || option.getAttribute('title') || option.textContent))
     .filter(Boolean)
 }
 

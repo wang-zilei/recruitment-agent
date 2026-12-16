@@ -17,7 +17,6 @@ export type CaptureAdapter = {
   optionSelector: string
   popupSelector: string
   selectedValueSelector: string
-  blocksOnResidualPopup: boolean
   skipControl?(element: HTMLElement): boolean
   dateGroupOwner?(element: HTMLElement): HTMLElement | null
   dateGroupContainer?(element: HTMLElement): HTMLElement
@@ -39,7 +38,6 @@ export const genericCaptureAdapter: CaptureAdapter = {
   optionSelector: '[role="option"],.ant-select-item-option,.ant-cascader-menu-item,.ant-picker-cell,.el-select-dropdown__item,.el-cascader-node,.el-cascader__suggestion-item,.el-date-table td,.next-menu-item,.ivu-select-item,.layui-layer li,.mat-option,.p-dropdown-item,.nz-option-item,.v-list-item',
   popupSelector: '[role="listbox"],[role="dialog"],dialog[open],.ant-select-dropdown,.ant-cascader-dropdown,.ant-picker-dropdown,.el-select-dropdown,.el-cascader__dropdown,.el-picker-panel,.next-overlay-wrapper,.ivu-select-dropdown,.layui-layer,.mat-select-panel,.p-dropdown-panel,.nz-select-dropdown,.v-menu',
   selectedValueSelector: '.ant-select-selection-item,.ant-cascader-picker-label,.ant-picker-input input,.el-select__selected-item,.el-select__tags,.el-cascader__label,.el-range-input,.next-select-values,.ivu-select-selected-value,.mat-mdc-select-value-text,.p-dropdown-label,.nz-select-selection-item,.v-select__selection,[data-selected-label]',
-  blocksOnResidualPopup: false,
   dateGroup: genericDateGroup,
   dateGroupContainer: element => element.closest<HTMLElement>(dateRangeRowSelector) || element,
   label(element, fallback) {
@@ -243,7 +241,7 @@ function controlText(element: HTMLElement, selectShellSelector = genericCaptureA
     const selected = element.querySelector(selectedValueSelector)
     const readonly = element.querySelector<HTMLInputElement>('input[readonly]')
     const nested = element.querySelector<HTMLInputElement>('input:not([type="file"]):not([type="password"])')
-    const selectedText = selected?.getAttribute('data-selected-label') || selected?.textContent?.trim() || ''
+    const selectedText = selected?.getAttribute('data-selected-label') || selected?.getAttribute('label') || selected?.getAttribute('title') || selected?.textContent?.trim() || ''
     if (selectShellSelector === genericCaptureAdapter.selectShellSelector) {
       const label = element.getAttribute('data-selected-label') || element.getAttribute('aria-valuetext') || selectedText
       if (/^(?:请选择.*|please select.*|select|choose)$/i.test(label.trim())) return (readonly?.value || nested?.value || '').trim()
@@ -252,8 +250,10 @@ function controlText(element: HTMLElement, selectShellSelector = genericCaptureA
         const text = Array.from(element.childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join('').trim()
         if (text && !/^(?:请选择.*|please select.*|select|choose)$/i.test(text)) return text
       }
+      return (selectedText || element.getAttribute('aria-valuetext') || element.getAttribute('data-value') || readonly?.value || nested?.value || '').trim()
     }
-    return (selectedText || element.getAttribute('aria-valuetext') || element.getAttribute('data-value') || readonly?.value || nested?.value || '').trim()
+    // 非通用壳（如 Moka）的搜索输入只是查询词，不能把它当成已选值。
+    return (selectedText || element.getAttribute('aria-valuetext') || element.getAttribute('data-value') || readonly?.value || '').trim()
   }
   return (element.getAttribute('data-value') || element.getAttribute('aria-valuetext') || element.textContent || '').trim()
 }
@@ -527,7 +527,7 @@ export class PageCapture {
           this.adapter.platform === 'generic' && option.matches('.is-disabled,.ant-select-item-option-disabled,.ant-cascader-menu-item-disabled,.ant-picker-cell-disabled')) continue
         if (year && option.matches('.ant-picker-cell') && !option.matches('.ant-picker-year-panel .ant-picker-cell-in-view')) continue
         const id = `${binding.field.fieldId}_p${options.length}`
-        const label = (option.textContent || option.getAttribute('aria-label') || '').trim().slice(0, 300)
+        const label = (option.getAttribute('label') || option.getAttribute('title') || option.getAttribute('aria-label') || option.textContent || '').trim().slice(0, 300)
         binding.options.set(id, option)
         options.push({ id, label, value: (option.getAttribute('data-value') || option.getAttribute('value') || label).slice(0, 300) })
         if (options.length >= 500) break

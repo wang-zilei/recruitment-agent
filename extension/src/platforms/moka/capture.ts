@@ -76,7 +76,6 @@ export const mokaCaptureAdapter: CaptureAdapter = {
   optionSelector: '[role="option"],[class*="sd-Select-common-item-"],[class*="sd-Menu-container-"],[class*="sd-Tag-container-"],[class*="sd-Cascader-menu-item-"],[class*="sd-Menu-content-item-"]',
   popupSelector: '[role="listbox"],[role="dialog"],dialog[open],[class*="sd-Dropdown-dropdown-"],[class*="sd-Dropdown-panel"],[class*="sd-Select-menu-"],[class*="sd-Cascader-panel-"],[class*="sd-Cascader-menuContainer-"],[class*="sd-Menu-container-"]',
   selectedValueSelector: '[class*="sd-Input-display-value-"],[class*="sd-Input-tag-container-"]',
-  blocksOnResidualPopup: true,
   skipControl: element => element.matches('[class*="sd-Select-container"]') && element.closest('[class*="sd-Dropdown-container"]') !== element,
   dateGroupOwner: element => element.closest<HTMLElement>('[class*="sd-Dropdown-container"]'),
   dateGroupContainer: element => element.closest<HTMLElement>('[class*="apply-field-"]') || element,

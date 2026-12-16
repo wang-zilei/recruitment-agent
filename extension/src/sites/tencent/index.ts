@@ -1,6 +1,6 @@
 /** 腾讯校招简历：Element UI 长表单，按区块与记录采集、写入并逐字段回读；整页只有提交，不实现记录保存。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -117,7 +117,7 @@ const sections: SectionSpec[] = [
       { key: 'gpa', label: 'GPA-GPA', kind: 'text', path: 'education[].gpa', transform: 'gpa' },
       { key: 'gpaBase', label: 'GPA-BASE', kind: 'text', transform: 'gpaBase' },
       { key: 'tutor', label: '导师', kind: 'text', path: 'education[].tutorName', inMore: true },
-      { key: 'lab', label: '实验室', kind: 'text', manualReason: noSource, inMore: true },
+      { key: 'lab', label: '实验室', kind: 'text', path: 'education[].laboratory', inMore: true },
       { key: 'researchDirection', label: '研究方向', kind: 'text', path: 'education[].researchDirection', inMore: true },
       { key: 'paper', label: '论文', kind: 'textarea', manualReason: 'no_unique_source', inMore: true },
     ],
@@ -218,8 +218,12 @@ function pointer(element: Element) {
   for (const type of ['mousedown', 'mouseup', 'click']) element.dispatchEvent(new view.MouseEvent(type, { bubbles: true, cancelable: true, view, button: 0 }))
 }
 
+function interactivePopup(node: Element): boolean {
+  return shown(node) && !(node as HTMLElement).className.includes('-leave') && ownerWindow(node).getComputedStyle(node).pointerEvents !== 'none'
+}
+
 function visibleBy<T extends Element>(selector: string, document: Document): T | undefined {
-  return Array.from(document.querySelectorAll<T>(selector)).find(shown)
+  return Array.from(document.querySelectorAll<T>(selector)).find(interactivePopup)
 }
 
 /** 记录打开前的可见弹层，避免把上一步残留的弹层当成当前控件的弹层。 */
@@ -228,7 +232,7 @@ function popupsBefore(document: Document, selector: string): Set<Element> {
 }
 
 function popupAfter<T extends Element>(document: Document, selector: string, before: Set<Element>): T | undefined {
-  return Array.from(document.querySelectorAll<T>(selector)).find(node => shown(node) && !before.has(node)) || visibleBy<T>(selector, document)
+  return Array.from(document.querySelectorAll<T>(selector)).find(node => interactivePopup(node) && !before.has(node)) || visibleBy<T>(selector, document)
 }
 
 /** 页面级弹层统一用 body 指针事件关闭；Escape 在日期面板深层状态下无效。 */
@@ -609,9 +613,9 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const manualFields: FillPlan['manualFields'] = []
   const manual = (field: FieldSnapshot, reason: string) => manualFields.push({ fieldId: field.fieldId, reason })
   if (snapshot.page.platform !== 'tencent' || !isResumeUrl(snapshot.page.url)) return { status: 'values_ready', modelMode: 'rules', actions, manualFields }
-  const push = (field: FieldSnapshot, type: FillAction['type'], value: FillAction['value'], source: FillAction['source']) => {
+  const push = (field: FieldSnapshot, type: FillAction['type'], value: FillAction['value'], source: FillAction['source'], mappingTier?: FillAction['mappingTier']) => {
     const groupId = sectionByKey.get(field.sectionId)?.canonicalGroup ? `tencent:${field.sectionId}` : undefined
-    actions.push({ actionId: `fill:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 1, recordIndex: field.recordIndex, ...(groupId ? { groupId } : {}) })
+    actions.push({ actionId: `fill:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 1, recordIndex: field.recordIndex, ...(mappingTier ? { mappingTier } : {}), ...(groupId ? { groupId } : {}) })
   }
   for (const field of snapshot.fields) {
     if (field.semanticRole) continue
@@ -695,14 +699,25 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       push(field, 'select_option', target, fact.source)
       continue
     }
-    if (spec.transform === 'ranking' || spec.transform === 'awardType') {
+    if (spec.transform === 'ranking') {
+      const fallbackFact = factText(profile, 'education[].majorRanking', field.recordIndex)
+      const raw = fact.text || fallbackFact?.text || ''
+      const labels = field.options.map(option => option.label).filter(Boolean)
+      if (labels.length) {
+        const bucket = matchRankingBucket(raw, labels)
+        if (bucket) { push(field, 'select_option', bucket.value, fact.source, bucket.tier); continue }
+      } else {
+        const target = rankingTarget(raw)
+        if (target && optionExists(field, target)) { push(field, 'select_option', target, fact.source); continue }
+      }
+      manual(field, 'page_option_not_found')
+      continue
+    }
+    if (spec.transform === 'awardType') {
       const other = otherOption(field)
-      const fallbackFact = spec.transform === 'ranking' ? factText(profile, 'education[].majorRanking', field.recordIndex) : undefined
-      const target = spec.transform === 'ranking'
-        ? rankingTarget(fact.text) || (fallbackFact ? rankingTarget(fallbackFact.text) : undefined)
-        : awardTypeTargets[fact.text]
+      const target = awardTypeTargets[fact.text]
       if (target && optionExists(field, target)) { push(field, 'select_option', target, fact.source); continue }
-      // 匹配不到任何候选且页面提供「其他」时落到「其他」，否则保持人工。
+      // 获奖类型不是身份/学历事实；页面提供「其他」时可以落到「其他」。
       if (other) { push(field, 'select_option', other, { type: 'derived', path: spec.path!, inputPaths: [spec.path!] }); continue }
       manual(field, 'page_option_not_found')
       continue
@@ -746,9 +761,10 @@ function resolved(root: ScanRoot, fieldId: string): Unit | undefined {
 
 function optionNode(nodes: HTMLElement[], label: string): HTMLElement | undefined {
   const target = clean(label)
-  const exact = nodes.filter(node => clean(node.textContent) === target)
+  const optionLabel = (node: HTMLElement) => clean(node.getAttribute('label') || node.getAttribute('title') || node.textContent)
+  const exact = nodes.filter(node => optionLabel(node) === target)
   if (exact.length === 1) return exact[0]
-  const normalized = nodes.filter(node => same(clean(node.textContent), target))
+  const normalized = nodes.filter(node => same(optionLabel(node), target))
   return normalized.length === 1 ? normalized[0] : undefined
 }
 
@@ -783,6 +799,10 @@ async function chooseSelect(unit: Unit, values: string[], signal: AbortSignal) {
     pointer(node)
     await pause(unit.box, 260, signal)
   }
+  if (!await until(unit.box, () => !popupAfter<HTMLElement>(document, '.el-select-dropdown', before), 1200, signal)) {
+    closePopups(document)
+    throw new Error('popup_not_closed')
+  }
 }
 
 async function chooseDropdown(unit: Unit, value: string, signal: AbortSignal) {
@@ -798,7 +818,11 @@ async function chooseDropdown(unit: Unit, value: string, signal: AbortSignal) {
   }, 1800, signal)
   if (!node) { closePopups(document); throw new Error('page_option_not_found') }
   pointer(node)
-  await pause(unit.box, 260, signal)
+  if (!await until(unit.box, () => !popupAfter<HTMLElement>(document, '.el-dropdown-menu', before), 1200, signal)) {
+    closePopups(document)
+    throw new Error('popup_not_closed')
+  }
+  await pause(unit.box, 120, signal)
 }
 
 async function chooseCascade(unit: Unit, values: string[], signal: AbortSignal) {
@@ -831,6 +855,10 @@ async function chooseCascade(unit: Unit, values: string[], signal: AbortSignal) 
       closePopups(document)
       throw new Error('page_option_not_found')
     }
+  }
+  if (!await until(unit.box, () => !popupAfter<HTMLElement>(document, '.el-cascader__dropdown', before), 1200, signal)) {
+    closePopups(document)
+    throw new Error('popup_not_closed')
   }
 }
 
@@ -892,7 +920,11 @@ async function chooseDate(unit: Unit, value: string, signal: AbortSignal) {
     .find(cell => !cell.classList.contains('prev-month') && !cell.classList.contains('next-month') && clean(cell.textContent) === String(Number(value.split('-')[2]))), 1800, signal)
   if (!day) throw new Error('date_out_of_range')
   pointer(day.querySelector('span') || day)
-  await pause(unit.box, 260, signal)
+  if (!await until(unit.box, () => !panel(), 1200, signal)) {
+    closePopups(document)
+    throw new Error('popup_not_closed')
+  }
+  await pause(unit.box, 120, signal)
 }
 
 async function chooseRadio(unit: Unit, value: string, signal: AbortSignal) {
@@ -943,7 +975,24 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     if (type === 'set_text' && (unit.kind === 'text' || unit.kind === 'textarea' || unit.kind === 'name_search')) {
       const element = unit.control.element as HTMLInputElement | HTMLTextAreaElement
       if (element.maxLength >= 0 && values[0].length > element.maxLength) throw new Error('unsupported_control')
-      nativeWrite(element, values[0])
+      if (unit.spec.key === 'email' && element.tagName === 'INPUT') {
+        const input = element as HTMLInputElement
+        const original = input.value
+        const view = ownerWindow(input)
+        const setter = Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value')?.set
+        if (!setter) throw new Error('native_setter_unavailable')
+        input.focus()
+        setter.call(input, values[0])
+        input.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
+        await pause(unit.box, 120, signal)
+        if (unit.box.querySelector('.verify-tip') || document.querySelector('.el-message-box, .m-modal')) {
+          setter.call(input, original)
+          input.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
+          throw new Error('email_verification_required')
+        }
+        input.dispatchEvent(new view.Event('change', { bubbles: true, composed: true }))
+        input.blur()
+      } else nativeWrite(element, values[0])
       if (unit.spec.key === 'email' && (unit.box.querySelector('.verify-tip') || document.querySelector('.el-message-box, .m-modal'))) throw new Error('email_verification_required')
     } else if (type === 'select_option' && unit.kind === 'select') {
       await chooseSelect(unit, values, signal)
@@ -962,7 +1011,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     await pause(unit.box, 160, signal)
     if (verify(root, action)) {
       writableRecords(root).add(recordKey)
-      return { status: 'filled' as const, verified: true, reason: 'verified' }
+      return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
     }
     return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
   } catch (error) {
@@ -997,9 +1046,10 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   }
   if (unit.kind === 'select') {
     const current = valueOf(unit).split(',').map(part => part.trim()).filter(Boolean)
-    return values.every(value => current.some(part => same(part, value)))
+    return values.every(value => current.some(part => same(part, value) || sameRankingBucket(value, part)))
   }
   if (unit.kind === 'dropdown') return same(valueOf(unit), values[0])
+  if (unit.kind === 'textarea') return sameConfirmedLines(valueOf(unit), values[0])
   return valueOf(unit) === values[0]
 }
 
@@ -1027,5 +1077,4 @@ export const tencentSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => { writableRecordsByRoot.delete(root) },
 }

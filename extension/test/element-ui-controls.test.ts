@@ -117,6 +117,33 @@ test('通用层写入 Element UI 控件并逐字段回读，重复叶子节点�
   }
 })
 
+test('通用层只读日期只走真实面板并支持跨年代选择', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async () => {
+      const fixture = (window as unknown as { genericFixture: { PageCapture: new (root: Document, adapter: unknown) => { capture: () => { fields: Array<{ fieldId: string; label: string; controlType: string; editable: boolean }> } }; genericCaptureAdapter: unknown; FormExecutor: new (capture: unknown, decision?: unknown, adapter?: unknown) => { executeAction: (action: unknown, signal?: AbortSignal) => Promise<{ status: string; reason: string; verified: boolean }> }; genericControlAdapter: unknown } }).genericFixture
+      const capture = new fixture.PageCapture(document, fixture.genericCaptureAdapter)
+      const snapshot = capture.capture()
+      const field = snapshot.fields.find(item => item.label === '只读出生日期')!
+      const executor = new fixture.FormExecutor(capture, undefined, fixture.genericControlAdapter)
+      const result = await executor.executeAction({ actionId: 'readonly-date', fieldId: field.fieldId, type: 'set_date', value: '1999-09-21', source: { type: 'rule' }, confidence: 1 })
+      const input = document.querySelector<HTMLInputElement>('[data-readonly-date] input')!
+      return {
+        field: { controlType: field.controlType, editable: field.editable },
+        result: { status: result.status, reason: result.reason, verified: result.verified },
+        value: input.value,
+        popupsOpen: Array.from(document.querySelectorAll('.el-popper')).filter(node => (node as HTMLElement).style.display === 'block').length,
+      }
+    })
+    assert.deepEqual(output.field, { controlType: 'date', editable: true })
+    assert.deepEqual(output.result, { status: 'filled', reason: 'verified', verified: true })
+    assert.equal(output.value, '1999-09-21')
+    assert.equal(output.popupsOpen, 0)
+  } finally {
+    await browser.close()
+  }
+})
+
 test('通用层对可自定义下拉先写后回读，强制候选控件清空后保持人工', async () => {
   const { browser, target } = await runFixture()
   try {

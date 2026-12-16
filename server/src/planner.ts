@@ -1,5 +1,5 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
-import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, genericChoiceValue, genericOption, isOptionMatch, matchOption, pendingEducationKind, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate, strictGenericChoice, yearOnlyField } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, genericChoiceTier, genericChoiceValue, genericOption, isOptionMatch, matchOption, pendingEducationKind, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate, strictGenericChoice, yearOnlyField } from '@recruitment/profile'
 import { pageModelSchema, repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
@@ -162,26 +162,37 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
       const categoryReason = categoricalOptionReason(path, raw, field.options)
       if (categoryReason) { manual(categoryReason); continue }
       const requested = field.controlType === 'checkbox' ? Array.isArray(value) ? value : value.split(/\s*[/、]\s*/) : [Array.isArray(value) ? value.join(' / ') : value]
-      const choices = generic ? requested.map(part => genericOption(field.options, part, path || '', educationLevel)) : []
+      // 所有 ATS 共用精确、别名、排名档位和受限模糊规则；页面专属语义仍由专用适配器先行映射。
+      const choices = requested.map(part => genericOption(field.options, part, path || '', educationLevel))
       if (choices.some(choice => choice.strategy === 'ambiguous')) { manual('ambiguous_option'); continue }
-      const selected = generic ? choices.map(choice => choice.option) : requested.map(part => chooseOption(field.options, part))
-      if (generic && !yearOnly && requested.length === 1 && !selected[0] && !strictGenericChoice(path || '')) {
-        const fallback = matchOption(requested[0], field.options)
-        if (isOptionMatch(fallback)) {
-          selected[0] = fallback.option
-          choiceEvidence = { mappingTier: fallback.tier, matchScore: fallback.score, matchMargin: fallback.margin, runnerUpLabel: fallback.runnerUpLabel || undefined }
+      const selected = choices.map(choice => choice.option)
+      const tiers: Array<FillAction['mappingTier'] | undefined> = choices.map(choice => genericChoiceTier(choice.strategy))
+      if (!yearOnly && !strictGenericChoice(path || '')) {
+        for (const [index, part] of requested.entries()) {
+          if (selected[index]) continue
+          const fallback = matchOption(part, field.options)
+          if (isOptionMatch(fallback)) {
+            selected[index] = fallback.option
+            tiers[index] = fallback.tier
+            if (requested.length === 1) choiceEvidence = { mappingTier: fallback.tier, matchScore: fallback.score, matchMargin: fallback.margin, ...(fallback.runnerUpLabel ? { runnerUpLabel: fallback.runnerUpLabel } : {}) }
+            continue
+          }
+          const synonym = chooseOption(field.options, part)
+          if (synonym) {
+            selected[index] = synonym
+            tiers[index] = 'normalized'
+          }
         }
       }
       if (!requested.length || selected.some(option => !option)) { manual('option_not_found'); continue }
-      if (generic && !choiceEvidence) choiceEvidence = choices.every(choice => choice.strategy === 'exact')
-        ? { mappingTier: 'exact', matchScore: 1, matchMargin: 1 } : { mappingTier: 'normalized' }
+      if (!choiceEvidence) {
+        choiceEvidence = tiers.every(tier => tier === 'exact')
+          ? { mappingTier: 'exact', matchScore: 1, matchMargin: 1 }
+          : tiers.every(tier => tier === 'fallback_other') ? { mappingTier: 'fallback_other' } : { mappingTier: 'normalized' }
+      }
       value = field.controlType === 'checkbox' ? selected.map(option => option!.value || option!.label) : selected[0]!.value || selected[0]!.label
       type = field.controlType === 'radio' ? 'choose_radio' : field.controlType === 'checkbox' ? 'choose_checkbox' : 'select_option'
     } else if (Array.isArray(value)) value = value.join(' / ')
-    if (!generic && ['select', 'search_select', 'radio', 'checkbox'].includes(field.controlType)) {
-      const match = matchOption(Array.isArray(value) ? value[0] : String(value), field.options)
-      if (isOptionMatch(match)) choiceEvidence = { mappingTier: match.tier, matchScore: match.score, matchMargin: match.margin, ...(match.runnerUpLabel ? { runnerUpLabel: match.runnerUpLabel } : {}) }
-    }
     const fromModel = generic && mapping.mappingTier === 'model'
     actions.push({ actionId: `field:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: fromModel ? mapping.confidence : 0.98,
       ...(fromModel ? { mappingTier: 'model' as const } : choiceEvidence), recordIndex: mapping.recordIndex,

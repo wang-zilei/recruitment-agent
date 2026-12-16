@@ -88,6 +88,19 @@ test('平安把 Web 学历词表收敛到页面学位、学历和学习形式', 
   ])
 })
 
+test('平安把政治面貌同义值收敛到页面选项并记录 normalized', () => {
+  const snapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-17', page: { platform: 'pingan', url, hostname: 'talent.pingan.com', title: '' },
+    sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: null }], repeatableGroups: [], fields: [{
+      fieldId: 'pingan:basic:0:politicalStatus', sectionId: 'basic', name: 'politicalStatus', label: '政治面貌', controlType: 'select',
+      options: [{ id: 'cpc', label: '中国共产党党员', value: '中国共产党党员' }],
+    }],
+  })
+  const action = pinganSiteAdapter.plan(snapshot, profile()).actions.find(item => item.fieldId === 'pingan:basic:0:politicalStatus')
+  assert.equal(action?.value, '中国共产党党员')
+  assert.equal(action?.mappingTier, 'normalized')
+})
+
 test('平安从多条教育记录选已知最高学历，不依赖是否最高学历标记', () => {
   const facts = profile()
   facts.education.unshift({
@@ -309,6 +322,44 @@ test('平安已有记录整体保留，不从 DOM 序号强配另一条资料', 
     assert.equal(output.actionSections.includes('work'), false)
     assert.ok(output.workManual.length > 0)
     assert.ok(output.workManual.every(reason => reason === 'existing_record_preserved'))
+  } finally {
+    await browser.close()
+  }
+})
+
+test('平安草稿标记在连续采集和重新规划后仍保留保存动作', {
+  skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
+}, async () => {
+  const html = await readFile(new URL('../../fixtures/pingan/application.html', import.meta.url), 'utf8')
+  const bundle = await build({
+    entryPoints: [new URL('../src/sites/pingan/index.ts', import.meta.url).pathname],
+    bundle: true, write: false, format: 'iife', globalName: 'pinganFixture', platform: 'browser',
+  })
+  const browser = await chromium.launch()
+  try {
+    const target = await browser.newPage({ serviceWorkers: 'block' })
+    await target.route('**/*', route => route.request().isNavigationRequest()
+      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+      : route.abort())
+    await target.goto(url)
+    await target.addScriptTag({ content: `${bundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+    const output = await target.evaluate(facts => {
+      const site = (window as unknown as { pinganFixture: { pinganSiteAdapter: typeof pinganSiteAdapter } }).pinganFixture.pinganSiteAdapter
+      document.querySelector<HTMLElement>('.pro-modules .newAdd')!.click()
+      const record = document.querySelector<HTMLElement>('.pro-modules .experience')!
+      record.querySelector<HTMLInputElement>('.pro-module input')!.value = 'TEST_PROJECT_NAME'
+      localStorage.setItem('pingan:adapter-draft:projects:0', '1')
+      site.capture(document)
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, facts)
+      const saveField = snapshot.fields.find(field => field.sectionId === 'projects' && field.semanticRole === 'save_record')
+      return {
+        marker: saveField?.evidence?.controlSignals.includes('pingan:adapter_draft') || false,
+        save: !!plan.actions.find(action => action.type === 'save_record' && action.fieldId === saveField?.fieldId),
+        recordProtected: saveField?.evidence?.controlSignals.includes('pingan:existing_record') || false,
+      }
+    }, profile())
+    assert.deepEqual(output, { marker: true, save: true, recordProtected: false })
   } finally {
     await browser.close()
   }

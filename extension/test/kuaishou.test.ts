@@ -79,6 +79,23 @@ test('快手计划只写有来源字段，保留已有值并按记录增栏', { 
   })
 })
 
+test('快手连续成绩排名按实际候选保守归并并透传 mappingTier', { skip }, async () => {
+  await withFixture(async target => {
+    const output = await target.evaluate(async facts => {
+      const { kuaishouSiteAdapter: site } = (window as unknown as { kuaishouFixture: { kuaishouSiteAdapter: typeof kuaishouSiteAdapter } }).kuaishouFixture
+      facts.education[0].majorRanking = '前15%'
+      const plan = site.plan(site.capture(document), facts)
+      const action = plan.actions.find(item => item.fieldId === 'kuaishou:educations:0:scoreCode')!
+      const outcome = await site.execute(document, action, new AbortController().signal)
+      return { actionValue: action.value, outcome }
+    }, profile())
+    assert.equal(output.actionValue, '前15%')
+    assert.equal(output.outcome.status, 'filled')
+    assert.equal(output.outcome.mappingTier, 'normalized')
+    assert.equal(output.outcome.verifiedValue, '前20%')
+  })
+})
+
 test('快手在回车不提交日期时改用面板点选，并保持回读一致', { skip }, async () => {
   await withFixture(async target => {
     const output = await target.evaluate(async facts => {

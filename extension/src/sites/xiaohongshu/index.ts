@@ -237,7 +237,7 @@ function controlOf(item: HTMLElement, spec: ItemSpec): HTMLElement | undefined {
 
 function selectedValues(select: HTMLElement): string[] {
   return Array.from(select.querySelectorAll<HTMLElement>('.ant-select-selection-item'))
-    .map(element => clean(element.getAttribute('title') || element.textContent))
+    .map(element => clean(element.getAttribute('label') || element.getAttribute('title') || element.textContent))
     .filter(Boolean)
 }
 
@@ -917,7 +917,7 @@ function visibleDropdownFor(control: HTMLElement): HTMLElement | undefined {
 }
 
 function optionText(option: HTMLElement): string {
-  return clean(option.getAttribute('title') || option.querySelector<HTMLElement>('.ant-select-item-option-content')?.textContent || option.textContent)
+  return clean(option.getAttribute('label') || option.getAttribute('title') || option.querySelector<HTMLElement>('.ant-select-item-option-content')?.textContent || option.textContent)
 }
 
 function optionsIn(dropdown: HTMLElement): HTMLElement[] {
@@ -1046,12 +1046,14 @@ async function chooseMultiSelect(unit: Unit, values: string[], signal: AbortSign
 }
 
 function visiblePickerPanel(item: HTMLElement): HTMLElement | undefined {
-  const inside = Array.from(item.querySelectorAll<HTMLElement>('.ant-picker-dropdown')).find(visible)
+  const interactive = (node: HTMLElement) => visible(node) && !node.className.includes('-leave') &&
+    ownerWindow(node).getComputedStyle(node).pointerEvents !== 'none'
+  const inside = Array.from(item.querySelectorAll<HTMLElement>('.ant-picker-dropdown')).find(interactive)
   if (inside) return inside
   const picker = item.querySelector<HTMLElement>('.ant-picker')
   if (!picker) return undefined
   const rect = picker.getBoundingClientRect()
-  return Array.from(documentOf(item).querySelectorAll<HTMLElement>('.ant-picker-dropdown')).filter(visible)
+  return Array.from(documentOf(item).querySelectorAll<HTMLElement>('.ant-picker-dropdown')).filter(interactive)
     .sort((left, right) => Math.abs(left.getBoundingClientRect().top - rect.bottom) - Math.abs(right.getBoundingClientRect().top - rect.bottom))[0]
 }
 
@@ -1250,5 +1252,4 @@ export const xiaohongshuSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => { writableRecordsByRoot.delete(root) },
 }

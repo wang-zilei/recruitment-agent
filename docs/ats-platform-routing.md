@@ -74,7 +74,6 @@ export type CaptureAdapter = {
   selectShellSelector: string
   optionSelector: string
   popupSelector: string
-  blocksOnResidualPopup: boolean
   dateGroup?(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement } | null
   controlType?(element: HTMLElement, label: string): FieldSnapshot['controlType'] | null
 }
@@ -91,6 +90,8 @@ export type ControlAdapter = {
 ```
 
 当前 Moka 已按该契约接入；北森、Feishu、Dayee 仍保留各自的专用运行时循环，后续迁移到同一编排器。平台 DOM 细节只能留在各自目录，共享层不得出现已知平台的选择器或分支。
+
+共享执行器把残留的选择器/日期弹层作为动作级隔离：先尝试收起，收不起时只跳过后续点击和增栏，纯文本写入继续。真正的模态弹窗或适配器明确返回 `blocked` 时才停止整轮；因此不再需要 `blocksOnResidualPopup` 这种整页布尔开关。
 
 ## 路由规则
 

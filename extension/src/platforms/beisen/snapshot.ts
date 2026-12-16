@@ -1,7 +1,7 @@
 /** 文件作用：把北森采集结果转换为共享 PageSnapshot，供规则计划与诊断复用。 */
 import type { FieldSnapshot, PageSnapshot, RepeatableKey } from '@recruitment/contracts'
 import type { ScanRoot } from '../../dom'
-import { captureBeisenPage, type BeisenControlType, type BeisenSectionKey } from './capture'
+import { captureBeisenPage, readBeisenField, resolveBeisenField, type BeisenControlType, type BeisenFieldBinding, type BeisenFieldCapture, type BeisenSectionKey } from './capture'
 
 export const beisenRepeatableGroups: Partial<Record<BeisenSectionKey, RepeatableKey>> = {
   education: 'education',
@@ -33,6 +33,22 @@ function contractType(type: BeisenControlType): FieldSnapshot['controlType'] {
     default:
       return type
   }
+}
+
+function isEditable(binding: BeisenFieldBinding | null, field: BeisenFieldCapture): boolean {
+  if (!binding || field.controlType === 'file' || field.controlType === 'unsupported') return false
+  if (['text', 'textarea'].includes(field.controlType)) {
+    const input = binding.element.matches('input,textarea') ? binding.element : binding.element.querySelector('input,textarea')
+    if (input?.hasAttribute('readonly')) return false
+  }
+  const controls = [binding.element, ...Array.from(binding.element.querySelectorAll<HTMLElement>('input,textarea,select,button'))]
+  return !controls.some(control => control.hasAttribute('disabled') || control.getAttribute('aria-disabled') === 'true' || control.matches('.is-disabled,.phoenix-select--disabled,.phoenix-input--disabled'))
+}
+
+function occupied(binding: BeisenFieldBinding | null, field: BeisenFieldCapture): boolean {
+  if (!binding) return false
+  const value = readBeisenField(binding).trim()
+  return field.semantic === 'until_now' ? value === 'true' : value !== '' && value !== '0'
 }
 
 /** 只输出结构元数据；当前页面值不会进入 PageSnapshot。 */
@@ -72,6 +88,13 @@ export function beisenPageSnapshot(root: ScanRoot): PageSnapshot {
       })
     }
     for (const field of sectionFields) {
+      const binding = resolveBeisenField(root, {
+        fieldKey: field.fieldKey,
+        sectionKey: field.sectionKey,
+        recordIndex: field.recordIndex,
+        label: field.label,
+        occurrence: field.occurrence,
+      })
       const options = field.controlType === 'radio'
         ? field.options.map((label, index) => ({ id: `${field.fieldKey}_o${index}`, label, value: label }))
         : field.semantic === 'until_now'
@@ -87,9 +110,9 @@ export function beisenPageSnapshot(root: ScanRoot): PageSnapshot {
         name: '',
         ariaLabel: '',
         required: field.required,
-        currentValue: '', occupied: false,
+        currentValue: '', occupied: occupied(binding, field),
         options,
-        editable: field.controlType !== 'file',
+        editable: isEditable(binding, field),
         framePath: [],
         sensitive: field.sensitive,
         adapterId: 'phoenix',

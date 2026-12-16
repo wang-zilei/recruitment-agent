@@ -177,6 +177,16 @@
     for (const [key, mapped] of Object.entries(table)) {
       if (normalize(key) === compact) return { value: mapped, status: "mapped" };
     }
+    if (table === RANKING_MAP) {
+      const percent = /^(?:前|排名前|top)?\s*(\d+(?:\.\d+)?)\s*%?(?:以内)?$/i.exec(raw);
+      const score = percent ? Number(percent[1]) : NaN;
+      if (Number.isFinite(score) && score > 0 && score <= 100) {
+        const limits = [5, 10, 20, 30, 40, 50].filter(limit => table[`前${limit}%`]);
+        const covering = limits.find(limit => limit >= score);
+        if (covering) return { value: table[`前${covering}%`], status: "mapped" };
+        if (table["其他"]) return { value: table["其他"], status: "mapped" };
+      }
+    }
     return { value: raw, status: "needs_review" };
   }
 

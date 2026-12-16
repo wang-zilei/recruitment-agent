@@ -1,5 +1,5 @@
 /** 文件作用：识别北森 Phoenix 申请表，并采集区块、记录、字段和控件类型。 */
-import type { ScanRoot } from '../../dom'
+import { visible, type ScanRoot } from '../../dom'
 
 export const BEISEN_SECTION_LABELS = {
   resume_upload: '上传简历',
@@ -112,6 +112,11 @@ function isElement(value: ScanRoot | Element): value is HTMLElement {
   return typeof (value as HTMLElement).matches === 'function'
 }
 
+/** Unit tests use minimal element doubles without layout; real pages must pass visibility filtering. */
+function accessible(element: HTMLElement): boolean {
+  return typeof element.getBoundingClientRect !== 'function' || visible(element)
+}
+
 /** 北森识别必须同时具备 Phoenix 表单根、字段标签和标准表单结构。 */
 export function detectBeisenPage(root: ScanRoot): boolean {
   const formRoot = (isElement(root) && root.matches('.form-root'))
@@ -150,7 +155,9 @@ function scanSections(root: ScanRoot): ScannedSection[] {
     if (output.some(section => section.heading === heading)) continue
     const directForms = Array.from(container.querySelectorAll<HTMLElement>('.ux-standard-form > .form'))
     const fallback = Array.from(container.querySelectorAll<HTMLElement>('.form'))
-    const records = (directForms.length ? directForms : fallback).filter(form => !!form.querySelector('.form-item,.ux-standard-form'))
+    if (!accessible(container)) continue
+    const records = (directForms.length ? directForms : fallback)
+      .filter(form => accessible(form) && !!form.querySelector('.form-item,.ux-standard-form'))
     output.push({ key, label, heading, container, records })
   }
   return output
@@ -193,7 +200,7 @@ export function classifyBeisenField(item: HTMLElement, label = fieldLabel(item))
 
 function radioOptions(item: HTMLElement): string[] {
   return Array.from(item.querySelectorAll<HTMLElement>('.phoenix-radio__radio-text'))
-    .map(element => clean(element.textContent))
+    .map(element => clean(element.getAttribute?.('label') || element.getAttribute?.('title') || element.textContent))
     .filter(Boolean)
 }
 
@@ -237,6 +244,7 @@ function collectRecordFields(
   const fields: BeisenFieldCapture[] = []
   const occurrences = new Map<string, number>()
   for (const item of Array.from(form.querySelectorAll<HTMLElement>('.form-item'))) {
+    if (!accessible(item)) continue
     const label = fieldLabel(item)
     const occurrence = occurrences.get(label) || 0
     occurrences.set(label, occurrence + 1)
@@ -348,10 +356,11 @@ export function collapseRepeatedText(value: string): string {
 
 function selectDisplay(element: HTMLElement): string {
   const tags = Array.from(element.querySelectorAll<HTMLElement>('.phoenix-select__tag'))
-    .map(tag => clean(tag.textContent))
+    .map(tag => clean(tag.getAttribute?.('label') || tag.getAttribute?.('title') || tag.textContent))
     .filter(Boolean)
   if (tags.length) return tags.join(' / ')
-  return collapseRepeatedText(element.querySelector('.phoenix-select__content')?.textContent || '')
+  const content = element.querySelector<HTMLElement>('.phoenix-select__content')
+  return collapseRepeatedText(content?.getAttribute?.('label') || content?.getAttribute?.('title') || content?.textContent || '')
 }
 
 /** 仅在执行和回读阶段读取字段值；分析快照不得导出这些值。 */

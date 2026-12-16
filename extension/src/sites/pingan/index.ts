@@ -1,6 +1,6 @@
 /** 平安招聘简历：按可见模块和重复记录采集 Element UI 控件，逐字段写入并回读。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { isOptionMatch, matchOption, normalizeOptionText, parseCalendarDate, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { isOptionMatch, matchOption, normalizeOptionText, parseCalendarDate, projectCalendarDate, resolveProfileFact, sameConfirmedLines } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -9,7 +9,36 @@ const occupied = 'pingan:existing_value'
 const occupiedRecord = 'pingan:existing_record'
 const addPrefix = 'pingan:add'
 const blankRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
-const pendingSaveRecords = new Set<string>()
+const pendingSaveRecordsByPage = new Map<string, Set<string>>()
+const draftStoragePrefix = 'pingan:adapter-draft'
+
+/** 待保存资格只在同一页面路径内跨重规划保留，不污染其他简历页。 */
+function pendingSaveRecords(pageUrl: string): Set<string> {
+  let key = pageUrl
+  try { const url = new URL(pageUrl); key = `${url.origin}${url.pathname}` } catch { /* keep the provided key */ }
+  const existing = pendingSaveRecordsByPage.get(key)
+  if (existing) return existing
+  const created = new Set<string>()
+  pendingSaveRecordsByPage.set(key, created)
+  return created
+}
+
+function draftKey(sectionKey: string, recordIndex: number): string {
+  return `${draftStoragePrefix}:${sectionKey}:${recordIndex}`
+}
+
+/** 适配器新增的未保存记录跨 runtime 续接；本地只存布尔草稿标记，不存页面值。 */
+function hasDraftMarker(root: ScanRoot, sectionKey: string, recordIndex: number): boolean {
+  try { return ownerWindow(root).localStorage.getItem(draftKey(sectionKey, recordIndex)) === '1' } catch { return false }
+}
+
+function markDraft(root: ScanRoot, sectionKey: string, recordIndex: number) {
+  try { ownerWindow(root).localStorage.setItem(draftKey(sectionKey, recordIndex), '1') } catch { /* 内存状态仍保留 */ }
+}
+
+function clearDraft(root: ScanRoot, sectionKey: string, recordIndex: number) {
+  try { ownerWindow(root).localStorage.removeItem(draftKey(sectionKey, recordIndex)) } catch { /* no-op */ }
+}
 
 type ControlKind = 'text' | 'textarea' | 'select' | 'cascade' | 'autocomplete' | 'radio' | 'date' | 'checkbox'
 type ItemSpec = {
@@ -297,14 +326,14 @@ function controlValue(element: HTMLInputElement | HTMLTextAreaElement, item: HTM
 function optionsOf(item: HTMLElement, spec: ItemSpec): PageOption[] {
   if (spec.kind === 'radio') {
     return Array.from(item.querySelectorAll<HTMLElement>('.el-radio-button')).flatMap((node, index) => {
-      const label = clean(node.textContent)
+      const label = clean(node.getAttribute('label') || node.getAttribute('title') || node.textContent)
       return label ? [{ id: `radio-${index}`, label, value: label }] : []
     })
   }
   if (spec.kind !== 'select') return []
   const dropdown = item.querySelector<HTMLElement>('.el-select-dropdown')
   return Array.from(dropdown?.querySelectorAll<HTMLElement>('.el-select-dropdown__item') || []).flatMap((node, index) => {
-    const label = clean(node.textContent)
+    const label = clean(node.getAttribute('label') || node.getAttribute('title') || node.textContent)
     return label ? [{ id: `option-${index}`, label, value: label }] : []
   })
 }
@@ -355,21 +384,23 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
         return [{ spec, item, element: control.element, trigger: control.trigger }]
       })
       const anyOccupied = !!section.repeatable && candidates.some(candidate => !!controlValue(candidate.element, candidate.item, candidate.spec))
-      if (section.repeatable && !anyOccupied) blankRecords.add(`${section.key}:${recordIndex}`)
+      const adapterDraft = section.repeatable && hasDraftMarker(root, section.key, recordIndex)
+      if (section.repeatable && (!anyOccupied || adapterDraft)) blankRecords.add(`${section.key}:${recordIndex}`)
+      const recordOccupied = anyOccupied && !adapterDraft
       for (const candidate of candidates) {
         const { spec, item, element, trigger } = candidate
         const options = optionsOf(item, spec)
         const valueOccupied = !!controlValue(element, item, spec)
-        const signals = [occupiedRecord, occupied].filter((_, index) => index === 0 ? anyOccupied : valueOccupied)
+        const signals = [occupiedRecord, occupied].filter((_, index) => index === 0 ? recordOccupied : valueOccupied)
         const fieldId = `pingan:${section.key}:${recordIndex}:${spec.key}`
         const field: FieldSnapshot = {
           fieldId, sectionId: section.key, recordIndex, label: spec.label,
           controlType: spec.kind === 'autocomplete' ? 'text' : spec.kind === 'cascade' ? 'cascade' : spec.kind === 'checkbox' ? 'checkbox' : spec.kind === 'radio' ? 'radio' : spec.kind,
           placeholder: element.getAttribute('placeholder') || '', name: spec.key, ariaLabel: element.getAttribute('aria-label') || '',
-          required: item.classList.contains('is-required'), currentValue: '', occupied: false, options, editable: !atField({ element, item }, spec),
+          required: item.classList.contains('is-required'), currentValue: '', occupied: valueOccupied, options, editable: !atField({ element, item }, spec),
           framePath: [], sensitive: !!spec.sensitive, adapterId: 'element', evidence: evidence(spec.label, signals, options),
         }
-        units.push({ field, item, element, trigger, spec, recordIndex, recordOccupied: anyOccupied })
+        units.push({ field, item, element, trigger, spec, recordIndex, recordOccupied })
         fields.push(field)
       }
       if (section.repeatable) {
@@ -381,7 +412,7 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
             controlType: 'text', placeholder: '', name: 'saveRecord', ariaLabel: save.getAttribute('aria-label') || '',
             required: false, currentValue: '', occupied: false, options: [], editable: !save.disabled,
             framePath: [], sensitive: false, semanticRole: 'save_record', adapterId: 'element',
-            evidence: evidence(label, ['pingan:save_record'], []),
+            evidence: evidence(label, ['pingan:save_record', ...(adapterDraft ? ['pingan:adapter_draft'] : [])], []),
           })
         }
       }
@@ -557,7 +588,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const push = (field: FieldSnapshot, type: FillAction['type'], value: FillAction['value'], source: FillAction['source'], extra: Partial<FillAction> = {}) => {
     actions.push({ actionId: `fill:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 1, ...extra })
     touchedRecords.add(`${field.sectionId}:${field.recordIndex}`)
-    pendingSaveRecords.add(`${field.sectionId}:${field.recordIndex}`)
+    pendingSaveRecords(snapshot.page.url).add(`${field.sectionId}:${field.recordIndex}`)
   }
   for (const field of snapshot.fields) {
     if (field.semanticRole) continue
@@ -607,13 +638,19 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       const option = field.options.length ? exactOrNormalized(target, field.options) : undefined
       if (field.options.length && !option) { manual(field, 'page_option_not_found'); continue }
       const value = option?.label || target
-      push(field, 'select_option', value, fact.source, { expected: { text: value }, recordIndex: field.recordIndex })
+      push(field, 'select_option', value, fact.source, {
+        expected: { text: value }, recordIndex: field.recordIndex,
+        mappingTier: normalizeOptionText(fact.text) === normalizeOptionText(value) ? 'exact' : 'normalized',
+      })
       continue
     }
     if (spec.kind === 'radio') {
       const option = field.options.length ? exactOrNormalized(fact.text, field.options) : undefined
       if (!option) { manual(field, 'page_option_not_found'); continue }
-      push(field, 'choose_radio', option.label, fact.source, { expected: { text: option.label }, recordIndex: field.recordIndex })
+      push(field, 'choose_radio', option.label, fact.source, {
+        expected: { text: option.label }, recordIndex: field.recordIndex,
+        mappingTier: normalizeOptionText(fact.text) === normalizeOptionText(option.label) ? 'exact' : 'normalized',
+      })
       continue
     }
     if (spec.transform === 'phone') {
@@ -637,7 +674,8 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   }
   for (const field of snapshot.fields) {
     if (field.semanticRole !== 'save_record') continue
-    const recordTouched = touchedRecords.has(`${field.sectionId}:${field.recordIndex}`) || pendingSaveRecords.has(`${field.sectionId}:${field.recordIndex}`)
+    const adapterDraft = field.evidence?.controlSignals.includes('pingan:adapter_draft')
+    const recordTouched = touchedRecords.has(`${field.sectionId}:${field.recordIndex}`) || pendingSaveRecords(snapshot.page.url).has(`${field.sectionId}:${field.recordIndex}`) || adapterDraft
     if (!recordTouched) continue
     const section = sectionByKey.get(field.sectionId)
     const group = section?.canonicalGroup
@@ -671,7 +709,8 @@ function resolved(root: ScanRoot, fieldId: string): Unit | undefined {
 }
 
 function visibleBy<T extends Element>(selector: string, document: Document): T | undefined {
-  return Array.from(document.querySelectorAll<T>(selector)).find(visible)
+  return Array.from(document.querySelectorAll<T>(selector))
+    .find(node => visible(node) && !node.className.includes('-leave') && ownerWindow(node).getComputedStyle(node).pointerEvents !== 'none')
 }
 
 function closePopups(document: Document) {
@@ -700,15 +739,59 @@ async function until(node: Node, test: () => boolean, timeout: number, signal: A
 
 function optionMatchFor(label: string, nodes: HTMLElement[], region = false): HTMLElement | undefined {
   const target = clean(label)
-  const exact = nodes.filter(node => clean(node.textContent) === target)
+  const optionLabel = (node: HTMLElement) => clean(node.getAttribute('label') || node.getAttribute('title') || node.textContent)
+  const exact = nodes.filter(node => optionLabel(node) === target)
   if (exact.length === 1) return exact[0]
-  const normalized = nodes.filter(node => normalizeOptionText(clean(node.textContent)) === normalizeOptionText(target))
+  const normalized = nodes.filter(node => normalizeOptionText(optionLabel(node)) === normalizeOptionText(target))
   if (normalized.length === 1) return normalized[0]
   if (!region) return undefined
   const suffix = /(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市|地区|盟|县|区)$/
   const wanted = normalizeOptionText(target.replace(suffix, ''))
-  const matches = nodes.filter(node => normalizeOptionText(clean(node.textContent).replace(suffix, '')) === wanted)
+  const matches = nodes.filter(node => normalizeOptionText(optionLabel(node).replace(suffix, '')) === wanted)
   return matches.length === 1 ? matches[0] : undefined
+}
+
+/** Element Autocomplete: click exact candidate when present, otherwise accept only a stable committed custom value. */
+async function chooseAutocomplete(root: ScanRoot, unit: Unit, value: string, signal: AbortSignal) {
+  const document = documentOf(unit.element)
+  const input = unit.element
+  const original = input.value
+  const view = ownerWindow(input)
+  const setter = Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value')?.set
+  if (!setter) throw new Error('native_setter_unavailable')
+  const suggestions = () => Array.from(document.querySelectorAll<HTMLElement>('.el-autocomplete-suggestion li,.el-autocomplete-suggestion__list li,.el-autocomplete-suggestion__wrap li')).filter(visible)
+  const liveInput = () => resolved(root, unit.field.fieldId)?.element || input
+  const currentText = () => controlValue(liveInput(), unit.item, unit.spec).trim()
+  input.focus()
+  setter.call(input, '')
+  input.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
+  for (let index = 1; index <= value.length; index++) {
+    if (signal.aborted) throw new Error('operation_cancelled')
+    setter.call(input, value.slice(0, index))
+    input.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
+    await pause(input, 30, signal)
+  }
+  await pause(input, 220, signal)
+  if (!suggestions().length) await until(input, () => suggestions().length > 0, 1200, signal)
+  const matches = suggestions().filter(item => normalizeOptionText(clean(item.getAttribute('label') || item.getAttribute('title') || item.textContent)) === normalizeOptionText(value))
+  if (matches.length > 1) { closePopups(document); throw new Error('ambiguous_option') }
+  if (matches.length === 1) {
+    pointer(matches[0])
+    await pause(unit.element, 220, signal)
+    closePopups(document)
+    if (normalizeOptionText(currentText()) === normalizeOptionText(value)) return
+    throw new Error('readback_mismatch')
+  }
+  nativeWrite(input, value)
+  closePopups(document)
+  await pause(input, 180, signal)
+  const first = currentText()
+  await pause(input, 100, signal)
+  const second = currentText()
+  if (first && second && normalizeOptionText(first) === normalizeOptionText(value) && normalizeOptionText(second) === normalizeOptionText(value)) return
+  try { if (input.isConnected) nativeWrite(input, original) } catch { /* best-effort restore */ }
+  closePopups(document)
+  throw new Error('page_option_not_found')
 }
 
 async function chooseSelect(unit: Unit, value: string, signal: AbortSignal) {
@@ -727,7 +810,8 @@ async function chooseSelect(unit: Unit, value: string, signal: AbortSignal) {
   const node = optionMatchFor(value, Array.from(dropdown.querySelectorAll<HTMLElement>('.el-select-dropdown__item')).filter(visible))!
   node.scrollIntoView({ block: 'nearest' })
   pointer(node)
-  await pause(node, 260, signal)
+  if (!await until(unit.trigger, () => !visibleBy<HTMLElement>('.el-select-dropdown', document), 1200, signal)) { closePopups(document); throw new Error('popup_not_closed') }
+  await pause(node, 120, signal)
 }
 
 const chineseMonth = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
@@ -756,16 +840,17 @@ async function chooseDate(unit: Unit, value: string, signal: AbortSignal) {
   const yearCell = Array.from(panel()?.querySelectorAll<HTMLElement>('.el-year-table td.available') || []).find(cell => clean(cell.textContent) === String(year))
   if (!yearCell) throw new Error('date_out_of_range')
   pointer(yearCell.querySelector('a') || yearCell)
-  await pause(input, 180, signal)
+  if (!await until(input, () => !!panel()?.querySelector('.el-month-table td'), 1200, signal)) throw new Error('date_panel_missing')
   const monthCell = Array.from(panel()?.querySelectorAll<HTMLElement>('.el-month-table td') || []).find(cell => clean(cell.textContent) === chineseMonth[month - 1])
   if (!monthCell) throw new Error('date_panel_missing')
   pointer(monthCell.querySelector('a') || monthCell)
-  await pause(input, 180, signal)
+  if (!await until(input, () => !!panel()?.querySelector('.el-date-table td.available'), 1200, signal)) throw new Error('date_panel_missing')
   const dayCell = Array.from(panel()?.querySelectorAll<HTMLElement>('.el-date-table td.available') || [])
     .find(cell => !cell.classList.contains('prev-month') && !cell.classList.contains('next-month') && clean(cell.textContent) === String(day))
   if (!dayCell) throw new Error('date_out_of_range')
   pointer(dayCell.querySelector('span') || dayCell)
-  await pause(input, 260, signal)
+  if (!await until(input, () => !panel(), 1200, signal)) { closePopups(document); throw new Error('popup_not_closed') }
+  await pause(input, 120, signal)
 }
 
 async function chooseCascade(unit: Unit, values: string[], signal: AbortSignal) {
@@ -785,11 +870,16 @@ async function chooseCascade(unit: Unit, values: string[], signal: AbortSignal) 
     await pause(unit.element, 260, signal)
     if (index < values.length - 1 && !await until(unit.element, () => Array.from(dropdown?.querySelectorAll<HTMLElement>('.el-cascader-menu') || []).filter(visible).length > index + 1, 1000, signal)) throw new Error('cascade_menu_missing')
   }
+  if (!await until(unit.element, () => !visibleBy<HTMLElement>('.el-cascader__dropdown', document), 1200, signal)) { closePopups(document); throw new Error('popup_not_closed') }
 }
 
 async function chooseRadio(unit: Unit, value: string, signal: AbortSignal) {
   const options = Array.from(unit.item.querySelectorAll<HTMLElement>('.el-radio-button'))
-  const node = options.find(option => normalizeOptionText(clean(option.textContent)) === normalizeOptionText(value))
+  const optionText = (option: HTMLElement) => {
+    const label = option.querySelector<HTMLElement>('.el-radio-button__inner') || option
+    return clean(option.getAttribute('label') || option.getAttribute('title') || label.getAttribute('label') || label.getAttribute('title') || label.textContent)
+  }
+  const node = options.find(option => normalizeOptionText(optionText(option)) === normalizeOptionText(value))
   if (!node) throw new Error('page_option_not_found')
   pointer(node.querySelector('.el-radio-button__inner') || node)
   await pause(unit.element, 220, signal)
@@ -811,6 +901,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   if (!button) return { status: 'failed' as const, verified: false, reason: 'record_add_unavailable' }
   pointer(button)
   const grew = await until(button, () => recordNodes(module).length > before, 3000, signal)
+  if (grew) markDraft(root, section.key, before)
   return grew ? { status: 'filled' as const, verified: true, reason: 'verified' } : { status: 'failed' as const, verified: false, reason: 'record_not_added' }
 }
 
@@ -852,7 +943,8 @@ async function saveRecord(root: ScanRoot, action: FillAction, signal: AbortSigna
     return !!current && !formFor(module!, current)
   }, 4500, signal)
   if (!saved) return { status: 'failed' as const, verified: false, reason: 'record_not_saved' }
-  pendingSaveRecords.delete(`${sectionKey}:${recordIndex}`)
+  pendingSaveRecords(ownerWindow(root).location.href).delete(`${sectionKey}:${recordIndex}`)
+  clearDraft(root, sectionKey, recordIndex)
   // Element UI may insert the next blank form or the add control after the save request settles.
   await pause(button, 280, signal)
   return { status: 'filled' as const, verified: true, reason: 'verified' }
@@ -870,10 +962,12 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
   const value = Array.isArray(action.value) ? action.value.map(String) : String(action.value)
   const document = documentOf(unit.element)
   try {
-    if (action.type === 'set_text' && (unit.spec.kind === 'text' || unit.spec.kind === 'textarea' || unit.spec.kind === 'autocomplete')) {
+    if (action.type === 'set_text' && (unit.spec.kind === 'text' || unit.spec.kind === 'textarea')) {
       const text = String(value)
       if (unit.element.maxLength >= 0 && text.length > unit.element.maxLength) throw new Error('unsupported_control')
       nativeWrite(unit.element, text)
+    } else if (action.type === 'set_text' && unit.spec.kind === 'autocomplete') {
+      await chooseAutocomplete(root, unit, String(value), signal)
     } else if (action.type === 'select_option' && unit.spec.kind === 'select') {
       await chooseSelect(unit, String(value), signal)
     } else if (action.type === 'select_option' && unit.spec.kind === 'cascade' && Array.isArray(action.value)) {
@@ -886,7 +980,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
       await chooseCheckbox(unit, String(value) === 'true', signal)
     } else throw new Error('unsupported_action')
     await pause(unit.element, 160, signal)
-    if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified' }
+    if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
     closePopups(document)
     return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
   } catch (error) {
@@ -911,11 +1005,15 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   const unit = resolved(root, action.fieldId)
   if (!unit) return false
   const value = Array.isArray(action.value) ? action.value.map(String) : String(action.value)
-  if (unit.spec.kind === 'text' || unit.spec.kind === 'textarea' || unit.spec.kind === 'autocomplete') return unit.element.value === value
+  if (unit.spec.kind === 'textarea') return sameConfirmedLines(unit.element.value, value)
+  if (unit.spec.kind === 'text' || unit.spec.kind === 'autocomplete') return unit.element.value === value
   if (unit.spec.kind === 'date') return unit.element.value === value
   if (unit.spec.kind === 'select') return normalizeOptionText(unit.element.value) === normalizeOptionText(String(value))
   if (unit.spec.kind === 'cascade') return Array.isArray(value) && value.every(part => normalizeOptionText(unit.element.value).includes(normalizeOptionText(part)))
-  if (unit.spec.kind === 'radio') return Array.from(unit.item.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked')).some(input => clean(input.closest('.el-radio-button')?.textContent) === String(value))
+  if (unit.spec.kind === 'radio') return Array.from(unit.item.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked')).some(input => {
+    const label = input.closest('.el-radio-button')
+    return normalizeOptionText(clean(label?.getAttribute('label') || label?.getAttribute('title') || label?.textContent)) === normalizeOptionText(String(value))
+  })
   if (unit.spec.kind === 'checkbox') return (unit.element as HTMLInputElement).checked === (String(value) === 'true')
   return false
 }
@@ -933,8 +1031,4 @@ export const pinganSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => {
-    blankRecordsByRoot.delete(root)
-    pendingSaveRecords.clear()
-  },
 }

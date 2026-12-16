@@ -79,7 +79,7 @@ async function runPlan(page: import('playwright').Page, facts: Profile) {
     const win = window as unknown as { antgroupFixture: { antgroupSiteAdapter: typeof antgroupSiteAdapter }; __antgroupFixture: { clicks: Record<string, number> } }
     const site = win.antgroupFixture.antgroupSiteAdapter
     const signal = new AbortController().signal
-    const results: Array<{ actionId: string; fieldId: string; status: string; verified: boolean; reason: string }> = []
+    const results: Array<{ actionId: string; fieldId: string; status: string; verified: boolean; reason: string; mappingTier?: string }> = []
     const manual: Record<string, string> = {}
     const attempted = new Set<string>()
     let snapshot = site.capture(document)
@@ -92,7 +92,7 @@ async function runPlan(page: import('playwright').Page, facts: Profile) {
       attempted.add(action.actionId)
       const outcome = await site.execute(document, action, signal)
       const verified = outcome.status === 'filled' && outcome.verified && site.verify(document, action)
-      results.push({ actionId: action.actionId, fieldId: action.fieldId, status: verified ? 'filled' : outcome.status, verified, reason: verified ? 'verified' : outcome.reason })
+      results.push({ actionId: action.actionId, fieldId: action.fieldId, status: verified ? 'filled' : outcome.status, verified, reason: verified ? 'verified' : outcome.reason, mappingTier: outcome.mappingTier })
       if (verified) {
         snapshot = site.capture(document)
         const next = site.plan(snapshot, profile)
@@ -142,7 +142,7 @@ test('蚂蚁空简历编辑态：识别门控外的全部区块、字段与增�
     assert.equal(output.forbiddenActions, 0)
     assert.ok(output.manual.some(item => item.fieldId === 'antgroup:personal:0:familyCity' && item.reason === 'ambiguous_profile_mapping'))
     assert.ok(output.manual.some(item => item.fieldId === 'antgroup:other:0:informationSource' && item.reason === 'no_profile_source'))
-    assert.ok(output.manual.some(item => item.fieldId === 'antgroup:education:0:isRecommended' && item.reason === 'no_profile_source'))
+    assert.ok(output.manual.some(item => item.fieldId === 'antgroup:education:0:isRecommended' && item.reason === 'missing_confirmed_fact'))
     assert.ok(output.manual.some(item => item.fieldId === 'antgroup:clause:0:consent' && item.reason === 'user_consent_required'))
     assert.ok(output.addActions.includes('antgroup:education'))
     assert.ok(output.addActions.includes('antgroup:language'))
@@ -163,7 +163,7 @@ test('蚂蚁 Fixture 全链路：意向门控、Ant Select、月份面板、学�
       const gateOutcome = gate ? await site.execute(document, gate, signal) : undefined
       const afterGate = site.capture(document)
       const plan = site.plan(afterGate, facts)
-      const results: Array<{ actionId: string; status: string; reason: string }> = []
+      const results: Array<{ actionId: string; fieldId: string; status: string; reason: string; mappingTier?: 'exact' | 'normalized' | 'fuzzy' | 'model' | 'fallback_other' }> = []
       const attempted = new Set<string>()
       let snapshot = afterGate
       let current = plan
@@ -174,7 +174,7 @@ test('蚂蚁 Fixture 全链路：意向门控、Ant Select、月份面板、学�
         attempted.add(action.actionId)
         const outcome = await site.execute(document, action, signal)
         const verified = outcome.status === 'filled' && outcome.verified && site.verify(document, action)
-        results.push({ actionId: action.actionId, status: verified ? 'filled' : outcome.status, reason: verified ? 'verified' : outcome.reason })
+        results.push({ actionId: action.actionId, fieldId: action.fieldId, status: verified ? 'filled' : outcome.status, reason: verified ? 'verified' : outcome.reason, ...(outcome.mappingTier ? { mappingTier: outcome.mappingTier } : {}) })
         if (verified) {
           snapshot = site.capture(document)
           current = site.plan(snapshot, facts)
@@ -187,7 +187,7 @@ test('蚂蚁 Fixture 全链路：意向门控、Ant Select、月份面板、学�
       const selectionText = (model: string) => selected(model)[0] || ''
       return {
         detectedIntent: site.detect(document), initialGate: gate?.fieldId, gateOutcome, afterGateHasResume: !!document.querySelector('#resumeWrapper'),
-        filled: results.filter(item => item.status === 'filled').length, failed: results.filter(item => item.status !== 'filled').map(item => `${item.actionId}:${item.reason}`),
+        results, filled: results.filter(item => item.status === 'filled').length, failed: results.filter(item => item.status !== 'filled').map(item => `${item.actionId}:${item.reason}`),
         clicks: win.__antgroupFixture.clicks,
         values: {
           name: val('personal.name'), nationality: selectionText('personal.nationality'), mobile: val('personal.mobile'), email: val('personal.email'), schoolCity: selectionText('personal.schoolCity'),
@@ -233,7 +233,8 @@ test('蚂蚁 Fixture 全链路：意向门控、Ant Select、月份面板、学�
     assert.equal(output.values.gpa, '3.82')
     assert.equal(output.values.gpaTotal, '4')
     assert.equal(output.values.scholarship, '是')
-    assert.equal(output.values.edu2Ranking, '其他')
+    assert.equal(output.values.edu2Ranking, '前20%')
+    assert.equal(output.results.find(item => item.fieldId === 'antgroup:education:1:professionalRanking')?.mappingTier, 'normalized')
     assert.equal(output.values.langCount, 2)
     assert.equal(output.values.lang1, '英语')
     assert.equal(output.values.rank1, '商务会话')

@@ -1,6 +1,6 @@
 /** 百度招聘简历页：brick + antd 混合控件按记录采集，写入后逐字段回读；不执行保存、取消、条款勾选与任何上传。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -262,7 +262,7 @@ function awardNameIsSelect(element: HTMLElement): boolean {
 
 function selectedText(element: HTMLElement): string {
   const selected = element.querySelector<HTMLElement>('.brick-select-selection-selected, .ant-select-selection-item')
-  return clean(selected?.getAttribute('title') || selected?.textContent)
+  return clean(selected?.getAttribute('label') || selected?.getAttribute('title') || selected?.textContent)
 }
 
 function monthInputs(element: HTMLElement): HTMLInputElement[] {
@@ -279,7 +279,7 @@ function currentValue(element: HTMLElement, spec: ItemSpec): string {
     case 'award_name': return awardNameIsSelect(element) ? selectedText(element) : clean((element as HTMLInputElement).value)
     case 'radio': {
       const checked = element.querySelector<HTMLElement>('label.brick-radio-checked .brick-radio-label')
-      return clean(checked?.getAttribute('title') || checked?.textContent)
+      return clean(checked?.getAttribute('label') || checked?.getAttribute('title') || checked?.textContent)
     }
     case 'checkbox':
     case 'consent': return element.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked ? 'true' : 'false'
@@ -554,7 +554,7 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
     if (spec.transform === 'nationality') { const value = mapAlias('nationality', fact); return value ? { value, source } : undefined }
     if (spec.transform === 'idType') { const value = mapAlias('idType', fact); return value ? { value, source } : undefined }
     if (spec.transform === 'phone') {
-      const digits = fact.replace(/[\s()-]/g, '')
+      const digits = fact.replace(/^\+?86[\s-]*/, '').replace(/^0086[\s-]*/, '').replace(/[\s()-]/g, '')
       return /^1[3-9]\d{9}$/.test(digits) ? { value: digits, source } : { value: '', source, reason: 'unsupported_control' }
     }
     if (spec.transform === 'targetCity') { const value = targetCity(fact); return value ? { value, source } : { value: '', source, reason: 'page_option_not_found' } }
@@ -579,8 +579,8 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
     return value ? { value, source } : { value: '', source, reason: 'page_option_not_found' }
   }
   if (spec.transform === 'scoreRank') {
-    const value = mapAlias('scoreRank', clean(row.classRanking) || clean(row.majorRanking))
-    return value ? { value, source } : undefined
+    const raw = clean(row.classRanking) || clean(row.majorRanking) || clean(row.ranking)
+    return raw ? { value: raw, source } : undefined
   }
   if (spec.transform === 'industry') {
     const value = mapAlias('industry', clean(row.industry))
@@ -713,7 +713,7 @@ function nearestPopup(trigger: HTMLElement, selector: string): HTMLElement | und
   const document = documentOf(trigger)
   const rect = trigger.getBoundingClientRect()
   return Array.from(document.querySelectorAll<HTMLElement>(selector))
-    .filter(visible)
+    .filter(node => visible(node) && !node.className.includes('-leave') && ownerWindow(node).getComputedStyle(node).pointerEvents !== 'none')
     .sort((left, right) => Math.abs(left.getBoundingClientRect().top - rect.bottom) - Math.abs(right.getBoundingClientRect().top - rect.bottom))[0]
 }
 
@@ -728,28 +728,39 @@ async function activate(element: HTMLElement, done: () => boolean, signal: Abort
 
 function brickOptionText(option: HTMLElement): string {
   const content = option.querySelector<HTMLElement>('.brick-menu-item-content')
-  return clean(content?.getAttribute('title') || content?.textContent || option.textContent)
+  return clean(content?.getAttribute('label') || content?.getAttribute('title') || option.getAttribute('label') || option.getAttribute('title') || content?.textContent || option.textContent)
 }
 
 /** 写入后页面会重渲染，所有回读都必须重新解析控件，不能持有旧节点。 */
 type Live = () => Unit | undefined
 
-async function chooseBrickSelect(unit: Unit, value: string, signal: AbortSignal, fresh: Live) {
+async function chooseBrickSelect(unit: Unit, value: string, signal: AbortSignal, fresh: Live): Promise<{ label: string; mappingTier: FillAction['mappingTier'] }> {
   const select = unit.element
   const trigger = select.querySelector<HTMLElement>('.brick-select-selection') || select
   pointer(trigger)
   if (!await until(select, () => !!nearestPopup(trigger, '.brick-select-options-popper'), 1600, signal)) throw new Error('popup_not_opened')
   const popup = nearestPopup(trigger, '.brick-select-options-popper')!
   const options = Array.from(popup.querySelectorAll<HTMLElement>('li.brick-menu-item')).filter(visible)
-  const matches = options.filter(option => same(brickOptionText(option), value))
+  let matches = options.filter(option => same(brickOptionText(option), value))
+  let mappingTier: FillAction['mappingTier'] | undefined
+  if (matches.length !== 1) {
+    const bucket = matchRankingBucket(value, options.map(brickOptionText))
+    if (bucket) {
+      matches = options.filter(option => normalizeOptionText(brickOptionText(option)) === normalizeOptionText(bucket.value))
+      if (matches.length === 1) mappingTier = bucket.tier
+    }
+  }
   if (matches.length > 1) throw new Error('ambiguous_option')
   if (!matches.length) throw new Error('page_option_not_found')
+  const label = brickOptionText(matches[0])
+  mappingTier ??= normalizeOptionText(label) === normalizeOptionText(value) ? 'exact' : 'normalized'
   matches[0].scrollIntoView({ block: 'nearest' })
-  await activate(matches[0], () => { const now = fresh(); return !!now && same(selectedText(now.element), value) }, signal)
-  await until(select, () => !nearestPopup(trigger, '.brick-select-options-popper'), 800, signal)
+  await activate(matches[0], () => { const now = fresh(); return !!now && (same(selectedText(now.element), label) || sameRankingBucket(value, selectedText(now.element))) }, signal)
+  if (!await until(select, () => !nearestPopup(trigger, '.brick-select-options-popper'), 1000, signal)) { closePopups(document); throw new Error('popup_not_closed') }
+  return { label, mappingTier }
 }
 
-async function chooseAntSelect(unit: Unit, value: string, signal: AbortSignal, fresh: Live) {
+async function chooseAntSelect(unit: Unit, value: string, signal: AbortSignal, fresh: Live): Promise<{ label: string; mappingTier: FillAction['mappingTier'] }> {
   const select = unit.element
   const trigger = select.querySelector<HTMLElement>('.ant-select-selector') || select
   pointer(trigger)
@@ -762,18 +773,46 @@ async function chooseAntSelect(unit: Unit, value: string, signal: AbortSignal, f
   let matches: HTMLElement[] = []
   await until(select, () => {
     const dropdown = nearestPopup(trigger, '.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
-    matches = dropdown ? Array.from(dropdown.querySelectorAll<HTMLElement>('.ant-select-item-option')).filter(visible).filter(option => same(option.getAttribute('title') || option.textContent, value)) : []
+    matches = dropdown ? Array.from(dropdown.querySelectorAll<HTMLElement>('.ant-select-item-option')).filter(visible)
+      .filter(option => same(option.getAttribute('label') || option.getAttribute('title') || option.textContent, value)) : []
     return matches.length > 0
   }, 1800, signal)
+  let mappingTier: FillAction['mappingTier'] | undefined
+  if (matches.length > 1) throw new Error('ambiguous_option')
+  if (!matches.length) {
+    if (search && !search.readOnly && !search.disabled) {
+      nativeWrite(search, '', false, false)
+      await pause(select, 220, signal)
+    }
+    const dropdown = nearestPopup(trigger, '.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
+    const options = dropdown ? Array.from(dropdown.querySelectorAll<HTMLElement>('.ant-select-item-option')).filter(visible) : []
+    const labelOf = (option: HTMLElement) => clean(option.getAttribute('label') || option.getAttribute('title') || option.textContent)
+    const exact = options.filter(option => normalizeOptionText(labelOf(option)) === normalizeOptionText(value))
+    if (exact.length > 1) throw new Error('ambiguous_option')
+    if (exact.length === 1) matches = exact
+    else {
+      const bucket = matchRankingBucket(value, options.map(labelOf))
+      if (bucket) {
+        matches = options.filter(option => normalizeOptionText(labelOf(option)) === normalizeOptionText(bucket.value))
+        if (matches.length === 1) mappingTier = bucket.tier
+      }
+    }
+  }
   if (matches.length > 1) throw new Error('ambiguous_option')
   if (!matches.length) throw new Error('page_option_not_found')
+  const label = clean(matches[0].getAttribute('label') || matches[0].getAttribute('title') || matches[0].textContent)
+  mappingTier ??= normalizeOptionText(label) === normalizeOptionText(value) ? 'exact' : 'normalized'
   matches[0].scrollIntoView({ block: 'nearest' })
-  await activate(matches[0], () => { const now = fresh(); return !!now && same(selectedText(now.element), value) }, signal)
-  await until(select, () => !nearestPopup(trigger, '.ant-select-dropdown:not(.ant-select-dropdown-hidden)'), 800, signal)
+  await activate(matches[0], () => { const now = fresh(); return !!now && (same(selectedText(now.element), label) || sameRankingBucket(value, selectedText(now.element))) }, signal)
+  if (!await until(select, () => !nearestPopup(trigger, '.ant-select-dropdown:not(.ant-select-dropdown-hidden)'), 1000, signal)) { closePopups(document); throw new Error('popup_not_closed') }
+  return { label, mappingTier }
 }
 
 async function chooseRadio(unit: Unit, value: string, signal: AbortSignal, fresh: Live) {
-  const choices = Array.from(unit.element.querySelectorAll<HTMLElement>('label.brick-radio')).filter(node => same(node.querySelector('.brick-radio-label')?.getAttribute('title') || node.textContent, value))
+  const choices = Array.from(unit.element.querySelectorAll<HTMLElement>('label.brick-radio')).filter(node => {
+    const label = node.querySelector('.brick-radio-label')
+    return same(label?.getAttribute('label') || label?.getAttribute('title') || node.textContent, value)
+  })
   if (choices.length !== 1) throw new Error(choices.length ? 'ambiguous_option' : 'page_option_not_found')
   const wrap = choices[0].querySelector<HTMLElement>('.brick-radio-wrap') || choices[0]
   await activate(wrap, () => { const now = fresh(); return !!now && same(currentValue(now.element, now.spec), value) }, signal)
@@ -793,7 +832,8 @@ function pickerPanel(input: HTMLElement): HTMLElement | undefined {
   const document = documentOf(input)
   const rect = input.getBoundingClientRect()
   return Array.from(document.querySelectorAll<HTMLElement>('.brick-date-picker-panel-wrapper'))
-    .filter(visible)
+    .filter(node => visible(node) && !node.className.includes('-leave') &&
+      ownerWindow(node).getComputedStyle(node).pointerEvents !== 'none')
     .sort((left, right) => Math.abs(left.getBoundingClientRect().top - rect.bottom) - Math.abs(right.getBoundingClientRect().top - rect.bottom))[0]
 }
 
@@ -802,6 +842,8 @@ async function openPicker(input: HTMLElement, signal: AbortSignal): Promise<HTML
   const view = ownerWindow(input)
   const rect = input.getBoundingClientRect()
   const init: MouseEventInit = { clientX: rect.left + Math.min(8, rect.width / 2), clientY: rect.top + rect.height / 2, detail: 1 }
+  closePopups(documentOf(input))
+  await until(input, () => !pickerPanel(input), 600, signal)
   input.focus()
   for (const type of ['mousedown', 'mouseup', 'click']) input.dispatchEvent(new view.MouseEvent(type, { bubbles: true, cancelable: true, view, button: 0, ...init }))
   if (await until(input, () => !!pickerPanel(input), 700, signal)) return pickerPanel(input)!
@@ -844,12 +886,13 @@ async function chooseMonth(input: HTMLElement, value: string, signal: AbortSigna
   const opened = await openPicker(input, signal)
   if (opened.getAttribute('data-content-type') === 'date') { closePopups(document); throw new Error('unsupported_control') }
   await selectPanelYear(input, year, signal)
+  await until(input, () => !!pickerPanel(input)?.querySelector('.item-cell'), 800, signal)
   const panel = pickerPanel(input)
   const cell = panel ? Array.from(panel.querySelectorAll<HTMLElement>('.item-cell')).find(node => clean(node.textContent) === `${Number(month)}月`) : undefined
   const target = cell?.querySelector<HTMLElement>('.brick-content-item')
   if (!target) { closePopups(document); throw new Error('page_option_not_found') }
   await activate(target, () => read() === value, signal)
-  await until(input, () => !pickerPanel(input), 1200, signal)
+  if (!await until(input, () => !pickerPanel(input), 1200, signal)) throw new Error('popup_not_closed')
 }
 
 function pressEnter(element: HTMLElement) {
@@ -864,6 +907,7 @@ function pressEnter(element: HTMLElement) {
 
 /** 日期输入框支持直接键入，写入后以重解析的回读为准。 */
 async function typeDate(input: HTMLElement, value: string, signal: AbortSignal, read: () => string): Promise<boolean> {
+  if (input.matches('input[readonly],input:disabled,textarea[readonly],textarea:disabled')) return false
   const view = ownerWindow(input)
   const setter = Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value')?.set
   if (!setter) return false
@@ -919,6 +963,8 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
   if (occupiedValue(unit.spec, currentValue(unit.element, unit.spec), create)) return { status: 'failed', verified: false, reason: 'existing_value_preserved' }
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
   const fresh: Live = () => resolved(root, action.fieldId)
+  let verifiedValue: FillAction['value'] | undefined
+  let mappingTier: FillAction['mappingTier'] | undefined
   try {
     closePopups(document)
     await pause(unit.element, 60, signal)
@@ -928,14 +974,39 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
       nativeWrite(element, values[0])
     } else if (action.type === 'set_text' && unit.spec.kind === 'autocomplete') {
       const input = unit.element.querySelector<HTMLInputElement>('input') || unit.element as HTMLInputElement
+      const original = input.value
       nativeWrite(input, values[0])
       closePopups(document)
+      await pause(input, 160, signal)
+      const readFresh = () => {
+        const now = fresh()
+        const node = now ? (now.element.querySelector<HTMLInputElement>('input') || now.element as HTMLInputElement) : input
+        return node?.value || ''
+      }
+      const first = readFresh().trim()
+      await pause(input, 120, signal)
+      const second = readFresh().trim()
+      if (!first || first !== values[0].trim() || second !== values[0].trim()) {
+        try { if (input.isConnected) nativeWrite(input, original) } catch { /* best-effort restore */ }
+        closePopups(document)
+        throw new Error('page_option_not_found')
+      }
     } else if (action.type === 'set_text' && unit.spec.kind === 'award_name') {
       const input = unit.element.querySelector<HTMLInputElement>('input:not([type="search"])') || unit.element as HTMLInputElement
       nativeWrite(input, values[0])
-    } else if (action.type === 'select_option' && unit.spec.kind === 'brick_select') await chooseBrickSelect(unit, values[0], signal, fresh)
-    else if (action.type === 'select_option' && unit.spec.kind === 'ant_select') await chooseAntSelect(unit, values[0], signal, fresh)
-    else if (action.type === 'select_option' && unit.spec.kind === 'award_name') await chooseBrickSelect(unit, values[0], signal, fresh)
+    } else if (action.type === 'select_option' && unit.spec.kind === 'brick_select') {
+      const chosen = await chooseBrickSelect(unit, values[0], signal, fresh)
+      verifiedValue = chosen.label
+      mappingTier = chosen.mappingTier
+    } else if (action.type === 'select_option' && unit.spec.kind === 'ant_select') {
+      const chosen = await chooseAntSelect(unit, values[0], signal, fresh)
+      verifiedValue = chosen.label
+      mappingTier = chosen.mappingTier
+    } else if (action.type === 'select_option' && unit.spec.kind === 'award_name') {
+      const chosen = await chooseBrickSelect(unit, values[0], signal, fresh)
+      verifiedValue = chosen.label
+      mappingTier = chosen.mappingTier
+    }
     else if (action.type === 'choose_radio') await chooseRadio(unit, values[0], signal, fresh)
     else if (action.type === 'choose_checkbox') await chooseCheckbox(unit, values[0], signal, fresh)
     else if (action.type === 'set_date' && (unit.spec.kind === 'month' || unit.spec.kind === 'date')) {
@@ -944,9 +1015,10 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
     } else if (action.type === 'set_date_range' && unit.spec.kind === 'month_range') await chooseMonthRange(unit, values, signal, fresh)
     else throw new Error('unsupported_action')
     await pause(unit.element, 160, signal)
-    if (verify(root, action)) {
+    if (verify(root, verifiedValue !== undefined ? { ...action, value: verifiedValue } : action)) {
       writableRecords(root).add(recordKey)
-      return { status: 'filled', verified: true, reason: 'verified' }
+      const changedValue = verifiedValue !== undefined && String(verifiedValue) !== String(action.value)
+      return { status: 'filled', verified: true, reason: 'verified', ...(mappingTier && mappingTier !== 'exact' ? { mappingTier } : {}), ...(changedValue ? { verifiedValue } : {}) }
     }
     closePopups(document)
     return { status: 'failed', verified: false, reason: 'readback_mismatch' }
@@ -974,7 +1046,10 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     return checked === /^(true|是|checked)$/i.test(values[0])
   }
   const current = currentValue(unit.element, unit.spec)
-  if (unit.spec.kind === 'brick_select' || unit.spec.kind === 'ant_select' || unit.spec.kind === 'radio' || (unit.spec.kind === 'award_name' && awardNameIsSelect(unit.element))) return same(current, values[0])
+  if (unit.spec.kind === 'brick_select' || unit.spec.kind === 'ant_select' || unit.spec.kind === 'radio' || (unit.spec.kind === 'award_name' && awardNameIsSelect(unit.element))) {
+    return same(current, values[0]) || sameRankingBucket(values[0], current)
+  }
+  if (unit.spec.kind === 'textarea') return sameConfirmedLines(current, values[0])
   return current === values[0]
 }
 
@@ -995,5 +1070,4 @@ export const baiduSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => { writableRecordsByRoot.delete(root) },
 }

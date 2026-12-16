@@ -2,7 +2,8 @@
 import type { FieldSnapshot, PageSnapshot, RepeatableKey } from '@recruitment/contracts'
 import type { ScanRoot } from '../../dom'
 import { safePageUrl } from '../../safety'
-import { captureFeishuPage, type FeishuControlType, type FeishuSectionKey } from './capture'
+import { captureFeishuPage, resolveFeishuField, type FeishuControlType, type FeishuFieldBinding, type FeishuFieldCapture, type FeishuSectionKey } from './capture'
+import { readFeishuField } from './controls'
 
 export const feishuRepeatableGroups: Partial<Record<FeishuSectionKey, RepeatableKey>> = {
   education: 'education',
@@ -35,6 +36,23 @@ function contractType(type: FeishuControlType): FieldSnapshot['controlType'] {
     default:
       return type
   }
+}
+
+function isEditable(binding: FeishuFieldBinding | null, field: FeishuFieldCapture): boolean {
+  if (!binding || ['file', 'readonly', 'unsupported'].includes(field.controlType)) return false
+  if (field.controlType === 'text' || field.controlType === 'textarea') {
+    const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input')
+    if (input?.disabled || input?.readOnly) return false
+  }
+  const controls = [binding.element, ...Array.from(binding.element.querySelectorAll<HTMLElement>('input,textarea,select,button'))]
+  return !controls.some(control => control.hasAttribute('disabled') || control.getAttribute('aria-disabled') === 'true' ||
+    control.matches('.is-disabled,.atsx-select-disabled,.atsx-date-picker-disabled,.atsx-radio-disabled,.atsx-checkbox-disabled'))
+}
+
+function occupied(binding: FeishuFieldBinding | null, field: FeishuFieldCapture): boolean {
+  if (!binding) return false
+  const value = readFeishuField(binding).trim()
+  return field.controlType === 'file' ? value !== '' && value !== '0' : value !== ''
 }
 
 /** Snapshot values remain empty; only labels, structure and safe control metadata leave the page. */
@@ -71,6 +89,13 @@ export function feishuPageSnapshot(root: ScanRoot): PageSnapshot {
       })
     }
     for (const field of sectionFields) {
+      const binding = resolveFeishuField(root, {
+        fieldKey: field.fieldKey,
+        sectionKey: field.sectionKey,
+        recordIndex: field.recordIndex,
+        label: field.label,
+        occurrence: field.occurrence,
+      })
       const type = contractType(field.controlType)
       fields.push({
         fieldId: field.fieldKey,
@@ -82,9 +107,9 @@ export function feishuPageSnapshot(root: ScanRoot): PageSnapshot {
         name: field.dataCy,
         ariaLabel: '',
         required: field.required,
-        currentValue: '', occupied: false,
+        currentValue: '', occupied: occupied(binding, field),
         options: field.options.map((label, index) => ({ id: `${field.fieldKey}_o${index}`, label, value: label })),
-        editable: !['file', 'readonly'].includes(type),
+        editable: type !== 'file' && type !== 'readonly' && isEditable(binding, field),
         framePath: [],
         sensitive: field.sensitive,
         adapterId: 'feishu',

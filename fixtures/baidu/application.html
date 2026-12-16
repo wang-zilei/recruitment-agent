@@ -128,7 +128,8 @@ function checkboxHtml(model, label, checked) {
   return `<label class="brick-checkbox no-work-experience__LvU9V brick-checkbox-size-md brick-checkbox-type-normal${checked ? ' brick-checkbox-checked' : ''}" data-model="${model}"><div class="brick-checkbox-wrap"><input class="brick-checkbox-input" type="checkbox"${checked ? ' checked' : ''}><div class="brick-checkbox-mark"><div class="brick-checkbox-mark-inner"></div></div></div><span class="brick-checkbox-label" title="${esc(label)}">${esc(label)}</span></label>`
 }
 function pickerHtml(model, side, placeholder, value) {
-  return `<div class="brick-date-picker"><div class="brick-input brick-input-size-md brick-input-status-normal"><div class="brick-input-wrap"><input placeholder="${placeholder}" autocomplete="off" value="${esc(value)}" data-model="${model}" data-side="${side}" style="padding-right:12px"><div class="brick-input-suffix"><i class="brick-icon brick-calender-icon"></i></div></div></div></div>`
+  const readonly = flags.get('readonlydate') === '1' ? ' readonly' : ''
+  return `<div class="brick-date-picker"><div class="brick-input brick-input-size-md brick-input-status-normal"><div class="brick-input-wrap"><input placeholder="${placeholder}" autocomplete="off" value="${esc(value)}" data-model="${model}" data-side="${side}"${readonly} style="padding-right:12px"><div class="brick-input-suffix"><i class="brick-icon brick-calender-icon"></i></div></div></div></div>`
 }
 function rangeHtml(model, start, end) {
   return `<div class="range-picker__Kn7FU">${pickerHtml(`${model}.start`, 'start', '请选择开始时间', start)}<span class="gap__Vjae-">~</span>${pickerHtml(`${model}.end`, 'end', '请选择结束时间', end)}</div>`
@@ -442,7 +443,11 @@ document.addEventListener('input', event => {
   const target = event.target
   if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return
   if (target.type === 'file') { clicks.upload += 1; return }
-  if (target.dataset.side && flags.get('notypedate') === '1') return
+  if (target.dataset.side && flags.get('notypedate') === '1') {
+    const holder = target.closest('[data-model]')
+    target.value = holder ? getModel(holder.dataset.model) : ''
+    return
+  }
   const holder = target.closest('[data-model]')
   if (!holder) return
   if (target.classList.contains('ant-select-selection-search-input')) {

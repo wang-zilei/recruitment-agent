@@ -1,4 +1,6 @@
 /** Execute Feishu ATSX controls and require a fresh DOM readback after every mutation. */
+import type { FillAction } from '@recruitment/contracts'
+import { matchRankingBucket, normalizeOptionText, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import {
   captureFeishuPage,
   resolveFeishuAddButton,
@@ -10,6 +12,7 @@ export type FeishuActionResult = {
   status: 'filled' | 'failed' | 'blocked'
   reason: string
   verified: boolean
+  mappingTier?: FillAction['mappingTier']
 }
 
 type FieldValue = string | string[] | boolean
@@ -183,14 +186,14 @@ function selectTrigger(binding: FeishuFieldBinding): HTMLElement {
 function selectDisplay(binding: FeishuFieldBinding): string {
   const root = selectRoot(binding)
   const selected = root.querySelector<HTMLElement>('.atsx-select-selection-selected-value')
-  if (selected) return clean(selected.textContent)
+  if (selected) return clean(selected.getAttribute('label') || selected.getAttribute('title') || selected.textContent)
   if (root.classList.contains('atsx-select-combobox')) {
     if (root.classList.contains('atsx-select-open')) return ''
     const input = root.querySelector<HTMLInputElement>('input.atsx-select-search__field')
     return clean(input?.value)
   }
   const rendered = root.querySelector<HTMLElement>('[data-cy="contentRender"]')
-  return clean(rendered?.textContent)
+  return clean(rendered?.getAttribute('label') || rendered?.getAttribute('title') || rendered?.textContent)
 }
 
 function selectPopup(binding: FeishuFieldBinding): HTMLElement | undefined {
@@ -214,8 +217,17 @@ function optionElements(popup: HTMLElement): HTMLElement[] {
   return Array.from(popup.querySelectorAll<HTMLElement>('[role="option"],.atsx-select-dropdown-menu-item')).filter(visible)
 }
 
+function optionLabel(option: Element): string {
+  return clean(option.getAttribute('label') || option.getAttribute('title') || option.getAttribute('aria-label') || option.textContent)
+}
+
+function radioLabel(choice: HTMLElement): string {
+  const label = choice.querySelector<HTMLElement>(':scope > span:last-child') || choice
+  return clean(choice.getAttribute('label') || choice.getAttribute('title') || label.getAttribute('label') || label.getAttribute('title') || label.textContent)
+}
+
 function exactOption(popup: HTMLElement, value: string): HTMLElement | undefined {
-  const matches = optionElements(popup).filter(option => normalize(option.textContent || '') === normalize(value))
+  const matches = optionElements(popup).filter(option => normalize(optionLabel(option)) === normalize(value))
   return matches.length === 1 ? matches[0] : undefined
 }
 
@@ -253,7 +265,7 @@ export async function fillFeishuText(binding: FeishuFieldBinding, value: string)
     setNativeValue(input, value)
     input.blur()
     await sleep(input, 180)
-    const verified = input.isConnected && input.value === value
+    const verified = input.isConnected && (binding.field.controlType === 'textarea' ? sameConfirmedLines(input.value, value) : input.value === value)
     if (!verified) setNativeValue(input, before)
     return verified
       ? { status: 'filled', reason: 'value_readback_matched', verified: true }
@@ -270,9 +282,32 @@ export async function chooseFeishuSelect(binding: FeishuFieldBinding, value: str
   const trigger = selectTrigger(binding)
   const before = selectDisplay(binding)
   let popup: HTMLElement | undefined
+  let search = root.querySelector<HTMLInputElement>('input.atsx-select-search__field')
+  const originalSearch = search?.value || ''
+  const restoreSearch = () => { if (search?.isConnected && !search.disabled && !search.readOnly) { try { setNativeValue(search, originalSearch) } catch { /* no-op */ } } }
+  // 可自定义 AutoComplete 必须出现真实选中显示；仅有搜索词不能算成功。
+  const commitCustom = async (): Promise<boolean> => {
+    if (binding.field.controlType !== 'autocomplete' || !search || search.disabled || search.readOnly) return false
+    setNativeValue(search, value)
+    await sleep(search, 140)
+    search.blur()
+    if (popup && visible(popup)) {
+      if (!await closeSelectPopup(binding, popup)) throw new Error('popup_not_closed')
+    } else {
+      dispatchOutsidePointer(root)
+      await sleep(root, 120)
+    }
+    await sleep(root, 160)
+    const first = selectDisplay(binding)
+    await sleep(root, 100)
+    const second = selectDisplay(binding)
+    const committed = root.querySelector<HTMLElement>('.atsx-select-selection-selected-value')
+    if (committed && normalize(first) === normalize(value) && normalize(second) === normalize(value)) return true
+    restoreSearch()
+    return false
+  }
   try {
     if (before && normalize(before) === normalize(value)) return { status: 'filled', reason: 'select_already_matched', verified: true }
-    const search = root.querySelector<HTMLInputElement>('input.atsx-select-search__field')
     if (binding.field.controlType === 'autocomplete' && search) {
       if (root.classList.contains('atsx-select-open')) {
         setNativeValue(search, '')
@@ -309,18 +344,34 @@ export async function chooseFeishuSelect(binding: FeishuFieldBinding, value: str
       }
       popup ||= await waitFor(() => selectPopup(binding), trigger, 4000)
     }
-    if (!popup) throw new Error('popup_unavailable')
+    if (!popup) {
+      if (await commitCustom()) return { status: 'filled', reason: 'select_readback_matched', verified: true }
+      throw new Error('popup_unavailable')
+    }
     let option = exactOption(popup, value)
     if (!option) option = await waitFor(() => exactOption(popup!, value), popup, 4000)
-    if (!option) throw new Error('option_not_found')
-    await clickElement(option)
-    if (!await closeSelectPopup(binding, popup)) throw new Error('popup_not_closed')
-    const verified = normalize(selectDisplay(binding)) === normalize(value)
-    return verified
-      ? { status: 'filled', reason: 'select_readback_matched', verified: true }
-      : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
+    let mappingTier: FillAction['mappingTier'] | undefined
+    if (!option) {
+      const bucket = matchRankingBucket(value, optionElements(popup).map(optionLabel))
+      if (bucket) {
+        const matches = optionElements(popup).filter(item => normalizeOptionText(optionLabel(item)) === normalizeOptionText(bucket.value))
+        if (matches.length === 1) { option = matches[0]; mappingTier = bucket.tier }
+      }
+    }
+    if (option) {
+      mappingTier ??= normalizeOptionText(optionLabel(option)) === normalizeOptionText(value) ? 'exact' : 'normalized'
+      await clickElement(option)
+      if (!await closeSelectPopup(binding, popup)) throw new Error('popup_not_closed')
+      const verified = normalize(selectDisplay(binding)) === normalize(value)
+      return verified
+        ? { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier }
+        : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
+    }
+    if (await commitCustom()) return { status: 'filled', reason: 'select_readback_matched', verified: true }
+    throw new Error('option_not_found')
   } catch (error) {
     if (popup && visible(popup)) await closeSelectPopup(binding, popup).catch(() => false)
+    restoreSearch()
     return resultFromError(error, !!popup && visible(popup))
   }
 }
@@ -329,12 +380,12 @@ export async function chooseFeishuRadio(binding: FeishuFieldBinding, value: stri
   const group = binding.item.querySelector<HTMLElement>('.atsx-radio-group')
   if (!group) return { status: 'failed', reason: 'radio_group_not_found', verified: false }
   const choices = Array.from(group.querySelectorAll<HTMLElement>('.atsx-radio-wrapper'))
-    .filter(choice => clean(choice.querySelector(':scope > span:last-child')?.textContent) === clean(value))
+    .filter(choice => radioLabel(choice) === clean(value))
   if (choices.length !== 1) return { status: 'failed', reason: 'option_not_found', verified: false }
   try {
     await clickElement(choices[0])
     const verified = await waitFor(
-      () => clean(group.querySelector('.atsx-radio-wrapper-checked > span:last-child')?.textContent) === clean(value),
+      () => { const checked = group.querySelector<HTMLElement>('.atsx-radio-wrapper-checked'); return !!checked && radioLabel(checked) === clean(value) },
       group,
       1200,
     )
@@ -720,12 +771,13 @@ export function readFeishuField(binding: FeishuFieldBinding): string {
   const { field, item, element } = binding
   if (field.controlType === 'text' || field.controlType === 'textarea' || field.controlType === 'month' || field.controlType === 'year' || field.controlType === 'date') {
     const input = item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input')
-    return clean(input?.value)
+    return field.controlType === 'textarea' ? (input?.value || '') : clean(input?.value)
   }
   if (field.controlType === 'select' || field.controlType === 'autocomplete') return selectDisplay(binding)
   if (field.controlType === 'month_range') return readPeriod(periodRoot(binding))
   if (field.controlType === 'radio') {
-    return clean(element.querySelector('.atsx-radio-wrapper-checked > span:last-child')?.textContent)
+    const checked = element.querySelector<HTMLElement>('.atsx-radio-wrapper-checked')
+    return checked ? radioLabel(checked) : ''
   }
   if (field.controlType === 'checkbox') {
     const input = element instanceof HTMLInputElement ? element : element.querySelector<HTMLInputElement>('input[type="checkbox"]')
@@ -742,7 +794,9 @@ export function feishuValueMatches(binding: FeishuFieldBinding, value: FieldValu
   const actual = readFeishuField(binding)
   if (Array.isArray(value)) return normalize(actual) === normalize(value.join(' / '))
   if (typeof value === 'boolean') return actual === String(value)
-  if (binding.field.controlType === 'text' || binding.field.controlType === 'textarea' || binding.field.controlType === 'month' || binding.field.controlType === 'year' || binding.field.controlType === 'date') return actual === value
+  if (binding.field.controlType === 'textarea') return sameConfirmedLines(actual, value)
+  if (binding.field.controlType === 'text' || binding.field.controlType === 'month' || binding.field.controlType === 'year' || binding.field.controlType === 'date') return actual === value
+  if (['select', 'autocomplete'].includes(binding.field.controlType)) return sameRankingBucket(value, actual)
   return normalize(actual) === normalize(value)
 }
 

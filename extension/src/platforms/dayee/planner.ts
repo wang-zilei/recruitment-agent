@@ -17,13 +17,14 @@ function dayeeAwardLevel(value: string): string {
 }
 
 /** Hotjob's 学历类型 is the Web 学习形式; map to its four page buckets conservatively. */
-function dayeeStudyMode(value: string): string {
+function dayeeStudyMode(value: string): string | undefined {
   const text = value.replace(/\s+/g, '')
-  if (/自考/.test(text)) return '自考'
-  if (/成教|成人教育|成人高等教育|成人/.test(text)) return '成教'
-  if (/非全日制|非统招|海外|其他/.test(text)) return '其他'
-  if (/全日制|统招/.test(text)) return '全日制统招'
-  return '其他'
+  if (/^其他$/.test(text)) return '其他'
+  if (/^自考$/.test(text)) return '自考'
+  if (/^(?:成教|成人教育|成人高等教育|成人)$/.test(text)) return '成教'
+  if (/非全日制|非统招|海外/.test(text)) return undefined
+  if (/^(?:全日制(?:[（(]统招[）)])?|统招|全日制统招|全日制统分统招|统招全日制)$/.test(text)) return '全日制统招'
+  return undefined
 }
 
 function markManual(plan: FillPlan, fieldId: string, reason: string): FillPlan {
@@ -52,13 +53,17 @@ export function planDayee(snapshot: PageSnapshot, profile: Profile): FillPlan {
         if (city) return { ...action, value: formatValue(city) }
       }
       if (field?.label === '学历' && action.source.path === 'education[].level' && typeof action.value === 'string') {
-        return { ...action, value: dayeeEducationLevels[action.value] || action.value }
+        const mapped = dayeeEducationLevels[action.value] || action.value
+        return mapped === action.value ? action : { ...action, value: mapped, mappingTier: 'normalized' }
       }
       if (field?.label === '奖励级别' && action.source.path === 'awards[].level' && typeof action.value === 'string') {
-        return { ...action, value: dayeeAwardLevel(action.value) }
+        const mapped = dayeeAwardLevel(action.value)
+        if (mapped === action.value) return action
+        return { ...action, value: mapped, mappingTier: mapped === '其他' ? 'fallback_other' : 'normalized' }
       }
       if (field?.label === '学历类型' && action.source.path === 'education[].studyMode' && typeof action.value === 'string') {
-        return { ...action, value: dayeeStudyMode(action.value) }
+        const mapped = dayeeStudyMode(action.value)
+        return mapped && mapped !== action.value ? { ...action, value: mapped, mappingTier: 'normalized' } : action
       }
       if (field?.label !== '毕业年份' || typeof action.value !== 'string') return action
       const year = action.value.match(/^(\d{4})(?:-\d{2}(?:-\d{2})?)?$/)?.[1]
@@ -72,6 +77,12 @@ export function planDayee(snapshot: PageSnapshot, profile: Profile): FillPlan {
     if (!resolveProfileFact(profile, 'basic.nativePlace.city', field.recordIndex)?.value) {
       plan = markManual(plan, field.fieldId, 'missing_confirmed_fact')
     }
+  }
+  for (const field of snapshot.fields) {
+    if (field.label !== '学历类型') continue
+    const action = plan.actions.find(item => item.fieldId === field.fieldId)
+    if (!action || action.source.path !== 'education[].studyMode' || typeof action.value !== 'string') continue
+    if (!dayeeStudyMode(action.value)) plan = markManual(plan, field.fieldId, 'page_option_not_found')
   }
   for (const field of snapshot.fields) {
     if (field.controlType !== 'date') continue

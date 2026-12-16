@@ -1,7 +1,7 @@
 /** 验证离散排名档位只做保守归并，以及单文本框逐行保留全部确认条目。 */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { joinConfirmedLines, matchRankingBucket, sameConfirmedLines } from '../src/index'
+import { joinConfirmedLines, matchRankingBucket, sameConfirmedLines, sameRankingBucket } from '../src/index'
 
 test('连续排名映射到覆盖它的最小档位，不伪造更优名次', () => {
   const options = ['TOP5%', 'TOP10%', 'TOP20%', 'TOP25%', 'TOP50%', '其他']
@@ -22,4 +22,11 @@ test('单文本框按原序逐行合并并严格回读换行', () => {
   assert.equal(sameConfirmedLines('https://github.com/example/one\r\nhttps://github.com/example/two\nhttps://github.com/example/three\n', text), true)
   assert.equal(sameConfirmedLines('https://github.com/example/one https://github.com/example/two https://github.com/example/three', text), false)
   assert.equal(sameConfirmedLines('https://github.com/example/two\nhttps://github.com/example/one', text), false)
+})
+
+test('回读只接受目标按页面档位归并后的实际值', () => {
+  assert.equal(sameRankingBucket('前15%', 'TOP20%'), true)
+  assert.equal(sameRankingBucket('前15%', '前10%'), false, '不得把已选值当成更优档位')
+  assert.equal(sameRankingBucket('前60%', '其他'), true)
+  assert.equal(sameRankingBucket('前10名', '前20%'), false)
 })

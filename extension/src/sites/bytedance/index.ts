@@ -1,6 +1,6 @@
 /** 字节校招简历：schema 驱动采集、UD 控件写入与增栏；整页保存由用户完成。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageSnapshot, RepeatableKey } from '@recruitment/contracts'
-import { resolveProfileFact } from '@recruitment/profile'
+import { normalizeOptionText, resolveProfileFact, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -80,6 +80,7 @@ const specs: Record<string, Spec> = {
   'education:field_of_study': { writer: 'text', path: 'education[].major' },
   'education:label:领域方向': { writer: 'text', path: 'education[].researchDirection' },
   'education:label:导师': { writer: 'text', path: 'education[].tutorName' },
+  'education:label:实验室': { writer: 'text', path: 'education[].laboratory' },
   'internships:company': { writer: 'text', path: 'internships[].organization' },
   'internships:title': { writer: 'text', path: 'internships[].role' },
   'internships:start_end_time': { writer: 'range', path: 'internships[].start', endPath: 'internships[].end' },
@@ -246,7 +247,7 @@ function scan(form: Element, written?: WeakSet<Element>): Inventory {
     const right = module.querySelector(':scope > .applyFormModuleWrapper-right')
     if (!right) continue
     const gate = right.querySelector<HTMLInputElement>(`${gateSelector} input[type="checkbox"]`)
-    const cards = section?.cards ? [...right.querySelectorAll(cardSelector)] : []
+    const cards = section?.cards ? [...right.querySelectorAll(cardSelector)].filter(visible) : []
     result.sections.push({ sectionId: sectionKey, label: section?.label || '未识别区块', canonicalGroup: section?.group ?? null })
     const populated = new Set(cards.filter(card => cardHasContent(card, written)))
     const rows = [...right.querySelectorAll(rowSelector)]
@@ -437,7 +438,7 @@ function visibleItems(doc: Document): Element[] {
 }
 
 function exactItem(doc: Document, target: string): Element | undefined {
-  return visibleItems(doc).find(node => (node.textContent || '').trim() === target)
+  return visibleItems(doc).find(node => (node.getAttribute('label') || node.getAttribute('title') || node.getAttribute('aria-label') || node.textContent || '').trim() === target)
 }
 
 /** 下拉弹层只能通过再次点击触发器关闭；Escape 与点击标签都无效。 */
@@ -532,7 +533,8 @@ function writeFallbackDetail(binding: Binding, detail: string): void {
 async function pickMonth(input: HTMLInputElement, value: string, signal: AbortSignal): Promise<string | undefined> {
   const doc = ownerDocument(input)
   const [year, month] = value.split('-')
-  const panel = () => [...doc.querySelectorAll(panelSelector)].find(node => visible(node))
+  const panel = () => [...doc.querySelectorAll(panelSelector)].find(node => visible(node) && !node.className.includes('-leave') &&
+    ownerWindow(node).getComputedStyle(node).pointerEvents !== 'none')
   input.click()
   if (!await until(input, () => !!panel(), 2500, signal)) return 'date_panel_missing'
   const months = () => [...(panel()?.querySelectorAll(monthCellSelector) || [])]
@@ -558,7 +560,7 @@ async function pickMonth(input: HTMLInputElement, value: string, signal: AbortSi
   const monthCell = months().find(cell => (cell.textContent || '').trim() === `${month}月`)
   if (!monthCell) return 'date_out_of_range'
   ;(monthCell as HTMLElement).click()
-  await pause(input, 320, signal)
+  if (!await until(input, () => !panel(), 1200, signal)) return 'date_panel_missing'
   return undefined
 }
 
@@ -642,7 +644,10 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
 }
 
 function readValue(binding: Binding): string {
-  if (binding.writer === 'select' || binding.writer === 'type') return (binding.selector?.querySelector(selectedItemSelector)?.textContent || '').trim()
+  if (binding.writer === 'select' || binding.writer === 'type') {
+    const selected = binding.selector?.querySelector<HTMLElement>(selectedItemSelector)
+    return (selected?.getAttribute('label') || selected?.getAttribute('title') || selected?.textContent || '').trim()
+  }
   if (binding.writer === 'range') return (binding.rangeInputs || []).map(input => input.value).join(' / ')
   return binding.searchInput?.value ?? binding.node?.value ?? ''
 }
@@ -669,6 +674,8 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     return !!detail?.value.includes(String(action.value))
   }
   const expected = String(action.value)
+  if (binding.writer === 'textarea') return sameConfirmedLines(current, expected) || current === expected || current.startsWith(`${expected}；`)
+  if (binding.writer === 'select' || binding.writer === 'type') return normalizeOptionText(current) === normalizeOptionText(expected) || sameRankingBucket(expected, current)
   // 候选缺失时会把原始值追加到描述后面，回读允许这一种由本轮写入产生的后缀。
   return current === expected || current.startsWith(`${expected}；`)
 }

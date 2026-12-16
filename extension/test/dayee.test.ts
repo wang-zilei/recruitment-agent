@@ -225,7 +225,9 @@ test('Dayee maps the confirmed master level to the Hotjob postgraduate option', 
   const profile = testProfile()
   profile.education[0].level = '硕士'
   const plan = planDayee(snapshot, profile)
-  assert.equal(plan.actions.find(action => action.fieldId === field.fieldId)?.value, '硕士研究生')
+  const action = plan.actions.find(item => item.fieldId === field.fieldId)
+  assert.equal(action?.value, '硕士研究生')
+  assert.equal(action?.mappingTier, 'normalized')
 })
 
 test('Dayee maps award levels to the two Hotjob options without inventing a level', () => {
@@ -249,7 +251,9 @@ test('Dayee maps award levels to the two Hotjob options without inventing a leve
   const profile = testProfile()
   for (const [level, expected] of [['校级', '其他'], ['国家级', '国家级及以上'], ['国际级', '国家级及以上'], ['国家级以下', '其他']] as const) {
     profile.awards[0].level = level
-    assert.equal(planDayee(snapshot, profile).actions.find(action => action.fieldId === field.fieldId)?.value, expected)
+    const action = planDayee(snapshot, profile).actions.find(item => item.fieldId === field.fieldId)
+    assert.equal(action?.value, expected)
+    assert.equal(action?.mappingTier, expected === '其他' ? 'fallback_other' : 'normalized')
   }
 })
 
@@ -275,14 +279,18 @@ test('Dayee maps 学历类型 to the page study-mode buckets', () => {
   for (const [studyMode, expected] of [
     ['全日制', '全日制统招'],
     ['全日制（统招）', '全日制统招'],
-    ['非全日制', '其他'],
-    ['全日制（非统招）', '其他'],
+    ['非全日制', undefined],
+    ['全日制（非统招）', undefined],
     ['自考', '自考'],
     ['成人高等教育', '成教'],
-    ['海外留学生', '其他'],
+    ['海外留学生', undefined],
   ] as const) {
     profile.education[0].studyMode = studyMode
-    assert.equal(planDayee(snapshot, profile).actions.find(action => action.fieldId === field.fieldId)?.value, expected)
+    const plan = planDayee(snapshot, profile)
+    const action = plan.actions.find(item => item.fieldId === field.fieldId)
+    assert.equal(action?.value, expected)
+    if (expected === '成教') assert.equal(action?.mappingTier, 'normalized')
+    if (expected === undefined) assert.ok(plan.manualFields.some(item => item.fieldId === field.fieldId && item.reason === 'page_option_not_found'))
   }
 })
 

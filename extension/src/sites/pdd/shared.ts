@@ -68,13 +68,18 @@ export function optionLabel(option: HTMLElement): string {
 
 export function antSelectValue(shell: HTMLElement): string {
   const node = shell.querySelector<HTMLElement>('.ant-select-selection-selected-value')
-  return node ? clean(node.getAttribute('title') || node.textContent) : ''
+  return node ? clean(node.getAttribute('label') || node.getAttribute('title') || node.textContent) : ''
 }
 
 export function rocketSelectValues(shell: HTMLElement): string[] {
   return Array.from(shell.querySelectorAll<HTMLElement>('.rocket-select-selection-item'))
-    .map(item => clean(item.getAttribute('title') || firstLineText(item)))
+    .map(item => clean(item.getAttribute('label') || item.getAttribute('title') || firstLineText(item)))
     .filter(Boolean)
+}
+
+export function radioOptionLabel(wrapper: HTMLElement): string {
+  const label = wrapper.querySelector<HTMLElement>(':scope > span:last-child') || wrapper
+  return clean(wrapper.getAttribute('label') || wrapper.getAttribute('title') || label.getAttribute('label') || label.getAttribute('title') || label.textContent)
 }
 
 export function currentValue(element: HTMLElement, kind: ControlKind): string {
@@ -86,8 +91,8 @@ export function currentValue(element: HTMLElement, kind: ControlKind): string {
   if (kind === 'ant_select' || kind === 'cascader') return antSelectValue(element)
   if (kind === 'rocket_select' || kind === 'rocket_multi') return rocketSelectValues(element).join(' / ')
   if (kind === 'radio') {
-    const checked = element.querySelector('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
-    return clean(checked?.textContent)
+    const checked = element.querySelector<HTMLElement>('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
+    return checked ? radioOptionLabel(checked) : ''
   }
   return ''
 }
@@ -154,8 +159,12 @@ export async function activate(element: HTMLElement, done: () => boolean, signal
   throw new Error('option_not_applied')
 }
 
+function popupVisible(node: HTMLElement): boolean {
+  return visible(node) && !node.className.includes('-leave') && ownerWindow(node).getComputedStyle(node).pointerEvents !== 'none'
+}
+
 function visiblePopups<T extends HTMLElement>(document: Document, selector: string): T[] {
-  return Array.from(document.querySelectorAll<T>(selector)).filter(visible)
+  return Array.from(document.querySelectorAll<T>(selector)).filter(popupVisible)
 }
 
 /** 弹层挂在 body 下，选择离触发点最近的一个，避免命中残留面板。 */
@@ -172,11 +181,11 @@ export async function chooseAntSelect(shell: HTMLElement, value: string, signal:
   if (!await until(shell, () => !!nearestPopup(shell, '.ant-select-dropdown'), 1600, signal)) throw new Error('popup_not_opened')
   const popup = nearestPopup(shell, '.ant-select-dropdown')!
   const options = Array.from(popup.querySelectorAll<HTMLElement>('.ant-select-dropdown-menu-item')).filter(visible)
-  const matches = options.filter(option => same(clean(option.getAttribute('title') || option.textContent), value))
+  const matches = options.filter(option => same(clean(option.getAttribute('label') || option.getAttribute('title') || option.textContent), value))
   if (!matches.length) { closePopups(documentOf(shell)); throw new Error('page_option_not_found') }
   if (matches.length > 1) { closePopups(documentOf(shell)); throw new Error('ambiguous_option') }
   await activate(matches[0], () => same(read(), value), signal)
-  await until(shell, () => !nearestPopup(shell, '.ant-select-dropdown'), 1200, signal)
+  if (!await until(shell, () => !popupVisible(popup), 1200, signal)) { closePopups(documentOf(shell)); throw new Error('popup_not_closed') }
 }
 
 /** rocket-select 的搜索输入在点开后才可写；学校必须点选候选，自由输入不会落值。 */
@@ -220,6 +229,7 @@ export async function chooseRocketSelect(shell: HTMLElement, values: string[], s
     add.click()
     if (!await until(shell, () => read().some(item => same(item, values[0])), 2000, signal)) throw new Error('page_option_not_found')
     closePopups(documentOf(shell))
+    if (!await until(shell, () => !popupVisible(popup!), 1000, signal)) throw new Error('popup_not_closed')
     return
   }
   for (const value of values) {
@@ -234,16 +244,18 @@ export async function chooseRocketSelect(shell: HTMLElement, values: string[], s
     await pause(shell, 120, signal)
   }
   closePopups(documentOf(shell))
+  if (!await until(shell, () => !popupVisible(popup!), 1000, signal)) throw new Error('popup_not_closed')
 }
 
 export async function chooseCascader(shell: HTMLElement, path: string[], signal: AbortSignal, read: ValueReader) {
   const trigger = shell.querySelector<HTMLElement>('.ant-select-selection') || shell
   pointer(trigger)
   if (!await until(shell, () => !!nearestPopup(shell, '.ant-cascader-menus'), 1600, signal)) throw new Error('popup_not_opened')
+  let menus: HTMLElement | undefined
   for (const segment of path) {
-    const menus = nearestPopup(shell, '.ant-cascader-menus')!
+    menus = nearestPopup(shell, '.ant-cascader-menus')!
     const options = Array.from(menus.querySelectorAll<HTMLElement>('.ant-cascader-menu-item')).filter(visible)
-    const matches = options.filter(option => same(clean(option.getAttribute('title') || option.textContent), segment))
+    const matches = options.filter(option => same(clean(option.getAttribute('label') || option.getAttribute('title') || option.textContent), segment))
     if (!matches.length) { closePopups(documentOf(shell)); throw new Error('page_option_not_found') }
     const target = matches[matches.length - 1]
     target.scrollIntoView({ block: 'center' })
@@ -252,6 +264,7 @@ export async function chooseCascader(shell: HTMLElement, path: string[], signal:
   }
   await until(shell, () => same(read(), path.join('/')), 1500, signal)
   closePopups(documentOf(shell))
+  if (!menus || !await until(shell, () => !popupVisible(menus!), 1000, signal)) throw new Error('popup_not_closed')
 }
 
 /** 年面板一次只显示一个年代，必须按年代箭头逐步逼近目标年份。 */
@@ -311,12 +324,12 @@ export async function chooseMonth(shell: HTMLElement, value: string, signal: Abo
   if (!monthCell) { closePopups(documentOf(shell)); throw new Error('page_option_not_found') }
   const monthTarget = monthCell.querySelector<HTMLElement>('.ant-calendar-month-panel-month') || monthCell
   await activate(monthTarget, () => same(read(), value), signal)
-  await until(shell, () => !nearestPopup(shell, '.ant-calendar-picker-container'), 1200, signal)
+  if (!await until(shell, () => !popupVisible(container), 1200, signal)) { closePopups(documentOf(shell)); throw new Error('popup_not_closed') }
 }
 
 export async function chooseRadio(shell: HTMLElement, value: string, signal: AbortSignal, read: ValueReader) {
   const wrappers = Array.from(shell.querySelectorAll<HTMLElement>('.ant-radio-wrapper, .rocket-radio-wrapper')).filter(visible)
-  const matches = wrappers.filter(wrapper => same(clean(wrapper.textContent), value))
+  const matches = wrappers.filter(wrapper => same(radioOptionLabel(wrapper), value))
   if (!matches.length) throw new Error('page_option_not_found')
   await activate(matches[0], () => same(read(), value), signal)
 }

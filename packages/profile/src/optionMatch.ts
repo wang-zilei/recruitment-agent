@@ -190,6 +190,14 @@ export function matchRankingBucket(target: string, options: readonly string[]): 
   return other.length === 1 ? { value: other[0], tier: 'fallback_other' } : undefined
 }
 
+/** 回读时确认页面实际档位等于目标值按同一规则归并后的档位。 */
+export function sameRankingBucket(target: string, actual: string): boolean {
+  if (!target.trim() || !actual.trim()) return false
+  if (normalizeOptionText(target) === normalizeOptionText(actual)) return true
+  const bucket = matchRankingBucket(target, [actual])
+  return !!bucket && normalizeOptionText(bucket.value) === normalizeOptionText(actual)
+}
+
 export function isOptionMatch(value: OptionMatch | OptionMatchFailure): value is OptionMatch {
   return 'option' in value
 }

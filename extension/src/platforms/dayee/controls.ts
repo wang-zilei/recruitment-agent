@@ -1,4 +1,6 @@
 /** Design-stage Dayee Ant Design control actions with explicit DOM readback. */
+import type { FillAction } from '@recruitment/contracts'
+import { matchRankingBucket, normalizeOptionText, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { dictionaryCandidate } from '../../popups'
 import type { ScanRoot } from '../../dom'
 import {
@@ -12,6 +14,7 @@ export type DayeeActionResult = {
   status: 'filled' | 'failed' | 'blocked'
   reason: string
   verified: boolean
+  mappingTier?: FillAction['mappingTier']
 }
 
 function clean(value: string | null | undefined): string {
@@ -102,7 +105,8 @@ function pressEnter(element: Element): void {
 }
 
 function selectDisplay(binding: DayeeFieldBinding): string {
-  return clean(binding.element.querySelector('.ant-select-selection-selected-value')?.textContent)
+  const selected = binding.element.querySelector<HTMLElement>('.ant-select-selection-selected-value')
+  return clean(selected?.getAttribute('label') || selected?.getAttribute('title') || selected?.textContent)
 }
 
 function selectPopup(binding: DayeeFieldBinding): HTMLElement | undefined {
@@ -133,7 +137,7 @@ function treeOption(popup: HTMLElement, value: string): HTMLElement | undefined 
   const expected = normalize(value)
   const matches = Array.from(popup.querySelectorAll<HTMLElement>('.ant-select-tree-node-content-wrapper'))
     .filter(visible)
-    .filter(node => normalize(node.textContent || '') === expected || normalize(node.getAttribute('title') || '') === expected)
+    .filter(node => normalize(node.getAttribute('label') || node.getAttribute('title') || node.textContent || '') === expected)
   return matches.length === 1 ? matches[0] : undefined
 }
 
@@ -147,7 +151,7 @@ function dayeeOptionCandidates(label: string, value: string): string[] {
 function exactOption(popup: HTMLElement, value: string, allowSchoolWrapper = false): HTMLElement | undefined {
   const expected = normalize(value)
   const matches = optionElements(popup).filter(option => {
-    const text = normalize(option.textContent || '')
+    const text = normalize(option.getAttribute('label') || option.getAttribute('title') || option.getAttribute('aria-label') || option.textContent || '')
     if (text === expected) return true
     return allowSchoolWrapper && (
       text === normalize(`使用“${value}”作为我的学校`)
@@ -195,7 +199,8 @@ export async function closeDatePopup(container: HTMLElement, trigger: HTMLElemen
 
 function resultFromError(error: unknown, blocked = false): DayeeActionResult {
   const message = error instanceof Error ? error.message : String(error)
-  if (blocked || message.startsWith('control_obstructed')) return { status: 'blocked', reason: message, verified: false }
+  // 弹层和回滚仍无法确认才升级为页面阻断；单纯外部遮挡且弹层已收起只记当前字段失败。
+  if (blocked) return { status: 'blocked', reason: message, verified: false }
   return { status: 'failed', reason: message, verified: false }
 }
 
@@ -209,7 +214,7 @@ export async function fillDayeeText(binding: DayeeFieldBinding, value: string): 
     setNativeValue(input, value)
     input.blur()
     await sleep(input, 150)
-    const verified = input.isConnected && input.value === value
+    const verified = input.isConnected && (binding.field.controlType === 'textarea' ? sameConfirmedLines(input.value, value) : input.value === value)
     if (!verified) setNativeValue(input, before)
     return verified
       ? { status: 'filled', reason: 'value_readback_matched', verified: true }
@@ -227,6 +232,9 @@ export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: strin
   if (!root || !trigger) return { status: 'failed', reason: 'select_control_not_found', verified: false }
   const before = selectDisplay(binding)
   let popup: HTMLElement | undefined
+  const search = root.querySelector<HTMLInputElement>('input.ant-select-search__field')
+  const originalSearch = search?.value || ''
+  const restoreSearch = () => { if (search?.isConnected && !search.disabled && !search.readOnly) { try { setNativeValue(search, originalSearch) } catch { /* no-op */ } } }
   try {
     if (before && normalize(before) === normalize(value)) {
       return { status: 'filled', reason: 'select_already_matched', verified: true }
@@ -239,7 +247,6 @@ export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: strin
       popup = await waitFor(() => selectPopup(binding), trigger, 1200)
     }
     if (binding.field.controlType === 'autocomplete') {
-      const search = root.querySelector<HTMLInputElement>('input.ant-select-search__field')
       if (!search) throw new Error('autocomplete_input_not_found')
       setNativeValue(search, '')
       for (let index = 1; index <= value.length; index++) {
@@ -251,7 +258,23 @@ export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: strin
     if (!popup && trigger.getAttribute('aria-expanded') === 'true') {
       popup = await waitFor(() => selectPopup(binding), trigger, 1200)
     }
-    if (!popup) throw new Error('popup_not_opened')
+    if (!popup) {
+      if (binding.field.controlType === 'autocomplete' && search && !search.disabled && !search.readOnly) {
+        setNativeValue(search, value)
+        await sleep(search, 160)
+        search.blur()
+        dispatchOutsidePointer(root)
+        await sleep(root, 140)
+        const first = selectDisplay(binding)
+        await sleep(root, 100)
+        const second = selectDisplay(binding)
+        if (first && first === value.trim() && second === value.trim()) {
+          return { status: 'filled', reason: 'select_readback_matched', verified: true }
+        }
+        restoreSearch()
+      }
+      throw new Error('popup_not_opened')
+    }
     if (popup.matches('.ant-select-tree-dropdown') || popup.querySelector('.ant-select-tree')) {
       const search = root.querySelector<HTMLInputElement>('input.ant-select-search__field')
       if (search) {
@@ -272,30 +295,64 @@ export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: strin
         }
         node = await waitFor(() => treeOption(popup!, value), popup, 1800)
       }
+      if (!node) {
+        const bucket = matchRankingBucket(value, Array.from(popup.querySelectorAll<HTMLElement>('.ant-select-tree-node-content-wrapper')).filter(visible)
+          .map(item => clean(item.getAttribute('label') || item.getAttribute('title') || item.textContent)))
+        if (bucket) {
+          const matches = Array.from(popup.querySelectorAll<HTMLElement>('.ant-select-tree-node-content-wrapper')).filter(visible)
+            .filter(item => normalizeOptionText(item.getAttribute('label') || item.getAttribute('title') || item.textContent || '') === normalizeOptionText(bucket.value))
+          if (matches.length === 1) node = matches[0]
+        }
+      }
       if (!node) throw new Error('option_not_found')
       await clickElement(node)
       if (!await closePopup(popup, trigger)) throw new Error('popup_not_closed')
+      const mappingTier = normalizeOptionText(selectDisplay(binding)) === normalizeOptionText(value) ? 'exact' : 'normalized'
       const verified = normalize(selectDisplay(binding)) === normalize(value)
       return verified
-        ? { status: 'filled', reason: 'select_readback_matched', verified: true }
+        ? { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier }
         : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
     }
-    const option = await waitFor(
+    let option = await waitFor(
       () => dayeeOptionCandidates(binding.field.label, value)
         .map(candidate => exactOption(popup!, candidate, binding.field.controlType === 'autocomplete'))
         .find(Boolean),
       popup,
       3000,
     )
+    let mappingTier: FillAction['mappingTier'] | undefined
+    if (!option) {
+      const bucket = matchRankingBucket(value, optionElements(popup).map(item => clean(item.getAttribute('label') || item.getAttribute('title') || item.getAttribute('aria-label') || item.textContent)))
+      if (bucket) {
+        const matches = optionElements(popup).filter(item => normalizeOptionText(item.getAttribute('label') || item.getAttribute('title') || item.getAttribute('aria-label') || item.textContent || '') === normalizeOptionText(bucket.value))
+        if (matches.length === 1) { option = matches[0]; mappingTier = bucket.tier }
+      }
+    }
+    if (!option && binding.field.controlType === 'autocomplete' && search && !search.disabled && !search.readOnly) {
+      setNativeValue(search, value)
+      await sleep(search, 160)
+      search.blur()
+      if (!await closePopup(popup, trigger)) throw new Error('popup_not_closed')
+      await sleep(root, 140)
+      const first = selectDisplay(binding)
+      await sleep(root, 100)
+      const second = selectDisplay(binding)
+      if (first && first === value.trim() && second === value.trim()) {
+        return { status: 'filled', reason: 'select_readback_matched', verified: true }
+      }
+      restoreSearch()
+    }
     if (!option) throw new Error('option_not_found')
+    mappingTier ??= normalizeOptionText(clean(option.getAttribute('label') || option.getAttribute('title') || option.getAttribute('aria-label') || option.textContent)) === normalizeOptionText(value) ? 'exact' : 'normalized'
     await clickElement(option)
     if (!await closePopup(popup, trigger)) throw new Error('popup_not_closed')
     const verified = normalize(selectDisplay(binding)) === normalize(value)
     return verified
-      ? { status: 'filled', reason: 'select_readback_matched', verified: true }
+      ? { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier }
       : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
   } catch (error) {
     if (popup && visible(popup)) await closePopup(popup, trigger).catch(() => false)
+    restoreSearch()
     return resultFromError(error, !!popup && visible(popup))
   }
 }
@@ -303,13 +360,17 @@ export async function chooseDayeeSelect(binding: DayeeFieldBinding, value: strin
 export async function chooseDayeeRadio(binding: DayeeFieldBinding, value: string): Promise<DayeeActionResult> {
   const group = binding.item.querySelector<HTMLElement>('.ant-radio-group')
   if (!group) return { status: 'failed', reason: 'radio_group_not_found', verified: false }
+  const radioLabel = (node: HTMLElement) => {
+    const label = node.querySelector<HTMLElement>('.ant-radio + span, :scope > span:last-child') || node
+    return clean(node.getAttribute('label') || node.getAttribute('title') || label.getAttribute('label') || label.getAttribute('title') || label.textContent)
+  }
   const choices = Array.from(group.querySelectorAll<HTMLElement>('.ant-radio-wrapper'))
-    .filter(choice => clean(choice.textContent) === clean(value))
+    .filter(choice => radioLabel(choice) === clean(value))
   if (choices.length !== 1) return { status: 'failed', reason: 'option_not_found', verified: false }
   try {
     await clickElement(choices[0])
     const verified = await waitFor(
-      () => clean(group.querySelector('.ant-radio-wrapper-checked')?.textContent) === clean(value),
+      () => { const checked = group.querySelector<HTMLElement>('.ant-radio-wrapper-checked'); return !!checked && radioLabel(checked) === clean(value) },
       group,
       1200,
     )
@@ -433,8 +494,10 @@ export async function fillDayeeField(binding: DayeeFieldBinding, value: string, 
 }
 
 export function dayeeValueMatches(binding: DayeeFieldBinding, value: string): boolean {
-  if (binding.field.controlType === 'text' || binding.field.controlType === 'textarea' || binding.field.controlType === 'dictionary') {
+  if (binding.field.controlType === 'textarea') return sameConfirmedLines(readDayeeField(binding), value)
+  if (binding.field.controlType === 'text' || binding.field.controlType === 'dictionary') {
     return readDayeeField(binding) === value
   }
+  if (binding.field.controlType === 'select' || binding.field.controlType === 'autocomplete') return sameRankingBucket(value, readDayeeField(binding))
   return normalize(readDayeeField(binding)) === normalize(value)
 }

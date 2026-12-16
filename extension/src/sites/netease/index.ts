@@ -1,6 +1,6 @@
 /** 网易互娱校招简历：Ant Design 3 长表单按记录采集，写入后逐字段回读；不执行暂存或提交。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -291,7 +291,7 @@ function controlFor(record: HTMLElement, section: SectionSpec, spec: ItemSpec, k
 
 function selectedText(element: HTMLElement): string {
   const selected = element.querySelector<HTMLElement>('.ant-select-selection-selected-value, .ant-select-selection__choice, .ant-select-selection-item')
-  return clean(selected?.getAttribute('title') || selected?.textContent)
+  return clean(selected?.getAttribute('label') || selected?.getAttribute('title') || selected?.textContent)
 }
 
 function monthInputs(element: HTMLElement): { start?: HTMLInputElement; end?: HTMLInputElement; display?: HTMLInputElement } {
@@ -716,7 +716,7 @@ function selectOptions(dropdown: HTMLElement): HTMLElement[] {
 }
 
 function optionText(option: HTMLElement): string {
-  return clean(option.getAttribute('title') || option.textContent)
+  return clean(option.getAttribute('label') || option.getAttribute('title') || option.textContent)
 }
 
 function optionMatches(candidate: string, value: string): boolean {
@@ -821,7 +821,7 @@ async function chooseMonth(trigger: HTMLElement, value: string, signal: AbortSig
   const cell = monthCell(container, month)
   if (!cell) throw new Error('page_option_not_found')
   pointer(calendarCellTarget(cell))
-  await until(trigger, () => !visibleCalendar(trigger), 900, signal)
+  if (!await until(trigger, () => !visibleCalendar(trigger), 900, signal)) throw new Error('popup_not_closed')
 }
 
 async function chooseYear(trigger: HTMLElement, value: string, signal: AbortSignal) {
@@ -829,7 +829,7 @@ async function chooseYear(trigger: HTMLElement, value: string, signal: AbortSign
   if (!await until(trigger, () => !!visibleCalendar(trigger), 1600, signal)) throw new Error('popup_not_opened')
   const container = visibleCalendar(trigger)!
   await selectYear(container, value, signal)
-  await until(trigger, () => !visibleCalendar(trigger), 900, signal)
+  if (!await until(trigger, () => !visibleCalendar(trigger), 900, signal)) throw new Error('popup_not_closed')
 }
 
 async function chooseDay(trigger: HTMLElement, value: string, signal: AbortSignal) {
@@ -840,7 +840,7 @@ async function chooseDay(trigger: HTMLElement, value: string, signal: AbortSigna
   if (!input) throw new Error('unsupported_action')
   typeInto(input, value)
   pressEnter(input)
-  await until(trigger, () => !visibleCalendar(trigger), 1000, signal)
+  if (!await until(trigger, () => !visibleCalendar(trigger), 1000, signal)) throw new Error('popup_not_closed')
 }
 
 async function chooseMonthRange(unit: Unit, values: string[], signal: AbortSignal) {
@@ -993,6 +993,7 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   }
   const current = currentValue(unit.element, unit.spec)
   if (unit.spec.kind === 'select' || unit.spec.kind === 'search_select' || unit.spec.kind === 'radio') return optionMatches(current, values[0])
+  if (unit.spec.kind === 'textarea') return sameConfirmedLines(current, values[0])
   return current === values[0]
 }
 
@@ -1013,5 +1014,4 @@ export const neteaseSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => { writableRecordsByRoot.delete(root) },
 }

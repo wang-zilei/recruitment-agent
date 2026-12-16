@@ -1,6 +1,6 @@
 /** 快手校招在线简历：按 Ant Design 4 表单与 Form.List 采集、计划、写入并逐字段回读。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -85,7 +85,7 @@ const sections: SectionSpec[] = [
       { key: 'faculty', label: '学院', kind: 'text', path: 'education[].college', maxLength: 25 },
       { key: 'professionCode', label: '专业', kind: 'select', path: 'education[].major' },
       { key: 'scoreCode', label: '成绩排名', kind: 'select', path: 'education[].majorRanking', transform: 'scoreBucket' },
-      { key: 'laboratory', label: '实验室', kind: 'text' },
+      { key: 'laboratory', label: '实验室', kind: 'text', path: 'education[].laboratory' },
       { key: 'tutorName', label: '导师姓名', kind: 'text', path: 'education[].tutorName', maxLength: 25 },
     ],
   },
@@ -235,13 +235,16 @@ function controlFor(scope: HTMLElement, section: SectionSpec, recordIndex: numbe
 
 function selectionText(select: HTMLElement): string {
   return Array.from(select.querySelectorAll('.ant-select-selection-item'))
-    .map(node => clean(node.textContent))
+    .map(node => clean(node.getAttribute('label') || node.getAttribute('title') || node.textContent))
     .filter(Boolean)
     .join(' / ')
 }
 
 function currentValue(element: HTMLElement, spec: ItemSpec): string {
-  if (spec.kind === 'radio') return clean(element.querySelector('.ant-radio-wrapper-checked')?.textContent)
+  if (spec.kind === 'radio') {
+    const checked = element.querySelector<HTMLElement>('.ant-radio-wrapper-checked')
+    return checked ? radioOptionText(checked) : ''
+  }
   if (spec.kind === 'select' || spec.kind === 'multiselect' || (spec.kind === 'school' && element.matches('.ant-select'))) return selectionText(element)
   if (spec.kind === 'date_range') {
     const parts = Array.from(element.closest('.ant-picker')?.querySelectorAll<HTMLInputElement>('.ant-picker-input input') || [])
@@ -252,9 +255,14 @@ function currentValue(element: HTMLElement, spec: ItemSpec): string {
   return ''
 }
 
+function radioOptionText(node: HTMLElement): string {
+  const label = node.querySelector<HTMLElement>(':scope > .ant-radio + span, :scope > span:last-child') || node
+  return clean(node.getAttribute('label') || node.getAttribute('title') || label.getAttribute('label') || label.getAttribute('title') || label.textContent)
+}
+
 function radioOptions(element: HTMLElement): PageOption[] {
   return Array.from(element.querySelectorAll<HTMLElement>('.ant-radio-wrapper'))
-    .map(node => clean(node.textContent))
+    .map(radioOptionText)
     .filter(Boolean)
     .map(label => ({ id: label, label, value: label }))
 }
@@ -451,7 +459,17 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       continue
     }
     if (spec.kind === 'select' || spec.kind === 'school' || spec.kind === 'radio') {
-      const target = spec.transform === 'scoreBucket' ? aliasTables.score[fact.text.trim()] : aliasTarget(spec.alias, fact.text)
+      if (spec.transform === 'scoreBucket') {
+        const raw = fact.text.trim()
+        const bucket = field.options.length ? matchRankingBucket(raw, field.options.map(option => option.label)) : undefined
+        if (bucket) {
+          push(field, 'select_option', bucket.value, fact.source, { expected: { text: bucket.value }, recordIndex: field.recordIndex, mappingTier: bucket.tier })
+        } else {
+          push(field, 'select_option', raw, fact.source, { expected: { text: raw }, recordIndex: field.recordIndex })
+        }
+        continue
+      }
+      const target = aliasTarget(spec.alias, fact.text)
       if (!target) continue
       if (spec.kind === 'radio') {
         const option = field.options.find(item => normalizeOptionText(item.label) === normalizeOptionText(target))
@@ -550,7 +568,7 @@ function dropdownFor(trigger: HTMLElement): HTMLElement | undefined {
   const document = documentOf(trigger)
   const rect = trigger.getBoundingClientRect()
   return Array.from(document.querySelectorAll<HTMLElement>('.ant-select-dropdown'))
-    .filter(visible)
+    .filter(node => visible(node) && !node.className.includes('-leave') && ownerWindow(node).getComputedStyle(node).pointerEvents !== 'none')
     .sort((left, right) => Math.abs(left.getBoundingClientRect().top - rect.bottom) - Math.abs(right.getBoundingClientRect().top - rect.bottom))[0]
 }
 
@@ -559,17 +577,18 @@ function optionNodes(dropdown: HTMLElement): HTMLElement[] {
 }
 
 function optionText(node: HTMLElement): string {
-  return clean(node.querySelector('.ant-select-item-option-content')?.textContent || node.textContent)
+  return clean(node.getAttribute('label') || node.getAttribute('title') || node.querySelector('.ant-select-item-option-content')?.textContent || node.textContent)
 }
 
-async function chooseSelect(select: HTMLElement, value: string, signal: AbortSignal) {
+async function chooseSelect(select: HTMLElement, value: string, signal: AbortSignal): Promise<{ label: string; mappingTier?: FillAction['mappingTier'] }> {
   const search = select.querySelector<HTMLInputElement>('.ant-select-selection-search-input')
+  const originalSearch = search?.value || ''
   pointer(search || select.querySelector<HTMLElement>('.ant-select-selector') || select)
   if (!await until(select, () => !!dropdownFor(select), 1600, signal)) throw new Error('popup_not_opened')
   const wanted = normalizeOptionText(value)
-  const matchesNow = () => {
+  const matchesNow = (target = wanted) => {
     const dropdown = dropdownFor(select)
-    return dropdown ? optionNodes(dropdown).filter(node => normalizeOptionText(optionText(node)) === wanted) : []
+    return dropdown ? optionNodes(dropdown).filter(node => normalizeOptionText(optionText(node)) === target) : []
   }
   // A small dictionary renders every option, and a select without label filtering matches nothing once typed.
   await until(select, () => !!dropdownFor(select) && optionNodes(dropdownFor(select)!).length > 0, 900, signal)
@@ -579,24 +598,39 @@ async function chooseSelect(select: HTMLElement, value: string, signal: AbortSig
     await pause(select, 260, signal)
     matches = matchesNow()
   }
+  let mappingTier: FillAction['mappingTier'] | undefined
   if (matches.length !== 1) {
+    if (search && !search.readOnly) typeInto(search, '')
+    await pause(select, 120, signal)
+    const dropdown = dropdownFor(select)
+    const labels = dropdown ? optionNodes(dropdown).map(optionText) : []
+    const bucket = matchRankingBucket(value, labels)
+    if (bucket) {
+      matches = matchesNow(normalizeOptionText(bucket.value))
+      if (matches.length === 1) mappingTier = bucket.tier
+    }
+  }
+  if (matches.length !== 1) {
+    if (search) { try { typeInto(search, originalSearch) } catch { /* best-effort restore */ } }
     closePopups(documentOf(select))
     throw new Error(matches.length ? 'ambiguous_option' : 'page_option_not_found')
   }
+  const label = optionText(matches[0])
+  mappingTier ??= normalizeOptionText(label) === normalizeOptionText(value) ? 'exact' : 'normalized'
   matches[0].scrollIntoView({ block: 'nearest' })
   pointer(matches[0])
   await pause(select, 260, signal)
-  await until(select, () => !dropdownFor(select), 900, signal)
+  if (!await until(select, () => !dropdownFor(select), 1000, signal)) { closePopups(documentOf(select)); throw new Error('popup_not_closed') }
+  return { label, mappingTier }
 }
 
 /** A school outside the dictionary switches the control to a free text input. */
-async function chooseSchool(unit: Unit, value: string, signal: AbortSignal) {
+async function chooseSchool(unit: Unit, value: string, signal: AbortSignal): Promise<{ label: string; mappingTier?: FillAction['mappingTier'] }> {
   const item = unit.item
   const select = item.querySelector<HTMLElement>('.ant-select')
   if (select) {
     try {
-      await chooseSelect(select, value, signal)
-      return
+      return await chooseSelect(select, value, signal)
     } catch (error) {
       if (!(error instanceof Error) || error.message !== 'page_option_not_found') throw error
     }
@@ -609,11 +643,12 @@ async function chooseSchool(unit: Unit, value: string, signal: AbortSignal) {
   const free = item.querySelector<HTMLInputElement>('input.ant-input')!
   nativeWrite(free, value)
   await pause(free, 160, signal)
+  return { label: value }
 }
 
 async function chooseRadio(unit: Unit, value: string, signal: AbortSignal) {
   const choices = Array.from(unit.element.querySelectorAll<HTMLElement>('.ant-radio-wrapper'))
-    .filter(node => normalizeOptionText(clean(node.textContent)) === normalizeOptionText(value))
+    .filter(node => normalizeOptionText(radioOptionText(node)) === normalizeOptionText(value))
   if (choices.length !== 1) throw new Error('page_option_not_found')
   pointer(choices[0])
   await pause(unit.element, 160, signal)
@@ -637,7 +672,8 @@ async function chooseMultiSelect(select: HTMLElement, values: string[], signal: 
     await pause(select, 200, signal)
   }
   closePopups(document)
-  await pause(select, 200, signal)
+  if (!await until(select, () => !dropdownFor(select), 1000, signal)) throw new Error('popup_not_closed')
+  await pause(select, 120, signal)
 }
 
 function pickerInputs(element: HTMLElement): HTMLInputElement[] {
@@ -649,7 +685,7 @@ function pickerDropdownFor(input: HTMLElement): HTMLElement | undefined {
   const document = documentOf(input)
   const rect = input.getBoundingClientRect()
   return Array.from(document.querySelectorAll<HTMLElement>('.ant-picker-dropdown'))
-    .filter(visible)
+    .filter(node => visible(node) && !node.className.includes('-leave') && ownerWindow(node).getComputedStyle(node).pointerEvents !== 'none')
     .sort((left, right) => Math.abs(left.getBoundingClientRect().top - rect.bottom) - Math.abs(right.getBoundingClientRect().top - rect.bottom))[0]
 }
 
@@ -822,6 +858,8 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
   const value = values[0]
   const document = documentOf(unit.element)
+  let verifiedValue: FillAction['value'] | undefined
+  let mappingTier: FillAction['mappingTier'] | undefined
   try {
     if (action.type === 'set_text' && (unit.spec.kind === 'text' || unit.spec.kind === 'textarea')) {
       const element = unit.element as HTMLInputElement | HTMLTextAreaElement
@@ -830,9 +868,13 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     } else if (action.type === 'select_option' && unit.spec.kind === 'multiselect') {
       await chooseMultiSelect(unit.element, values, signal)
     } else if (action.type === 'select_option' && unit.spec.kind === 'select') {
-      await chooseSelect(unit.element, value, signal)
+      const chosen = await chooseSelect(unit.element, value, signal)
+      verifiedValue = chosen.label
+      mappingTier = chosen.mappingTier
     } else if (action.type === 'select_option' && unit.spec.kind === 'school') {
-      await chooseSchool(unit, value, signal)
+      const chosen = await chooseSchool(unit, value, signal)
+      verifiedValue = chosen.label
+      mappingTier = chosen.mappingTier
     } else if (action.type === 'choose_radio' && unit.spec.kind === 'radio') {
       await chooseRadio(unit, value, signal)
     } else if (action.type === 'set_date' && unit.spec.kind === 'date') {
@@ -841,7 +883,11 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
       await chooseDateRange(unit, values, signal)
     } else throw new Error('unsupported_action')
     await pause(unit.element, 160, signal)
-    if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified' }
+    if (verify(root, verifiedValue !== undefined ? { ...action, value: verifiedValue } : action)) {
+      const mappedTier = action.mappingTier && action.mappingTier !== 'exact' ? action.mappingTier : mappingTier ?? action.mappingTier
+      const changedValue = verifiedValue !== undefined && String(verifiedValue) !== String(action.value)
+      return { status: 'filled' as const, verified: true, reason: 'verified', ...(mappedTier && mappedTier !== 'exact' ? { mappingTier: mappedTier } : {}), ...(changedValue ? { verifiedValue } : {}) }
+    }
     closePopups(document)
     return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
   } catch (error) {
@@ -863,17 +909,17 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   const current = currentValue(unit.element, unit.spec)
   if (unit.spec.kind === 'date_range') {
     const inputs = pickerInputs(unit.element)
-    const committed = inputs.every(input => committedDates.has(input))
-    return inputs.length >= 2 && (committed || !pickerDropdownFor(unit.element))
+    return inputs.length >= 2 && !pickerDropdownFor(unit.element)
       && inputs[0].value.trim() === values[0] && inputs[1].value.trim() === (values[1] || '')
   }
   // An open panel means the typed text never committed, so the value must not count as written.
   if (unit.spec.kind === 'date') {
     const input = unit.element instanceof HTMLInputElement ? unit.element : pickerInputs(unit.element)[0]
-    return !!input && current === value && (committedDates.has(input) || !pickerDropdownFor(input))
+    return !!input && current === value && !pickerDropdownFor(input)
   }
   if (unit.spec.kind === 'multiselect') return values.every(part => normalizeOptionText(current).includes(normalizeOptionText(part)))
-  if (unit.spec.kind === 'radio' || unit.spec.kind === 'select' || unit.spec.kind === 'school') return normalizeOptionText(current) === normalizeOptionText(value)
+  if (unit.spec.kind === 'radio' || unit.spec.kind === 'select' || unit.spec.kind === 'school') return normalizeOptionText(current) === normalizeOptionText(value) || sameRankingBucket(value, current)
+  if (unit.spec.kind === 'textarea') return sameConfirmedLines(current, value)
   return current === value
 }
 
@@ -891,5 +937,4 @@ export const kuaishouSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => { blankRecordsByRoot.delete(root) },
 }

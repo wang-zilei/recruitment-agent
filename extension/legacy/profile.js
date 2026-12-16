@@ -59,6 +59,8 @@
       major: confirmedOrText(item.major),
       majorCategory: confirmedOrText(item.majorCategory),
       tutorName: confirmedOrText(item.tutorName),
+      laboratory: confirmedOrText(item.laboratory),
+      labLevel: confirmedOrText(item.labLevel),
       researchDirection: confirmedOrText(item.researchDirection),
       start: item.period ? item.period.start || "" : item.start || "",
       end: item.period ? item.period.end || "" : item.end || "",

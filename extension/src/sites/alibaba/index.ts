@@ -1,6 +1,6 @@
 /** 阿里巴巴校园招聘简历：按记录卡采集结构，用已验证的 Next.js 控件写入器逐字段回读。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageSnapshot, Profile } from '@recruitment/contracts'
-import { groupLabels, isOptionMatch, matchOption, normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { groupLabels, isOptionMatch, joinConfirmedLines, matchOption, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines } from '@recruitment/profile'
 import { labelText, ownerWindow, visible, type ScanRoot } from '../../dom'
 import { forbiddenControl } from '../../safety'
 import type { SiteAdapter } from '../site-adapter'
@@ -78,7 +78,7 @@ const specs: Record<string, Record<string, Spec>> = {
     academy: { label: '所在院系', writer: 'text', path: 'education[].college' },
     majorCategory: { label: '专业类别', writer: 'remote', path: 'education[].majorCategory' },
     major: { label: '专业', writer: 'remote', path: 'education[].major' },
-    laboratory: { label: '实验室', writer: 'unsupported' },
+    laboratory: { label: '实验室', writer: 'remote', path: 'education[].laboratory' },
     tutor: { label: '导师', writer: 'text', path: 'education[].tutorName' },
     gpaScore: { label: 'GPA成绩', writer: 'text', path: 'education[].gpa' },
     hasNationalScholarship: { label: '是否获得国家奖学金', writer: 'unsupported' },
@@ -203,9 +203,11 @@ function selectControlType(select: Element): FieldSnapshot['controlType'] {
 
 /** Next.js 下拉的真实值在 .next-select-values 内，input.value 永远是空串。 */
 function selectValues(select: Element): string[] {
-  const tags = [...select.querySelectorAll('.next-tag-body')].map(node => node.textContent?.trim() || '').filter(Boolean)
+  const tags = [...select.querySelectorAll<HTMLElement>('.next-tag-body')]
+    .map(node => node.getAttribute('label') || node.getAttribute('title') || node.parentElement?.getAttribute('title') || node.textContent?.trim() || '')
+    .filter(Boolean)
   if (tags.length) return tags
-  return [...select.querySelectorAll('.next-select-values em')].map(node => node.getAttribute('title') || node.textContent?.trim() || '').filter(Boolean)
+  return [...select.querySelectorAll('.next-select-values em')].map(node => node.getAttribute('label') || node.getAttribute('title') || node.textContent?.trim() || '').filter(Boolean)
 }
 
 function occupiedValue(unit: Unit): boolean {
@@ -507,10 +509,9 @@ function highestEducationIndex(profile: Profile): number {
 }
 
 function awardLines(profile: Profile, competition: boolean): string {
-  return profile.awards
+  return joinConfirmedLines(profile.awards
     .filter(row => /竞赛/.test(row.type) === competition)
-    .map(row => [row.name, row.level, row.date].filter(Boolean).join(' | '))
-    .join('\n')
+    .map(row => [row.name, row.level, row.date].filter(Boolean).join(' | ')))
 }
 
 /** 记录字段属于哪个重复组；决定是否受「页面卡片数 vs 简历记录数」约束。 */
@@ -626,7 +627,10 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       const match = matchOption(target, field.options)
       // 只接受精确 / 规范化命中，避免模糊命中混入精确成功率。
       if (!isOptionMatch(match) || match.tier === 'fuzzy') continue
-      push(field, 'select_option', match.option.label, fact.source, { confidence: match.score, expected: { text: match.option.label } })
+      push(field, 'select_option', match.option.label, fact.source, {
+        confidence: match.score, expected: { text: match.option.label }, mappingTier: match.tier,
+        ...(match.tier === 'normalized' ? { matchScore: match.score, matchMargin: match.margin } : {}),
+      })
       continue
     }
 
@@ -685,7 +689,7 @@ function openOverlay(document: Document): Element | undefined {
 function optionEntries(overlay: Element | undefined): { node: HTMLElement; label: string }[] {
   if (!overlay) return []
   return [...overlay.querySelectorAll<HTMLElement>('li[role="option"]')]
-    .map(node => ({ node, label: node.getAttribute('title') || node.textContent?.trim() || '' }))
+    .map(node => ({ node, label: node.getAttribute('label') || node.getAttribute('title') || node.textContent?.trim() || '' }))
     .filter(entry => entry.label)
 }
 
@@ -763,7 +767,7 @@ async function writeTextWithRollback(root: ScanRoot, unit: Unit, action: FillAct
     const reason = signal.aborted ? 'operation_cancelled' : 'readback_mismatch'
     const current = resolveUnit(root, action.fieldId)?.element as TextControl | undefined
     if (current?.value === '') return failed(`${reason}:restored`)
-    if (current === element && current.value === value) {
+    if (current === element && (unit.kind === 'textarea' ? sameConfirmedLines(current.value, value) : current.value === value)) {
       try {
         ownDispatch = true
         writeTextNow(element, '')
@@ -903,7 +907,8 @@ function optionMatches(label: string, target: string, region: boolean): boolean 
 }
 
 function verifyUnit(unit: Unit, action: FillAction, region = false): boolean {
-  if (unit.kind === 'text' || unit.kind === 'textarea') return (unit.element as TextControl).value === String(action.value)
+  if (unit.kind === 'textarea') return sameConfirmedLines((unit.element as TextControl).value, String(action.value))
+  if (unit.kind === 'text') return (unit.element as TextControl).value === String(action.value)
   if (unit.kind === 'select') {
     const labels = selectValues(unit.select!)
     const targets = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
@@ -973,7 +978,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
       await writeCheckbox(unit, String(action.value) === 'true', signal)
     } else return failed('unsupported_control')
     if (signal.aborted) return failed('operation_cancelled')
-    if (verifyUnit(unit, action, !!spec.region)) return filled()
+    if (verifyUnit(unit, action, !!spec.region)) return { ...filled(), ...(action.mappingTier && action.mappingTier !== 'exact' ? { mappingTier: action.mappingTier } : {}) }
     const reason = signal.aborted ? 'operation_cancelled' : 'readback_mismatch'
     const restored = await restoreUnit(unit, signal).catch(() => false)
     return restored ? failed(`${reason}:restored`) : blocked(`${reason}:rollback_unverified`)

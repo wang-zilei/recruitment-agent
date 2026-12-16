@@ -1,5 +1,17 @@
 # Demo 验收记录
 
+## 2026-12-17 跨平台范式全盘回归（扩展 0.2.44）
+
+按 Guidance 的近期范式回查共享计划、北森、飞书、大易、Moka、13 个公司适配器和通用层，修复单平台已经处理、其他入口仍缺失的能力；本轮证据为脱敏 Fixture 与单元回归，不等同真实招聘页字段级验收。
+
+1. 全量校验：`npm run check` 通过；类型检查通过，Guidance 检查通过（status 47/50 行，overview 78/80 行，13 个公司适配器、15 条路由），395/395 项测试通过，三端构建通过，仓库 JSON 校验通过。扩展版本 `0.2.44`，`manifest.json`、`package.json`、`package-lock.json`、`client.ts` 和 `extension/dist/manifest.json` 一致。
+2. 共享映射：排名统一用 `matchRankingBucket`/`sameRankingBucket` 按页面实际候选向上保守归并；服务端非通用计划改用共享别名和排名规则，`fallback_other` 与 `normalized` 分开记录；新增服务端 Moka 排名、超最高档兜底和原始值证据回归，执行阶段不会再把已改写的页面值重记成 `exact`。
+3. 通用层与 ATS：通用层新增只读日期三级面板与跨年代选择回归；可自定义 AutoComplete 在无候选时先写后连续回读，纯候选控件清空后保持人工；单文本框按行严格回读；北森、飞书、大易、Moka补齐真实占用态、选项 `label/title`、排名档位、可自定义回读、多行文本和失败边界。
+4. 公司适配器：阿里巴巴补实验室与多行奖励、蚂蚁补排名与保研、百度补排名/自动完成/只读日期、字节补实验室与日期过滤、携程补排名与学校自定义、京东 legacy 补实验室与排名、快手补排名/实验室/日期、美团补排名与选项属性、网易补排名与日期关闭、拼多多补多条奖励/论文与草稿、平安补草稿与映射证据、腾讯补实验室与排名、小红书沿用并统一选项与多行规则。
+5. 失败与状态：共享执行器对残留选择器/日期弹层只隔离后续点击和增栏，纯写入继续；真实模态弹窗或适配器明确 `blocked` 才停止整轮；Moka 不再因页面残留弹层整轮停摆，新增 `extension/test/moka.test.ts` 验证。网站适配器在字段、记录组和整页之间保持分级失败；采集后不再调用 `dispose` 清空保存状态，拼多多和平安草稿标记跨采集/重规划保留。
+6. 新增或补强的重点回归：`server/test/planner.test.ts`、`extension/test/moka.test.ts`、`extension/test/element-ui-controls.test.ts`、`extension/test/pdd.test.ts`、`extension/test/pingan.test.ts`、`extension/test/dayee.test.ts`、`extension/test/meituan.test.ts` 和 `extension/test/platforms.test.ts`。
+7. 真实页验收边界：本轮没有新的授权目标网址，未运行 `node scripts/auto-verify.mjs <目标网址>` 的真实 Chrome 字段级验收；以上结果不计作 B 级实站证据。后续需在北森、飞书、大易、Moka 及目标公司适配器页面分别补齐必填未填、页面校验错误和逐字段 `status/reason` 记录。
+
 ## 2026-12-16 拼多多简历维护页真实页复验（扩展 0.2.41）
 
 拼多多收敛为简历维护页单一适配器后，已在用户登录的真实 Chromium 页面完成字段级复验。

@@ -1,6 +1,6 @@
 /** 蚂蚁集团校招投递页：意向门控、Ant Design 4 简历编辑态写入与逐字段回读；不保存、不投递、不上传、不勾选条款。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { joinConfirmedLines, matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { controlDisabled, nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -153,7 +153,7 @@ const sections: SectionSpec[] = [
       { key: 'tutor', label: '导师', kind: 'text', path: 'education[].tutorName', maxLength: 20 },
       { key: 'laboratory', label: '实验室', kind: 'text', path: 'education[].laboratory', maxLength: 100 },
       { key: 'researchField', label: '研究方向', kind: 'text', path: 'education[].researchDirection', maxLength: 200 },
-      { key: 'isRecommended', label: '该学历是否保送', kind: 'select', manualReason: 'no_profile_source', options: yesNoOptions },
+      { key: 'isRecommended', label: '该学历是否保送', kind: 'select', path: 'education[].postgraduateRecommendation', options: yesNoOptions },
       { key: 'hasNationalScholarship', label: '是否获得国家奖学金', kind: 'select', transform: 'nationalScholarship', options: yesNoOptions },
     ],
   },
@@ -359,7 +359,7 @@ function unitInRecord(record: HTMLElement, spec: ItemSpec): { item: HTMLElement;
 
 function selectValues(element: HTMLElement): string[] {
   return [...element.querySelectorAll<HTMLElement>('.ant-select-selection-item, .ant-select-selection-selected-value')]
-    .map(node => clean(node.getAttribute('title') || node.textContent)).filter(Boolean)
+    .map(node => clean(node.getAttribute('label') || node.getAttribute('title') || node.textContent)).filter(Boolean)
 }
 
 function pickerInputs(element: HTMLElement): HTMLInputElement[] {
@@ -618,17 +618,12 @@ function mapDegree(value: string): { value: string; tier: FillAction['mappingTie
   return undefined
 }
 
-function mapRanking(value: string): { value: string; tier: FillAction['mappingTier'] } {
-  const key = normalizeOptionText(value)
-  const exactAliases: Array<[string, string[]]> = [
-    ['前5%', ['前5%', '5%', 'top5%', '前5%以内']], ['前10%', ['前10%', '10%', 'top10%', '前10%以内']],
-    ['前20%', ['前20%', '20%', 'top20%', '前20%以内']], ['前30%', ['前30%', '30%', 'top30%', '前30%以内']],
-    ['前50%', ['前50%', '50%', 'top50%', '前50%以内']], ['其他', ['其他', '其它']],
-  ]
-  for (const [label, values] of exactAliases) {
-    if (values.some(item => normalizeOptionText(item) === key)) return { value: label, tier: normalizeOptionText(value) === normalizeOptionText(label) ? 'exact' : 'normalized' }
-  }
-  return { value: '其他', tier: 'fallback_other' }
+function mapRanking(value: string, field: FieldSnapshot): { value: string; tier: FillAction['mappingTier'] } | undefined {
+  const labels = field.options.length ? field.options.map(option => option.label) : rankingOptions.map(option => option.label)
+  const bucket = matchRankingBucket(value, labels)
+  if (!bucket) return undefined
+  if (field.options.length && !field.options.some(option => normalizeOptionText(option.label) === normalizeOptionText(bucket.value))) return undefined
+  return { value: bucket.value, tier: bucket.tier }
 }
 
 function mapLanguageName(value: string): string | undefined {
@@ -666,13 +661,13 @@ function competitionAward(award: Profile['awards'][number]): boolean {
 }
 
 function awardLines(awards: Profile['awards']): string {
-  return awards.flatMap(award => {
+  return joinConfirmedLines(awards.flatMap(award => {
     const head = clean(award.name) || clean(award.type)
     if (!head) return []
     const meta = [clean(award.level), clean(award.date)].filter(Boolean).join('，')
     const description = clean(award.description)
     return [`${head}${meta ? `（${meta}）` : ''}${description ? `：${description}` : ''}`]
-  }).join('\n')
+  }))
 }
 
 function portfolioPlatform(value: string): { url: string; platform: string } | undefined {
@@ -832,6 +827,15 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, fie
       return { value: checked.text, source: { type: 'profile', path: 'portfolio[].url', ...(row.row.id ? { recordIds: [row.row.id] } : {}) } }
     }
   }
+  if (section.key === 'education' && spec.key === 'isRecommended') {
+    const fact = factText(profile, 'education[].postgraduateRecommendation', index)
+    if (!fact) return { reason: 'missing_confirmed_fact' }
+    const text = clean(fact.text)
+    const target = /^(?:是|有|true|yes|y)$/i.test(text) ? '是' : /^(?:否|无|false|no|n)$/i.test(text) ? '否' : undefined
+    if (!target) return { reason: 'page_option_not_found' }
+    if (field.options.length && !field.options.some(option => same(option.label, target))) return { reason: 'page_option_not_found' }
+    return { value: target, source: fact.source, mappingTier: same(text, target) ? 'exact' : 'normalized' }
+  }
   if (spec.transform === 'nationality') {
     const fact = factText(profile, 'basic.nationality')
     if (!fact) return { reason: 'missing_confirmed_fact' }
@@ -851,8 +855,8 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, fie
   if (spec.transform === 'ranking') {
     const fact = factText(profile, 'education[].majorRanking', index)
     if (!fact) return { reason: 'missing_confirmed_fact' }
-    const target = mapRanking(fact.text)
-    if (field.options.length && !field.options.some(option => same(option.label, target.value))) return { reason: 'page_option_not_found' }
+    const target = mapRanking(fact.text, field)
+    if (!target) return { reason: 'page_option_not_found' }
     return { value: target.value, source: fact.source, mappingTier: target.tier }
   }
   if (spec.transform === 'gpaScore' || spec.transform === 'gpaTotal') {
@@ -1151,7 +1155,7 @@ async function openSelect(shell: HTMLElement, signal: AbortSignal): Promise<{ po
 }
 
 function optionText(option: HTMLElement): string {
-  return clean(option.getAttribute('title') || option.textContent)
+  return clean(option.getAttribute('label') || option.getAttribute('title') || option.textContent)
 }
 
 async function findOption(popup: HTMLElement, predicate: (text: string, option: HTMLElement) => boolean, signal: AbortSignal): Promise<HTMLElement | undefined> {
@@ -1456,7 +1460,7 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   }
   if (unit.spec.kind === 'select') {
     const current = currentValue(unit.element, unit.spec)
-    return same(current, values[0])
+    return same(current, values[0]) || sameRankingBucket(values[0], current)
   }
   if (unit.spec.kind === 'region') {
     const province = stripAdministrativeSuffix(values.length >= 2 ? values[0] : '')
@@ -1469,6 +1473,7 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     const current = currentValue(unit.element, unit.spec).trim()
     return current !== '' && Number(current) === Number(values[0])
   }
+  if (unit.spec.kind === 'textarea') return sameConfirmedLines(currentValue(unit.element, unit.spec), values[0])
   return currentValue(unit.element, unit.spec) === values[0]
 }
 
@@ -1488,5 +1493,4 @@ export const antgroupSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => { writableRecordsByRoot.delete(root) },
 }
