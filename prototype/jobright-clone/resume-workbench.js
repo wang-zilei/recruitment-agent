@@ -1003,7 +1003,7 @@ function renderModule(group) {
     body = renderFieldRows(FIELDS.basic, "basic", 0, resume.profile.basic);
   } else if (group.id === "selfEvaluation") {
     const value = resume.profile.selfEvaluation || "";
-    body = `<div class="self-eval-card">${renderFieldRows(FIELDS.selfEvaluation, "selfEvaluation", 0)}<span class="char-count" id="self-eval-count">${value.length} / 12000</span></div>`;
+    body = `<div class="self-eval-card"><textarea id="field-selfEvaluation-selfEvaluation-0" aria-label="自我评价" data-field-group="selfEvaluation" data-field-key="selfEvaluation" data-record-index="0" placeholder="请输入自我评价">${escapeHTML(value)}</textarea></div>`;
   } else {
     const records = resume.profile[group.id] || [];
     body = records.length
@@ -1710,10 +1710,6 @@ document.addEventListener("input", (event) => {
     const key = target.dataset.fieldKey;
     const index = Number(target.dataset.recordIndex || 0);
     setValue(group, key, target.value, index);
-    if (group === "selfEvaluation") {
-      const counter = $("#self-eval-count");
-      if (counter) counter.textContent = `${target.value.length} / 12000`;
-    }
     updateChrome();
     return;
   }

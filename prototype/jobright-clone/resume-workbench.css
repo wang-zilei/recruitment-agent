@@ -638,6 +638,7 @@ svg {
 
 .form-field input,
 .form-field textarea,
+.self-eval-card textarea,
 .upload-name-field input,
 .small-modal input {
   width: 100%;
@@ -662,10 +663,12 @@ svg {
 
 .form-field input:hover,
 .form-field textarea:hover,
+.self-eval-card textarea:hover,
 .ui-select-trigger:hover:not(:disabled) { border-color: var(--field-border-hover); background: var(--field-hover); }
 
 .form-field input:focus,
 .form-field textarea:focus,
+.self-eval-card textarea:focus,
 .upload-name-field input:focus,
 .small-modal input:focus {
   background: #ffffff;
@@ -674,7 +677,8 @@ svg {
 }
 
 .form-field input::placeholder,
-.form-field textarea::placeholder { color: #939b96; }
+.form-field textarea::placeholder,
+.self-eval-card textarea::placeholder { color: #939b96; }
 
 .form-field input[type="number"] { font-variant-numeric: tabular-nums; }
 .form-field input[type="number"]::-webkit-inner-spin-button,
@@ -882,8 +886,7 @@ svg {
 .empty-module h3 { margin: 10px 0 14px; font-size: 12.5px; font-weight: 650; color: var(--ink-soft); }
 
 .self-eval-card { position: relative; }
-.self-eval-card textarea { min-height: 150px; padding-bottom: 24px; line-height: 1.65; }
-.char-count { position: absolute; right: 10px; bottom: 8px; color: var(--muted-2); font-size: 8px; }
+.self-eval-card textarea { width: 100%; min-height: 168px; padding: 11px 12px; line-height: 1.7; resize: vertical; }
 
 /* 底部操作条 */
 .save-bar {
