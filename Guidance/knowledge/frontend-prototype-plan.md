@@ -1,14 +1,14 @@
-# 前端原型子项目计划
+# FastApply 前端原型子项目计划
 
 更新时间：2026-12-16
 
 ## 定位
 
-`prototype/jobright-clone/` 是独立的前端交互原型子项目，用于验证产品信息架构、界面视觉和核心交互。它不是正式 `web/` 的实现基线，也不接入真实账号、服务端或插件执行链路。
+产品英文名为 **FastApply**，中文名为「简历小填填」；`prototype/fastapply/` 是独立的前端交互原型子项目，用于验证产品信息架构、界面视觉和核心交互。它不是正式 `web/` 的实现基线，也不接入真实账号、服务端或插件执行链路。早期参考 Jobright 时曾使用目录名 `prototype/jobright-clone/`，现已更名并仅保留历史来源说明。
 
 ## 当前状态
 
-- 入口：`prototype/jobright-clone/index.html`，原生 HTML、CSS、JavaScript，无构建依赖，可直接本地打开。
+- 入口：`prototype/fastapply/index.html`，原生 HTML、CSS、JavaScript，无构建依赖，可直接本地打开。
 - 四个模块：推荐岗位、简历管理、秒投插件、设置；岗位推荐、插件和设置保持既有设计。
 - 岗位推荐：5 条公开来源岗位样例，包含筛选、搜索、收藏、岗位卡片和右侧常驻详情；右侧只提供官网入口，不自动投递。
 - 简历管理：通过 `resume-workbench.html` 独立 iframe 挂载 `resume-workbench.css/js` 与 `profile-data.js`；13 个 Web 分组、116 个字段已按正式 Web 源码对齐，支持多简历、上传解析、左右紧凑布局、白灰分层、可搜索自绘下拉、省市区级联和自我评价单文本框；冗余说明与「敏感」标记已移除。相关提交 `3300ba8`、`678a8c8`、`6fb3f65`。
@@ -32,7 +32,7 @@
 
 ## 相关文件
 
-- `prototype/jobright-clone/NOTES.md`：现有原型记录与验证。
-- `prototype/jobright-clone/resume-workbench.html` / `.css` / `.js`：简历管理独立工作台。
-- `prototype/jobright-clone/profile-data.js`：同步自正式 Web 的行政区划、国籍、专业类别、技能和语言证书数据。
+- `prototype/fastapply/NOTES.md`：现有原型记录与验证。
+- `prototype/fastapply/resume-workbench.html` / `.css` / `.js`：简历管理独立工作台。
+- `prototype/fastapply/profile-data.js`：同步自正式 Web 的行政区划、国籍、专业类别、技能和语言证书数据。
 - `Guidance/knowledge/job-recommendation-ui-brief.md`：岗位推荐页早期设计边界，已标注为历史输入。
