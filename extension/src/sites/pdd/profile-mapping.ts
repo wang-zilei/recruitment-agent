@@ -1,6 +1,6 @@
 /** 拼多多两页共用的字段规格与资料映射；页面差异只在区块定位与保存语义。 */
 import type { FillAction, Profile, RepeatableKey } from '@recruitment/contracts'
-import { projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { matchRankingBucket, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
 import { clean, same, type ControlKind } from './shared'
 
 export type { ControlKind }
@@ -137,7 +137,7 @@ export function joinedList(rows: Array<Record<string, unknown>>, keys: string[],
   return parts.join('；').slice(0, limit)
 }
 
-export function mappedValue(profile: Profile, section: MappingSection, spec: ItemSpec, recordIndex: number): { value: string | string[]; source: FillAction['source']; reason?: string } | undefined {
+export function mappedValue(profile: Profile, section: MappingSection, spec: ItemSpec, recordIndex: number): { value: string | string[]; source: FillAction['source']; reason?: string; mappingTier?: FillAction['mappingTier'] } | undefined {
   const row = section.mode === 'records' ? rowsFor(profile, section)[recordIndex]?.row : undefined
   const sourceOf = (path: string, inputPaths?: string[]): FillAction['source'] => ({ type: inputPaths ? 'derived' : 'profile', path, ...(inputPaths ? { inputPaths } : {}) })
   if (spec.field === '__awards') {
@@ -184,6 +184,10 @@ export function mappedValue(profile: Profile, section: MappingSection, spec: Ite
   }
   if (spec.transform) {
     const raw = spec.field === 'ranking' ? clean(String(row.classRanking || row.majorRanking || row.ranking || '')) : clean(String(row[spec.field || ''] || ''))
+    if (spec.transform === 'scoreRank') {
+      const ranking = matchRankingBucket(raw, ['top10%', 'top30%', 'top50%', '其他'])
+      if (ranking) return { value: ranking.value, source: sourceOf(`${section.canonicalGroup}[].${spec.field}`), mappingTier: ranking.tier }
+    }
     const mapped = mapAlias(spec.transform, raw)
     return mapped ? { value: mapped, source: sourceOf(`${section.canonicalGroup}[].${spec.field}`) } : { value: '', source: sourceOf(`${section.canonicalGroup}[].${spec.field}`), reason: 'page_option_not_found' }
   }

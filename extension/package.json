@@ -1,6 +1,6 @@
 {
   "name": "@recruitment/extension",
-  "version": "0.2.37",
+  "version": "0.2.41",
   "private": true,
   "type": "module",
   "scripts": {

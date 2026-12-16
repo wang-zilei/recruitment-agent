@@ -111,6 +111,22 @@ export function siteFieldFailureContinues(routeWritable: boolean, actionType: Fi
   return routeWritable && actionType !== 'add_record'
 }
 
+/** 记录保存或增栏会重排 DOM；已回读且进入展示态的值不能因旧节点消失被改判失败。 */
+export function reconcileFinalFieldResult(input: {
+  result: FieldResult
+  action?: FillAction
+  currentField?: PageSnapshot['fields'][number]
+  canVerify: boolean
+  verify: () => boolean
+}): FieldResult {
+  const { result, action, currentField, canVerify, verify } = input
+  if (!action) return result
+  if (result.status === 'filled' && result.verified) {
+    if (currentField?.occupied || action.type === 'add_record' || action.type === 'save_record') return result
+  }
+  return !canVerify || !verify() ? { ...result, status: 'failed' as const, verified: false, reason: 'readback_changed_after_write' } : result
+}
+
 
 export class RecruitmentRuntime {
   captureEngine: PageCapture
@@ -793,10 +809,16 @@ export class RecruitmentRuntime {
         }
       }
       blocked ??= pendingRecordSaveGroup(snapshot, plan)
-      const final = results.map(result => {
-        const action = verified.get(result.actionId)
-        return action && (!canWrite() || !adapter.verify(this.root, action)) ? { ...result, status: 'failed' as const, verified: false, reason: 'readback_changed_after_write' } : result
-      })
+      const final = results.map(result => reconcileFinalFieldResult({
+        result,
+        action: verified.get(result.actionId),
+        currentField: fields.get(result.fieldId),
+        canVerify: canWrite(),
+        verify: () => {
+          const action = verified.get(result.actionId)
+          return !!action && adapter.verify(this.root, action)
+        },
+      }))
       stepResults = final
       stepSnapshot = snapshot
       stepBlocked = blocked

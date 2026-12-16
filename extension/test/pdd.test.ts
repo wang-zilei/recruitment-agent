@@ -4,9 +4,10 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
-import { fieldSnapshotSchema, pageSnapshotSchema, profileSchema, type FieldSnapshot, type PageSnapshot, type Profile } from '@recruitment/contracts'
+import { fieldSnapshotSchema, pageSnapshotSchema, profileSchema, type FieldResult, type FieldSnapshot, type FillAction, type PageSnapshot, type Profile } from '@recruitment/contracts'
 import { fullCoverageProfile } from '../../tests/support/fullProfile'
 import { retiredCompanyRoute } from '../src/form-router'
+import { reconcileFinalFieldResult } from '../src/runtime'
 import { pddSiteAdapter } from '../src/sites/pdd'
 
 const url = 'https://careers.pddglobalhr.com/campus/personal-center/resume-detail'
@@ -15,6 +16,25 @@ test('拼多多只保留简历维护页，岗位投递页显式停止且不进�
   assert.equal(retiredCompanyRoute('https://careers.pddglobalhr.com/campus/resume-apply'), 'site_pdd_apply')
   assert.equal(retiredCompanyRoute('https://careers.pddglobalhr.com/campus/resume-apply/'), 'site_pdd_apply')
   assert.equal(retiredCompanyRoute(url), undefined)
+  // Runtime 每次 capture 后都会调用 dispose；拼多多不能在这里清掉本轮记录保存状态。
+  assert.equal(pddSiteAdapter.dispose, undefined)
+})
+
+test('记录保存后旧字段按展示态保留，不被最终回读改判失败', () => {
+  const result: FieldResult = { actionId: 'set:school', fieldId: 'pdd:education:0:school', status: 'filled', verified: true, reason: 'verified' }
+  const action: FillAction = {
+    actionId: 'set:school', fieldId: 'pdd:education:0:school', type: 'set_text', value: 'TEST_SCHOOL',
+    source: { type: 'profile', path: 'education[].school' }, confidence: 1, recordIndex: 0,
+  }
+  const savedField: FieldSnapshot = fieldSnapshotSchema.parse({
+    fieldId: 'pdd:education:0:school', sectionId: 'education', recordIndex: 0, label: '学校名称', controlType: 'readonly',
+    placeholder: '', name: 'school', ariaLabel: '', currentValue: '', occupied: true, options: [], editable: false, framePath: [], sensitive: false,
+  })
+  assert.deepEqual(reconcileFinalFieldResult({ result, action, currentField: savedField, canVerify: true, verify: () => false }), result)
+  assert.equal(reconcileFinalFieldResult({ result, action, currentField: { ...savedField, occupied: false, editable: true }, canVerify: true, verify: () => false }).status, 'failed')
+  const addResult: FieldResult = { actionId: 'add', fieldId: 'pdd:add:education', status: 'filled', verified: true, reason: 'verified' }
+  const addAction: FillAction = { ...action, actionId: 'add', fieldId: 'pdd:add:education', type: 'add_record', value: '' }
+  assert.deepEqual(reconcileFinalFieldResult({ result: addResult, action: addAction, canVerify: true, verify: () => false }), addResult)
 })
 
 function profile(): Profile {
@@ -190,6 +210,47 @@ test('拼多多教育条件必填项从 Web 确认资料取值', async () => {
     assert.ok(output.includes('select_option:pdd:education:0:hasDeparture:是'))
     assert.ok(output.includes('select_option:pdd:education:0:hasOffline:是'))
     assert.ok(output.includes('select_option:pdd:education:0:offlineDuration:1-6个月'))
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多适配器草稿跨 runtime 保留保存资格', async () => {
+  const { browser, target } = await runFixture('?state=edu-edit&expand=1')
+  try {
+    await target.evaluate(() => localStorage.setItem('pdd:adapter-draft:education:0', '1'))
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, fullCoverageProfile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, facts)
+      return {
+        marker: snapshot.fields.find(field => field.fieldId === 'pdd:education:0:save')?.evidence?.controlSignals.includes('pdd:adapter_draft'),
+        save: plan.actions.some(action => action.type === 'save_record' && action.fieldId === 'pdd:education:0:save'),
+      }
+    })
+    assert.deepEqual(output, { marker: true, save: true })
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多连续成绩排名向覆盖档位保守归并', async () => {
+  const { browser, target } = await runFixture('?state=edu-edit')
+  try {
+    await target.evaluate(facts => {
+      const value = structuredClone(facts) as Profile
+      value.education[0].ranking = '前15%'
+      ;(window as unknown as { __PROFILE__: unknown }).__PROFILE__ = value
+    }, profile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      const action = site.plan(site.capture(document), facts).actions.find(item => item.fieldId === 'pdd:education:0:rank')
+      return action && { value: action.value, mappingTier: action.mappingTier }
+    })
+    assert.deepEqual(output, { value: 'top30%', mappingTier: 'normalized' })
   } finally {
     await browser.close()
   }

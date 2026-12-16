@@ -1,7 +1,7 @@
 /** 拼多多校园招聘简历页：antd v4 + rocket 混合控件按记录采集与保存；不执行上传、门控切换、删除与任何提交。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
 import { normalizeOptionText } from '@recruitment/profile'
-import { nativeWrite, visible, type ScanRoot } from '../../dom'
+import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import { antSelectValue, chooseAntSelect, chooseCascader, chooseMonth, chooseRadio, chooseRocketSelect, clean, closePopups, controlDisabled, controlOf, controlTypeOf, currentValue, documentOf, evidence, pause, pointer, rocketSelectValues, rowElements, rowLabel, rowRequired, same, scopeOf, until } from './shared'
 import { basicFact, highestEducation, joinedList, mapAlias, mappedValue, rowsFor, sectionItems, type ItemSpec, type MappingSection, type RowEntry, type Transform } from './profile-mapping'
 import type { SiteAdapter } from '../site-adapter'
@@ -14,6 +14,7 @@ const addPrefix = 'pdd:add'
 const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
 /** 本轮写过的记录范围；重规划时字段已全部占用，保存动作必须靠它保留。 */
 const pendingSaveRecords = new Set<string>()
+const draftStoragePrefix = 'pdd:adapter-draft'
 
 /** antd 月面板用中文月份名，真实页面没有「9月」这种写法。 */
 
@@ -76,6 +77,23 @@ function writableRecords(root: ScanRoot): Set<string> {
   const created = new Set<string>()
   writableRecordsByRoot.set(root, created)
   return created
+}
+
+function draftKey(section: SectionSpec, recordIndex: number): string {
+  return `${draftStoragePrefix}:${section.key}:${recordIndex}`
+}
+
+/** 适配器创建的未保存记录跨 runtime 仍可继续保存；只存布尔标记，不存页面值。 */
+function hasDraftMarker(root: ScanRoot, section: SectionSpec, recordIndex: number): boolean {
+  try { return ownerWindow(root).localStorage.getItem(draftKey(section, recordIndex)) === '1' } catch { return false }
+}
+
+function markDraft(root: ScanRoot, section: SectionSpec, recordIndex: number) {
+  try { ownerWindow(root).localStorage.setItem(draftKey(section, recordIndex), '1') } catch { /* state remains in memory */ }
+}
+
+function clearDraft(root: ScanRoot, section: SectionSpec, recordIndex: number) {
+  try { ownerWindow(root).localStorage.removeItem(draftKey(section, recordIndex)) } catch { /* no-op */ }
 }
 
 function sectionRoot(root: ScanRoot, section: SectionSpec): HTMLElement | undefined {
@@ -192,6 +210,8 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
       const scope = section.mode === 'records' ? record : container
       const editing = section.mode === 'records' ? recordEditing(record) : !!saveControl(container, section)
       const recordKey = `${section.key}:${recordIndex}`
+      const adapterDraft = section.mode === 'records' && (writable.has(recordKey) || hasDraftMarker(root, section, recordIndex))
+      if (adapterDraft) writable.add(recordKey)
       // 单记录区块未进入编辑态时只暴露结构入口，避免把展示态文本误报成人工字段。
       if (section.mode === 'single' && !editing) continue
       if (section.mode === 'records' && !editing) {
@@ -240,7 +260,8 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
         fields.push({
           fieldId: `pdd:${section.key}:${recordIndex}:save`, sectionId: section.key, recordIndex, label: '保存',
           controlType: 'text', placeholder: '', name: 'save', ariaLabel: '', required: false, currentValue: '', occupied: false,
-          options: [], editable: true, framePath: [], sensitive: false, semanticRole: 'save_record', evidence: evidence('保存', ['pdd:save_record']),
+          options: [], editable: true, framePath: [], sensitive: false, semanticRole: 'save_record',
+          evidence: evidence('保存', ['pdd:save_record', ...(adapterDraft ? ['pdd:adapter_draft'] : [])]),
         })
       }
     }
@@ -268,10 +289,10 @@ function capture(root: ScanRoot): PageSnapshot {
   }
 }
 
-function push(actions: FillAction[], field: FieldSnapshot, type: FillAction['type'], value: string | string[], source: FillAction['source'], expected?: string) {
+function push(actions: FillAction[], field: FieldSnapshot, type: FillAction['type'], value: string | string[], source: FillAction['source'], expected?: string, mappingTier?: FillAction['mappingTier']) {
   actions.push({
     actionId: `${type}:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 1,
-    recordIndex: field.recordIndex, ...(expected ? { expected: { text: expected } } : {}),
+    recordIndex: field.recordIndex, ...(expected ? { expected: { text: expected } } : {}), ...(mappingTier ? { mappingTier } : {}),
   })
 }
 
@@ -313,11 +334,11 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     if (spec.kind === 'text' || spec.kind === 'textarea') {
       if (spec.maxLength && text.length > spec.maxLength) { manual(field, 'value_too_long'); if (field.required) blockedScopes.add(scopeKey); continue }
       if (spec.kind !== 'textarea' && /[\r\n]/.test(text)) { manual(field, 'unsupported_control'); if (field.required) blockedScopes.add(scopeKey); continue }
-      push(actions, field, 'set_text', mapped.value, mapped.source, text)
-    } else if (spec.kind === 'month') push(actions, field, 'set_date', mapped.value, mapped.source, text)
-    else if (spec.kind === 'radio') push(actions, field, 'choose_radio', mapped.value, mapped.source, text)
-    else if (spec.kind === 'cascader') push(actions, field, 'select_option', mapped.value, mapped.source, Array.isArray(mapped.value) ? mapped.value.join('/') : text)
-    else push(actions, field, 'select_option', mapped.value, mapped.source, text)
+      push(actions, field, 'set_text', mapped.value, mapped.source, text, mapped.mappingTier)
+    } else if (spec.kind === 'month') push(actions, field, 'set_date', mapped.value, mapped.source, text, mapped.mappingTier)
+    else if (spec.kind === 'radio') push(actions, field, 'choose_radio', mapped.value, mapped.source, text, mapped.mappingTier)
+    else if (spec.kind === 'cascader') push(actions, field, 'select_option', mapped.value, mapped.source, Array.isArray(mapped.value) ? mapped.value.join('/') : text, mapped.mappingTier)
+    else push(actions, field, 'select_option', mapped.value, mapped.source, text, mapped.mappingTier)
     plannedScopes.add(scopeKey)
     pendingSaveRecords.add(scopeKey)
   }
@@ -325,7 +346,8 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     if (field.semanticRole !== 'save_record') continue
     const scopeKey = `${field.sectionId}:${field.recordIndex}`
     // 只要本轮写过且必填全部可解就保存；字段写完后重规划不再产出写入动作，必须靠 pendingSaveRecords 保留。
-    if (!pendingSaveRecords.has(scopeKey) || blockedScopes.has(scopeKey)) continue
+    const adapterDraft = field.evidence?.controlSignals.includes('pdd:adapter_draft')
+    if ((!pendingSaveRecords.has(scopeKey) && !adapterDraft) || blockedScopes.has(scopeKey)) continue
     actions.push({
       actionId: `save:${field.fieldId}`, fieldId: field.fieldId, type: 'save_record', value: '',
       source: { type: 'rule' }, confidence: 1, recordIndex: field.recordIndex, groupId: `pdd:${field.sectionId}`,
@@ -406,7 +428,10 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
     return !hadSave && !!saveControl(container, section)
   }, 3000, signal)
   if (!changed) return { status: 'failed' as const, verified: false, reason: 'record_not_added' }
-  if (section.mode === 'records') writableRecords(root).add(`${section.key}:${before}`)
+  if (section.mode === 'records') {
+    writableRecords(root).add(`${section.key}:${before}`)
+    markDraft(root, section, before)
+  }
   await pause(button, 200, signal)
   return { status: 'filled' as const, verified: true, reason: 'verified' }
 }
@@ -432,6 +457,7 @@ async function saveRecord(root: ScanRoot, action: FillAction, signal: AbortSigna
   }, 4500, signal)
   if (!saved) return { status: 'failed' as const, verified: false, reason: 'record_not_saved' }
   pendingSaveRecords.delete(`${sectionKey}:${recordIndex}`)
+  clearDraft(root, section, recordIndex)
   await pause(button, 280, signal)
   return { status: 'filled' as const, verified: true, reason: 'verified' }
 }
@@ -522,5 +548,4 @@ export const pddSiteAdapter: SiteAdapter = {
   plan,
   execute,
   verify,
-  dispose: root => { writableRecordsByRoot.delete(root); pendingSaveRecords.clear() },
 }
