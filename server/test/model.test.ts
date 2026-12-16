@@ -3,9 +3,70 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { ModelGateway } from '../src/model.js'
-import { analyze, plan } from '../src/planner.js'
+import { analyze, plan, reuseGenericMappings } from '../src/planner.js'
 import { testProfile } from '../../tests/support/profile'
 import { field, harness, snapshot } from './helpers.js'
+import { planOffline } from '../../extension/src/planner'
+
+test('通用页的模型映射保留诊断证据，敏感、跨组或低置信字段不产生执行动作', async t => {
+  const fields = [
+    { fieldId: 'authorization', canonicalPath: 'basic.fullName' },
+    { fieldId: 'alien', canonicalPath: 'work[].role' },
+    { fieldId: 'uncertain', canonicalPath: 'basic.fullName', confidence: 0.3 },
+  ]
+  const h = await harness(t, { unknownFormFallback: true, model: {
+    baseUrl: 'https://model.invalid', key: 'test', name: 'fixture',
+    fetch: async () => Response.json({ choices: [{ message: { content: JSON.stringify({ fields }) } }] }),
+  } })
+  const page = snapshot([field('authorization', '工作授权'), field('alien', '其他条目'), field('uncertain', '待核对项目')])
+  page.page.platform = 'generic'
+  const ready = await h.ready(page)
+  assert.deepEqual(ready.model.fields.map(mapping => mapping.mappingTier), ['model', 'model', 'model'])
+  assert.deepEqual(ready.plan.actions, [])
+  assert.deepEqual(ready.plan.manualFields.map(item => item.reason), ['mapping_conflict', 'mapping_conflict', 'low_confidence'])
+  const next = analyze(page)
+  assert.equal(reuseGenericMappings(page, next, page, ready.model), 0)
+})
+
+test('重规划不跨页面、不覆盖当前规则、不继承含糊的记录模板或已变更的控件', () => {
+  const alias = (index: number) => field(`f${index}`, '学府信息', { sectionId: 'education', recordIndex: index, name: `edu[${index}].alias` })
+  const page = snapshot([alias(0), alias(1)])
+  page.page.platform = 'generic'
+  page.sections.push({ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' })
+  page.repeatableGroups.push({ sectionId: 'education', groupId: 'edu', canonicalGroup: 'education', label: '教育经历', recordCount: 2, addButtonId: 'add' })
+  const previous = analyze(page)
+  for (const mapping of previous.fields) Object.assign(mapping, { canonicalPath: 'education[].school', mappingTier: 'model', confidence: 0.91 })
+  const fresh = structuredClone(page)
+  fresh.fields.push(alias(2))
+  fresh.repeatableGroups[0].recordCount = 3
+  const current = analyze(fresh)
+  assert.equal(reuseGenericMappings(fresh, current, page, previous), 3)
+  assert.equal(current.fields[2].recordIndex, 2)
+  assert.equal(current.fields[2].canonicalPath, 'education[].school')
+  previous.fields[1].canonicalPath = 'education[].major'
+  fresh.fields[0].placeholder = '页面已更新'
+  const changed = analyze(fresh)
+  changed.fields[1].canonicalPath = 'education[].level'
+  assert.equal(reuseGenericMappings(fresh, changed, page, previous), 0)
+  assert.deepEqual(changed.fields.map(mapping => mapping.canonicalPath), [null, 'education[].level', null])
+  fresh.page.url += '/other'
+  assert.equal(reuseGenericMappings(fresh, analyze(fresh), page, previous), 0)
+})
+
+test('在线与离线日期范围都保留日精度，只有明确的月份控件才截断到月', () => {
+  const page = snapshot([field('range', '在校时间', { sectionId: 'education', controlType: 'date_range' })])
+  page.page.platform = 'generic'
+  page.sections.push({ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' })
+  const profile = testProfile()
+  Object.assign(profile.education[0], { start: '2019-09-01', end: '2023-06-30' })
+  const values = () => [plan(page, analyze(page), profile, ''), planOffline(page, profile)].map(output => output.actions[0]?.value)
+  assert.deepEqual(values(), Array(2).fill(['2019-09-01', '2023-06-30']))
+  page.fields[0].evidence = { labelSource: 'explicit', labelCandidates: [], controlSignals: ['range_month'], confidence: 1 }
+  assert.deepEqual(values(), Array(2).fill(['2019-09', '2023-06']))
+  page.fields[0].evidence.controlSignals = ['range_date']
+  profile.education[0].end = '2023-06'
+  assert.deepEqual(values(), [undefined, undefined])
+})
 
 test('configured alias mapping is catalog/section constrained and does not transmit resume facts', async t => {
   const bodies: unknown[] = []

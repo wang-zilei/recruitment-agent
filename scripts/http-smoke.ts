@@ -1,7 +1,7 @@
 /** 文件作用：项目工具脚本，负责启动、构建、校验或运行自动化测试。 */
 import assert from 'node:assert/strict'
 import { testProfile } from '../tests/support/profile'
-import type { PageSnapshot, Resume } from '@recruitment/contracts'
+import { profileSchema, type PageSnapshot, type Resume } from '@recruitment/contracts'
 const base = process.env.API_URL || 'http://127.0.0.1:4318'
 
 async function api(path: string, token?: string, body?: unknown, method = body === undefined ? 'GET' : 'POST', expected = 200) {
@@ -14,7 +14,8 @@ assert.equal(health.ok, true)
 const auth = await api('/v1/auth/anonymous', undefined, {})
 const other = await api('/v1/auth/anonymous', undefined, {})
 const now = new Date().toISOString()
-const resume: Resume = { id: crypto.randomUUID(), name: 'HTTP 脱敏验收', profile: testProfile(), updatedAt: now, revision: 1 }
+// 测试输入也使用正式资料契约补全空字段，保持后面的整份简历严格比较。
+const resume: Resume = { id: crypto.randomUUID(), name: 'HTTP 脱敏验收', profile: profileSchema.parse(testProfile()), updatedAt: now, revision: 1 }
 await api(`/v1/profiles/${resume.id}`, auth.token, resume, 'PUT')
 await api('/v1/workspace', auth.token, { activeResumeId: resume.id }, 'PATCH')
 const context = await api('/v1/extension-context', auth.token)
@@ -25,7 +26,7 @@ const created = await api('/v1/sessions', auth.token, { installId: 'http-test-de
 assert.equal(created.status, 'created')
 const path = `/v1/sessions/${created.sessionId}`
 await api(path, other.token, undefined, 'GET', 404)
-const snapshot: PageSnapshot = { snapshotVersion: 1, capturedAt: now, page: { hostname: 'example.com', url: 'https://example.com/apply', title: '脱敏招聘申请' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], repeatableGroups: [], iframes: [], fields: [
+const snapshot: PageSnapshot = { snapshotVersion: 1, capturedAt: now, page: { hostname: 'example.com', url: 'https://example.com/apply', title: '脱敏招聘申请', platform: 'generic' }, sections: [{ sectionId: 'basic', label: '基本信息', canonicalGroup: 'basic' }], repeatableGroups: [], iframes: [], fields: [
   { fieldId: 'name', label: '姓名', name: 'fullName', controlType: 'text', sectionId: 'basic', recordIndex: 0, placeholder: '', ariaLabel: '', required: true, editable: true, currentValue: '', options: [], framePath: [], sensitive: false },
   { fieldId: 'adjustment', label: '是否接受调剂', name: 'adjustment', controlType: 'select', sectionId: 'basic', recordIndex: 0, placeholder: '', ariaLabel: '', required: false, editable: true, currentValue: '', options: [{ id: 'yes', label: '是', value: '是' }, { id: 'no', label: '否', value: '否' }], framePath: [], sensitive: false },
   { fieldId: 'file', label: '简历附件', name: 'file', controlType: 'file', sectionId: 'basic', recordIndex: 0, placeholder: '', ariaLabel: '', required: true, editable: false, currentValue: '', options: [], framePath: [], sensitive: false },

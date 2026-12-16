@@ -21,7 +21,7 @@ try {
       const field = snapshot.fields.find(item => item.fieldId === action.fieldId)
       return !!field && !['popup', 'cascade', 'search_select'].includes(field.controlType)
     })
-    const values = () => Object.fromEntries(['name', 'phone', 'email', 'company', 'role', 'start', 'school', 'major'].map(
+    const values = () => Object.fromEntries(['name', 'birthDate', 'phone', 'email', 'company', 'role', 'start', 'school', 'major'].map(
       key => [key, document.querySelector(`[name="${key}"]`)?.value]))
     const before = JSON.stringify(values())
     const previewReadOnly = before === JSON.stringify(values())
@@ -51,10 +51,11 @@ try {
   assert.ok(result.fields >= 12)
   assert.equal(result.previewReadOnly, true)
   assert.deepEqual(result.groups, [['work', 1], ['education', 1]])
-  assert.equal(result.filled, 9)
+  assert.equal(result.filled, 10)
   assert.deepEqual(result.failed, [])
   assert.deepEqual(result.values, {
     name: 'TEST_NAME',
+    birthDate: '2000-06-12',
     phone: '00000000000',
     email: 'test@example.invalid',
     gender: '女',

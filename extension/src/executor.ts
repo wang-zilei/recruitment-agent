@@ -136,20 +136,28 @@ export function cascaderSuggestion(options: PageOption[], parts: string[]): Page
     const segments = pathSegments(option.label)
     return segments.length > 0 && normalized(segments[segments.length - 1]) === leaf
   })
-  if (byLeaf.length === 1) return byLeaf[0]
-  if (byLeaf.length > 1) {
-    const byPath = byLeaf.filter(option => {
-      const segments = pathSegments(option.label).map(normalized)
-      return wanted.every((part, index) => segments[index] === part)
-    })
-    if (byPath.length === 1) return byPath[0]
-  }
-  return undefined
+  const byPath = byLeaf.filter(option => {
+    const segments = pathSegments(option.label).map(normalized)
+    const offset = segments.length - wanted.length
+    return offset >= 0 && wanted.every((part, index) => segments[offset + index] === part)
+  })
+  return byPath.length === 1 ? byPath[0] : undefined
 }
 
 
 export class FormExecutor {
   blocked = false
+  // 本轮内存里保留校验逻辑，结果和日志中不传输填写值。
+  private readonly checks = new Map<string, (binding: FieldBinding) => boolean>()
+
+  /** 使用最近一次重采集的节点，只读复核，绝不重写用户或页面改动。 */
+  recheck(result: FieldResult): FieldResult {
+    const check = this.checks.get(result.actionId)
+    if (!check || result.status !== 'filled') return result
+    const current = this.capture.fields.get(result.fieldId)
+    if (current && check(current)) return result
+    return { ...result, status: 'failed', verified: false, reason: 'readback_changed_after_write' }
+  }
   /** 弹层收不起来时不再整轮停止：只拦截需要点击的动作，纯写入动作继续。 */
   residualPopup = false
   constructor(readonly capture: PageCapture, readonly popupDecision?: PopupDecision, readonly adapter: ControlAdapter = genericControlAdapter) {}
@@ -222,6 +230,10 @@ export class FormExecutor {
       this.capture.capture()
       const group = this.capture.groups.get(action.groupId)
       if (!group?.button || !safeAddButton(group.button, group.key) || !visible(group.button) || action.fieldId !== `${group.groupId}_add` || group.records.length !== action.recordIndex) return result('manual', 'record_add_unavailable')
+      if (this.capture.adapter.platform === 'generic' && group.records.some(record =>
+        Array.from(record.querySelectorAll<HTMLElement>('button,[role="button"],input[type="submit"],input[type="button"]'))
+          .some(button => visible(button) && /保存|确定|\bsave\b|\bconfirm\b/i.test([button.textContent, button.getAttribute('aria-label'), button.getAttribute('value')].join(' ')))
+      )) return result('manual', 'record_save_required')
       try {
         checkCancelled(signal)
         group.button.focus()
@@ -323,6 +335,11 @@ export class FormExecutor {
         checkCancelled(signal)
       } else throw new Error('unsupported_action')
       const matchesReadback = (current: FieldBinding, raw: string) => {
+        if (this.capture.adapter.platform === 'generic' && (
+          current.element.matches('[aria-invalid="true"]') || current.members.some(member => member.matches('[aria-invalid="true"]')) ||
+          current.element.querySelector('input[aria-invalid="true"],textarea[aria-invalid="true"]') ||
+          current.members.some(member => member.matches('input:invalid,textarea:invalid,select:invalid'))
+        )) return false
         if (selectedLabels.length > 1) return selectedLabels.every(label => normalized(raw).includes(normalized(label)))
         if (current.field.controlType === 'textarea' && typeof action.value === 'string') return sameConfirmedLines(raw, action.value)
         return normalized(raw) === normalized(expected)
@@ -341,6 +358,9 @@ export class FormExecutor {
         if (!stable) throw new Error('readback_mismatch')
       }
       if (action.purpose === 'record_gate' && action.waitFor === 'record_details' && action.groupId && !await this.waitForRecordDetails(action.groupId, action.recordIndex || 0, signal)) throw new Error('gate_details_unavailable')
+      if (this.capture.adapter.platform === 'generic' && !action.purpose) {
+        this.checks.set(action.actionId, current => matchesReadback(current, readBinding(current)))
+      }
       return result('filled', 'verified', true)
     } catch (error) {
       if (signal?.aborted && !changed) return result('skipped', 'operation_cancelled')
@@ -376,7 +396,7 @@ export class FormExecutor {
           restored = normalized(readBinding(this.capture.resolve(action.fieldId) || binding)) === normalized(before)
         }
       } catch { restored = false }
-      const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'unsafe_option', 'popup_unavailable', 'popup_not_closed', 'date_range_incomplete', 'binding_changed', 'popup_option_not_found', 'gate_details_unavailable'].includes(error.message) ? error.message : 'write_failed'
+      const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'ambiguous_option', 'option_not_committed', 'unsafe_option', 'popup_unavailable', 'popup_not_closed', 'date_range_incomplete', 'binding_changed', 'popup_option_not_found', 'gate_details_unavailable'].includes(error.message) ? error.message : 'write_failed'
       if (reason === 'popup_not_closed') this.residualPopup = true
       return result('failed', `${reason}:${restored ? 'restored' : 'rollback_unverified'}`)
     }
@@ -485,6 +505,10 @@ export class FormExecutor {
     if (!choices) throw new Error('popup_option_not_found')
     const choice = cascaderSuggestion(choices, parts)
     if (!choice) throw new Error('option_not_found')
+    if (this.capture.adapter.platform === 'generic') {
+      this.clickOption(binding, choice, signal)
+      return choice.label
+    }
     const option = binding.options.get(choice.id)
     if (!option || !option.isConnected || !visible(option) || (option.getAttribute('role') !== 'option' && !option.matches(this.adapter.optionSelector))) throw new Error('unsafe_option')
     checkCancelled(signal)
@@ -493,6 +517,80 @@ export class FormExecutor {
     return choice.label
   }
 
+
+  private clickOption(binding: FieldBinding, choice: PageOption, signal?: AbortSignal) {
+    const option = binding.options.get(choice.id)
+    if (!option || !option.isConnected || !visible(option) || (option.getAttribute('role') !== 'option' && !option.matches(this.adapter.optionSelector)) ||
+      option.getAttribute('type') === 'submit' || option.tagName === 'BUTTON' && (option as HTMLButtonElement).type === 'submit' ||
+      dangerousButton.test(choice.label)) throw new Error('unsafe_option')
+    checkCancelled(signal)
+    const target = this.adapter.optionClickTarget(option)
+    if (target !== option) target.click()
+    else {
+      const view = ownerWindow(option)
+      if (typeof view.PointerEvent === 'function') option.dispatchEvent(new view.PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, composed: true }))
+      if (typeof view.MouseEvent === 'function') {
+        option.dispatchEvent(new view.MouseEvent('mousedown', { bubbles: true, button: 0, composed: true }))
+        option.dispatchEvent(new view.MouseEvent('mouseup', { bubbles: true, button: 0, composed: true }))
+      }
+      checkCancelled(signal)
+      if (this.capture.adapter.platform !== 'generic' || option.isConnected && visible(option)) option.click()
+    }
+    checkCancelled(signal)
+  }
+
+  /** 远程下拉先尝试现有候选，未命中再输入并等待当前字段自己的菜单更新。 */
+  private async searchOption(binding: FieldBinding, input: HTMLInputElement, target: string, before: Set<Element>, signal?: AbortSignal): Promise<string> {
+    const { element } = binding
+    const original = input.value
+    const allowCustom = /选择或输入|允许自定义|可自定义|select or (?:type|enter)/i.test(input.placeholder)
+    const menu = () => {
+      // 声明了归属时，不能把更早出现、位置更近的其他字段菜单当成本字段的。
+      const ids = input.getAttribute('aria-controls') || input.getAttribute('aria-owns') || element.getAttribute('aria-controls')
+      if (!ids) return ownedPopup(element, before, this.adapter.popupSelector)
+      const root = element.getRootNode() as Document | ShadowRoot
+      const open = ids.trim().split(/\s+/).map(id => root.getElementById(id)).filter((node): node is HTMLElement => !!node && popupOpen(node))
+      return open.length === 1 ? open[0] : undefined
+    }
+    let ambiguous = false
+    const observe = () => {
+      if (!input.isConnected || !element.isConnected) throw new Error('binding_changed')
+      const popup = menu()
+      if (!popup || popup.matches('[aria-busy="true"]')) return false
+      const options = this.capture.popupOptions(binding, popup)
+      const matches = options.filter(option => localOption([option], target))
+      ambiguous = matches.length > 1
+      return matches.length === 1 ? { popup, choice: matches[0] } : false
+    }
+    if (!visible(input) || forbiddenControl(input, binding.field.label) || !target.trim()) throw new Error('unsafe_option')
+    element.click()
+    checkCancelled(signal)
+    let match = await waitFor(element, observe, 160, signal)
+    if (!match && !ambiguous) {
+      nativeWrite(input, target, false, false)
+      match = await waitFor(element, observe, 1600, signal)
+    }
+    if (match) {
+      this.clickOption(binding, match.choice, signal)
+      // 查询词本身会等于目标值。只有候选点击导致菜单自然收起后才可回读。
+      if (!await waitFor(element, () => !popupOpen(match.popup) && !menu(), 650, signal)) throw new Error('option_not_committed')
+      input.blur()
+      return match.choice.label
+    }
+    if (ambiguous || !allowCustom) throw new Error(ambiguous ? 'ambiguous_option' : 'option_not_found')
+    input.blur()
+    const popup = menu()
+    if (popup) await this.closeMenu(binding, popup, signal)
+    for (const delay of [180, 100]) {
+      await pause(element, delay, signal)
+      const current = this.capture.resolve(binding.field.fieldId)
+      if (!current || readBinding(current).trim() !== target.trim()) {
+        if (input.isConnected && input.value === target) nativeWrite(input, original)
+        throw new Error('option_not_found')
+      }
+    }
+    return target
+  }
 
   private async selectCustom(binding: FieldBinding, value: string | string[], signal?: AbortSignal, candidate: CandidateMatcher = localOption): Promise<string[]> {
     checkCancelled(signal)
@@ -531,6 +629,10 @@ export class FormExecutor {
       if (search && searchParts.length) {
         selectedLabels.push(await this.selectCascaderSuggestion(binding, search, searchParts, beforePopups, signal))
         return selectedLabels
+      }
+      if (this.capture.adapter.platform === 'generic' && binding.field.controlType === 'search_select' && parts.length === 1) {
+        const input = writableSearchInput(element)
+        if (input) return [await this.searchOption(binding, input, parts[0], beforePopups, signal)]
       }
       if (element.tagName === 'INPUT') {
         checkCancelled(signal)
@@ -593,6 +695,9 @@ export class FormExecutor {
         }, 1000, signal)
         checkCancelled(signal)
         let choice = choices?.length ? matcher(choices, part) : undefined
+        if (!choice && choices && this.capture.adapter.platform === 'generic' && choices.filter(option => localOption([option], part)).length > 1) {
+          throw new Error('ambiguous_option')
+        }
         if (!choice && choices?.length && this.popupDecision) {
           try {
             const decision = await this.popupDecision(binding.field.fieldId, value, choices)
@@ -611,27 +716,14 @@ export class FormExecutor {
           }
         }
         if (!choice) throw new Error(choices?.length ? 'option_not_found' : 'popup_option_not_found')
-        const option = binding.options.get(choice.id)
-        if (!option || !option.isConnected || !visible(option) || (option.getAttribute('role') !== 'option' && !option.matches(this.adapter.optionSelector)) || option.getAttribute('type') === 'submit' || option.tagName === 'BUTTON' && (option as HTMLButtonElement).type === 'submit' || dangerousButton.test(choice.label)) throw new Error('unsafe_option')
-        checkCancelled(signal)
-        const target = this.adapter.optionClickTarget(option)
-        if (target !== option) target.click()
-        else {
-          if (typeof ownerWindow(option).PointerEvent === 'function') option.dispatchEvent(new (ownerWindow(option).PointerEvent)('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, composed: true }))
-          if (typeof ownerWindow(option).MouseEvent === 'function') {
-            option.dispatchEvent(new (ownerWindow(option).MouseEvent)('mousedown', { bubbles: true, button: 0, composed: true }))
-            option.dispatchEvent(new (ownerWindow(option).MouseEvent)('mouseup', { bubbles: true, button: 0, composed: true }))
-          }
-          option.click()
-        }
-        checkCancelled(signal)
+        this.clickOption(binding, choice, signal)
         selectedLabels.push(choice.label)
         checkCancelled(signal)
         await pause(element, 60, signal)
         checkCancelled(signal)
       }
       const confirm = popup ? Array.from(popup.querySelectorAll<HTMLButtonElement>('button')).find(button => visible(button) && !button.disabled && button.textContent?.trim() === '确认') : undefined
-      if (confirm) {
+      if (confirm && (this.capture.adapter.platform !== 'generic' || confirm.type === 'button')) {
         checkCancelled(signal)
         confirm.click()
         checkCancelled(signal)

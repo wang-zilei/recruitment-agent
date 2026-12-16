@@ -1,7 +1,7 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { repeatableKeys, type FieldSnapshot, type PageSnapshot, type PageOption, type RepeatableKey, type FieldResult } from '@recruitment/contracts'
 import { groupLabels, isPlaceholderOption } from '@recruitment/profile'
-import { contexts, controlDisabled, controlSelector, labelOf, labelText, ownerWindow, visible, type ScanRoot } from './dom'
+import { contexts, controlDisabled, controlSelector, labelEvidenceOf, labelOf, labelText, ownerWindow, visible, type ScanRoot } from './dom'
 import { forbiddenControl, safeAddButton, safeField, safePageUrl } from './safety'
 
 export type CaptureAdapter = {
@@ -87,6 +87,7 @@ export function canonicalGroup(element: Element, adapter: CaptureAdapter = gener
 
 
 function recordContainers(element: HTMLElement, adapter: CaptureAdapter): HTMLElement[] {
+  if (adapter.platform === 'generic') return genericRecords(element, adapter)
   const explicit = Array.from(element.querySelectorAll<HTMLElement>('[data-record-index]')).filter(record => !record.parentElement?.closest('[data-record-index]') && record.closest('[data-repeat-group]') === element)
   const candidates = Array.from(element.querySelectorAll<HTMLElement>(adapter.recordSelector)).filter(record => isRecordContainer(record, adapter))
   const merged = [...new Set([...explicit, ...candidates])]
@@ -94,6 +95,43 @@ function recordContainers(element: HTMLElement, adapter: CaptureAdapter): HTMLEl
   const repeated = repeatedRecordContainers(element, adapter)
   if (repeated.length) return repeated
   return element.querySelector(adapter.controlSelector) ? [element] : []
+}
+
+/** 先找明确的记录边界，再按同一层兄弟卡片共同的字段识别。隐藏模板和控件内部输入框不计数。 */
+function genericRecords(section: HTMLElement, adapter: CaptureAdapter): HTMLElement[] {
+  const controls = Array.from(section.querySelectorAll<HTMLElement>(adapter.controlSelector)).filter(control =>
+    !control.matches('[type="hidden"],[type="submit"],[type="button"]') && !control.closest('[role="dialog"],dialog') &&
+    !control.parentElement?.closest(adapter.selectShellSelector) && visible(control))
+  const outer = (selector: string) => Array.from(section.querySelectorAll<HTMLElement>(selector)).filter(node =>
+    visible(node) && !node.parentElement?.closest(selector) && controls.some(control => node.contains(control)))
+  const indexed = outer('[data-record-index]')
+  if (indexed.length) return indexed
+  const cards = outer('.record,.experience-item,.record-item,.model_list,.record-card,.experience-card')
+  if (cards.length) return cards
+  if (!controls.length) return []
+  const labels = new Map(controls.map(control => [control, labelOf(control).replace(/\[\d+\]/g, '[]')]))
+  // 只聚合控件的祖先，避免在大表单内对每个节点重复扫描整棵子树。
+  const members = new Map<HTMLElement, Set<string>>()
+  for (const [control, label] of labels) {
+    if (!label) continue
+    for (let node = control.parentElement; node && node !== section; node = node.parentElement) {
+      if (!members.has(node)) members.set(node, new Set())
+      members.get(node)!.add(label)
+    }
+  }
+  const siblings = new Map<HTMLElement, HTMLElement[]>()
+  for (const [node, names] of members) {
+    if (names.size < 2 || !node.parentElement || node.matches('.date-range,.inline,[role="radiogroup"]')) continue
+    const parent = node.parentElement
+    if (!siblings.has(parent)) siblings.set(parent, [])
+    siblings.get(parent)!.push(node)
+  }
+  for (const [parent, items] of siblings) {
+    if (items.length < 2 || (parent !== section && !controls.every(control => parent.contains(control)))) continue
+    const common = [...members.get(items[0])!].filter(name => items.every(item => members.get(item)!.has(name)))
+    if (common.length >= 2) return items
+  }
+  return [section]
 }
 
 
@@ -175,6 +213,10 @@ function controlType(element: Element, label: string, adapter: CaptureAdapter = 
   }
   if (element.tagName === 'SELECT') return 'select'
   if (element.tagName === 'TEXTAREA') return 'textarea'
+  // 独立的可编辑日期框可能只有“请选择日期”提示，并没有任何候选弹层。
+  if (adapter.platform === 'generic' && element.tagName === 'INPUT' && (!type || type === 'text') &&
+    !element.matches('[aria-controls],[aria-haspopup],[aria-autocomplete],[list]') &&
+    /日期|生日|\bdate\b/i.test(label) && /选择日期|choose date|select date/i.test(element.getAttribute('placeholder') || '')) return 'date'
   if (element.tagName === 'INPUT' && (!type || ['text', 'search'].includes(type))
     && /请选择|选择日期|选择时间|select|choose/i.test(`${label} ${element.getAttribute('placeholder') || ''} ${element.getAttribute('aria-label') || ''}`)) return 'popup'
   if (type === 'radio' || element.getAttribute('role') === 'radiogroup' || element.getAttribute('role') === 'radio') return 'radio'
@@ -248,6 +290,12 @@ export class PageCapture {
   private snapshot?: PageSnapshot
   constructor(readonly root: ScanRoot, readonly adapter: CaptureAdapter = genericCaptureAdapter) {}
 
+  /** 计划生成到实际执行之间，用户或联动逻辑可能已经填入了值。 */
+  occupiedNow(fieldId: string): boolean {
+    const binding = this.resolve(fieldId)
+    return !!binding && controlOccupied(binding.field.controlType, binding.element, binding.members, this.adapter)
+  }
+
 
   capture(): PageSnapshot {
     this.fields.clear()
@@ -265,10 +313,11 @@ export class PageCapture {
       for (const element of root.querySelectorAll<HTMLElement>(adapter.sectionSelector)) {
         if (element.closest('[data-recruitment-ui]') || element.matches('.date-range,.inline,[role="radiogroup"]') || element.parentElement?.closest('[data-repeat-group]') || Array.from(groupByElement.keys()).some(group => group.contains(element))) continue
         const key = canonicalGroup(element, adapter)
-        if (!key) continue
+        if (!key || platform === 'generic' && !visible(element)) continue
         const groupId = stableId('g', `${framePath.join('.')}/${contextIndex}/${key}/${repeatableGroups.filter(group => group.canonicalGroup === key).length}`)
         const records = recordContainers(element, adapter)
-        const button = Array.from(element.querySelectorAll<HTMLElement>('button,[role="button"]')).find(button => safeAddButton(button, key)) || null
+        const buttons = Array.from(element.querySelectorAll<HTMLElement>('button,[role="button"]')).filter(button => safeAddButton(button, key) && (platform !== 'generic' || visible(button)))
+        const button = platform === 'generic' && buttons.length !== 1 ? null : buttons[0] || null
         const group = { groupId, key, element, records, button }
         this.groups.set(groupId, group)
         groupByElement.set(element, group)
@@ -282,15 +331,18 @@ export class PageCapture {
         if (element.closest('[role="combobox"]') !== element && element.closest('[role="combobox"]')) continue
         const shell = element.closest(adapter.selectShellSelector)
         if (shell && shell !== element) continue
+        if (platform === 'generic' && element.parentElement?.closest(adapter.selectShellSelector)) continue
         if (element.matches('input') && element.closest('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) continue
         const groupElement = element.closest(adapter.sectionSelector)
         let group: GroupBinding | undefined
         for (let ancestor: Element | null = groupElement; ancestor; ancestor = ancestor.parentElement) { group = groupByElement.get(ancestor); if (group) break }
-        const recordIndex = group ? Math.max(0, group.records.findIndex(record => record === element || record.contains(element))) : 0
+        const ownerIndex = group ? group.records.findIndex(record => record === element || record.contains(element)) : 0
+        const recordIndex = Math.max(0, ownerIndex)
         const basic = element.closest('[data-section],section')
         const sectionId = group?.groupId || `${framePath.join('.') || 'top'}_${contextIndex}_${basic?.getAttribute('data-section') || 'basic'}`
         if (!sections.has(sectionId)) sections.set(sectionId, { sectionId, label: basic?.getAttribute('aria-label') || '基本信息', canonicalGroup: 'basic' })
-        let label = adapter.label?.(element, labelOf(element)) ?? labelOf(element)
+        const evidence = labelEvidenceOf(element)
+        let label = adapter.label?.(element, evidence.label) ?? evidence.label
         const dateGroup = adapter.dateGroup?.(element) || null
         const rangeMembers = dateGroup?.members || null
         let type = rangeMembers ? compoundDateType(label, rangeMembers.length, dateGroup?.fullDate) : adapter.controlType?.(element, label) || controlType(element, label, adapter)
@@ -317,6 +369,17 @@ export class PageCapture {
         const fieldId = stableId('f', `${signature}/${occurrence}`)
         const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel: element.getAttribute('aria-label') || '', required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true', currentValue: '', occupied: controlOccupied(type, element, members, adapter), options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
         if (dictionary) field.adapterId = adapter.adapterId?.(element, type, label)
+        if (platform === 'generic') {
+          const unowned = ownerIndex < 0 && !isRecordGateLabel(label)
+          const controlSignals = unowned ? ['record_owner_ambiguous'] : []
+          if (type === 'date_range' && members.length === 2) {
+            const precision = members.map(member => member.matches('input[type="month"]') || member.querySelector('input[type="month"]') ? 'month' :
+              member.matches('input[type="date"]') || member.querySelector('input[type="date"]') ? 'date' : '')
+            if (precision[0] && precision[0] === precision[1]) controlSignals.push(`range_${precision[0]}`)
+          }
+          field.evidence = { labelSource: label === evidence.label ? evidence.source : 'adapter', labelCandidates: evidence.candidates, controlSignals, confidence: 0 }
+          if (unowned) field.editable = false
+        }
         if (rangeMembers) field.adapterId = adapter.adapterId?.(element, type, label)
         const binding: FieldBinding = { field, element: rangeMembers ? adapter.dateGroupContainer?.(element) || element : element, members, ...(dateGroup?.ongoing ? { ongoing: dateGroup.ongoing } : {}), options: new Map(), scope: root, selectShellSelector: adapter.selectShellSelector, selectedValueSelector: adapter.selectedValueSelector, ...(rangeMembers ? { dateGroup: true } : {}), ...(dictionary ? { dictionary: true } : {}) }
         if (group && isRecordGateLabel(label)) {
@@ -349,9 +412,28 @@ export class PageCapture {
       }
     })
     for (const group of repeatableGroups) {
+      if (platform === 'generic') {
+        const details = fields.filter(field => field.sectionId === group.sectionId && !field.semanticRole)
+        // 同一条记录下出现重复字段时，不能把两张无法分界的卡片都写成第 1 段。
+        const seen = new Map<string, FieldSnapshot>()
+        for (const field of details) {
+          if (!field.label || !field.editable) continue
+          const key = JSON.stringify([field.recordIndex, field.label, field.controlType])
+          const previous = seen.get(key)
+          if (previous) for (const duplicate of [previous, field]) {
+            duplicate.editable = false
+            duplicate.evidence!.controlSignals = ['record_owner_ambiguous']
+          }
+          seen.set(key, field)
+        }
+        if (details.some(field => field.evidence?.controlSignals.includes('record_owner_ambiguous'))) group.addButtonId = null
+      }
       group.records = Array.from({ length: Math.min(group.recordCount, 30) }, (_, recordIndex) => {
         const gate = (this.gates.get(group.groupId) || []).find(binding => binding.field.recordIndex === recordIndex)
-        const text = gate ? readBinding(gate).trim().toLowerCase() : ''
+        const checked = platform === 'generic' && gate?.field.controlType === 'radio' ? gate.members.find(member =>
+          member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true') : undefined
+        const selected = platform === 'generic' && gate?.element.tagName === 'SELECT' ? (gate.element as HTMLSelectElement).selectedOptions[0]?.label : checked ? labelOf(checked) : ''
+        const text = gate ? (selected || readBinding(gate)).trim().toLowerCase() : ''
         const gateState = ['是', '有', '具备', 'yes', 'true'].includes(text) ? 'yes' as const : ['否', '无', '没有', '不具备', 'no', 'false'].includes(text) ? 'no' as const : 'unset' as const
         return { recordIndex, gateFieldId: gate?.field.fieldId || null, gateState, detailFieldIds: fields.filter(field => field.sectionId === group.sectionId && field.recordIndex === recordIndex && !field.semanticRole).map(field => field.fieldId) }
       })

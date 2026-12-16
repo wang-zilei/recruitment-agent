@@ -23,6 +23,7 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
     if (field.semanticRole === 'record_gate') continue
     const mapped = model.fields.find(item => item.fieldId === field.fieldId)
     const path = mapped?.canonicalPath
+    if (field.evidence?.controlSignals.includes('record_owner_ambiguous')) { manualFields.push({ fieldId: field.fieldId, reason: 'record_owner_ambiguous' }); continue }
     if (!safeField(field)) { manualFields.push({ fieldId: field.fieldId, reason: 'user_only_control' }); continue }
     if (field.occupied && !options.overwriteExisting) { manualFields.push({ fieldId: field.fieldId, reason: 'existing_value_preserved' }); continue }
     const fact = path ? resolveProfileFact(profile, path, field.recordIndex) : undefined
@@ -40,6 +41,11 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
       const date = typeof value === 'string' ? projectCalendarDate(value, target) : null
       if (!date) { manualFields.push({ fieldId: field.fieldId, reason: target === 'year' ? 'invalid_year_value' : 'date_precision_or_format' }); continue }
       value = date
+    } else if (field.controlType === 'date_range' && snapshot.page.platform === 'generic' && Array.isArray(value)) {
+      const precision = field.evidence?.controlSignals.includes('range_date') ? 'date' : field.evidence?.controlSignals.includes('range_month') ? 'month' : undefined
+      const dates = value.map(part => precision ? projectCalendarDate(part, precision) : part)
+      if (!dates[0] || !dates[1]) { manualFields.push({ fieldId: field.fieldId, reason: 'date_range_incomplete' }); continue }
+      value = [dates[0], dates[1]]
     } else if (field.controlType === 'date_range' && field.adapterId === 'sd-date' && Array.isArray(value)) {
       // The observed Sugar Design range has four year/month members.
       const start = projectCalendarDate(value[0], 'month')

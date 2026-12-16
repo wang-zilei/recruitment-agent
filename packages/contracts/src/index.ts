@@ -110,10 +110,10 @@ export type FieldResult = z.infer<typeof fieldResultSchema>
 export function classifyFailure(reason: string | undefined, status: FieldResult['status']): { failureLayer: FailureLayer; reasonCode: string } | undefined {
   if (status === 'filled' || !reason) return undefined
   const reasonCode = reason.split(':', 1)[0] || 'unknown_failure'
-  if (['unknown_field', 'manual_field', 'no_catalog_match', 'mapping_conflict', 'no_label'].includes(reasonCode)) return { failureLayer: 'mapping', reasonCode }
+  if (['unknown_field', 'manual_field', 'no_catalog_match', 'mapping_conflict', 'no_label', 'low_confidence', 'record_owner_ambiguous'].includes(reasonCode)) return { failureLayer: 'mapping', reasonCode }
   if (['missing_confirmed_fact', 'missing_experience_declaration', 'date_precision_insufficient', 'date_precision_or_format', 'date_range_incomplete', 'invalid_date_range', 'invalid_year_value', 'ongoing_not_supported', 'study_mode_ambiguous', 'gpa_category_required'].includes(reasonCode)) return { failureLayer: 'data_gap', reasonCode }
   if (['existing_value_preserved', 'existing_record_preserved', 'user_only_control', 'file_metadata_local_only', 'unsafe_or_unavailable_control', 'not_editable', 'user_application_answer_required', 'trusted_user_edit_before_write'].includes(reasonCode)) return { failureLayer: 'policy', reasonCode }
-  if (['record_dependency_unresolved', 'not_executed', 'record_add_unavailable', 'extra_records_manual', 'page_popup_blocked', 'gate_details_unavailable'].includes(reasonCode)) return { failureLayer: 'orchestration', reasonCode }
+  if (['record_dependency_unresolved', 'not_executed', 'record_add_unavailable', 'extra_records_manual', 'page_popup_blocked', 'gate_details_unavailable', 'record_save_required', 'replan_limit'].includes(reasonCode)) return { failureLayer: 'orchestration', reasonCode }
   if (['option_not_found', 'ambiguous_option', 'opaque_target', 'fuzzy_target_too_short', 'below_confidence_threshold', 'runner_up_margin', 'gpa_category_required'].includes(reasonCode) && status === 'manual') return { failureLayer: 'value_domain', reasonCode }
   if (['option_not_found', 'unsafe_option', 'popup_unavailable', 'popup_option_not_found', 'popup_not_closed', 'readback_mismatch', 'date_range_incomplete', 'binding_changed', 'write_failed', 'readback_lost_after_redraw'].includes(reasonCode)) return { failureLayer: 'control', reasonCode }
   return { failureLayer: 'control', reasonCode }
