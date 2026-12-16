@@ -1,6 +1,6 @@
 /** 网易互娱校招简历：Ant Design 3 长表单按记录采集，写入后逐字段回读；不执行暂存或提交。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -14,7 +14,7 @@ const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
 const writableCaptures = new Map<string, Set<string>>()
 
 type ControlKind = 'text' | 'textarea' | 'select' | 'search_select' | 'radio' | 'checkbox' | 'date' | 'year' | 'month_range' | 'cascade' | 'file' | 'readonly'
-type AliasKey = 'gender' | 'nationality' | 'educationLevel' | 'classRank' | 'workType' | 'companyType' | 'contestGrade' | 'language' | 'mastery'
+type AliasKey = 'gender' | 'nationality' | 'educationLevel' | 'workType' | 'companyType' | 'contestGrade' | 'language' | 'mastery'
 type Transform = 'gender' | 'nationality' | 'educationLevel' | 'classRank' | 'workType' | 'companyType' | 'contestName' | 'contestGrade' | 'contestRemark' | 'language' | 'mastery' | 'schoolLocation' | 'hometown' | 'graduateDate'
 type ItemSpec = {
   key: string
@@ -169,7 +169,6 @@ const aliases: Record<AliasKey, Record<string, string>> = {
   gender: { 男: '男', 男性: '男', 女: '女', 女性: '女' },
   nationality: { 中国: '中国', 中华人民共和国: '中国', 中国大陆: '中国', 中国香港: '中国（香港地区居民）', 中国澳门: '中国（澳门地区居民）', 中国台湾: '中国（台湾地区居民）' },
   educationLevel: { 本科: '本科', 大学本科: '本科', 学士: '本科', 硕士: '硕士', 硕士研究生: '硕士', 研究生: '硕士', 博士: '博士', 博士研究生: '博士', MBA: 'MBA', 大专: '大专', 专科: '大专' },
-  classRank: { 前5: '前5%', '前5%': '前5%', 前10: '前10%', '前10%': '前10%', 前20: '前20%', '前20%': '前20%', 其他: '其他' },
   workType: { 全职: '全职', 兼职: '兼职', 实习: '实习', 创业: '创业' },
   companyType: { 游戏: '游戏行业', 游戏行业: '游戏行业', 互联网: '软件和信息技术（除游戏外其他互联网信息服务、软件开发等）', 软件: '软件和信息技术（除游戏外其他互联网信息服务、软件开发等）', 信息技术: '软件和信息技术（除游戏外其他互联网信息服务、软件开发等）', 咨询: '咨询服务行业（广告公司、战略咨询、行研机构等）', 科研: '科学研究（自然、工程、农业、医学等）', 金融: '金融业', 其他: '其他' },
   contestGrade: { top3: 'top3', TOP3: 'top3', top10: 'top10', TOP10: 'top10', 入围决赛: '入围决赛' },
@@ -510,7 +509,7 @@ function contestName(value: string): string[] {
   return ['其他', value]
 }
 
-function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, recordIndex: number): { value: string | string[]; source: FillAction['source']; reason?: string } | undefined {
+function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, recordIndex: number): { value: string | string[]; source: FillAction['source']; mappingTier?: FillAction['mappingTier']; reason?: string } | undefined {
   if (section.key === 'basic') {
     if (spec.transform === 'schoolLocation') {
       const row = highestEducation(profile)
@@ -557,8 +556,8 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
     return value ? { value, source } : undefined
   }
   if (spec.transform === 'classRank') {
-    const value = mapAlias('classRank', clean(row.classRanking || row.ranking))
-    return value ? { value, source } : undefined
+    const mapped = matchRankingBucket(clean(row.classRanking || row.ranking), ['前5%', '前10%', '前20%', '其他'])
+    return mapped ? { value: mapped.value, source, mappingTier: mapped.tier } : { value: '', source, reason: 'page_option_not_found' }
   }
   if (spec.transform === 'workType') {
     const value = mapAlias('workType', entry.kind === 'internship' ? '实习' : '全职')
@@ -596,10 +595,10 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
   return value ? { value, source } : undefined
 }
 
-function push(actions: FillAction[], field: FieldSnapshot, type: FillAction['type'], value: string | string[], source: FillAction['source'], expected?: string) {
+function push(actions: FillAction[], field: FieldSnapshot, type: FillAction['type'], value: string | string[], source: FillAction['source'], expected?: string, mappingTier?: FillAction['mappingTier']) {
   actions.push({
     actionId: `${type}:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 1,
-    recordIndex: field.recordIndex, ...(expected ? { expected: { text: expected } } : {}),
+    recordIndex: field.recordIndex, ...(expected ? { expected: { text: expected } } : {}), ...(mappingTier ? { mappingTier } : {}),
   })
 }
 
@@ -631,7 +630,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     else if (spec.kind === 'date' || spec.kind === 'year') push(actions, field, 'set_date', mapped.value, mapped.source, text)
     else if (spec.kind === 'radio') push(actions, field, 'choose_radio', mapped.value, mapped.source, text)
     else if (spec.kind === 'checkbox') push(actions, field, 'choose_checkbox', mapped.value, mapped.source, text)
-    else if (spec.kind === 'select' || spec.kind === 'search_select' || spec.kind === 'cascade') push(actions, field, 'select_option', mapped.value, mapped.source, text)
+    else if (spec.kind === 'select' || spec.kind === 'search_select' || spec.kind === 'cascade') push(actions, field, 'select_option', mapped.value, mapped.source, text, mapped.mappingTier)
     else manual(field, 'unsupported_control')
   }
   for (const field of snapshot.fields) {
@@ -925,7 +924,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   return grown ? { status: 'filled' as const, verified: true, reason: 'verified' } : { status: 'failed' as const, verified: false, reason: 'record_count_unchanged' }
 }
 
-async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) {
+async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal): Promise<{ status: 'filled' | 'failed' | 'blocked'; verified: boolean; reason: string; mappingTier?: FillAction['mappingTier'] }> {
   if (signal.aborted) return { status: 'failed' as const, verified: false, reason: 'operation_cancelled' }
   if (action.type === 'add_record') return addRecord(root, action, signal)
   const unit = resolved(root, action.fieldId)
@@ -952,7 +951,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     await pause(unit.element, 160, signal)
     if (verify(root, action)) {
       writableRecords(root).add(recordKey)
-      return { status: 'filled' as const, verified: true, reason: 'verified' }
+      return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
     }
     closePopups(document)
     return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }

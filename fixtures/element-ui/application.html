@@ -38,6 +38,30 @@
   </div>
 
   <div class="el-form-item">
+    <label class="el-form-item__label">自定义标签</label>
+    <div class="el-select" data-custom-select="allow">
+      <div class="el-input"><input class="el-input__inner" type="text" placeholder="请选择或输入"></div>
+    </div>
+  </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">仅限候选</label>
+    <div class="el-select" data-custom-select="strict">
+      <div class="el-input"><input class="el-input__inner" type="text" placeholder="请选择"></div>
+    </div>
+  </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">多条说明</label>
+    <div class="el-input"><textarea class="el-input__inner" name="notes"></textarea></div>
+  </div>
+
+  <div class="el-form-item">
+    <label class="el-form-item__label">折叠换行说明</label>
+    <div class="el-input"><textarea class="el-input__inner" name="collapsedNotes"></textarea></div>
+  </div>
+
+  <div class="el-form-item">
     <label class="el-form-item__label">籍贯</label>
     <div class="el-cascader" data-cascader="nativePlace">
       <div class="el-input"><input class="el-input__inner" type="text" readonly placeholder="请选择"></div>
@@ -138,7 +162,7 @@ function closeAll() {
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closeAll() })
 for (const type of ['pointerdown', 'mousedown', 'click']) {
   document.addEventListener(type, event => {
-    if (!event.target.closest?.('.el-popper,[data-select],[data-cascader],[data-sticky-select]')) closeAll()
+    if (!event.target.closest?.('.el-popper,[data-select],[data-custom-select],[data-cascader],[data-sticky-select]')) closeAll()
   })
 }
 
@@ -158,6 +182,36 @@ document.querySelectorAll('[data-select]').forEach(shell => {
     input.value = item.textContent.trim()
     popup.style.display = 'none'
   }))
+})
+
+/** 同一外观分别覆盖可自定义文本与强制候选两种 AutoComplete 持久化行为。 */
+const customSelectOptions = ['选项A', '选项B']
+document.querySelectorAll('[data-custom-select]').forEach(shell => {
+  const popup = mountPopup(shell, 'el-select-dropdown')
+  const input = shell.querySelector('.el-input__inner')
+  const strict = shell.dataset.customSelect === 'strict'
+  const render = query => {
+    const matches = customSelectOptions.filter(option => !query || option.toLowerCase().includes(query.toLowerCase()))
+    popup.innerHTML = matches.length
+      ? matches.map(label => `<li class="el-select-dropdown__item">${label}</li>`).join('')
+      : '<li class="el-select-dropdown__empty">无匹配数据</li>'
+    popup.querySelectorAll('.el-select-dropdown__item').forEach(item => item.addEventListener('click', event => {
+      event.stopPropagation()
+      input.value = item.textContent.trim()
+      popup.style.display = 'none'
+    }))
+  }
+  input.addEventListener('input', () => render(input.value.trim()))
+  input.addEventListener('blur', () => { if (strict && !customSelectOptions.includes(input.value.trim())) input.value = '' })
+  shell.addEventListener('click', () => {
+    const open = popup.style.display === 'block'
+    closeAll()
+    if (open) return
+    place(popup, shell)
+    popup.style.display = 'block'
+    render(input.value.trim())
+  })
+  render('')
 })
 
 document.querySelectorAll('[data-cascader]').forEach(shell => {
@@ -212,6 +266,10 @@ document.querySelectorAll('[data-cascader]').forEach(shell => {
 document.querySelectorAll('[data-date]').forEach(shell => {
   const input = shell.querySelector('.el-input__inner')
   input.addEventListener('change', () => { input.dataset.committed = input.value.trim() })
+})
+
+document.querySelector('textarea[name="collapsedNotes"]').addEventListener('change', event => {
+  event.target.value = event.target.value.replace(/\s+/g, ' ')
 })
 
 const stickyShell = document.querySelector('[data-sticky-select]')

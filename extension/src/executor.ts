@@ -1,5 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillAction, FillPlan, FieldResult, PageOption } from '@recruitment/contracts'
+import { sameConfirmedLines } from '@recruitment/profile'
 import { PageCapture, genericCaptureAdapter, readBinding, type FieldBinding } from './capture'
 import { controlDisabled, innerTextInput, nativeWrite, ownerWindow, visible } from './dom'
 import { actionAllowed, dangerousButton, forbiddenControl, safeAddButton, safeField } from './safety'
@@ -10,6 +11,11 @@ type CandidateMatcher = (options: PageOption[], value: string) => PageOption | u
 const normalized = (value: string) => value.trim().toLowerCase().replace(/[\s/／]/g, '')
 const joined = (value: string | string[]) => Array.isArray(value) ? value.join(' / ') : value
 const equivalents = [['男', '男性', 'male'], ['女', '女性', 'female'], ['本科', '大学本科', 'bachelor'], ['学士', '学士学位', "bachelor's degree"], ['硕士', '硕士研究生', '硕士学位', 'master'], ['博士', '博士研究生', '博士学位', 'phd'], ['身份证', '居民身份证'], ['是', '有', '具备', 'yes', 'true'], ['否', '无', '没有', '不具备', 'no', 'false'], ['全日制统招', '全日制统分统招']]
+
+function writableSearchInput(element: HTMLElement): HTMLInputElement | undefined {
+  const candidates = element.tagName === 'INPUT' ? [element as HTMLInputElement] : Array.from(element.querySelectorAll<HTMLInputElement>('input'))
+  return candidates.find(input => !input.disabled && !input.readOnly && !['file', 'password', 'hidden', 'radio', 'checkbox'].includes(input.type))
+}
 
 
 export type ControlAdapter = {
@@ -316,19 +322,22 @@ export class FormExecutor {
         if (selectedLabels.length === 1) expected = selectedLabels[0]
         checkCancelled(signal)
       } else throw new Error('unsupported_action')
+      const matchesReadback = (current: FieldBinding, raw: string) => {
+        if (selectedLabels.length > 1) return selectedLabels.every(label => normalized(raw).includes(normalized(label)))
+        if (current.field.controlType === 'textarea' && typeof action.value === 'string') return sameConfirmedLines(raw, action.value)
+        return normalized(raw) === normalized(expected)
+      }
       const verified = await waitFor(this.capture.root, () => {
         const current = this.capture.resolve(action.fieldId)
         if (!current) return false
-        const currentValue = normalized(readBinding(current))
-        return selectedLabels.length > 1 ? selectedLabels.every(label => currentValue.includes(normalized(label))) : currentValue === normalized(expected)
+        return matchesReadback(current, readBinding(current))
       }, 650, signal)
       checkCancelled(signal)
       if (!verified) throw new Error('readback_mismatch')
       if (binding.element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector)) {
         await pause(this.capture.root, 180, signal)
         const settled = this.capture.resolve(action.fieldId)
-        const settledValue = settled ? normalized(readBinding(settled)) : ''
-        const stable = selectedLabels.length > 1 ? selectedLabels.every(label => settledValue.includes(normalized(label))) : settledValue === normalized(expected)
+        const stable = !!settled && matchesReadback(settled, readBinding(settled))
         if (!stable) throw new Error('readback_mismatch')
       }
       if (action.purpose === 'record_gate' && action.waitFor === 'record_details' && action.groupId && !await this.waitForRecordDetails(action.groupId, action.recordIndex || 0, signal)) throw new Error('gate_details_unavailable')
@@ -500,6 +509,22 @@ export class FormExecutor {
     let popup: Element | undefined
     let popupAfterTyping: Element | undefined
     const selectedLabels: string[] = []
+    let customWrite: { input: HTMLInputElement; original: string; value: string } | undefined
+    const verifyCustomValue = async (written: { input: HTMLInputElement; original: string; value: string }) => {
+      await pause(element, 180, signal)
+      const first = this.capture.resolve(binding.field.fieldId) || binding
+      const firstValue = readBinding(first).trim()
+      await pause(element, 100, signal)
+      const second = this.capture.resolve(binding.field.fieldId) || binding
+      const secondValue = readBinding(second).trim()
+      if (!firstValue || !secondValue || firstValue !== written.value.trim() || secondValue !== written.value.trim()) {
+        try {
+          if (written.input.isConnected && !written.input.disabled && !written.input.readOnly) nativeWrite(written.input, written.original, false, false)
+        } catch { /* best-effort restore */ }
+        throw new Error('option_not_found')
+      }
+      selectedLabels.push(firstValue)
+    }
     try {
       const search = cascaderSearchInput(element)
       const searchParts = search ? (Array.isArray(value) ? value : String(value).split(/\s*[/／]\s*/)).map(part => part.trim()).filter(Boolean) : []
@@ -536,7 +561,16 @@ export class FormExecutor {
       }
       if (binding.element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector)) {
         popup = popupAfterTyping || await waitFor(document, () => ownedPopup(binding.element, beforePopups, this.adapter.popupSelector) || false, 1800, signal)
-        if (!popup) throw new Error('popup_unavailable')
+        if (!popup) {
+          const input = binding.field.controlType === 'search_select' && parts.length === 1 ? writableSearchInput(element) : undefined
+          if (input) {
+            customWrite = { input, original: input.value, value: parts[0] }
+            nativeWrite(input, parts[0], false, true)
+            await verifyCustomValue(customWrite)
+            return selectedLabels
+          }
+          throw new Error('popup_unavailable')
+        }
       }
       const dialog = await waitFor(document, () => {
         if (popup) return popup
@@ -558,9 +592,8 @@ export class FormExecutor {
           return all.length ? all : false
         }, 1000, signal)
         checkCancelled(signal)
-        if (!choices) throw new Error('popup_option_not_found')
-        let choice = matcher(choices, part)
-        if (!choice && this.popupDecision) {
+        let choice = choices?.length ? matcher(choices, part) : undefined
+        if (!choice && choices?.length && this.popupDecision) {
           try {
             const decision = await this.popupDecision(binding.field.fieldId, value, choices)
             checkCancelled(signal)
@@ -568,7 +601,16 @@ export class FormExecutor {
           } catch { /* The exact local match remains the offline fallback. */ }
         }
         checkCancelled(signal)
-        if (!choice) throw new Error('option_not_found')
+        if (!choice && binding.field.controlType === 'search_select' && parts.length === 1) {
+          const input = writableSearchInput(element)
+          if (input) {
+            customWrite = { input, original: input.value, value: part }
+            nativeWrite(input, part, false, true)
+            await pause(element, 220, signal)
+            break
+          }
+        }
+        if (!choice) throw new Error(choices?.length ? 'option_not_found' : 'popup_option_not_found')
         const option = binding.options.get(choice.id)
         if (!option || !option.isConnected || !visible(option) || (option.getAttribute('role') !== 'option' && !option.matches(this.adapter.optionSelector)) || option.getAttribute('type') === 'submit' || option.tagName === 'BUTTON' && (option as HTMLButtonElement).type === 'submit' || dangerousButton.test(choice.label)) throw new Error('unsafe_option')
         checkCancelled(signal)
@@ -595,6 +637,7 @@ export class FormExecutor {
         checkCancelled(signal)
         if (!await waitFor(element, () => !popupOpen(popup!) || false, 1200, signal)) throw new Error('popup_not_closed')
       } else if (popup) await this.closeMenu(binding, popup, signal)
+      if (customWrite) await verifyCustomValue(customWrite)
     } finally {
       popup ||= Array.from(tree.querySelectorAll('dialog[open],[role="dialog"]')).find(item => visible(item) && !beforeDialogs.has(item))
       if (popup?.tagName === 'DIALOG' && popup.hasAttribute('open')) (popup as HTMLDialogElement).close()

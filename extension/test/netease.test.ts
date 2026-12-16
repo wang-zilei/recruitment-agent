@@ -17,13 +17,21 @@ function profile(): Profile {
       nativePlace: { province: '河南省', city: '驻马店市', district: '' },
       currentLocation: { province: '', city: '', district: '' },
     },
-    education: [{
-      id: 'EDU_1', school: '测试大学', college: '测试学院', major: '测试专业', level: '本科',
-      studyMode: '全日制统招', classRanking: '前10%', tutorName: '测试导师', laboratory: '测试实验室', labLevel: '',
-      start: '2009-09-01', end: '2024-06-30',
-      schoolLocation: { province: '北京市', city: '北京市', district: '' },
-      isHighestDegree: '是',
-    }],
+    education: [
+      {
+        id: 'EDU_1', school: '测试大学', college: '测试学院', major: '测试专业', level: '本科',
+        studyMode: '全日制统招', classRanking: '前10%', tutorName: '测试导师', laboratory: '测试实验室', labLevel: '',
+        start: '2014-09-01', end: '2018-06-30',
+        schoolLocation: { province: '北京市', city: '北京市', district: '' },
+      },
+      {
+        id: 'EDU_2', school: '测试大学', college: '测试研究院', major: '测试专业二', level: '硕士',
+        studyMode: '全日制统招', classRanking: '前15%', tutorName: '测试导师二', laboratory: '测试实验室二', labLevel: '',
+        start: '2018-09-01', end: '2021-06-30',
+        schoolLocation: { province: '北京市', city: '北京市', district: '' },
+        isHighestDegree: '是',
+      },
+    ],
     work: [], internships: [], projects: [], campusActivities: [], papers: [], patents: [], certificates: [], languages: [], portfolio: [], awards: [],
   })
 }
@@ -90,6 +98,7 @@ test('网易 Fixture 完成新增教育记录并回读文本、下拉、日期�
       const signal = new AbortController().signal
       const firstResults: Record<string, string> = {}
       const educationResults: Record<string, string> = {}
+      const mappingTiers: Record<string, string | undefined> = {}
       const attempted = new Set<string>()
       let plan = site.plan(site.capture(document), facts)
       // 与运行时一致：每个已验证写入后重新采集和规划，避免测试掩盖重采后的记录保护问题。
@@ -100,13 +109,21 @@ test('网易 Fixture 完成新增教育记录并回读文本、下拉、日期�
         const outcome = await site.execute(document, action, signal)
         const results = action.fieldId.startsWith('netease:education:') ? educationResults : firstResults
         results[`${action.type}:${action.fieldId}`] = `${outcome.status}/${outcome.reason}`
+        if (action.fieldId === 'netease:education:0:classRank') mappingTiers.rank0 = outcome.mappingTier
+        if (action.fieldId === 'netease:education:1:classRank') mappingTiers.rank1 = outcome.mappingTier
         if (outcome.status === 'filled' && outcome.verified) plan = site.plan(site.capture(document), facts)
       }
       const selected = (selector: string) => document.querySelector<HTMLElement>(selector)?.getAttribute('title') || document.querySelector<HTMLElement>(selector)?.textContent?.trim() || ''
       const value = (selector: string) => document.querySelector<HTMLInputElement>(selector)?.value || ''
       const education = document.querySelector('#resume_education_form .u-wraps')
+      const educationRecords = [...document.querySelectorAll('#resume_education_form .u-wraps')]
+      const rankOf = (record: Element | undefined) => {
+        const item = record ? [...record.querySelectorAll<HTMLElement>('.ant-form-item')].find(node => node.querySelector('.ant-form-item-label')?.textContent?.trim() === '班级排名') : undefined
+        const chosen = item?.querySelector<HTMLElement>('.ant-select-selection-selected-value')
+        return chosen?.getAttribute('title') || chosen?.textContent?.trim() || ''
+      }
       return {
-        firstResults, educationResults,
+        firstResults, educationResults, mappingTiers, educationCount: educationRecords.length, ranks: educationRecords.map(rankOf),
         name: value('#name'), nationality: selected('#nationality .ant-select-selection-selected-value'),
         gender: document.querySelector('.ant-radio-wrapper-checked')?.textContent?.trim() || '', wechat: value('#wechat'),
         birthDate: value('#birthDate input'), graduateDate: value('#graduateDate input'),
@@ -129,11 +146,15 @@ test('网易 Fixture 完成新增教育记录并回读文本、下拉、日期�
     assert.equal(output.gender, '男')
     assert.equal(output.wechat, 'TEST_WECHAT')
     assert.equal(output.birthDate, '1990-01-01')
-    assert.equal(output.graduateDate, '2024-06-30')
+    assert.equal(output.graduateDate, '2021-06-30')
     assert.equal(output.schoolCity, '中国 / 北京市 / 北京市')
     assert.equal(output.hometown, '中国 / 河南省 / 驻马店市')
-    assert.equal(output.educationStart, '2009-09')
-    assert.equal(output.educationEnd, '2024-06')
+    assert.equal(output.educationStart, '2014-09')
+    assert.equal(output.educationEnd, '2018-06')
+    assert.equal(output.educationCount, 2)
+    assert.deepEqual(output.ranks, ['前10%', '前20%'])
+    assert.equal(output.mappingTiers.rank0, 'exact')
+    assert.equal(output.mappingTiers.rank1, 'normalized')
     assert.equal(output.school, '测试大学')
     assert.equal(output.college, '测试学院')
     assert.equal(output.major, '测试专业')

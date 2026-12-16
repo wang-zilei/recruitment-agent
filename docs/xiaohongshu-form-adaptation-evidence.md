@@ -226,3 +226,26 @@ Fixture 将放在 `fixtures/xiaohongshu/application.html`，全部使用 `TEST_*
 - 人工字段 9 项：上传简历 `file_metadata_local_only`、推荐码 `no_profile_source`、手机号 `not_editable`、Github 星级 `no_profile_source`、上传附件 `file_metadata_local_only`、是否服从调剂 `user_application_answer_required`、第二条奖项的获奖名次/获奖时间/获奖情况描述 `missing_confirmed_fact`。
 - 真实页未点击保存、提交、上传、删除或条款；浏览器验收进程结束后未产生投递记录。固定参数运行期间共享 4318 服务未重启，任务登记返回 `offline_cached_plan`，但填写与逐字段回读均在真实页面完成；共享服务重启后的在线任务登记复验待合并后执行。
 - 合并后主分支回归：331/331 测试、类型检查、三端构建、40 个 JSON 文件校验通过，扩展版本为 `0.2.27`。
+
+## 7. 用户复测三项泛化问题的修复与复验（2026-12-16）
+
+用户复测确认大部分字段正常，同时暴露三项会影响通用准确性的缺口：连续排名档位未归并、可自定义 AutoComplete 被提前放弃、多记录 GitHub 链接只按单一来源弱回读。修复后扩展版本为 `0.2.29`。
+
+### 7.1 源码与数据契约复核
+
+1. `竞赛/奖项名称` 与 `获奖名次` 都使用 `.ant-select-auto-complete`，值通过 `onUpdate:value` 写回表单模型，页面没有强制必须命中候选的校验；候选无匹配时不能直接判为无落点。
+2. `Github 链接` 是 `textarea#form_item_workLink`，绑定 `resumeVo.workLink`，只限制 1500 字，没有逐条结构；`placeholder` 为「请输入所有 Github 链接」。
+3. Web 已确认简历把作品链接保存在 `portfolio[].url`，链接文本也可能在 `portfolio[].name`，项目链接在 `projects[].url`。原适配器只取 `portfolio[].url`，会漏掉名称内链接和项目中的 GitHub 链接。
+
+### 7.2 实现规则
+
+1. **排名保守归并**：`packages/profile` 新增 `matchRankingBucket`；小红书 `前15%` 归并为 `TOP20%`，不得写成 `TOP10%`；超过最高档且页面有「其他」时才落 `fallback_other`；动作与结果记录 `mappingTier`。
+2. **AutoComplete 先写后回读**：候选无匹配时写入确认值，触发 `input`/`change` 并失焦，关闭弹层后连续两次回读；页面保留原值才 `filled/verified`，清空或改值则恢复原值并返回 `page_option_not_found`。通用执行器对可编辑 `search_select` 采用同一判定。
+3. **单文本框逐行承载**：`joinConfirmedLines` 按确认记录原序合并多条非空内容，一条一行；`sameConfirmedLines` 按规范化换行逐行严格比较。小红书按作品和项目顺序收集 GitHub 链接写入 `workLink`；页面把换行折叠成空格时返回 `readback_mismatch`，不记成功。通用执行器的 textarea 也按渲染结果逐行回读。
+
+### 7.3 回归与真实页复验
+
+- Fixture 回归：`extension/test/xiaohongshu.test.ts` 6 项覆盖多学历排名、候选选择、自定义奖项名/名次、纯候选清空、3 条 GitHub 链接、非 GitHub 过滤和折叠换行失败；`packages/profile/test/ranking-and-lines.test.ts` 覆盖共享归并与逐行比较；`extension/test/element-ui-controls.test.ts` 覆盖通用层可自定义下拉与 textarea 严格回读。
+- 真实页参数：`--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu-followup-cases.json --seed .local/xiaohongshu-followup.backup.json`，使用脱敏复验资料（硕士 `前15%`、自定义奖项名/名次、3 条 TEST GitHub 链接）。
+- 真实页结果：扩展 `0.2.29`，识别 `site_xiaohongshu`；`filled 49 / failed 0 / manual 9`，必填未填 0，页面报错 0；两条成绩排名均 `filled/verified` 且 `mappingTier=normalized`；自定义竞赛/奖项名称与获奖名次均 `filled/verified`；Github 链接 `filled/verified`。第二条奖项缺名次、时间和描述，仍按 `missing_confirmed_fact` 转人工。
+- 安全边界：未点击保存、提交、上传、删除或条款；固定参数运行期间共享 4318 服务未重启，任务登记为 `offline_cached_plan`，页面填写和逐字段回读均在真实页完成。

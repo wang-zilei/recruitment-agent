@@ -360,7 +360,14 @@ const report = {
   summary: after?.summary, coverage: after?.coverage,
   fields: { total: dom.length, required: dom.filter(row => row.required).length, unfilledRequired: unfilled.length, withPageError: withError.length },
   unfilledRequired: unfilled, pageErrors: withError,
-  results: results.map(item => ({ fieldId: item.fieldId, label: item.label, status: item.status, reason: item.reason, verified: item.verified })),
+  results: results.map(item => ({
+    fieldId: item.fieldId, label: item.label, status: item.status, reason: item.reason, verified: item.verified,
+    ...(item.mappingTier ? { mappingTier: item.mappingTier } : {}),
+    ...(item.matchScore !== undefined ? { matchScore: item.matchScore } : {}),
+    ...(item.matchMargin !== undefined ? { matchMargin: item.matchMargin } : {}),
+    ...(item.failureLayer ? { failureLayer: item.failureLayer } : {}),
+    ...(item.reasonCode ? { reasonCode: item.reasonCode } : {}),
+  })),
 }
 await mkdir(path.dirname(reportPath), { recursive: true })
 await writeFile(reportPath, JSON.stringify(report, null, 2))

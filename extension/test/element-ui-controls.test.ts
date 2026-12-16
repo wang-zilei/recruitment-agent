@@ -111,6 +111,73 @@ test('通用层写入 Element UI 控件并逐字段回读，重复叶子节点�
   }
 })
 
+test('通用层对可自定义下拉先写后回读，强制候选控件清空后保持人工', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async () => {
+      const fixture = (window as unknown as { genericFixture: { PageCapture: new (root: Document, adapter: unknown) => { capture: () => { fields: Array<{ fieldId: string; label: string }> } }; genericCaptureAdapter: unknown; FormExecutor: new (capture: unknown, decision?: unknown, adapter?: unknown) => { executeAction: (action: unknown, signal?: AbortSignal) => Promise<{ status: string; reason: string; verified: boolean }> }; genericControlAdapter: unknown } }).genericFixture
+      const capture = new fixture.PageCapture(document, fixture.genericCaptureAdapter)
+      const snapshot = capture.capture()
+      const executor = new fixture.FormExecutor(capture, undefined, fixture.genericControlAdapter)
+      const fieldId = (label: string) => snapshot.fields.find(field => field.label === label)!.fieldId
+      const run = async (label: string, value: string) => {
+        const result = await executor.executeAction({ actionId: `custom_${label}`, fieldId: fieldId(label), type: 'select_option', value, source: { type: 'rule' }, confidence: 1 })
+        return { status: result.status, reason: result.reason, verified: result.verified }
+      }
+      const custom = await run('自定义标签', '自定义值')
+      const strict = await run('仅限候选', '自定义值')
+      const candidate = await run('仅限候选', '选项A')
+      const rowOf = (label: string) => Array.from(document.querySelectorAll('.el-form-item')).find(item => item.querySelector('.el-form-item__label')?.textContent?.trim() === label)
+      const value = (label: string) => (rowOf(label)?.querySelector('input.el-input__inner') as HTMLInputElement | null)?.value || ''
+      return {
+        custom, strict, candidate,
+        customValue: value('自定义标签'), strictValue: value('仅限候选'),
+        popupsOpen: Array.from(document.querySelectorAll('.el-popper')).filter(node => (node as HTMLElement).style.display === 'block').length,
+      }
+    })
+    assert.deepEqual(output.custom, { status: 'filled', reason: 'verified', verified: true })
+    assert.equal(output.strict.status, 'failed')
+    assert.match(output.strict.reason, /^option_not_found/)
+    assert.deepEqual(output.candidate, { status: 'filled', reason: 'verified', verified: true })
+    assert.equal(output.customValue, '自定义值')
+    assert.equal(output.strictValue, '选项A')
+    assert.equal(output.popupsOpen, 0)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('通用层单文本框按行回读全部条目，页面折叠换行时不记成功', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async () => {
+      const fixture = (window as unknown as { genericFixture: { PageCapture: new (root: Document, adapter: unknown) => { capture: () => { fields: Array<{ fieldId: string; label: string }> } }; genericCaptureAdapter: unknown; FormExecutor: new (capture: unknown, decision?: unknown, adapter?: unknown) => { executeAction: (action: unknown, signal?: AbortSignal) => Promise<{ status: string; reason: string; verified: boolean }> }; genericControlAdapter: unknown } }).genericFixture
+      const capture = new fixture.PageCapture(document, fixture.genericCaptureAdapter)
+      const snapshot = capture.capture()
+      const executor = new fixture.FormExecutor(capture, undefined, fixture.genericControlAdapter)
+      const fieldId = (label: string) => snapshot.fields.find(field => field.label === label)!.fieldId
+      const run = async (label: string, value: string) => {
+        const result = await executor.executeAction({ actionId: `text_${label}`, fieldId: fieldId(label), type: 'set_text', value, source: { type: 'rule' }, confidence: 1 })
+        return { status: result.status, reason: result.reason, verified: result.verified }
+      }
+      const multiline = await run('多条说明', '第一行\n第二行')
+      const collapsed = await run('折叠换行说明', '第一行\n第二行')
+      return {
+        multiline, collapsed,
+        normalValue: (document.querySelector('textarea[name="notes"]') as HTMLTextAreaElement).value,
+        collapsedValue: (document.querySelector('textarea[name="collapsedNotes"]') as HTMLTextAreaElement).value,
+      }
+    })
+    assert.deepEqual(output.multiline, { status: 'filled', reason: 'verified', verified: true })
+    assert.equal(output.collapsed.status, 'failed')
+    assert.match(output.collapsed.reason, /^readback_mismatch/)
+    assert.equal(output.normalValue, '第一行\n第二行')
+    assert.equal(output.collapsedValue, '')
+  } finally {
+    await browser.close()
+  }
+})
+
 test('残留弹层只拦截点击动作，纯写入继续，且级联不被上一个弹层污染', async () => {
   const { browser, target } = await runFixture()
   try {

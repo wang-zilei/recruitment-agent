@@ -3,6 +3,7 @@ import type { PageOption } from '@recruitment/contracts'
 
 export type OptionMatch = { option: PageOption; tier: 'exact' | 'normalized' | 'fuzzy'; score: number; margin: number; runnerUpLabel: string | null }
 export type OptionMatchFailure = { reason: 'option_not_found' | 'ambiguous_option' | 'below_confidence_threshold' | 'runner_up_margin' | 'fuzzy_target_too_short' | 'opaque_target'; candidates: { label: string; score: number }[] }
+export type RankingBucketMatch = { value: string; tier: 'exact' | 'normalized' | 'fallback_other' }
 
 /** Candidates closer than this margin to the winner are treated as indistinguishable. */
 export const RUNNER_UP_MARGIN = 0.08
@@ -13,6 +14,7 @@ export const MIN_FUZZY_TARGET_LENGTH = 4
 
 const OPAQUE_TARGET = /(?:^|[^0-9a-f])(?:[0-9a-f]{24}|[0-9a-f]{32})(?=$|[^0-9a-f])|^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$|(?:^|\D)\d{12,}(?:$|\D)|^(?:question|applicant|application|answer|option|select|choice|field)[_:-]/i
 const PLACEHOLDER_OPTION = /^(?:请选择|请选择一项|选择|select|pleaseselect|choose|chooseone|--+|—+)$/i
+const OTHER_BUCKET_LABELS = new Set(['其他', '其它', 'other', 'others'])
 const VALUE_ALIASES: Record<string, string[]> = {
   居民身份证: ['身份证', '身份证件'],
   身份证: ['居民身份证', '身份证件'],
@@ -53,6 +55,21 @@ export function isPlaceholderOption(option: PageOption): boolean {
 
 function aliasedTargets(value: string): string[] {
   return [value, ...(VALUE_ALIASES[value.trim()] || [])]
+}
+
+function isOtherBucket(value: string): boolean {
+  return OTHER_BUCKET_LABELS.has(normalizeOptionText(value))
+}
+
+/** Parses only explicit percentage rankings, never names such as「前10名」. */
+function parsePercentRank(value: string): number | undefined {
+  const compact = value.normalize('NFKC').replace(/\s+/g, '').toLowerCase()
+  const match = compact.match(/^(?:top|前|排名前|百分之)(\d+(?:\.\d+)?)(?:%|％)?(?:以内)?$/)
+    || compact.match(/^(\d+(?:\.\d+)?)(?:%|％)(?:以内)?$/)
+    || compact.match(/^(\d+(?:\.\d+)?)$/)
+  if (!match) return undefined
+  const percent = Number(match[1])
+  return Number.isFinite(percent) && percent > 0 && percent <= 100 ? percent : undefined
 }
 
 function bigramDice(left: string, right: string): number {
@@ -135,6 +152,42 @@ export function matchOption(target: string, options: readonly PageOption[], opti
   const winnerMargin = runnerUp ? winner.score - runnerUp.score : winner.score
   if (runnerUp && winnerMargin < margin) return { reason: 'runner_up_margin', candidates: topCandidates }
   return { option: winner.option, tier: 'fuzzy', score: winner.score, margin: winnerMargin, runnerUpLabel: runnerUp?.option.label ?? null }
+}
+
+/**
+ * Matches a discrete ranking bucket without overstating the confirmed result.
+ * A continuous value maps to the smallest page bucket that covers it; if none exists,
+ * only an explicit「其他」bucket may be used.
+ */
+export function matchRankingBucket(target: string, options: readonly string[]): RankingBucketMatch | undefined {
+  const trimmed = target.trim()
+  if (!trimmed || !options.length) return undefined
+  const rawExact = options.find(option => option.trim() === trimmed)
+  if (rawExact) return { value: rawExact, tier: 'exact' }
+  const normalizedTarget = normalizeOptionText(trimmed)
+  const normalized = options.filter(option => normalizeOptionText(option) === normalizedTarget)
+  if (normalized.length === 1) return { value: normalized[0], tier: 'normalized' }
+  if (normalized.length > 1) return undefined
+  if (isOtherBucket(trimmed)) {
+    const other = options.filter(isOtherBucket)
+    return other.length === 1 ? { value: other[0], tier: 'normalized' } : undefined
+  }
+  const percent = parsePercentRank(trimmed)
+  if (percent === undefined) return undefined
+  const parsed = options
+    .map((value, index) => ({ value, percent: parsePercentRank(value), index }))
+    .filter((entry): entry is { value: string; percent: number; index: number } => entry.percent !== undefined)
+  const exactPercent = parsed.filter(entry => entry.percent === percent)
+  if (exactPercent.length === 1) return { value: exactPercent[0].value, tier: 'normalized' }
+  if (exactPercent.length > 1) return undefined
+  const covering = parsed.filter(entry => entry.percent > percent).sort((left, right) => left.percent - right.percent || left.index - right.index)
+  if (covering.length) {
+    const best = covering[0]
+    if (covering.filter(entry => entry.percent === best.percent).length > 1) return undefined
+    return { value: best.value, tier: 'normalized' }
+  }
+  const other = options.filter(isOtherBucket)
+  return other.length === 1 ? { value: other[0], tier: 'fallback_other' } : undefined
 }
 
 export function isOptionMatch(value: OptionMatch | OptionMatchFailure): value is OptionMatch {

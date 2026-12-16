@@ -16,15 +16,28 @@ function profile(): Profile {
       idNumber: '110101199805120009', birthDate: '1998-05-12', targetLocations: '上海市、杭州市', nationality: '中国', wechat: 'TEST_WECHAT',
       nativePlace: { province: '', city: '', district: '' }, currentLocation: { province: '', city: '', district: '' },
     },
-    education: [{
-      id: 'EDU_1', school: '测试大学', college: '测试学院', major: '测试专业', level: '本科', classRanking: '前10%',
-      tutorName: '测试导师', laboratory: '测试实验室', researchDirection: '测试方向', start: '2016-09-01', end: '2020-06-30',
-      schoolLocation: { province: '上海市', city: '上海市', district: '' }, isHighestDegree: '是',
-    }],
+    education: [
+      {
+        id: 'EDU_1', school: '测试大学', college: '测试学院', major: '测试专业', level: '本科', classRanking: '前10%',
+        tutorName: '测试导师', laboratory: '测试实验室', researchDirection: '测试方向', start: '2016-09-01', end: '2020-06-30',
+        schoolLocation: { province: '上海市', city: '上海市', district: '' }, isHighestDegree: '是',
+      },
+      {
+        id: 'EDU_2', school: '测试研究生院', college: '测试研究院', major: '测试专业二', level: '硕士研究生', classRanking: '前15%',
+        start: '2020-09-01', end: '2023-06-30', schoolLocation: { province: '北京市', city: '北京市', district: '' },
+      },
+    ],
     work: [{ id: 'WORK_1', organization: 'TEST_ORG', department: 'TEST_DEPARTMENT', role: 'TEST_ROLE', description: 'TEST_WORK_DESCRIPTION', start: '2021-07-01', end: '2023-08-31' }],
     internships: [{ id: 'INTERN_1', organization: 'TEST_INTERN_ORG', department: 'TEST_INTERN_DEPARTMENT', role: 'TEST_INTERN_ROLE', description: 'TEST_INTERN_DESCRIPTION', start: '2020-07-01', end: '2020-09-30' }],
-    projects: [], campusActivities: [], papers: [], patents: [], certificates: [], languages: [],
-    portfolio: [{ id: 'PORTFOLIO_1', name: 'GitHub', url: 'https://github.com/example/test', fileName: '', fileType: '', fileSize: 0 }],
+    projects: [{ id: 'PROJECT_1', name: 'TEST_PROJECT', url: 'https://github.com/example/project' }],
+    campusActivities: [], papers: [], patents: [], certificates: [], languages: [],
+    portfolio: [
+      { id: 'PORTFOLIO_1', name: 'GitHub', url: 'https://github.com/example/one', fileName: '', fileType: '', fileSize: 0 },
+      { id: 'PORTFOLIO_2', name: '个人作品集', url: 'https://example.invalid/portfolio', fileName: '', fileType: '', fileSize: 0 },
+      { id: 'PORTFOLIO_3', name: 'https://github.com/example/two', url: '', fileName: '', fileType: '', fileSize: 0 },
+      { id: 'PORTFOLIO_4', name: 'GitHub', url: 'https://github.com/example/three', fileName: '', fileType: '', fileSize: 0 },
+      { id: 'PORTFOLIO_5', name: '普通作品', url: 'https://example.invalid/github.com/fake', fileName: '', fileType: '', fileSize: 0 },
+    ],
     awards: [
       { id: 'AWARD_1', type: '竞赛', name: 'ACM国际大学生程序设计竞赛（ICPC）', level: '金牌', date: '2022-10-15', description: 'TEST_AWARD_DESCRIPTION' },
       { id: 'AWARD_2', type: '奖学金', name: '国家奖学金', level: '', date: '', description: '' },
@@ -114,13 +127,13 @@ test('小红书 Fixture 完成基础信息、教育/工作/奖项增栏、动态
       let snapshot = site.capture(document)
       let plan = site.plan(snapshot, facts)
       const attempted = new Set<string>()
-      const log: Array<{ fieldId: string; type: string; status: string; reason: string; verified: boolean }> = []
+      const log: Array<{ fieldId: string; type: string; status: string; reason: string; verified: boolean; mappingTier?: string }> = []
       for (let step = 0; step < 100; step += 1) {
         const action = plan.actions.find(item => !attempted.has(item.actionId))
         if (!action) break
         attempted.add(action.actionId)
         const outcome = await site.execute(document, action, signal)
-        log.push({ fieldId: action.fieldId, type: action.type, status: outcome.status, reason: outcome.reason, verified: outcome.verified })
+        log.push({ fieldId: action.fieldId, type: action.type, status: outcome.status, reason: outcome.reason, verified: outcome.verified, mappingTier: outcome.mappingTier })
         if (outcome.status === 'filled' && outcome.verified && action.type === 'add_record') {
           snapshot = site.capture(document)
           plan = site.plan(snapshot, facts)
@@ -143,7 +156,10 @@ test('小红书 Fixture 完成基础信息、教育/工作/奖项增栏、动态
           eduStart: value('[data-record="education-0"] input[placeholder="入学时间"]'),
           eduEnd: value('[data-record="education-0"] input[placeholder="毕业时间"]'),
           eduDegree: selected('[data-select-id="form_item_resumeVo_resumeEducationInfo_0_degree"] .ant-select-selection-item'),
+          scoreRank0: selected('[data-select-id="form_item_resumeVo_resumeEducationInfo_0_scoreRank"] .ant-select-selection-item'),
+          scoreRank1: selected('[data-select-id="form_item_resumeVo_resumeEducationInfo_1_scoreRank"] .ant-select-selection-item'),
           school: value('#form_item_resumeVo_resumeEducationInfo_0_schoolName'),
+          school1: value('#form_item_resumeVo_resumeEducationInfo_1_schoolName'),
           work0Company: value('[data-record="work-0"] input[id$="companyName"]'),
           work0Nature: selected('[data-record="work-0"] .ant-select-selection-item'),
           work1Company: value('[data-record="work-1"] input[id$="companyName"]'),
@@ -153,13 +169,14 @@ test('小红书 Fixture 完成基础信息、教育/工作/奖项增栏、动态
           awards1Name: values('[data-record="awards-1"] input[type="search"]')[0] || '',
           workLink: value('#form_item_workLink'),
         },
+        rankTier1: log.find(item => item.fieldId === 'xiaohongshu:education:1:scoreRank')?.mappingTier,
         popups: document.querySelectorAll('.ant-select-dropdown,.ant-picker-dropdown').length,
         clicks: (window as unknown as { __xiaohongshuClicks: Record<string, number> }).__xiaohongshuClicks,
       }
     }, profile())
     assert.equal(output.log.filter(item => item.status !== 'filled' || !item.verified).length, 0, JSON.stringify(output.log.filter(item => item.status !== 'filled')))
-    assert.equal(output.log.filter(item => item.type === 'add_record').length, 3)
-    assert.deepEqual(output.counts, { education: 1, work: 2, awards: 2 })
+    assert.equal(output.log.filter(item => item.type === 'add_record').length, 4)
+    assert.deepEqual(output.counts, { education: 2, work: 2, awards: 2 })
     assert.equal(output.values.name, 'TEST_NAME')
     assert.equal(output.values.certificateNo, '110101199805120009')
     assert.equal(output.values.birthday, '1998-05')
@@ -168,7 +185,11 @@ test('小红书 Fixture 完成基础信息、教育/工作/奖项增栏、动态
     assert.equal(output.values.eduStart, '2016-09')
     assert.equal(output.values.eduEnd, '2020-06')
     assert.deepEqual(output.values.eduDegree, ['本科'])
+    assert.deepEqual(output.values.scoreRank0, ['TOP10%'])
+    assert.deepEqual(output.values.scoreRank1, ['TOP20%'])
+    assert.equal(output.rankTier1, 'normalized')
     assert.equal(output.values.school, '测试大学')
+    assert.equal(output.values.school1, '测试研究生院')
     assert.equal(output.values.work0Company, 'TEST_ORG')
     assert.deepEqual(output.values.work0Nature, ['全职'])
     assert.equal(output.values.work1Company, 'TEST_INTERN_ORG')
@@ -176,22 +197,111 @@ test('小红书 Fixture 完成基础信息、教育/工作/奖项增栏、动态
     assert.equal(output.values.awards0Name, 'ACM国际大学生程序设计竞赛（ICPC）')
     assert.equal(output.values.awards0Rank, '金牌')
     assert.equal(output.values.awards1Name, '国家奖学金')
-    assert.equal(output.values.workLink, 'https://github.com/example/test')
+    assert.equal(output.values.workLink, 'https://github.com/example/one\nhttps://github.com/example/two\nhttps://github.com/example/three\nhttps://github.com/example/project')
     assert.equal(output.popups, 0)
-    assert.deepEqual(output.clicks, { submit: 0, save: 0, upload: 0, delete: 0, consent: 0, cancel: 0, add: 3 })
+    assert.deepEqual(output.clicks, { submit: 0, save: 0, upload: 0, delete: 0, consent: 0, cancel: 0, add: 4 })
   } finally {
     await browser.close()
   }
 })
 
-test('小红书保护已有记录，支持至今，并拒绝反向/同月教育和无候选名次', async () => {
+test('小红书 AutoComplete 无候选时先写后回读，强制候选的控件清空后转人工', async () => {
+  const facts = profile()
+  facts.awards = [{ id: 'AWARD_CUSTOM', type: '竞赛', name: '测试专项奖学金', level: '测试特别名次', date: '', description: '' }]
+  {
+    const { browser, target } = await runFixture()
+    try {
+      const output = await target.evaluate(async facts => {
+        const site = (window as unknown as { xiaohongshuFixture: { xiaohongshuSiteAdapter: typeof xiaohongshuSiteAdapter } }).xiaohongshuFixture.xiaohongshuSiteAdapter
+        const signal = new AbortController().signal
+        const plan = site.plan(site.capture(document), facts)
+        const name = plan.actions.find(action => action.fieldId === 'xiaohongshu:awards:0:name')
+        const rank = plan.actions.find(action => action.fieldId === 'xiaohongshu:awards:0:rank')
+        const nameOutcome = name ? await site.execute(document, name, signal) : null
+        const rankOutcome = rank ? await site.execute(document, rank, signal) : null
+        return {
+          nameManual: plan.manualFields.find(item => item.fieldId === 'xiaohongshu:awards:0:name')?.reason,
+          rankManual: plan.manualFields.find(item => item.fieldId === 'xiaohongshu:awards:0:rank')?.reason,
+          nameValue: name?.value,
+          rankValue: rank?.value,
+          nameOutcome: nameOutcome ? `${nameOutcome.status}/${nameOutcome.reason}` : 'missing',
+          rankOutcome: rankOutcome ? `${rankOutcome.status}/${rankOutcome.reason}` : 'missing',
+          inputs: [...document.querySelectorAll<HTMLInputElement>('[data-record="awards-0"] input[type="search"]')].map(input => input.value),
+          popups: document.querySelectorAll('.ant-select-dropdown,.ant-picker-dropdown').length,
+        }
+      }, facts)
+      assert.equal(output.nameManual, undefined)
+      assert.equal(output.rankManual, undefined)
+      assert.equal(output.nameValue, '测试专项奖学金')
+      assert.equal(output.rankValue, '测试特别名次')
+      assert.equal(output.nameOutcome, 'filled/verified')
+      assert.equal(output.rankOutcome, 'filled/verified')
+      assert.deepEqual(output.inputs, ['测试专项奖学金', '测试特别名次'])
+      assert.equal(output.popups, 0)
+    } finally {
+      await browser.close()
+    }
+  }
+  for (const [strictKey, expectedName, expectedRank, expectedInputs] of [
+    ['awardName', 'failed/page_option_not_found', 'not_run', ['', '']],
+    ['awardRank', 'filled/verified', 'failed/page_option_not_found', ['测试专项奖学金', '']],
+  ] as const) {
+    const { browser, target } = await runFixture(`?strictAward=${strictKey}`)
+    try {
+      const output = await target.evaluate(async facts => {
+        const site = (window as unknown as { xiaohongshuFixture: { xiaohongshuSiteAdapter: typeof xiaohongshuSiteAdapter } }).xiaohongshuFixture.xiaohongshuSiteAdapter
+        const signal = new AbortController().signal
+        const plan = site.plan(site.capture(document), facts)
+        const name = plan.actions.find(action => action.fieldId === 'xiaohongshu:awards:0:name')
+        const rank = plan.actions.find(action => action.fieldId === 'xiaohongshu:awards:0:rank')
+        const nameOutcome = name ? await site.execute(document, name, signal) : null
+        const rankOutcome = nameOutcome?.status === 'filled' && rank ? await site.execute(document, rank, signal) : null
+        return {
+          nameOutcome: nameOutcome ? `${nameOutcome.status}/${nameOutcome.reason}` : 'missing',
+          rankOutcome: rankOutcome ? `${rankOutcome.status}/${rankOutcome.reason}` : 'not_run',
+          inputs: [...document.querySelectorAll<HTMLInputElement>('[data-record="awards-0"] input[type="search"]')].map(input => input.value),
+        }
+      }, facts)
+      assert.equal(output.nameOutcome, expectedName)
+      assert.equal(output.rankOutcome, expectedRank)
+      assert.deepEqual(output.inputs, expectedInputs)
+    } finally {
+      await browser.close()
+    }
+  }
+})
+
+test('小红书单文本框把换行折叠成空格时回读失败，不把多条链接误记成功', async () => {
+  const { browser, target } = await runFixture('?collapseWorkLink=1')
+  try {
+    const output = await target.evaluate(async facts => {
+      const site = (window as unknown as { xiaohongshuFixture: { xiaohongshuSiteAdapter: typeof xiaohongshuSiteAdapter } }).xiaohongshuFixture.xiaohongshuSiteAdapter
+      const signal = new AbortController().signal
+      const plan = site.plan(site.capture(document), facts)
+      const workLink = plan.actions.find(action => action.fieldId === 'xiaohongshu:attachments:0:workLink')
+      const outcome = workLink ? await site.execute(document, workLink, signal) : null
+      return {
+        value: workLink?.value,
+        outcome: outcome ? `${outcome.status}/${outcome.reason}` : 'missing',
+        restored: (document.querySelector<HTMLTextAreaElement>('#form_item_workLink')?.value || ''),
+      }
+    }, profile())
+    assert.equal(output.value, 'https://github.com/example/one\nhttps://github.com/example/two\nhttps://github.com/example/three\nhttps://github.com/example/project')
+    assert.equal(output.outcome, 'failed/readback_mismatch')
+    assert.equal(output.restored, '')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('小红书保护已有记录，支持至今，并拒绝反向/同月教育和纯候选控件的未知名次', async () => {
   const facts = profile()
   facts.work = [{ ...facts.work[0], id: 'WORK_ONGOING', start: '2021-07-01', end: '至今' }]
   facts.internships = []
   facts.awards = [{ ...facts.awards[0], level: '不存在的名次' }]
   facts.education[0].start = '2020-09-01'
   facts.education[0].end = '2020-09-30'
-  const { browser, target } = await runFixture()
+  const { browser, target } = await runFixture('?strictAward=awardRank')
   try {
     const output = await target.evaluate(async facts => {
       const site = (window as unknown as { xiaohongshuFixture: { xiaohongshuSiteAdapter: typeof xiaohongshuSiteAdapter } }).xiaohongshuFixture.xiaohongshuSiteAdapter
@@ -199,7 +309,10 @@ test('小红书保护已有记录，支持至今，并拒绝反向/同月教育�
       const initial = site.capture(document)
       const initialPlan = site.plan(initial, facts)
       const educationRange = initialPlan.manualFields.find(item => item.fieldId === 'xiaohongshu:education:0:startDate')
-      const awardRank = initialPlan.manualFields.find(item => item.fieldId === 'xiaohongshu:awards:0:rank')
+      const awardName = initialPlan.actions.find(action => action.fieldId === 'xiaohongshu:awards:0:name')
+      const awardRank = initialPlan.actions.find(action => action.fieldId === 'xiaohongshu:awards:0:rank')
+      const nameOutcome = awardName ? await site.execute(document, awardName, signal) : null
+      const rankOutcome = awardRank ? await site.execute(document, awardRank, signal) : null
       const add = initialPlan.actions.find(action => action.fieldId === 'xiaohongshu:add:work')
       const addOutcome = add ? await site.execute(document, add, signal) : null
       const refreshed = site.capture(document)
@@ -207,7 +320,8 @@ test('小红书保护已有记录，支持至今，并拒绝反向/同月教育�
       const rangeOutcome = workRange ? await site.execute(document, workRange, signal) : null
       return {
         educationRange: educationRange?.reason,
-        awardRank: awardRank?.reason,
+        awardName: nameOutcome ? `${nameOutcome.status}/${nameOutcome.reason}` : 'missing',
+        awardRank: rankOutcome ? `${rankOutcome.status}/${rankOutcome.reason}` : 'missing',
         addStatus: addOutcome?.status,
         workValues: workRange?.value,
         workOutcome: rangeOutcome?.status,
@@ -217,7 +331,8 @@ test('小红书保护已有记录，支持至今，并拒绝反向/同月教育�
       }
     }, facts)
     assert.equal(output.educationRange, 'invalid_date_range')
-    assert.equal(output.awardRank, 'page_option_not_found')
+    assert.equal(output.awardName, 'filled/verified')
+    assert.equal(output.awardRank, 'failed/page_option_not_found')
     assert.equal(output.addStatus, 'filled')
     assert.deepEqual(output.workValues, ['2021-07', '至今'])
     assert.equal(output.workOutcome, 'filled')

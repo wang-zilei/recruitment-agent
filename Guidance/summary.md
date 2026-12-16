@@ -28,20 +28,17 @@ React/Vite Web、Fastify/Zod 服务端、TypeScript MV3 插件、共享契约、
 下个对话先辅助设计、不直接改 demo。页面只保留三个交互：顶部一行筛选占位、岗位类别卡片、点击卡片弹出侧边详情。核心是卡片尺寸、样式和高密度信息层级；先用一条字段完整的真实岗位验证。
 
 ## 当前进展
-2026-12-16：小红书 `xiaohongshu-apply-v1` 首轮真实验收 `filled 49 / failed 0 / manual 9`，必填未填 0、页面错误 0。用户复测认为大部分字段正常，同时发现三项泛化问题：成绩排名区间未归并、可自定义 AutoComplete 被提前放弃、作品/附件单文本框未按行接收 GitHub 等记录；均已列入下一步待办，尚未修复。
+2026-12-16：小红书三项泛化问题与网易新增教育记录排名归并均已修复并通过真实页复验。小红书扩展 0.2.29 实跑 `filled 49 / failed 0 / manual 9`、必填未填 0、页面错误 0；前15%→TOP20% 记 `normalized`，候选外自定义奖项名/名次与 3 条 GitHub 链接均 `filled/verified`。
 
-2026-12-16：蚂蚁 `antgroup-antd-v1` 空简历真实页验收 `filled 107 / failed 0 / manual 14`，必填未填仅招聘信息来源；携程真实校招编辑页验收 `filled 47 / failed 0 / manual 71`，3 个必填未填均为项目职责。扩展当前版本为 0.2.28，均未点击保存、投递、上传或条款。
+网易新增教育记录班级排名前15%→前20% 记 `normalized` 并 `filled/verified`，已有教育记录继续整组保护。蚂蚁空简历真实页为 `filled 107 / failed 0 / manual 14`，携程真实校招编辑页为 `filled 47 / failed 0 / manual 71`；本轮均未点击保存、投递、上传或条款。扩展当前版本 0.2.29。
 
 此前网易 `netease-ant3-v1` 真实页 106 filled、0 failed、0 页面错误；百度 `baidu-brick-v1` 真实校招页 41 个动作全部 `filled/verified`、残留弹层 0。快手、美团、拼多多、平安、字节已有真实验收或脱敏 Fixture 证据，各自长尾仍见 `Guidance/status.md`。通用层已增加失败六层分类、脱敏复盘报告和值域别名命中证据；真实通用层回归仍待重新执行。
 
 ## 下一步
-1. 先修小红书和网易成绩排名档位归并：连续区间值映射到覆盖它的页面下一档，记录 `normalized`，并补两站 Fixture 与真实页字段级复验。
-2. 泛化可自定义 AutoComplete：写入确认值后回读页面是否保留，清空或强制候选才转人工。
-3. 泛化多记录单文本框：荣誉、作品、GitHub 链接等按确认简历记录原序逐行写入并回读。
-4. 复验京东剩余字段，继续收口字节、Moka、Feishu、腾讯长尾。
-5. 岗位引擎优先补 Tupu360 官网归属并扩北森租户。
-6. 岗位推荐页下个对话先给卡片尺寸、样式和信息层级方案，确认后再更新 demo。
-7. 新大厂统一按 `docs/company-form-adaptation-playbook.md` 和 `Guidance/knowledge/patterns.md` 执行。
+1. 复验京东剩余字段，继续收口字节、Moka、Feishu、腾讯长尾。
+2. 岗位引擎优先补 Tupu360 官网归属并扩北森租户。
+3. 岗位推荐页下个对话先给卡片尺寸、样式和信息层级方案，确认后再更新 demo。
+4. 新大厂统一按 `docs/company-form-adaptation-playbook.md` 和 `Guidance/knowledge/patterns.md` 执行。
 
 ## 关键决策
 Web 为产品主入口、插件为执行端、服务端为能力底座；专用站点失败不得降级到通用层；字段值必须来自确认简历。最终提交、上传和条款同意始终禁止；记录级或页级保存只允许由适配器显式声明，保存前校验、保存后回读。

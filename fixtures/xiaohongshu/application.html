@@ -296,6 +296,14 @@ function wireSelects(scope) {
         if (!document.querySelector(`.ant-select-dropdown[data-owner="${select.dataset.selectId}"]`)) return
         renderOptions(select, optionsFor(select, input.value))
       })
+      if (params.get('strictAward') === select.dataset.key) {
+        input.addEventListener('blur', () => {
+          const allowed = optionsFor(select, '').map(String)
+          if (allowed.includes(input.value.trim())) return
+          input.value = ''
+          input.dispatchEvent(new Event('change', { bubbles: true }))
+        })
+      }
     }
   })
 }
@@ -367,6 +375,10 @@ function appendRecord(key) {
   refreshRecordWiring(list)
 }
 refreshRecordWiring(document)
+const workLinkInput = document.getElementById('form_item_workLink')
+if (params.get('collapseWorkLink') === '1') {
+  workLinkInput?.addEventListener('change', () => { workLinkInput.value = workLinkInput.value.replace(/\s+/g, ' ') })
+}
 const certificateNoInput = document.getElementById('form_item_certificateNo_input')
 certificateNoInput?.addEventListener('change', () => {
   const certType = document.querySelector('[data-select-id="form_item_certificateNo"]')

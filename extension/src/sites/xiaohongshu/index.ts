@@ -1,6 +1,6 @@
 /** 小红书校招投递页：按真实 Ant Design Vue 4 DOM 采集分区/记录，只填写并逐字段回读，不保存或提交。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { normalizeOptionText, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
+import { joinConfirmedLines, matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines } from '@recruitment/profile'
 import { controlDisabled, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -62,7 +62,8 @@ type Unit = {
   siteDefault?: boolean
 }
 type RowEntry = { row: Record<string, unknown>; collection: 'education' | 'work' | 'internships' | 'awards'; localIndex: number }
-type Mapping = { value: string | string[]; source: FillAction['source'] } | { reason: string }
+type MappingValue = { value: string | string[]; source: FillAction['source']; mappingTier?: FillAction['mappingTier'] }
+type Mapping = MappingValue | { reason: string }
 type Live = () => Unit | undefined
 
 const sections: SectionSpec[] = [
@@ -244,6 +245,7 @@ function controlValue(unit: Unit): string | string[] {
   if (unit.spec.kind === 'multi_select') return selectedValues(unit.element)
   if (unit.spec.kind === 'select') return selectedValues(unit.element)[0] || ''
   if (unit.spec.kind === 'autocomplete') return clean(inputOf(unit.element, unit.spec)?.value)
+  if (unit.spec.kind === 'textarea') return rawText(inputOf(unit.element, unit.spec)?.value)
   if (unit.spec.kind === 'date') return clean(inputOf(unit.element, unit.spec)?.value)
   if (unit.spec.kind === 'date_range' || unit.spec.kind === 'date_range_ongoing') {
     const inputs = Array.from(unit.item.querySelectorAll<HTMLElement>('.ant-picker')).map(picker => picker.querySelector<HTMLInputElement>('input'))
@@ -486,14 +488,6 @@ const idTypeAliases: Record<string, string> = {
   身份证: '身份证', 居民身份证: '身份证', 中国居民身份证: '身份证', 中华人民共和国居民身份证: '身份证',
   港澳台通行证: '港澳台通行证', 港澳居民来往内地通行证: '港澳台通行证', 台湾居民来往大陆通行证: '港澳台通行证', 护照: '护照',
 }
-const scoreRankAliases: Record<string, string> = {
-  top5: 'TOP5%', 'top5%': 'TOP5%', 前5: 'TOP5%', '前5%': 'TOP5%', 5: 'TOP5%', '5%': 'TOP5%',
-  top10: 'TOP10%', 'top10%': 'TOP10%', 前10: 'TOP10%', '前10%': 'TOP10%', 10: 'TOP10%', '10%': 'TOP10%',
-  top20: 'TOP20%', 'top20%': 'TOP20%', 前20: 'TOP20%', '前20%': 'TOP20%', 20: 'TOP20%', '20%': 'TOP20%',
-  top25: 'TOP25%', 'top25%': 'TOP25%', 前25: 'TOP25%', '前25%': 'TOP25%', 25: 'TOP25%', '25%': 'TOP25%',
-  top50: 'TOP50%', 'top50%': 'TOP50%', 前50: 'TOP50%', '前50%': 'TOP50%', 50: 'TOP50%', '50%': 'TOP50%', 其他: '其他',
-}
-
 function awardName(raw: string): string | undefined {
   const value = clean(raw)
   if (!value) return undefined
@@ -527,8 +521,43 @@ function isOngoingEnd(raw: string): boolean {
   return /^(至今|现在|目前|present|current)$/i.test(clean(raw))
 }
 
-function isGitHubLink(item: Record<string, unknown>): boolean {
-  return /github\.com/i.test(clean(item.url)) || /github/i.test(clean(item.name))
+function isGitHubLink(line: string): boolean {
+  try {
+    const url = new URL(/^https?:\/\//i.test(line) ? line : `https://${line}`)
+    const host = url.hostname.toLowerCase().replace(/^www\./, '')
+    return host === 'github.com' || host.endsWith('.github.com')
+  } catch {
+    return /(?:^|\/\/|www\.)github\.com(?:[/?#:]|$)/i.test(line)
+  }
+}
+
+function githubLinkLines(value: unknown): string[] {
+  return String(value ?? '').replace(/\r\n?/g, '\n').split('\n').map(clean).filter(isGitHubLink)
+}
+
+/** 收集已确认作品和项目中的 GitHub 链接，按原始记录顺序交给同一个自由文本框。 */
+function confirmedGitHubLinks(profile: Profile): MappingValue | undefined {
+  const values: string[] = []
+  const paths = new Set<string>()
+  const recordIds: string[] = []
+  const collect = (path: string, id: string, value: unknown) => {
+    const lines = githubLinkLines(value)
+    if (!lines.length) return
+    paths.add(path)
+    if (id) recordIds.push(id)
+    values.push(...lines)
+  }
+  for (const item of profile.portfolio) {
+    if (githubLinkLines(item.url).length) collect('portfolio[].url', item.id, item.url)
+    else collect('portfolio[].name', item.id, item.name)
+  }
+  for (const item of profile.projects) collect('projects[].url', item.id, item.url)
+  const value = joinConfirmedLines(values)
+  if (!value) return undefined
+  return {
+    value,
+    source: { type: 'profile', path: [...paths][0], inputPaths: [...paths], ...(recordIds.length ? { recordIds } : {}) },
+  }
 }
 
 function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, field: FieldSnapshot): Mapping | undefined {
@@ -543,9 +572,7 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, fie
   if (section.key === 'referral') return { reason: spec.manualReason || 'no_profile_source' }
   if (section.key === 'attachments') {
     if (spec.key === 'workLink') {
-      const links = profile.portfolio.filter(isGitHubLink).map(item => clean(item.url)).filter(Boolean)
-      if (!links.length) return { reason: 'no_profile_source' }
-      return { value: [...new Set(links)].join('\n'), source: { type: 'profile', path: 'portfolio[].url', recordIds: profile.portfolio.filter(isGitHubLink).map(item => item.id) } }
+      return confirmedGitHubLinks(profile) || { reason: 'no_profile_source' }
     }
     return { reason: spec.manualReason || 'no_profile_source' }
   }
@@ -610,8 +637,8 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, fie
       const key = clean(row.classRanking) ? 'classRanking' : clean(row.majorRanking) ? 'majorRanking' : clean(row.ranking) ? 'ranking' : ''
       if (!key) return { reason: 'missing_confirmed_fact' }
       const raw = clean(row[key])
-      const mapped = scoreRankAliases[normalizeOptionText(raw)] || scoreRankAliases[raw]
-      return mapped ? { value: mapped, source: recordSource(entry, key) } : { reason: 'page_option_not_found' }
+      const mapped = matchRankingBucket(raw, scoreRankOptions)
+      return mapped ? { value: mapped.value, source: recordSource(entry, key), mappingTier: mapped.tier } : { reason: 'page_option_not_found' }
     }
     if (spec.key === 'mentor') return factFor(profile, 'education[].tutorName', entry.localIndex) || { reason: 'missing_confirmed_fact' }
     if (spec.key === 'laboratory') return factFor(profile, 'education[].laboratory', entry.localIndex) || { reason: 'missing_confirmed_fact' }
@@ -647,17 +674,17 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, fie
     if (!entry) return { reason: 'missing_confirmed_fact' }
     const row = entry.row
     if (spec.key === 'name') {
-      const value = awardName(clean(row.name))
-      return value ? { value, source: recordSource(entry, 'name') } : { reason: clean(row.name) ? 'page_option_not_found' : 'missing_confirmed_fact' }
+      const raw = clean(row.name)
+      if (!raw) return { reason: 'missing_confirmed_fact' }
+      return { value: awardName(raw) || raw, source: recordSource(entry, 'name') }
     }
     if (spec.key === 'rank') {
       const levelValue = clean(row.level)
       if (!levelValue) return { reason: 'missing_confirmed_fact' }
       const selectedAward = awardName(clean(row.name))
-      if (!selectedAward) return { reason: 'page_option_not_found' }
-      const candidates = awardRanks[selectedAward] || []
+      const candidates = selectedAward ? awardRanks[selectedAward] || [] : []
       const value = candidates.find(candidate => same(candidate, levelValue))
-      return value ? { value, source: recordSource(entry, 'level') } : { reason: 'page_option_not_found' }
+      return { value: value || levelValue, source: recordSource(entry, 'level') }
     }
     if (spec.key === 'time') {
       const value = projectMonth(clean(row.date))
@@ -671,25 +698,31 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, fie
   return undefined
 }
 
-function actionFor(field: FieldSnapshot, spec: ItemSpec, mapping: { value: string | string[]; source: FillAction['source'] }): FillAction | undefined {
+function actionFor(field: FieldSnapshot, spec: ItemSpec, mapping: MappingValue): FillAction | undefined {
   const values = Array.isArray(mapping.value) ? mapping.value : [mapping.value]
+  const shared = {
+    source: mapping.source,
+    confidence: 1,
+    ...(mapping.mappingTier ? { mappingTier: mapping.mappingTier } : {}),
+    ...(field.recordIndex ? { recordIndex: field.recordIndex } : {}),
+  }
   if (spec.kind === 'text' || spec.kind === 'textarea' || spec.kind === 'number') {
     const value = values[0]
     if (spec.maxLength && value.length > spec.maxLength) return undefined
     if (spec.kind !== 'textarea' && /[\r\n]/.test(value)) return undefined
-    return { actionId: `set_text:${field.fieldId}`, fieldId: field.fieldId, type: 'set_text', value, source: mapping.source, confidence: 1, ...(field.recordIndex ? { recordIndex: field.recordIndex } : {}) }
+    return { actionId: `set_text:${field.fieldId}`, fieldId: field.fieldId, type: 'set_text', value, ...shared }
   }
   if (spec.kind === 'select' || spec.kind === 'multi_select' || spec.kind === 'autocomplete') {
-    return { actionId: `select_option:${field.fieldId}`, fieldId: field.fieldId, type: 'select_option', value: mapping.value, source: mapping.source, confidence: 1, ...(field.recordIndex ? { recordIndex: field.recordIndex } : {}) }
+    return { actionId: `select_option:${field.fieldId}`, fieldId: field.fieldId, type: 'select_option', value: mapping.value, ...shared }
   }
   if (spec.kind === 'date') {
-    return { actionId: `set_date:${field.fieldId}`, fieldId: field.fieldId, type: 'set_date', value: values[0], source: mapping.source, confidence: 1, ...(field.recordIndex ? { recordIndex: field.recordIndex } : {}) }
+    return { actionId: `set_date:${field.fieldId}`, fieldId: field.fieldId, type: 'set_date', value: values[0], ...shared }
   }
   if (spec.kind === 'date_range' || spec.kind === 'date_range_ongoing') {
-    return { actionId: `set_date_range:${field.fieldId}`, fieldId: field.fieldId, type: 'set_date_range', value: values, source: mapping.source, confidence: 1, ...(field.recordIndex ? { recordIndex: field.recordIndex } : {}) }
+    return { actionId: `set_date_range:${field.fieldId}`, fieldId: field.fieldId, type: 'set_date_range', value: values, ...shared }
   }
   if (spec.kind === 'radio') {
-    return { actionId: `choose_radio:${field.fieldId}`, fieldId: field.fieldId, type: 'choose_radio', value: values[0], source: mapping.source, confidence: 1, ...(field.recordIndex ? { recordIndex: field.recordIndex } : {}) }
+    return { actionId: `choose_radio:${field.fieldId}`, fieldId: field.fieldId, type: 'choose_radio', value: values[0], ...shared }
   }
   return undefined
 }
@@ -872,27 +905,62 @@ function valueMatches(unit: Unit, expected: string | string[]): boolean {
     const wanted = Array.isArray(expected) ? expected : [String(expected)]
     return Array.isArray(actual) && same(actual[0], wanted[0]) && same(actual[1], wanted[1] || '')
   }
+  if (unit.spec.kind === 'autocomplete') return clean(controlValue(unit)) === clean(Array.isArray(expected) ? expected[0] : expected)
+  if (unit.spec.kind === 'textarea') return sameConfirmedLines(controlValue(unit), Array.isArray(expected) ? expected.join('\n') : expected)
   const actual = controlValue(unit)
   return same(Array.isArray(actual) ? actual.join('、') : actual, Array.isArray(expected) ? expected.join('、') : expected)
+}
+
+/** 筛选型 AutoComplete 无候选时先提交确认文本，再以稳定回读区分可自定义与纯候选控件。 */
+async function commitCustomAutocomplete(unit: Unit, value: string, original: string, signal: AbortSignal, fresh: Live) {
+  const input = inputOf(unit.element, unit.spec) as HTMLInputElement | undefined
+  if (!input || input.disabled || input.readOnly) throw new Error('page_option_not_found')
+  writeInput(input, value, true)
+  await pause(unit.element, 240, signal)
+  if (!await closePopups(documentOf(unit.element), signal)) {
+    const current = inputOf(unit.element, unit.spec)
+    if (current && !controlDisabled(current)) writeInput(current, original, true)
+    throw new Error('page_popup_blocked')
+  }
+  await pause(unit.element, 160, signal)
+  const first = fresh()
+  const firstValue = first ? inputOf(first.element, first.spec)?.value || '' : ''
+  await pause(unit.element, 120, signal)
+  const second = fresh()
+  const secondValue = second ? inputOf(second.element, second.spec)?.value || '' : ''
+  if (clean(firstValue) === clean(value) && clean(secondValue) === clean(value)) return
+  const current = inputOf(unit.element, unit.spec)
+  if (current && !controlDisabled(current)) {
+    try { writeInput(current, original, true) } catch { /* best-effort restore */ }
+  }
+  throw new Error('page_option_not_found')
 }
 
 async function chooseSingleSelect(unit: Unit, value: string, signal: AbortSignal, fresh: Live) {
   if (same(controlValue(unit), value)) return
   const control = unit.element
-  const dropdown = await openSelect(control, signal)
+  const autocomplete = unit.spec.kind === 'autocomplete'
+  const input = autocomplete ? inputOf(control, unit.spec) as HTMLInputElement | undefined : undefined
+  const original = input?.value || ''
+  if (autocomplete && (!input || input.disabled || input.readOnly)) throw new Error('page_option_not_found')
+  let dropdown: HTMLElement
+  try { dropdown = await openSelect(control, signal) }
+  catch (error) {
+    if (autocomplete && error instanceof Error && error.message === 'popup_not_opened') {
+      await commitCustomAutocomplete(unit, value, original, signal, fresh)
+      return
+    }
+    throw error
+  }
   let matches = matchesIn(dropdown, value)
-  if (!matches.length && unit.spec.kind === 'autocomplete') {
-    const input = inputOf(control, unit.spec) as HTMLInputElement | undefined
-    if (!input || input.disabled || input.readOnly) throw new Error('page_option_not_found')
-    const original = input.value
-    writeInput(input, value, false)
+  if (!matches.length && autocomplete) {
+    writeInput(input!, value, false)
     await pause(control, 320, signal)
     const filtered = visibleDropdownFor(control)
     matches = filtered ? matchesIn(filtered, value) : []
     if (!matches.length) {
-      writeInput(input, original, true)
-      await closePopups(documentOf(control), signal)
-      throw new Error('page_option_not_found')
+      await commitCustomAutocomplete(unit, value, original, signal, fresh)
+      return
     }
   }
   if (matches.length > 1) throw new Error('ambiguous_option')
@@ -1035,7 +1103,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   return { status: 'filled', verified: true, reason: 'verified' }
 }
 
-async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal): Promise<{ status: 'filled' | 'failed' | 'blocked'; verified: boolean; reason: string }> {
+async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal): Promise<{ status: 'filled' | 'failed' | 'blocked'; verified: boolean; reason: string; mappingTier?: FillAction['mappingTier'] }> {
   if (signal.aborted) return { status: 'failed', verified: false, reason: 'operation_cancelled' }
   if (action.type === 'add_record') {
     try { return await addRecord(root, action, signal) }
@@ -1089,7 +1157,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
       return { status: 'failed', verified: false, reason: 'readback_mismatch' }
     }
     if (unit.section.repeatable) writableRecords(root).add(recordKey)
-    return { status: 'filled', verified: true, reason: 'verified' }
+    return { status: 'filled', verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
   } catch (error) {
     if (originalText !== undefined) {
       const input = inputOf(unit.element, unit.spec)
