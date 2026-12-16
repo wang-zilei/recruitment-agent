@@ -197,8 +197,31 @@ export async function chooseRocketSelect(shell: HTMLElement, values: string[], s
     await pause(shell, 120, signal)
     await until(shell, () => !!nearestPopup(shell, '.rocket-select-dropdown')?.querySelector('.rocket-select-item-option'), 2500, signal)
   }
-  const popup = nearestPopup(shell, '.rocket-select-dropdown')
+  let popup = nearestPopup(shell, '.rocket-select-dropdown')
   if (!popup) throw new Error('popup_not_opened')
+  // 学校远程字典无结果时，页面允许在空态中新增学校全称；这是唯一允许的自由输入候选。
+  const customSchoolTrigger = popup.querySelector<HTMLElement>('[class*="index_noSchool"] a')
+  if (customSchoolTrigger && values.length === 1) {
+    customSchoolTrigger.click()
+    const entered = await until(shell, () => !!nearestPopup(shell, '.rocket-select-dropdown')?.querySelector('[class*="index_inputSchool"] input'), 1200, signal)
+    if (!entered) throw new Error('popup_not_opened')
+    popup = nearestPopup(shell, '.rocket-select-dropdown')!
+    const input = popup.querySelector<HTMLInputElement>('[class*="index_inputSchool"] input')
+    if (!input) throw new Error('popup_not_opened')
+    const setter = Object.getOwnPropertyDescriptor(ownerWindow(input).HTMLInputElement.prototype, 'value')?.set
+    if (!setter) throw new Error('native_setter_unavailable')
+    input.focus()
+    setter.call(input, values[0])
+    input.dispatchEvent(new (ownerWindow(input).Event)('input', { bubbles: true }))
+    const add = Array.from(popup.querySelectorAll<HTMLElement>('[class*="index_inputSchool"] a, [class*="index_inputSchool"] span, [class*="index_inputSchool"] button, [class*="index_inputSchool"] div'))
+      .filter(node => visible(node) && clean(node.textContent) === '添加' && !node.querySelector('span,button'))
+      .at(-1)
+    if (!add) throw new Error('page_option_not_found')
+    add.click()
+    if (!await until(shell, () => read().some(item => same(item, values[0])), 2000, signal)) throw new Error('page_option_not_found')
+    closePopups(documentOf(shell))
+    return
+  }
   for (const value of values) {
     const options = Array.from(popup.querySelectorAll<HTMLElement>('.rocket-select-item-option')).filter(visible)
     const matches = options.filter(option => same(optionLabel(option), value))

@@ -1,15 +1,16 @@
 # Demo 验收记录
 
-## 2026-12-16 拼多多简历维护页真实页复验（扩展 0.2.34）
+## 2026-12-16 拼多多简历维护页真实页复验（扩展 0.2.35）
 
 拼多多收敛为简历维护页单一适配器后，已在用户登录的真实 Chromium 页面完成字段级复验。
 
-1. 目标页：`https://careers.pddglobalhr.com/campus/personal-center/resume-detail`；识别 `site_pdd`，插件版本 `0.2.34`。
-2. 页面审计 28 个字段、22 个必填；结果 `17 filled / 0 failed / 13 manual`，页面报错 0。
-3. 必填未填 8 个：民族、证件类型、证件号码、毕业学校、邮箱、现家庭住址、学校名称、是否专转本/专升本/自考本科/持有前置专科学历。
-4. 其中民族、证件类型、证件号码、邮箱、现家庭住址和专转本问题均为确认简历缺值；毕业学校和学校名称为 `page_option_not_found`；手机号按页面只读规则保持 `not_editable`。
-5. 未点击保存、提交、投递、上传、删除或条款。任务登记为 `offline_cached_plan`，按当前门禁只算真实页本地填写验证，不宣称在线 `closed` 实站验收。
-6. 报告：`.local/auto-verify-reports/pdd-resume-v0234.json`（本地脱敏证据，不进仓库）。
+1. 目标页：`https://careers.pddglobalhr.com/campus/personal-center/resume-detail`；识别 `site_pdd`，插件版本 `0.2.35`。
+2. 页面审计 28 个字段、22 个必填；结果 `19 filled / 0 failed / 13 manual`，页面报错 0。
+3. 必填未填 6 个：民族、证件类型、证件号码、邮箱、现家庭住址、是否专转本/专升本/自考本科/持有前置专科学历，均为确认简历缺值。
+4. 学校远程字典无结果时，适配器使用页面“添加学校全称”，毕业学校和学校名称均写入并回读；手机号按页面只读规则保持 `not_editable`。
+5. 6 个可编辑区块进入适配范围；简历和作品上传区块只登记为 `file_metadata_local_only`，不点击上传。语言门控未设置时先选择“是”再重采集，已由脱敏 Fixture 覆盖。
+6. 未点击保存、提交、投递、上传、删除或条款。任务登记为 `offline_cached_plan`，按当前门禁只算真实页本地填写验证，不宣称在线 `closed` 实站验收。
+7. 报告：`.local/auto-verify-reports/pdd-resume-v0235-final.json`（本地脱敏证据，不进仓库）。
 
 # 拼多多校园招聘简历页专用适配器（2026-12-09）
 

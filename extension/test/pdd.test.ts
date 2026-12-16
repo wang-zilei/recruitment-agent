@@ -75,7 +75,7 @@ test('拼多多只识别简历详情路由，并采集区块、结构入口与�
       }
     })
     assert.equal(output.detected, true)
-    assert.deepEqual(output.sections, ['basic', 'certificate', 'education', 'language', 'selfAssessment', 'account'])
+    assert.deepEqual(output.sections, ['basic', 'certificate', 'education', 'language', 'selfAssessment', 'account', 'resume', 'workFile'])
     assert.ok(output.groups.includes('education:0:pdd:add:education'))
     assert.ok(output.groups.includes('language:0:pdd:add:language'))
     // 附件必填与无来源的区块不暴露增栏入口。
@@ -85,7 +85,8 @@ test('拼多多只识别简历详情路由，并采集区块、结构入口与�
     // 展示态不暴露保存入口，也不规划任何字段写入。
     assert.equal(output.saveFields, 0)
     assert.deepEqual(output.actionFields.sort(), ['add_record:pdd:add:basic', 'add_record:pdd:add:education', 'add_record:pdd:add:language', 'add_record:pdd:add:selfAssessment'])
-    assert.equal(output.manualFields.length, 0)
+    assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:resume:0:resumeFile' && field.reason === 'file_metadata_local_only'))
+    assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:workFile:0:workFile' && field.reason === 'file_metadata_local_only'))
   } finally {
     await browser.close()
   }
@@ -152,6 +153,28 @@ test('拼多多教育记录存在无来源必填时不保存且不再新增', as
   }
 })
 
+test('拼多多学校字典无结果时使用页面添加学校全称并回读', async () => {
+  const { browser, target } = await runFixture('?state=edu-edit')
+  try {
+    await target.evaluate(facts => {
+      const value = structuredClone(facts) as Profile
+      value.education[0].school = 'FIXTURE_CUSTOM_SCHOOL'
+      ;(window as unknown as { __PROFILE__: unknown }).__PROFILE__ = value
+    }, profile())
+    const output = await target.evaluate(async () => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      const action = site.plan(site.capture(document), facts).actions.find(item => item.fieldId === 'pdd:education:0:school')
+      if (!action) return { reason: 'action_missing', status: 'missing', verified: false }
+      const result = await site.execute(document, action, new AbortController().signal)
+      return { reason: result.reason, status: result.status, verified: site.verify(document, action) }
+    })
+    assert.deepEqual(output, { reason: 'verified', status: 'filled', verified: true })
+  } finally {
+    await browser.close()
+  }
+})
+
 test('拼多多已保存记录整条保护且仍可新增下一条', async () => {
   const { browser, target } = await runFixture('?state=edu-saved')
   try {
@@ -168,7 +191,7 @@ test('拼多多已保存记录整条保护且仍可新增下一条', async () =>
     })
     assert.ok(output.recordFields.length >= 8)
     assert.ok(output.recordFields.every(entry => entry === 'readonly:false'))
-    assert.ok(output.manualFields.every(field => field.reason === 'existing_record_preserved'))
+    assert.ok(output.manualFields.filter(field => field.fieldId.includes('pdd:education:')).every(field => field.reason === 'existing_record_preserved'))
     // 记录已保存且目标数已满足，教育区块不再产生任何动作。
     assert.equal(output.actionFields.some(entry => entry.includes('pdd:education')), false)
     assert.equal(output.actionFields.some(entry => entry.includes('add_record:pdd:add:education')), false)
@@ -197,6 +220,28 @@ test('拼多多语言记录缺少笔译口译留学事实时不保存', async ()
   }
 })
 
+test('拼多多语言门控未设置时先选择是，再重新规划记录', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    await target.evaluate(facts => {
+      (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts
+      document.querySelectorAll<HTMLInputElement>('#language input[value="true"]').forEach(input => { input.checked = false })
+      document.querySelector('#language .rocket-radio-wrapper-checked')?.classList.remove('rocket-radio-wrapper-checked')
+      document.querySelector('#language .rocket-radio-checked')?.classList.remove('rocket-radio-checked')
+    }, profile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const snapshot = site.capture(document)
+      const plan = site.plan(snapshot, (window as unknown as { __PROFILE__: Profile }).__PROFILE__)
+      return { actionFields: plan.actions.map(action => `${action.type}:${action.fieldId}`), gate: snapshot.fields.find(field => field.semanticRole === 'record_gate') }
+    })
+    assert.equal(output.gate?.fieldId, 'pdd:language:0:hasOtherLanguage')
+    assert.ok(output.actionFields.includes('choose_radio:pdd:language:0:hasOtherLanguage'))
+  } finally {
+    await browser.close()
+  }
+})
+
 test('拼多多自我评价编辑态规划文本写入与区块保存', async () => {
   const { browser, target } = await runFixture('?state=self-edit')
   try {
@@ -209,7 +254,7 @@ test('拼多多自我评价编辑态规划文本写入与区块保存', async ()
     })
     assert.ok(output.actionFields.includes('set_text:pdd:selfAssessment:0:selfAssessment'))
     assert.ok(output.actionFields.includes('save_record:pdd:selfAssessment:0:save'))
-    assert.equal(output.manualFields.length, 0)
+    assert.ok(output.manualFields.every(field => ['file_metadata_local_only', 'existing_value_preserved'].includes(field.reason)))
   } finally {
     await browser.close()
   }

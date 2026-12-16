@@ -26,6 +26,10 @@ type SectionSpec = MappingSection & {
   expandable?: boolean
   /** 记录级保存按钮归属：section 表示区块级，record 表示每条记录各自保存。 */
   saveScope: 'section' | 'record'
+  /** 条件记录门控；位于记录列表外，必须先写门控再重新采集记录。 */
+  gate?: ItemSpec
+  /** 仅文件上传的区块：只登记人工字段，不进入编辑、增栏或保存。 */
+  captureOnly?: boolean
   items: ItemSpec[]
 }
 type Unit = {
@@ -43,9 +47,11 @@ const sections: SectionSpec[] = [
   { key: 'basic', title: '基本信息', rootSelector: '#basic', mode: 'single', entryLabel: '编辑', saveScope: 'section', items: sectionItems.basic },
   { key: 'certificate', title: '个人证书', rootSelector: '#certificate', mode: 'records', canonicalGroup: 'certificates', entryLabel: '添加证书', expandable: false, saveScope: 'record', items: sectionItems.certificate },
   { key: 'education', title: '教育经历', rootSelector: '#education', mode: 'records', canonicalGroup: 'education', entryLabel: '添加教育经历', expandable: true, saveScope: 'record', items: sectionItems.education },
-  { key: 'language', title: '语言能力', rootSelector: '#language', mode: 'records', canonicalGroup: 'languages', entryLabel: '添加语言能力', expandable: true, saveScope: 'record', items: sectionItems.language },
+  { key: 'language', title: '语言能力', rootSelector: '#language', mode: 'records', canonicalGroup: 'languages', entryLabel: '添加语言能力', expandable: true, saveScope: 'record', gate: sectionItems.languageGate[0], items: sectionItems.language },
   { key: 'selfAssessment', title: '自我评价', rootSelector: '#selfAssessment', mode: 'single', entryLabel: '添加自我评价', saveScope: 'section', items: sectionItems.selfAssessment },
   { key: 'account', title: '社交账号', rootSelector: '#account', mode: 'records', entryLabel: '添加社交账号', expandable: false, saveScope: 'record', items: sectionItems.account },
+  { key: 'resume', title: '简历上传', rootSelector: '#resume', mode: 'single', saveScope: 'section', captureOnly: true, items: sectionItems.resume },
+  { key: 'workFile', title: '作品上传', rootSelector: '#workFile', mode: 'single', saveScope: 'section', captureOnly: true, items: sectionItems.workFile },
 ]
 
 const sectionByKey = new Map(sections.map(section => [section.key, section]))
@@ -149,7 +155,31 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
     const container = sectionRoot(root, section)
     if (!container || !visible(container)) continue
     outputSections.push({ sectionId: section.key, label: section.title, canonicalGroup: section.canonicalGroup || null })
+    if (section.captureOnly) {
+      for (const spec of section.items) {
+        fields.push({
+          fieldId: `pdd:${section.key}:0:${spec.key}`, sectionId: section.key, recordIndex: 0, label: spec.label,
+          controlType: 'file', placeholder: '', name: spec.key, ariaLabel: '', required: false, currentValue: '',
+          occupied: false, options: [], editable: false, framePath: [], sensitive: false, evidence: evidence(spec.label, ['pdd:file_manual']),
+        })
+      }
+      continue
+    }
     const records = section.mode === 'records' ? recordNodes(root, section) : [container]
+    if (section.gate) {
+      const found = fieldFor(container, section.gate)
+      if (found) {
+        const value = currentValue(found.element, section.gate.kind)
+        const field: FieldSnapshot = {
+          fieldId: `pdd:${section.key}:0:${section.gate.key}`, sectionId: section.key, recordIndex: 0, label: section.gate.label,
+          controlType: controlTypeOf(section.gate.kind), placeholder: '', name: section.gate.key, ariaLabel: '',
+          required: false, currentValue: '', occupied: !!value, options: [], editable: !controlDisabled(found.element),
+          framePath: [], sensitive: false, semanticRole: 'record_gate', evidence: evidence(section.gate.label, ['pdd:record_gate']),
+        }
+        units.push({ field, section, spec: section.gate, row: found.row, element: found.element, recordIndex: 0, recordOccupied: false })
+        fields.push(field)
+      }
+    }
     if (section.canonicalGroup) {
       const entry = section.expandable === true ? entryControl(root, section) : undefined
       groups.push({ groupId: `pdd:${section.key}`, sectionId: section.key, label: section.title, canonicalGroup: section.canonicalGroup, recordCount: records.length, addButtonId: entry ? `${addPrefix}:${section.key}` : null })
@@ -247,6 +277,19 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const manual = (field: FieldSnapshot, reason: string) => manualFields.push({ fieldId: field.fieldId, reason })
   const plannedScopes = new Set<string>()
   const blockedScopes = new Set<string>()
+  for (const field of snapshot.fields) {
+    if (field.semanticRole !== 'record_gate') continue
+    const section = sectionByKey.get(field.sectionId)
+    if (!section?.gate) continue
+    if (field.occupied) { manual(field, 'existing_value_preserved'); continue }
+    if (!field.editable) { manual(field, 'unsafe_or_unavailable_control'); continue }
+    if (section.key !== 'language' || profile.languages.length === 0) { manual(field, 'missing_confirmed_fact'); continue }
+    actions.push({
+      actionId: `gate:${field.fieldId}`, fieldId: field.fieldId, type: 'choose_radio', value: '是',
+      source: { type: 'derived', path: 'derived.hasLanguage', inputPaths: ['languages[]'] }, confidence: 1,
+      recordIndex: 0, purpose: 'record_gate', waitFor: 'record_details',
+    })
+  }
   for (const field of snapshot.fields) {
     if (field.semanticRole) continue
     const section = sectionByKey.get(field.sectionId)

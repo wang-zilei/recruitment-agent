@@ -72,12 +72,21 @@ export const sectionItems: Record<string, ItemSpec[]> = {
       { key: 'studyOverseaLivingExperience', label: '留学/生活经验', kind: 'rocket_select', manualReason: 'missing_confirmed_fact' },
       { key: 'certificateFiles', label: '证书附件', kind: 'file', manualReason: 'file_metadata_local_only' },
   ],
+  languageGate: [
+      { key: 'hasOtherLanguage', label: '是否掌握母语以外的其他语言能力', kind: 'radio', path: 'derived.hasLanguage' },
+  ],
   selfAssessment: [
       { key: 'selfAssessment', label: '自我评价', kind: 'textarea', path: 'selfEvaluation', maxLength: 10000 },
   ],
   account: [
       { key: 'platform', label: '社交平台', kind: 'text', manualReason: 'no_profile_source', maxLength: 100 },
       { key: 'account', label: '用户ID/URL', kind: 'text', manualReason: 'no_profile_source', maxLength: 500 },
+  ],
+  resume: [
+      { key: 'resumeFile', label: '简历附件', kind: 'file', manualReason: 'file_metadata_local_only' },
+  ],
+  workFile: [
+      { key: 'workFile', label: '作品集附件', kind: 'file', manualReason: 'file_metadata_local_only' },
   ],
 }
 

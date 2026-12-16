@@ -262,7 +262,22 @@ function openRocketDropdown(select, query = '') {
   const key = select.getAttribute('data-rocket-select')
   const popup = popupShell('rocket-select-dropdown rocket-select-dropdown-placement-bottomLeft', select.getBoundingClientRect())
   const items = rocketOptions(key).filter(option => !query || option.includes(query))
-  popup.innerHTML = `<div><div class="rc-virtual-list-holder"><div><div class="rc-virtual-list-holder-inner">${items.map(option => `<div label="${option}" class="rocket-select-item rocket-select-item-option"><div class="rocket-select-item-option-content">${option}</div></div>`).join('')}</div></div></div></div>`
+  const schoolEmpty = key.endsWith('.school') && query && !items.length
+  popup.innerHTML = schoolEmpty
+    ? `<div class="rocket-select-dropdown-empty"><div class="rocket-empty">暂无数据</div><div class="rocket-divider rocket-divider-horizontal"></div><div class="index_noSchool__LhOWL"><span>没有找到学校？</span><a>添加学校全称</a></div></div>`
+    : `<div><div class="rc-virtual-list-holder"><div><div class="rc-virtual-list-holder-inner">${items.map(option => `<div label="${option}" class="rocket-select-item rocket-select-item-option"><div class="rocket-select-item-option-content">${option}</div></div>`).join('')}</div></div></div></div>`
+  if (schoolEmpty) {
+    popup.addEventListener('click', event => {
+      if (event.target.closest('.index_noSchool__LhOWL a')) {
+        popup.innerHTML = `<div class="index_inputSchool__kdjgs"><input class="rocket-input" placeholder="请输入就读学校全称"><span data-custom-school-add>添加</span></div>`
+        return
+      }
+      if (event.target.closest('[data-custom-school-add]')) {
+        const input = popup.querySelector('.index_inputSchool__kdjgs input')
+        if (input?.value) { setValue(key, input.value); closePopups(); render() }
+      }
+    })
+  }
   const input = select.querySelector('.rocket-select-selection-search-input')
   if (input) { input.removeAttribute('readonly') }
 }
