@@ -69,6 +69,11 @@ export function fullCoverageProfile(): Profile {
     ranking: ['前10%', '前15%', '前5%'][index],
     classRanking: ['前10%', '前15%', '前5%'][index],
     majorRanking: ['前15%', '前20%', '前10%'][index],
+    postgraduateRecommendation: ['否', '是', '否'][index],
+    priorAssociateDegree: '否',
+    overseasDeparture: '是',
+    offlineStudy: '是',
+    offlineStudyDuration: ['1-6个月', '7-12个月', '一年以上'][index],
     ...variant,
   }))
   profile.work = [
@@ -209,14 +214,20 @@ export function fullCoverageProfile(): Profile {
     {
       name: '英语', proficiency: '熟练', listeningSpeaking: '熟练', readingWriting: '熟练',
       certificate: 'CET-6', certificateDate: '2021-12', score: '586',
+      translationExperience: '1-3年该语言相关的笔译经验', interpretationExperience: '1年以下该语言相关的口译经验',
+      overseasExperience: '无该语言相关国家或地区的留学/生活经历',
     },
     {
       name: '日语', proficiency: '良好', listeningSpeaking: '良好', readingWriting: '熟练',
       certificate: 'JLPT N2', certificateDate: '2023-07', score: '148',
+      translationExperience: '无该语言相关的笔译经验', interpretationExperience: '无该语言相关的口译经验',
+      overseasExperience: '1年以下该语言相关国家或地区的留学/生活经历',
     },
     {
       name: '法语', proficiency: '一般', listeningSpeaking: '一般', readingWriting: '良好',
       certificate: 'DELF B1', certificateDate: '2024-12', score: '76',
+      translationExperience: '无该语言相关的笔译经验', interpretationExperience: '无该语言相关的口译经验',
+      overseasExperience: '无该语言相关国家或地区的留学/生活经历',
     },
   ].map((variant, index) => seededRecord<Profile['languages'][number]>('languages', `language-${index + 1}`, variant))
   profile.portfolio = [

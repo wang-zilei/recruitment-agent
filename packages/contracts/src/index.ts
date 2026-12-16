@@ -4,14 +4,14 @@ import { z } from 'zod'
 const text = z.string().max(12000).default('')
 export const regionSchema = z.object({ province: text, city: text, district: text })
 const baseRecord = { id: z.string(), start: text, end: text }
-export const educationSchema = z.object({ ...baseRecord, school: text, college: text, schoolLocation: regionSchema, level: text, academicDegree: text, degree: text, major: text, majorCategory: text, tutorName: text, labLevel: text, laboratory: text, studyMode: text, isHighestDegree: text, gpa: text, ranking: text, classRanking: text, majorRanking: text, studyLength: text, schoolType: text, courses: text, researchDirection: text })
+export const educationSchema = z.object({ ...baseRecord, school: text, college: text, schoolLocation: regionSchema, level: text, academicDegree: text, degree: text, major: text, majorCategory: text, tutorName: text, labLevel: text, laboratory: text, studyMode: text, isHighestDegree: text, gpa: text, ranking: text, classRanking: text, majorRanking: text, studyLength: text, schoolType: text, courses: text, researchDirection: text, postgraduateRecommendation: text, priorAssociateDegree: text, overseasDeparture: text, offlineStudy: text, offlineStudyDuration: text })
 export const experienceSchema = z.object({ ...baseRecord, organization: text, department: text, industry: text, location: text, role: text, description: text, achievements: text })
 export const projectSchema = z.object({ ...baseRecord, name: text, role: text, description: text, responsibilities: text, achievements: text, url: text })
 export const campusActivitySchema = z.object({ ...baseRecord, name: text, organization: text, role: text, description: text, achievements: text })
 export const paperSchema = z.object({ id: z.string(), title: text, authorOrder: text, publishedAt: text, venue: text, submissionChannel: text, influenceFactor: text, isCoreJournal: text, details: text })
 export const patentSchema = z.object({ id: z.string(), type: text, name: text, registrationNumber: text, registrationDate: text, inventorOrder: text, summary: text })
 export const certificateSchema = z.object({ id: z.string(), type: text, name: text, number: text, issuer: text, issuedAt: text, validUntil: text, description: text })
-export const languageSchema = z.object({ id: z.string(), name: text, proficiency: text, listeningSpeaking: text, readingWriting: text, certificate: text, certificateDate: text, score: text })
+export const languageSchema = z.object({ id: z.string(), name: text, proficiency: text, listeningSpeaking: text, readingWriting: text, certificate: text, certificateDate: text, score: text, translationExperience: text, interpretationExperience: text, overseasExperience: text })
 export const portfolioSchema = z.object({ id: z.string(), name: text, url: text, fileName: text, fileType: text, fileSize: z.number().nonnegative().default(0) })
 export const awardSchema = z.object({ id: z.string(), type: text, name: text, date: text, level: text, description: text })
 export const absenceKeys = ['education', 'work', 'internships', 'projects', 'campusActivities', 'papers', 'patents', 'certificates', 'languages', 'portfolio', 'awards', 'scholarships', 'coreJournalPapers', 'provincialCompetitions'] as const

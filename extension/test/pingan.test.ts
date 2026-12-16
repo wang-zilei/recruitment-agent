@@ -5,8 +5,8 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
-import { certificateSchema, pageSnapshotSchema } from '@recruitment/contracts'
-import { emptyProfile } from '@recruitment/profile'
+import { certificateSchema, pageSnapshotSchema, type Profile } from '@recruitment/contracts'
+import { emptyProfile, emptyRecord } from '@recruitment/profile'
 import { groupLocalSaveFailure, pendingRecordSaveGroup } from '../src/runtime'
 import { pinganSiteAdapter } from '../src/sites/pingan'
 
@@ -21,6 +21,7 @@ function profile() {
     politicalStatus: '中共党员', idType: '居民身份证', nationality: '中国', targetPosition: '产品经理',
   })
   result.education = [{
+    ...(emptyRecord('education') as Profile['education'][number]),
     id: 'TEST_EDU', school: 'TEST_SCHOOL', college: '', schoolLocation: { province: '', city: '', district: '' },
     level: '本科', academicDegree: '学士学位', degree: '', major: '计算机科学与技术', majorCategory: '电气信息类',
     tutorName: '', labLevel: '', laboratory: '', studyMode: '全日制统招', isHighestDegree: '', gpa: '', ranking: '', classRanking: '',

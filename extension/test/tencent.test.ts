@@ -5,8 +5,8 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
-import { pageSnapshotSchema } from '@recruitment/contracts'
-import { emptyProfile } from '@recruitment/profile'
+import { pageSnapshotSchema, type Profile } from '@recruitment/contracts'
+import { emptyProfile, emptyRecord } from '@recruitment/profile'
 import { pendingRecordSaveGroup } from '../src/runtime'
 import { tencentSiteAdapter } from '../src/sites/tencent'
 
@@ -20,6 +20,7 @@ function profile() {
     currentLocation: { province: '北京市', city: '北京市', district: '' },
   })
   result.education = [{
+    ...(emptyRecord('education') as Profile['education'][number]),
     id: 'TEST_EDU', school: 'TEST_SCHOOL', college: 'TEST_COLLEGE', schoolLocation: { province: '广东省', city: '广州市', district: '' },
     level: '本科', academicDegree: '学士学位', degree: '', major: 'TEST_MAJOR', majorCategory: '', tutorName: '', labLevel: '', laboratory: '', studyMode: '',
     isHighestDegree: '', gpa: '3.8', ranking: '', classRanking: '前 10%', majorRanking: '', studyLength: '', schoolType: '', courses: '',
@@ -40,7 +41,7 @@ function profile() {
     id: 'TEST_AWARD', type: '竞赛获奖', name: '蓝桥杯大赛', level: '', description: 'TEST_AWARD_REMARK', date: '2024-05-01',
   }]
   result.portfolio = [{ id: 'TEST_PORTFOLIO', name: 'TEST_PORTFOLIO_NAME', url: 'https://example.invalid/portfolio', fileName: '', fileType: '', fileSize: 0 }]
-  result.languages = [{ id: 'TEST_LANG', name: '英语', proficiency: '', listeningSpeaking: '', readingWriting: '', certificate: 'CET-6', certificateDate: '', score: '600' }]
+  result.languages = [{ ...(emptyRecord('languages') as Profile['languages'][number]), id: 'TEST_LANG', name: '英语', proficiency: '', listeningSpeaking: '', readingWriting: '', certificate: 'CET-6', certificateDate: '', score: '600' }]
   result.selfEvaluation = 'TEST_SELF_EVALUATION'
   return result
 }

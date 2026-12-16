@@ -59,19 +59,19 @@ export const sectionItems: Record<string, ItemSpec[]> = {
       { key: 'college', label: '学院', kind: 'text', field: 'college', maxLength: 100 },
       { key: 'laboratory', label: '实验室', kind: 'text', field: 'laboratory', maxLength: 100 },
       { key: 'degreeType', label: '学历类型', kind: 'ant_select', field: 'studyMode', transform: 'studyMode' },
-      { key: 'hasPostgraduateRecommendation', label: '是否保研', kind: 'ant_select', manualReason: 'missing_confirmed_fact' },
-      { key: 'hasPreAssociateDegree', label: '是否专转本/专升本/自考本科/持有前置专科学历', kind: 'ant_select', manualReason: 'missing_confirmed_fact' },
-      { key: 'hasDeparture', label: '留学期间是否有出境记录', kind: 'ant_select', manualReason: 'missing_confirmed_fact' },
-      { key: 'hasOffline', label: '留学期间是否参加线下授课', kind: 'ant_select', manualReason: 'missing_confirmed_fact' },
-      { key: 'offlineDuration', label: '线下授课累计时长', kind: 'ant_select', manualReason: 'missing_confirmed_fact' },
+      { key: 'hasPostgraduateRecommendation', label: '是否保研', kind: 'ant_select', field: 'postgraduateRecommendation' },
+      { key: 'hasPreAssociateDegree', label: '是否专转本/专升本/自考本科/持有前置专科学历', kind: 'ant_select', field: 'priorAssociateDegree' },
+      { key: 'hasDeparture', label: '留学期间是否有出境记录', kind: 'ant_select', field: 'overseasDeparture' },
+      { key: 'hasOffline', label: '留学期间是否参加线下授课', kind: 'ant_select', field: 'offlineStudy' },
+      { key: 'offlineDuration', label: '线下授课累计时长', kind: 'ant_select', field: 'offlineStudyDuration' },
   ],
   language: [
       { key: 'type', label: '语种', kind: 'rocket_select', field: 'name', createDefault: '英语' },
       { key: 'selfAssessmentLevel', label: '等级自评', kind: 'rocket_select', field: 'proficiency', transform: 'languageLevel' },
       { key: 'relatedCertificates', label: '相关证书', kind: 'rocket_multi', field: 'certificate' },
-      { key: 'translationExperience', label: '笔译经验', kind: 'rocket_select', manualReason: 'missing_confirmed_fact' },
-      { key: 'interpretationExperience', label: '口译经验', kind: 'rocket_select', manualReason: 'missing_confirmed_fact' },
-      { key: 'studyOverseaLivingExperience', label: '留学/生活经验', kind: 'rocket_select', manualReason: 'missing_confirmed_fact' },
+      { key: 'translationExperience', label: '笔译经验', kind: 'rocket_select', field: 'translationExperience' },
+      { key: 'interpretationExperience', label: '口译经验', kind: 'rocket_select', field: 'interpretationExperience' },
+      { key: 'studyOverseaLivingExperience', label: '留学/生活经验', kind: 'rocket_select', field: 'overseasExperience' },
       { key: 'certificateFiles', label: '证书附件', kind: 'file', manualReason: 'file_metadata_local_only' },
   ],
   languageGate: [
@@ -99,7 +99,7 @@ const aliases: Record<string, Record<string, string>> = {
   educationLevel: { 博士: '博士', 博士研究生: '博士', 硕士: '硕士', 硕士研究生: '硕士', 研究生: '硕士', 本科: '本科', 大学本科: '本科', 学士: '本科', 大专: '大专', 专科: '大专', 中专: '中专', 高中: '高中', 初中: '初中', 小学: '小学' },
   scoreRank: { '前5%': 'top10%', '前10%': 'top10%', '前10': 'top10%', top10: 'top10%', '前20%': 'top30%', '前30%': 'top30%', '前30': 'top30%', top30: 'top30%', '前50%': 'top50%', '前50': 'top50%', top50: 'top50%', 其他: '其他', 其它: '其他' },
   studyMode: { 全日制统招: '统招全日制', 统招全日制: '统招全日制', 全日制: '统招全日制', 统招非全日制: '统招非全日制', 非全日制: '统招非全日制', 海外及港澳台: '海外及港澳台', 海外: '海外及港澳台', 港澳台: '海外及港澳台', 自考: '自考', 其他: '其他', 其它: '其他' },
-  languageLevel: { 母语: '母语者', 母语者: '母语者', 完全专业水平: '完全专业水平', 专业工作水平: '专业工作水平', 工作水平: '工作水平', 有限工作水平: '有限工作水平', 初级: '初级水平', 初级水平: '初级水平' },
+  languageLevel: { 母语: '母语者', 母语者: '母语者', 完全专业水平: '完全专业水平', 专业工作水平: '专业工作水平', 工作水平: '工作水平', 熟练: '工作水平', 有限工作水平: '有限工作水平', 良好: '有限工作水平', 初级: '初级水平', 初级水平: '初级水平', 一般: '初级水平' },
 }
 
 

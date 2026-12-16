@@ -28,6 +28,7 @@ const fieldOrder: Record<ProfileGroup, string[]> = {
     'education[].courses', 'education[].researchDirection', 'education[].gpa',
     'education[].classRanking', 'education[].majorRanking', 'education[].majorCategory',
     'education[].tutorName', 'education[].labLevel', 'education[].laboratory', 'education[].isHighestDegree', 'education[].degree', 'education[].ranking',
+    'education[].postgraduateRecommendation', 'education[].priorAssociateDegree', 'education[].overseasDeparture', 'education[].offlineStudy', 'education[].offlineStudyDuration',
   ],
   work: [
     'work[].start', 'work[].end', 'work[].organization', 'work[].department', 'work[].industry',
@@ -46,7 +47,7 @@ const fieldOrder: Record<ProfileGroup, string[]> = {
   papers: ['papers[].publishedAt', 'papers[].venue', 'papers[].submissionChannel', 'papers[].influenceFactor', 'papers[].isCoreJournal', 'papers[].title', 'papers[].details', 'papers[].authorOrder'],
   patents: ['patents[].type', 'patents[].name', 'patents[].registrationNumber', 'patents[].registrationDate', 'patents[].inventorOrder', 'patents[].summary'],
   certificates: ['certificates[].type', 'certificates[].name', 'certificates[].number', 'certificates[].issuer', 'certificates[].issuedAt', 'certificates[].validUntil', 'certificates[].description'],
-  languages: ['languages[].name', 'languages[].certificate', 'languages[].certificateDate', 'languages[].score', 'languages[].proficiency', 'languages[].listeningSpeaking', 'languages[].readingWriting'],
+  languages: ['languages[].name', 'languages[].certificate', 'languages[].certificateDate', 'languages[].score', 'languages[].proficiency', 'languages[].listeningSpeaking', 'languages[].readingWriting', 'languages[].translationExperience', 'languages[].interpretationExperience', 'languages[].overseasExperience'],
   portfolio: ['portfolio[].name', 'portfolio[].url', 'portfolio[].fileName', 'portfolio[].fileType', 'portfolio[].fileSize'],
   awards: ['awards[].type', 'awards[].level', 'awards[].name', 'awards[].date', 'awards[].description'],
   selfEvaluation: ['selfEvaluation'],

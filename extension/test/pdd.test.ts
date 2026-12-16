@@ -5,6 +5,7 @@ import test from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { fieldSnapshotSchema, pageSnapshotSchema, profileSchema, type FieldSnapshot, type PageSnapshot, type Profile } from '@recruitment/contracts'
+import { fullCoverageProfile } from '../../tests/support/fullProfile'
 import { retiredCompanyRoute } from '../src/form-router'
 import { pddSiteAdapter } from '../src/sites/pdd'
 
@@ -175,6 +176,25 @@ test('拼多多学校字典无结果时使用页面添加学校全称并回读',
   }
 })
 
+test('拼多多教育条件必填项从 Web 确认资料取值', async () => {
+  const { browser, target } = await runFixture('?state=edu-edit&expand=1')
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, fullCoverageProfile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      return site.plan(site.capture(document), facts).actions.map(action => `${action.type}:${action.fieldId}:${String(action.value)}`)
+    })
+    assert.ok(output.includes('select_option:pdd:education:0:hasPostgraduateRecommendation:否'))
+    assert.ok(output.includes('select_option:pdd:education:0:hasPreAssociateDegree:否'))
+    assert.ok(output.includes('select_option:pdd:education:0:hasDeparture:是'))
+    assert.ok(output.includes('select_option:pdd:education:0:hasOffline:是'))
+    assert.ok(output.includes('select_option:pdd:education:0:offlineDuration:1-6个月'))
+  } finally {
+    await browser.close()
+  }
+})
+
 test('拼多多已保存记录整条保护且仍可新增下一条', async () => {
   const { browser, target } = await runFixture('?state=edu-saved')
   try {
@@ -237,6 +257,24 @@ test('拼多多语言门控未设置时先选择是，再重新规划记录', as
     })
     assert.equal(output.gate?.fieldId, 'pdd:language:0:hasOtherLanguage')
     assert.ok(output.actionFields.includes('choose_radio:pdd:language:0:hasOtherLanguage'))
+  } finally {
+    await browser.close()
+  }
+})
+
+test('拼多多语言笔译、口译和留学经验从 Web 确认资料取值', async () => {
+  const { browser, target } = await runFixture('?state=lang-edit')
+  try {
+    await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, fullCoverageProfile())
+    const output = await target.evaluate(() => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      return site.plan(site.capture(document), facts).actions.map(action => `${action.type}:${action.fieldId}:${String(action.value)}`)
+    })
+    assert.ok(output.includes('select_option:pdd:language:0:selfAssessmentLevel:工作水平'))
+    assert.ok(output.includes('select_option:pdd:language:0:translationExperience:1-3年该语言相关的笔译经验'))
+    assert.ok(output.includes('select_option:pdd:language:0:interpretationExperience:1年以下该语言相关的口译经验'))
+    assert.ok(output.includes('select_option:pdd:language:0:studyOverseaLivingExperience:无该语言相关国家或地区的留学/生活经历'))
   } finally {
     await browser.close()
   }

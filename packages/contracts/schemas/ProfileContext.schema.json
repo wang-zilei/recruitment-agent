@@ -352,6 +352,31 @@
                 "default": "",
                 "type": "string",
                 "maxLength": 12000
+              },
+              "postgraduateRecommendation": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "priorAssociateDegree": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "overseasDeparture": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "offlineStudy": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "offlineStudyDuration": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
               }
             },
             "required": [
@@ -378,7 +403,12 @@
               "studyLength",
               "schoolType",
               "courses",
-              "researchDirection"
+              "researchDirection",
+              "postgraduateRecommendation",
+              "priorAssociateDegree",
+              "overseasDeparture",
+              "offlineStudy",
+              "offlineStudyDuration"
             ],
             "additionalProperties": false
           }
@@ -865,6 +895,21 @@
                 "default": "",
                 "type": "string",
                 "maxLength": 12000
+              },
+              "translationExperience": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "interpretationExperience": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
+              },
+              "overseasExperience": {
+                "default": "",
+                "type": "string",
+                "maxLength": 12000
               }
             },
             "required": [
@@ -875,7 +920,10 @@
               "readingWriting",
               "certificate",
               "certificateDate",
-              "score"
+              "score",
+              "translationExperience",
+              "interpretationExperience",
+              "overseasExperience"
             ],
             "additionalProperties": false
           }
