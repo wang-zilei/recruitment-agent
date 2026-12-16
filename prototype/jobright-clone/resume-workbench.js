@@ -9,6 +9,8 @@ const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => 
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[char]));
 
+const PROFILE_DATA = window.RESUME_PROFILE_DATA || {};
+
 const field = (key, label, type = "text", extra = {}) => ({ key, label, type, ...extra });
 
 const OPTIONS = {
@@ -16,7 +18,7 @@ const OPTIONS = {
   maritalStatus: ["未婚", "已婚", "离异", "丧偶", "其他", "不愿透露"],
   healthStatus: ["无病史", "有病史", "其他"],
   ethnicity: ["汉族", "蒙古族", "回族", "藏族", "维吾尔族", "苗族", "彝族", "壮族", "满族", "其他"],
-  nationality: ["中国", "中国香港", "中国澳门", "中国台湾", "美国", "英国", "日本", "韩国", "新加坡", "澳大利亚", "加拿大", "其他"],
+  nationality: PROFILE_DATA.nationalityOptions || ["中国", "其他"],
   idType: ["居民身份证", "护照", "港澳居民来往内地通行证", "台湾居民来往大陆通行证", "香港居民身份证", "澳门居民身份证", "港澳居民居住证", "台湾居民居住证", "外国人永久居留身份证", "军官证", "士兵证", "其他"],
   politicalStatus: ["中共党员", "中共预备党员", "共青团员", "民主党派", "群众", "不愿透露"],
   emergencyRelationship: ["父亲", "母亲", "配偶", "子女", "兄弟姐妹", "祖父母", "外祖父母", "朋友", "同事", "其他"],
@@ -26,7 +28,7 @@ const OPTIONS = {
   studyLength: ["1年", "1.5年", "2年", "2.5年", "3年", "3.5年", "4年", "5年", "6年", "7年", "8年", "其他"],
   schoolType: ["985", "211", "双一流", "普通本科", "海外院校", "其他"],
   ranking: ["前1%", "前3%", "前5%", "前10%", "前15%", "前20%", "前30%", "前50%", "其他"],
-  majorCategory: ["哲学类", "经济学类", "金融学类", "法学类", "社会学类", "教育学类", "中国语言文学类", "外国语言文学类", "新闻传播学类", "数学类", "统计学类", "机械类", "电子信息类", "自动化类", "计算机类", "土木类", "管理科学与工程类", "工商管理类", "公共管理类", "电子商务类", "交叉学科类", "其他"],
+  majorCategory: PROFILE_DATA.majorCategoryOptions || ["哲学类", "计算机类", "其他"],
   labLevel: ["国家级", "省部级", "市级", "校级", "其他", "无"],
   isHighestDegree: ["是", "否"],
   isCoreJournal: ["是", "否"],
@@ -40,62 +42,74 @@ const OPTIONS = {
   awardLevel: ["国际级", "国家级", "省级", "市级", "校级", "其他"],
 };
 
-const LANGUAGE_CERTIFICATES = {
-  英语: ["大学英语四级（CET-4）", "大学英语六级（CET-6）", "英语专业四级", "英语专业八级", "雅思 IELTS", "托福 TOEFL", "剑桥商务英语 BEC", "其他"],
-  日语: ["JLPT N1", "JLPT N2", "JLPT N3", "JLPT N4", "JLPT N5", "J.TEST", "NAT-TEST", "其他"],
-  韩语: ["TOPIK 1", "TOPIK 2", "TOPIK 3", "TOPIK 4", "TOPIK 5", "TOPIK 6", "其他"],
-  法语: ["DELF A1", "DELF A2", "DELF B1", "DELF B2", "DALF C1", "DALF C2", "TEF", "TCF", "其他"],
-  德语: ["Goethe A1", "Goethe A2", "Goethe B1", "Goethe B2", "TestDaF", "DSH", "其他"],
+const LANGUAGE_CERTIFICATES = PROFILE_DATA.languageCertificates || { 其他: ["其他"] };
+
+const REGION_TREE = PROFILE_DATA.regionTree || {};
+const regionProvinces = () => Object.keys(REGION_TREE);
+const regionCities = (province) => Object.keys(REGION_TREE[province] || {});
+const regionSkipCity = (province) => {
+  const cities = regionCities(province);
+  return cities.length === 1 && (cities[0] === "市辖区" || cities[0] === "县");
 };
+const regionDistricts = (province, city) => {
+  if (!province) return [];
+  const targetCity = regionSkipCity(province) ? regionCities(province)[0] || "" : city;
+  return REGION_TREE[province]?.[targetCity] || [];
+};
+const normalizeRegion = (value) => ({
+  province: String(value?.province || ""),
+  city: String(value?.city || ""),
+  district: String(value?.district || ""),
+});
 
 const GROUPS = [
-  { id: "basic", label: "基本信息", icon: "i-user-round", repeatable: false, description: "身份、联系方式、求职意向与紧急联系人。" },
-  { id: "education", label: "教育经历", icon: "i-graduation-cap", repeatable: true, description: "按真实就读经历维护学校、专业、学历与起止时间。" },
-  { id: "work", label: "工作经历", icon: "i-briefcase-business", repeatable: true, description: "正式工作与实习分开维护，每条记录独立保存起止时间和职责。" },
-  { id: "internships", label: "实习经历", icon: "i-briefcase-business", repeatable: true, description: "实习单位、岗位、部门与职责单独记录。" },
-  { id: "projects", label: "项目经历", icon: "i-folder-kanban", repeatable: true, description: "保留项目背景、本人职责、成果和可公开访问的链接。" },
-  { id: "campusActivities", label: "校内活动", icon: "i-users-round", repeatable: true, description: "记录组织、角色、活动内容与成果。" },
-  { id: "papers", label: "论文 / 期刊", icon: "i-book-open", repeatable: true, description: "按实际发表状态维护论文标题、刊物、作者排序和发表时间。" },
-  { id: "patents", label: "专利 / 发明成果", icon: "i-lightbulb", repeatable: true, description: "专利与软件著作权统一维护，登记号和发明人排名单独记录。" },
-  { id: "certificates", label: "证书", icon: "i-badge-check", repeatable: true, description: "记录证书类型、编号、发证机构、获得日期和有效期。" },
-  { id: "languages", label: "语言能力", icon: "i-languages", repeatable: true, description: "语种、证书、成绩以及综合、听说、读写能力分别确认。" },
-  { id: "portfolio", label: "作品集", icon: "i-link", repeatable: true, description: "作品链接可自动填写，本地文件只保留名称、类型与大小。" },
-  { id: "awards", label: "荣誉奖励", icon: "i-award", repeatable: true, description: "奖学金、竞赛奖项和荣誉称号通过奖项类型区分。" },
-  { id: "selfEvaluation", label: "自我评价", icon: "i-file-text", repeatable: false, description: "用完整句子描述职业方向、能力和代表经历。" },
+  { id: "basic", label: "基本信息", icon: "i-user-round", repeatable: false },
+  { id: "education", label: "教育经历", icon: "i-graduation-cap", repeatable: true },
+  { id: "work", label: "工作经历", icon: "i-briefcase-business", repeatable: true },
+  { id: "internships", label: "实习经历", icon: "i-briefcase-business", repeatable: true },
+  { id: "projects", label: "项目经历", icon: "i-folder-kanban", repeatable: true },
+  { id: "campusActivities", label: "校内活动", icon: "i-users-round", repeatable: true },
+  { id: "papers", label: "论文 / 期刊", icon: "i-book-open", repeatable: true },
+  { id: "patents", label: "专利 / 发明成果", icon: "i-lightbulb", repeatable: true },
+  { id: "certificates", label: "证书", icon: "i-badge-check", repeatable: true },
+  { id: "languages", label: "语言能力", icon: "i-languages", repeatable: true },
+  { id: "portfolio", label: "作品集", icon: "i-link", repeatable: true },
+  { id: "awards", label: "荣誉奖励", icon: "i-award", repeatable: true },
+  { id: "selfEvaluation", label: "自我评价", icon: "i-file-text", repeatable: false },
 ];
 
 const FIELDS = {
   basic: [
     field("fullName", "姓名"),
-    field("gender", "性别", "select", { options: OPTIONS.gender }),
-    field("birthDate", "出生日期", "date"),
-    field("maritalStatus", "婚姻状况", "select", { options: OPTIONS.maritalStatus }),
-    field("height", "身高（cm）", "number"),
-    field("weight", "体重（kg）", "number"),
-    field("healthStatus", "健康状况", "select", { options: OPTIONS.healthStatus }),
-    field("ethnicity", "民族", "select", { options: OPTIONS.ethnicity }),
-    field("nationality", "国籍", "select", { options: OPTIONS.nationality }),
-    field("phone", "手机号", "tel"),
-    field("email", "邮箱", "email"),
-    field("idType", "证件类型", "select", { options: OPTIONS.idType }),
-    field("idNumber", "身份证号", "password"),
-    field("politicalStatus", "政治面貌", "select", { options: OPTIONS.politicalStatus }),
-    field("nativePlace", "籍贯", "region"),
+    field("gender", "性别", "select", { options: OPTIONS.gender, sensitive: true }),
+    field("birthDate", "出生日期", "date", { sensitive: true }),
+    field("maritalStatus", "婚姻状况", "select", { options: OPTIONS.maritalStatus, sensitive: true }),
+    field("height", "身高（cm）", "number", { sensitive: true }),
+    field("weight", "体重（kg）", "number", { sensitive: true }),
+    field("healthStatus", "健康状况", "select", { options: OPTIONS.healthStatus, sensitive: true }),
+    field("ethnicity", "民族", "select", { options: OPTIONS.ethnicity, sensitive: true }),
+    field("nationality", "国籍", "select", { options: OPTIONS.nationality, sensitive: true }),
+    field("phone", "手机号", "tel", { sensitive: true }),
+    field("email", "邮箱", "email", { sensitive: true }),
+    field("idType", "证件类型", "select", { options: OPTIONS.idType, sensitive: true }),
+    field("idNumber", "身份证号", "password", { sensitive: true }),
+    field("politicalStatus", "政治面貌", "select", { options: OPTIONS.politicalStatus, sensitive: true }),
+    field("nativePlace", "籍贯", "region", { sensitive: true }),
     field("currentLocation", "现居地", "region"),
-    field("currentAddress", "现居住详细地址", "text", { wide: true }),
+    field("currentAddress", "现居住详细地址", "text", { wide: true, sensitive: true }),
     field("targetPosition", "意向岗位"),
-    field("targetLocations", "意向地点"),
-    field("wechat", "微信号"),
+    field("wechat", "微信号", "text", { sensitive: true }),
     field("skills", "其他技能", "skills", { wide: true }),
     field("hobbies", "个人爱好", "textarea", { wide: true }),
-    field("emergencyContact", "紧急联系人"),
-    field("emergencyPhone", "紧急联系人电话", "tel"),
-    field("emergencyRelationship", "与紧急联系人关系", "select", { options: OPTIONS.emergencyRelationship }),
+    field("emergencyContact", "紧急联系人", "text", { sensitive: true }),
+    field("emergencyPhone", "紧急联系人电话", "text", { sensitive: true }),
+    field("emergencyRelationship", "与紧急联系人关系", "select", { options: OPTIONS.emergencyRelationship, sensitive: true }),
+    field("targetLocations", "意向地点"),
   ],
   education: [
     field("start", "入学时间", "date"),
     field("end", "毕业时间", "date", { allowPresent: true }),
-    field("school", "学校"),
+    field("school", "学校", "text", { wide: true }),
     field("major", "专业"),
     field("studyLength", "学制", "select", { options: OPTIONS.studyLength }),
     field("schoolLocation", "学校所在地", "region"),
@@ -103,9 +117,9 @@ const FIELDS = {
     field("level", "学历", "select", { options: OPTIONS.educationLevel }),
     field("studyMode", "学习形式", "select", { options: OPTIONS.studyMode }),
     field("schoolType", "学校类别", "select", { options: OPTIONS.schoolType }),
-    field("college", "学院"),
+    field("college", "学院", "text", { wide: true }),
     field("courses", "专业课程", "textarea", { wide: true }),
-    field("researchDirection", "研究方向", "textarea", { wide: true }),
+    field("researchDirection", "研究方向", "text", { wide: true }),
     field("gpa", "绩点"),
     field("classRanking", "班级排名", "select", { options: OPTIONS.ranking }),
     field("majorRanking", "专业排名", "select", { options: OPTIONS.ranking }),
@@ -120,18 +134,17 @@ const FIELDS = {
   work: [
     field("start", "开始时间", "date"),
     field("end", "结束时间", "date", { allowPresent: true }),
-    field("organization", "公司名称"),
+    field("organization", "公司名称", "text", { wide: true }),
     field("department", "部门"),
     field("industry", "行业"),
     field("location", "工作地点"),
     field("role", "职位"),
     field("description", "工作内容", "textarea", { wide: true }),
-    field("achievements", "工作成果", "textarea", { wide: true }),
   ],
   internships: [
     field("start", "开始时间", "date"),
     field("end", "结束时间", "date", { allowPresent: true }),
-    field("organization", "实习公司"),
+    field("organization", "实习公司", "text", { wide: true }),
     field("department", "部门"),
     field("industry", "行业"),
     field("location", "工作地点"),
@@ -145,17 +158,15 @@ const FIELDS = {
     field("name", "项目名称"),
     field("description", "项目描述", "textarea", { wide: true }),
     field("responsibilities", "本人职责", "textarea", { wide: true }),
-    field("achievements", "项目成果", "textarea", { wide: true }),
-    field("url", "项目链接", "url"),
+    field("url", "项目链接", "url", { wide: true }),
   ],
   campusActivities: [
     field("start", "开始时间", "date"),
     field("end", "结束时间", "date", { allowPresent: true }),
-    field("name", "活动名称"),
+    field("name", "活动名称", "text", { wide: true }),
     field("organization", "组织 / 社团"),
     field("role", "担任角色"),
     field("description", "活动描述", "textarea", { wide: true }),
-    field("achievements", "活动成果", "textarea", { wide: true }),
   ],
   papers: [
     field("publishedAt", "发表时间", "date"),
@@ -163,14 +174,14 @@ const FIELDS = {
     field("submissionChannel", "投递渠道"),
     field("influenceFactor", "影响因子"),
     field("isCoreJournal", "是否核心期刊", "select", { options: OPTIONS.isCoreJournal }),
-    field("title", "论文标题", "text", { wide: true }),
+    field("title", "论文标题"),
     field("details", "论文详情", "textarea", { wide: true }),
-    field("authorOrder", "作者排序", "select", { options: OPTIONS.authorOrder }),
+    field("authorOrder", "作者排序", "select", { options: OPTIONS.authorOrder, wide: true }),
   ],
   patents: [
     field("type", "成果类型", "select", { options: OPTIONS.patentType }),
     field("name", "成果名称"),
-    field("registrationNumber", "登记号"),
+    field("registrationNumber", "登记号", "text", { wide: true }),
     field("registrationDate", "登记日期", "date"),
     field("inventorOrder", "发明人排名", "select", { options: OPTIONS.inventorOrder }),
     field("summary", "核心简介", "textarea", { wide: true }),
@@ -187,16 +198,16 @@ const FIELDS = {
   languages: [
     field("name", "语言", "select", { options: OPTIONS.languageName }),
     field("certificate", "语言证书", "languageCertificate"),
-    field("certificateDate", "证书获得时间", "date"),
+    field("certificateDate", "证书获得时间", "date", { wide: true }),
     field("score", "语言成绩"),
     field("proficiency", "综合熟练程度", "select", { options: OPTIONS.proficiency }),
-    field("listeningSpeaking", "听说能力", "select", { options: OPTIONS.proficiency }),
-    field("readingWriting", "读写能力", "select", { options: OPTIONS.proficiency }),
+    field("listeningSpeaking", "听说能力"),
+    field("readingWriting", "读写能力"),
   ],
   portfolio: [
     field("name", "作品名称"),
     field("url", "作品链接", "url"),
-    field("fileName", "文件名称"),
+    field("fileName", "文件名称", "text", { wide: true }),
     field("fileType", "文件类型"),
     field("fileSize", "文件大小", "number"),
   ],
@@ -211,13 +222,6 @@ const FIELDS = {
     field("selfEvaluation", "自我评价", "textarea", { wide: true, rows: 7 }),
   ],
 };
-
-const BASIC_SECTIONS = [
-  { title: "身份与联系方式", fields: ["fullName", "gender", "birthDate", "maritalStatus", "height", "weight", "healthStatus", "ethnicity", "nationality", "phone", "email", "wechat"] },
-  { title: "证件与现居信息", fields: ["idType", "idNumber", "politicalStatus", "nativePlace", "currentLocation", "currentAddress"] },
-  { title: "求职意向与技能", fields: ["targetPosition", "targetLocations", "skills", "hobbies"] },
-  { title: "紧急联系人", fields: ["emergencyContact", "emergencyPhone", "emergencyRelationship"] },
-];
 
 const STATUS_LABELS = { confirmed: "已确认", draft: "草稿", review: "待核对" };
 
@@ -249,14 +253,14 @@ function sampleProfile() {
     fullName: "林知夏", gender: "女", birthDate: "1998-05-12", maritalStatus: "未婚", height: "168", weight: "55", healthStatus: "无病史",
     ethnicity: "汉族", nationality: "中国", phone: "13800000000", email: "linzhixia@example.invalid", idType: "居民身份证", idNumber: "310101199805120000",
     politicalStatus: "共青团员", nativePlace: { province: "江苏省", city: "南京市", district: "鼓楼区" },
-    currentLocation: { province: "上海市", city: "上海市", district: "浦东新区" }, currentAddress: "上海市浦东新区示例路 1 号",
+    currentLocation: { province: "上海市", city: "市辖区", district: "浦东新区" }, currentAddress: "上海市浦东新区示例路 1 号",
     targetPosition: "AI 产品经理", targetLocations: "上海、杭州", wechat: "linzhixia_demo", skills: "需求分析、用户研究、数据分析、SQL、Figma、Dify",
     hobbies: "跑步、摄影", emergencyContact: "林示例", emergencyPhone: "13900000000", emergencyRelationship: "父亲",
   };
   profile.education = [
     {
       id: "education-fudan", start: "2022-09-01", end: "2025-06-30", school: "复旦大学", college: "计算机科学技术学院", major: "计算机应用技术",
-      level: "硕士", academicDegree: "硕士学位", schoolLocation: { province: "上海市", city: "上海市", district: "杨浦区" }, majorCategory: "计算机类",
+      level: "硕士", academicDegree: "硕士学位", schoolLocation: { province: "上海市", city: "市辖区", district: "杨浦区" }, majorCategory: "计算机类",
       tutorName: "陈教授", labLevel: "省部级", laboratory: "自然语言处理实验室", studyMode: "全日制统招", isHighestDegree: "是", gpa: "3.7/4.0",
       classRanking: "前15%", majorRanking: "前20%", studyLength: "3年", schoolType: "985", courses: "自然语言处理、机器学习、软件工程", researchDirection: "招聘文本理解与信息抽取", degree: "", ranking: "",
     },
@@ -273,11 +277,11 @@ function sampleProfile() {
     { id: "intern-2", start: "2023-07-01", end: "2023-12-31", organization: "杭州示例云服务有限公司", department: "AI 平台部", industry: "云计算", location: "杭州", role: "产品实习生", description: "1. 梳理招聘表单字段\n2. 编写字段级验收清单" },
   ];
   profile.projects = [
-    { id: "project-1", start: "2024-03-01", end: "2024-12-31", role: "产品负责人", name: "智能简历填写助手", description: "面向招聘申请表单的自动填写与字段回读工具。", responsibilities: "1. 设计 PageSnapshot 到 FillPlan 流程\n2. 建立字段覆盖率口径", achievements: "完成 Web、服务端和浏览器插件三端 Demo。", url: "https://example.invalid/projects/recruitment-agent" },
-    { id: "project-2", start: "2023-02-01", end: "2023-09-30", role: "产品经理", name: "岗位来源台账", description: "聚合招聘官网与 ATS 岗位信息的来源管理原型。", responsibilities: "1. 设计来源台账\n2. 定义岗位去重规则", achievements: "完成 10 家企业来源验证。", url: "https://example.invalid/projects/job-discovery" },
+    { id: "project-1", start: "2024-03-01", end: "2024-12-31", role: "产品负责人", name: "智能简历填写助手", description: "面向招聘申请表单的自动填写与字段回读工具。\n完成 Web、服务端和浏览器插件三端 Demo。", responsibilities: "1. 设计 PageSnapshot 到 FillPlan 流程\n2. 建立字段覆盖率口径", url: "https://example.invalid/projects/recruitment-agent" },
+    { id: "project-2", start: "2023-02-01", end: "2023-09-30", role: "产品经理", name: "岗位来源台账", description: "聚合招聘官网与 ATS 岗位信息的来源管理原型。\n完成 10 家企业来源验证。", responsibilities: "1. 设计来源台账\n2. 定义岗位去重规则", url: "https://example.invalid/projects/job-discovery" },
   ];
   profile.campusActivities = [
-    { id: "campus-1", start: "2019-09-01", end: "2020-08-31", name: "人工智能产品实践社", organization: "复旦大学计算机科学技术学院", role: "项目负责人", description: "组织 AI 产品案例分析和原型工作坊。", achievements: "完成 5 场工作坊。" },
+    { id: "campus-1", start: "2019-09-01", end: "2020-08-31", name: "人工智能产品实践社", organization: "复旦大学计算机科学技术学院", role: "项目负责人", description: "组织 AI 产品案例分析和原型工作坊。\n完成 5 场工作坊。" },
   ];
   profile.papers = [
     { id: "paper-1", publishedAt: "2024-06-15", venue: "示例计算语言学会议", submissionChannel: "会议投稿", influenceFactor: "3.2", isCoreJournal: "是", title: "面向招聘表单的字段语义匹配方法", details: "围绕多来源表单字段建立语义映射与回读验证方法。", authorOrder: "第一作者" },
@@ -290,11 +294,11 @@ function sampleProfile() {
     { id: "cert-2", type: "计算机与信息技术", name: "全国计算机等级考试二级", number: "DEMO-NCRE-002", issuer: "教育部教育考试院", issuedAt: "2020-03-28", validUntil: "", description: "Python 语言程序设计。" },
   ];
   profile.languages = [
-    { id: "lang-1", name: "英语", certificate: "大学英语六级（CET-6）", certificateDate: "2021-12-18", score: "586", proficiency: "熟练", listeningSpeaking: "熟练", readingWriting: "熟练" },
+    { id: "lang-1", name: "英语", certificate: "CET-6", certificateDate: "2021-12-18", score: "586", proficiency: "熟练", listeningSpeaking: "熟练", readingWriting: "熟练" },
     { id: "lang-2", name: "日语", certificate: "JLPT N2", certificateDate: "2022-07-03", score: "142", proficiency: "良好", listeningSpeaking: "良好", readingWriting: "良好" },
   ];
   profile.portfolio = [
-    { id: "portfolio-1", name: "AI 产品项目作品集", url: "https://example.invalid/portfolio", fileName: "作品集_脱敏示例.pdf", fileType: "PDF", fileSize: "2400000" },
+    { id: "portfolio-1", name: "AI 产品项目作品集", url: "https://example.invalid/portfolio", fileName: "作品集_脱敏示例.pdf", fileType: "PDF", fileSize: 2400000 },
   ];
   profile.awards = [
     { id: "award-1", type: "奖学金", level: "国家级", name: "国家奖学金", date: "2023-10-20", description: "研究生阶段综合表现优秀。" },
@@ -308,8 +312,8 @@ function createSeedResumes() {
   const campus = sampleProfile();
   const social = sampleProfile();
   social.work = [
-    { id: "work-1", start: "2024-01-01", end: "至今", organization: "上海示例智能科技有限公司", department: "智能体产品部", industry: "人工智能", location: "上海", role: "AI 产品经理", description: "1. 负责招聘智能体产品规划\n2. 建立字段级回读验收流程", achievements: "完成核心填写链路验证，并建立字段级验收指标。" },
-    { id: "work-2", start: "2022-07-01", end: "2023-12-31", organization: "杭州示例企业服务有限公司", department: "招聘产品部", industry: "企业服务", location: "杭州", role: "产品经理", description: "1. 设计候选人资料结构化流程\n2. 推动表单体验优化", achievements: "上线候选人资料结构化功能。" },
+    { id: "work-1", start: "2024-01-01", end: "至今", organization: "上海示例智能科技有限公司", department: "智能体产品部", industry: "人工智能", location: "上海", role: "AI 产品经理", description: "1. 负责招聘智能体产品规划\n2. 建立字段级回读验收流程\n完成核心填写链路验证，并建立字段级验收指标。" },
+    { id: "work-2", start: "2022-07-01", end: "2023-12-31", organization: "杭州示例企业服务有限公司", department: "招聘产品部", industry: "企业服务", location: "杭州", role: "产品经理", description: "1. 设计候选人资料结构化流程\n2. 推动表单体验优化\n上线候选人资料结构化功能。" },
   ];
   social.internships = [];
   social.projects = social.projects.slice(0, 1);
@@ -349,6 +353,7 @@ const state = {
 
 let activeSelect = null;
 let activeSelectFrame = 0;
+let uiSelectSeq = 0;
 let moduleObserver = null;
 let revealObserver = null;
 let activeNavLockUntil = 0;
@@ -418,20 +423,20 @@ function statusBadge(status) {
 
 function recordCopy(group, record) {
   const range = record.start ? `${shortDate(record.start)} - ${record.end === "至今" ? "至今" : shortDate(record.end)}` : "";
-  if (group === "education") return { title: record.school || "未填写学校", meta: [range, record.major, record.level].filter(Boolean).join(" · ") || "尚未补充教育信息" };
-  if (group === "work" || group === "internships") return { title: record.organization || "未填写单位", meta: [record.role, range].filter(Boolean).join(" · ") || "尚未补充岗位信息" };
-  if (group === "projects") return { title: record.name || "未填写项目名称", meta: [record.role, range].filter(Boolean).join(" · ") || "尚未补充项目信息" };
-  if (group === "campusActivities") return { title: record.name || "未填写活动名称", meta: [record.organization, record.role].filter(Boolean).join(" · ") || "尚未补充活动信息" };
-  if (group === "papers") return { title: record.title || "未填写论文标题", meta: [record.venue, record.publishedAt].filter(Boolean).join(" · ") || "尚未补充论文信息" };
-  if (group === "patents") return { title: record.name || "未填写成果名称", meta: [record.type, record.registrationDate].filter(Boolean).join(" · ") || "尚未补充成果信息" };
-  if (group === "certificates") return { title: record.name || "未填写证书名称", meta: [record.issuer, record.issuedAt].filter(Boolean).join(" · ") || "尚未补充证书信息" };
-  if (group === "languages") return { title: record.name || "未选择语言", meta: [record.certificate, record.score].filter(Boolean).join(" · ") || "尚未补充语言能力" };
-  if (group === "portfolio") return { title: record.name || "未填写作品名称", meta: record.url || "尚未补充作品链接" };
-  if (group === "awards") return { title: record.name || "未填写奖项名称", meta: [record.type, record.level, record.date].filter(Boolean).join(" · ") || "尚未补充奖励信息" };
+  if (group === "education") return { title: record.school || "未填写学校", meta: [range, record.major, record.level].filter(Boolean).join(" · ") };
+  if (group === "work" || group === "internships") return { title: record.organization || "未填写单位", meta: [record.role, range].filter(Boolean).join(" · ") };
+  if (group === "projects") return { title: record.name || "未填写项目名称", meta: [record.role, range].filter(Boolean).join(" · ") };
+  if (group === "campusActivities") return { title: record.name || "未填写活动名称", meta: [record.organization, record.role].filter(Boolean).join(" · ") };
+  if (group === "papers") return { title: record.title || "未填写论文标题", meta: [record.venue, record.publishedAt].filter(Boolean).join(" · ") };
+  if (group === "patents") return { title: record.name || "未填写成果名称", meta: [record.type, record.registrationDate].filter(Boolean).join(" · ") };
+  if (group === "certificates") return { title: record.name || "未填写证书名称", meta: [record.issuer, record.issuedAt].filter(Boolean).join(" · ") };
+  if (group === "languages") return { title: record.name || "未选择语言", meta: [record.certificate, record.score].filter(Boolean).join(" · ") };
+  if (group === "portfolio") return { title: record.name || "未填写作品名称", meta: record.url || "" };
+  if (group === "awards") return { title: record.name || "未填写奖项名称", meta: [record.type, record.level, record.date].filter(Boolean).join(" · ") };
   return { title: "未命名记录", meta: "" };
 }
 
-const SKILL_OPTIONS = [
+const SKILL_OPTIONS = PROFILE_DATA.skillOptions || [
   "需求分析", "用户研究", "竞品分析", "产品规划", "项目管理", "数据分析", "原型设计", "业务流程设计",
   "Axure", "Figma", "Sketch", "SQL", "Python", "Tableau", "Power BI", "Excel", "Notion", "AIGC", "Prompt Engineering", "Coze", "Dify",
 ];
@@ -537,20 +542,24 @@ function renderUiSelect({
   allowEmpty = true,
   disabled = false,
   compact = false,
+  searchable = false,
   ariaLabel = "",
 }) {
   const shown = display || value || placeholder;
   return `<div class="ui-select ${compact ? "compact" : ""} ${disabled ? "is-disabled" : ""}">
-    <button type="button"${id ? ` id="${escapeHTML(id)}"` : ""} class="ui-select-trigger" data-ui-select data-select-kind="${escapeHTML(kind)}" data-select-group="${escapeHTML(group)}" data-select-key="${escapeHTML(key)}" data-select-record="${recordIndex}" data-select-part="${escapeHTML(part)}" data-select-value="${escapeHTML(value)}" data-select-placeholder="${escapeHTML(placeholder)}" data-select-empty="${allowEmpty}" aria-label="${escapeHTML(ariaLabel || placeholder)}" aria-haspopup="listbox" aria-expanded="false" ${disabled ? "disabled" : ""}>
+    <button type="button"${id ? ` id="${escapeHTML(id)}"` : ""} class="ui-select-trigger" data-ui-select data-select-kind="${escapeHTML(kind)}" data-select-group="${escapeHTML(group)}" data-select-key="${escapeHTML(key)}" data-select-record="${recordIndex}" data-select-part="${escapeHTML(part)}" data-select-value="${escapeHTML(value)}" data-select-placeholder="${escapeHTML(placeholder)}" data-select-empty="${allowEmpty}" data-select-searchable="${searchable}" aria-label="${escapeHTML(ariaLabel || placeholder)}" aria-haspopup="listbox" aria-expanded="false" ${disabled ? "disabled" : ""}>
       <span class="${shown ? "" : "placeholder"}">${escapeHTML(shown)}</span>
       ${icon("i-chevron-down", 14)}
     </button>
   </div>`;
 }
 
-function datePartOptions(part, currentValue = "") {
+function datePartOptions(trigger) {
+  const part = trigger.dataset.selectPart;
   if (part === "year") {
-    const years = Array.from({ length: 66 }, (_, index) => String(2035 - index));
+    const currentYear = new Date().getFullYear();
+    const years = Array.from({ length: currentYear + 6 - 1985 + 1 }, (_, index) => String(currentYear + 6 - index));
+    const currentValue = trigger.dataset.selectValue || "";
     if (currentValue && !years.includes(String(currentValue))) years.unshift(String(currentValue));
     return years.map((value) => ({ value, label: value }));
   }
@@ -560,7 +569,12 @@ function datePartOptions(part, currentValue = "") {
       return { value, label: `${index + 1}月` };
     });
   }
-  return Array.from({ length: 31 }, (_, index) => {
+  const current = String(getValue(trigger.dataset.selectGroup, trigger.dataset.selectKey, Number(trigger.dataset.selectRecord || 0)) || "");
+  const [year = "", month = ""] = current === "至今" ? [] : current.split("-");
+  const yearNumber = Number(year);
+  const monthNumber = Number(month);
+  const days = yearNumber && monthNumber ? new Date(yearNumber, monthNumber, 0).getDate() : 31;
+  return Array.from({ length: Number.isFinite(days) && days > 0 ? days : 31 }, (_, index) => {
     const value = String(index + 1).padStart(2, "0");
     return { value, label: `${index + 1}日` };
   });
@@ -571,7 +585,13 @@ function uiSelectOptions(trigger) {
   const group = trigger.dataset.selectGroup;
   const key = trigger.dataset.selectKey;
   const recordIndex = Number(trigger.dataset.selectRecord || 0);
-  if (kind === "date") return datePartOptions(trigger.dataset.selectPart, trigger.dataset.selectValue || "");
+  if (kind === "date") return datePartOptions(trigger);
+  if (kind === "region") {
+    const part = trigger.dataset.selectPart;
+    const region = normalizeRegion(getValue(group, key, recordIndex));
+    const values = part === "province" ? regionProvinces() : part === "city" ? regionCities(region.province) : regionDistricts(region.province, region.city);
+    return values.map((value) => ({ value, label: value }));
+  }
   if (kind === "skills") {
     const selected = splitSkills(getValue("basic", "skills", recordIndex));
     return SKILL_OPTIONS.filter((skill) => !selected.includes(skill)).map((value) => ({ value, label: value }));
@@ -579,8 +599,7 @@ function uiSelectOptions(trigger) {
   if (group === "languages" && key === "certificate") {
     const language = String(getValue("languages", "name", recordIndex) || "");
     const options = LANGUAGE_CERTIFICATES[language] || ["其他"];
-    const current = String(getValue("languages", "certificate", recordIndex) || "");
-    return (current && !options.includes(current) ? [current, ...options] : options).map((value) => ({ value, label: value }));
+    return options.map((value) => ({ value, label: value }));
   }
   const definition = FIELDS[group]?.find((item) => item.key === key);
   return (definition?.options || []).map((value) => ({ value, label: value }));
@@ -592,6 +611,7 @@ function closeUiSelect(restoreFocus = false) {
   activeSelectFrame = 0;
   const { trigger, menu } = activeSelect;
   trigger.setAttribute("aria-expanded", "false");
+  trigger.removeAttribute("aria-controls");
   trigger.closest(".ui-select")?.classList.remove("open");
   menu.remove();
   document.removeEventListener("pointerdown", onUiSelectPointerDown, true);
@@ -610,7 +630,7 @@ function positionUiSelect() {
   const above = Math.max(0, rect.top - 12);
   const openUp = below < 190 && above > below;
   const available = Math.max(120, openUp ? above : below);
-  const maxHeight = Math.min(240, available);
+  const maxHeight = Math.min(270, available);
   menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8))}px`;
   menu.style.width = `${rect.width}px`;
   menu.style.maxHeight = `${maxHeight}px`;
@@ -635,6 +655,26 @@ function trackUiSelectPosition() {
   activeSelectFrame = requestAnimationFrame(trackUiSelectPosition);
 }
 
+function filterUiSelectOptions(options, query) {
+  const normalized = String(query || "").trim().toLocaleLowerCase("zh-CN").replace(/\s+/g, "");
+  if (!normalized) return options;
+  return options.filter((option) => `${option.label}${option.value}`.toLocaleLowerCase("zh-CN").replace(/\s+/g, "").includes(normalized));
+}
+
+function uiSelectListHTML(state, query = "") {
+  const hasQuery = Boolean(String(query || "").trim());
+  const filtered = filterUiSelectOptions(state.options, query);
+  const empty = state.allowEmpty && !hasQuery
+    ? `<button type="button" class="ui-select-option ${state.value ? "" : "active"}" role="option" aria-selected="${!state.value}" data-select-option data-option-value="">${escapeHTML(state.placeholder)}</button>`
+    : "";
+  const items = filtered.map((option) => {
+    const active = String(option.value) === state.value;
+    return `<button type="button" class="ui-select-option ${active ? "active" : ""}" role="option" aria-selected="${active}" data-select-option data-option-value="${escapeHTML(option.value)}">${escapeHTML(option.label)}</button>`;
+  }).join("");
+  const emptyResult = !filtered.length && !(state.allowEmpty && !hasQuery) ? `<div class="ui-select-empty">没有匹配选项</div>` : "";
+  return `${empty}${items}${emptyResult}`;
+}
+
 function onUiSelectKeyDown(event) {
   if (!activeSelect) return;
   if (event.key === "Escape") {
@@ -644,9 +684,31 @@ function onUiSelectKeyDown(event) {
     return;
   }
   if (event.key === "Tab") { closeUiSelect(); return; }
+  const options = $$(".ui-select-option", activeSelect.list);
+  const inSearch = Boolean(activeSelect.searchInput && document.activeElement === activeSelect.searchInput);
+  if (inSearch) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (!options.length) return;
+      const hasQuery = Boolean(activeSelect.searchInput.value.trim());
+      const chosen = hasQuery ? options[0] : ($(".ui-select-option.active", activeSelect.list) || options[0]);
+      const trigger = activeSelect.trigger;
+      const value = chosen.dataset.optionValue || "";
+      closeUiSelect();
+      applyUiSelect(trigger, value);
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!options.length) return;
+      const target = event.key === "ArrowDown" ? options[0] : options[options.length - 1];
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
+    }
+    return;
+  }
   if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
   event.preventDefault();
-  const options = $$(".ui-select-option", activeSelect.menu);
   if (!options.length) return;
   const current = options.indexOf(document.activeElement);
   const index = event.key === "Home" ? 0
@@ -665,26 +727,40 @@ function openUiSelect(trigger) {
   const allowEmpty = trigger.dataset.selectEmpty !== "false";
   const value = String(trigger.dataset.selectValue || "");
   const placeholder = trigger.dataset.selectPlaceholder || "未填写";
+  const searchable = trigger.dataset.selectSearchable === "true" || options.length > 12;
+  const ariaLabel = trigger.getAttribute("aria-label") || placeholder;
+  const listId = `ui-select-list-${++uiSelectSeq}`;
   const menu = document.createElement("div");
   menu.className = "ui-select-menu";
-  menu.setAttribute("role", "listbox");
+  menu.setAttribute("role", "dialog");
+  menu.setAttribute("aria-label", ariaLabel);
   menu.dataset.uiSelectMenu = "true";
-  menu.innerHTML = [
-    allowEmpty ? `<button type="button" class="ui-select-option ${value ? "" : "active"}" role="option" aria-selected="${!value}" data-select-option data-option-value="">${escapeHTML(placeholder)}</button>` : "",
-    ...options.map((option) => {
-      const active = String(option.value) === value;
-      return `<button type="button" class="ui-select-option ${active ? "active" : ""}" role="option" aria-selected="${active}" data-select-option data-option-value="${escapeHTML(option.value)}">${escapeHTML(option.label)}</button>`;
-    }),
-  ].join("");
+  menu.innerHTML = `${searchable ? `<div class="ui-select-search">${icon("i-search", 13)}<input type="search" aria-label="搜索${escapeHTML(ariaLabel)}" placeholder="搜索${escapeHTML(ariaLabel)}" autocomplete="off" /></div>` : ""}<div class="ui-select-list" id="${listId}" role="listbox"></div>`;
+  const list = $(".ui-select-list", menu);
+  const searchInput = $(".ui-select-search input", menu);
+  const state = { trigger, menu, list, searchInput, options, allowEmpty, value, placeholder, searchable };
+  list.innerHTML = uiSelectListHTML(state);
   document.body.appendChild(menu);
-  activeSelect = { trigger, menu };
+  activeSelect = state;
   trigger.setAttribute("aria-expanded", "true");
+  trigger.setAttribute("aria-controls", listId);
   trigger.closest(".ui-select")?.classList.add("open");
   positionUiSelect();
   activeSelectFrame = requestAnimationFrame(trackUiSelectPosition);
-  const target = $(".ui-select-option.active", menu) || $(".ui-select-option", menu);
-  target?.focus({ preventScroll: true });
-  target?.scrollIntoView({ block: "nearest" });
+  const selected = $(".ui-select-option.active", list) || $(".ui-select-option", list);
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      activeSelect.list.innerHTML = uiSelectListHTML(activeSelect, searchInput.value);
+      activeSelect.list.scrollTop = 0;
+    });
+    searchInput.focus({ preventScroll: true });
+    if (selected) {
+      activeSelect.list.scrollTop = Math.max(0, selected.offsetTop - activeSelect.list.clientHeight / 2 + selected.offsetHeight / 2);
+    }
+  } else {
+    selected?.focus({ preventScroll: true });
+    selected?.scrollIntoView({ block: "nearest" });
+  }
   document.addEventListener("pointerdown", onUiSelectPointerDown, true);
   document.addEventListener("scroll", onUiSelectReposition, true);
   document.addEventListener("keydown", onUiSelectKeyDown, true);
@@ -706,6 +782,23 @@ function applyUiSelect(trigger, value) {
   const group = trigger.dataset.selectGroup;
   const key = trigger.dataset.selectKey;
   const recordIndex = Number(trigger.dataset.selectRecord || 0);
+  if (kind === "region") {
+    const part = trigger.dataset.selectPart;
+    const current = normalizeRegion(getValue(group, key, recordIndex));
+    let next = { ...current };
+    if (part === "province") {
+      const cities = regionCities(value);
+      next = { province: value, city: regionSkipCity(value) ? (cities[0] || "") : "", district: "" };
+    } else if (part === "city") {
+      next = { province: current.province, city: value, district: "" };
+    } else {
+      const cities = regionCities(current.province);
+      next = { province: current.province, city: regionSkipCity(current.province) ? (cities[0] || "") : current.city, district: value };
+    }
+    setValue(group, key, next, recordIndex);
+    refreshModule(group, true);
+    return;
+  }
   if (kind === "date") {
     const part = trigger.dataset.selectPart;
     const current = String(getValue(group, key, recordIndex) || "");
@@ -713,12 +806,14 @@ function applyUiSelect(trigger, value) {
     if (part === "year") year = value;
     else if (part === "month") month = value;
     else day = value;
+    const dayLimit = year && month ? new Date(Number(year), Number(month), 0).getDate() : 31;
+    const validDay = day && Number(day) <= dayLimit ? String(day).padStart(2, "0") : "";
     const parts = [];
     if (year) {
       parts.push(year);
       if (month) {
         parts.push(String(month).padStart(2, "0"));
-        if (day) parts.push(String(day).padStart(2, "0"));
+        if (validDay) parts.push(validDay);
       }
     }
     setValue(group, key, parts.join("-"), recordIndex);
@@ -743,6 +838,10 @@ function applyUiSelect(trigger, value) {
     refreshModule(group, true);
     return;
   }
+  if (group === "languages" && key === "certificate") {
+    refreshModule(group, true);
+    return;
+  }
   if (key === "type" && (group === "awards" || group === "patents")) {
     refreshModule(group, true);
     return;
@@ -760,22 +859,21 @@ function renderDateField(item, value, group, recordIndex, label) {
   const [year = "", month = "", day = ""] = isPresent ? [] : String(value || "").split("-");
   const monthValue = month ? month.padStart(2, "0") : "";
   const dayValue = day ? day.padStart(2, "0") : "";
-  const hasYear = Boolean(year);
-  const hasMonth = Boolean(month);
   return `<div class="date-field ${isPresent ? "is-present" : ""}" data-date-group="${group}" data-date-key="${item.key}" data-record-index="${recordIndex}">
-    ${renderUiSelect({ kind: "date", group, key: item.key, recordIndex, part: "year", value: year, display: year, placeholder: "年", disabled: isPresent, compact: true, ariaLabel: `${label}年份` })}
-    ${renderUiSelect({ kind: "date", group, key: item.key, recordIndex, part: "month", value: monthValue, display: month ? `${Number(month)}月` : "", placeholder: "月", disabled: isPresent || !hasYear, compact: true, ariaLabel: `${label}月份` })}
-    ${renderUiSelect({ kind: "date", group, key: item.key, recordIndex, part: "day", value: dayValue, display: day ? `${Number(day)}日` : "", placeholder: "日", disabled: isPresent || !hasMonth, compact: true, ariaLabel: `${label}日期` })}
+    ${renderUiSelect({ kind: "date", group, key: item.key, recordIndex, part: "year", value: year, display: year, placeholder: "年", disabled: isPresent, compact: true, searchable: true, ariaLabel: `${label}年份` })}
+    ${renderUiSelect({ kind: "date", group, key: item.key, recordIndex, part: "month", value: monthValue, display: month ? `${Number(month)}月` : "", placeholder: "月", disabled: isPresent || !year, compact: true, ariaLabel: `${label}月份` })}
+    ${renderUiSelect({ kind: "date", group, key: item.key, recordIndex, part: "day", value: dayValue, display: day ? `${Number(day)}日` : "", placeholder: "日", disabled: isPresent || !year || !month, compact: true, searchable: true, ariaLabel: `${label}日期` })}
     ${item.allowPresent ? `<button class="present-toggle ${isPresent ? "active" : ""}" type="button" data-present-toggle aria-pressed="${isPresent}">至今</button>` : ""}
   </div>`;
 }
 
 function renderRegionField(item, value, group, recordIndex, label) {
-  const region = value && typeof value === "object" ? value : { province: "", city: "", district: "" };
-  return `<div class="region-field" role="group" aria-label="${escapeHTML(label)}">
-    <input data-region-part="province" data-region-group="${group}" data-region-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(region.province)}" placeholder="省 / 直辖市" aria-label="${escapeHTML(label)}省份" />
-    <input data-region-part="city" data-region-group="${group}" data-region-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(region.city)}" placeholder="城市" aria-label="${escapeHTML(label)}城市" />
-    <input data-region-part="district" data-region-group="${group}" data-region-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(region.district)}" placeholder="区 / 县" aria-label="${escapeHTML(label)}区县" />
+  const region = normalizeRegion(value);
+  const skipCity = regionSkipCity(region.province);
+  return `<div class="region-field ${skipCity ? "is-single-city" : ""}" role="group" aria-label="${escapeHTML(label)}">
+    ${renderUiSelect({ kind: "region", group, key: item.key, recordIndex, part: "province", value: region.province, placeholder: "省 / 直辖市", searchable: true, ariaLabel: `${label}省份` })}
+    ${skipCity ? "" : renderUiSelect({ kind: "region", group, key: item.key, recordIndex, part: "city", value: region.city, placeholder: "市", disabled: !region.province, searchable: true, ariaLabel: `${label}城市` })}
+    ${renderUiSelect({ kind: "region", group, key: item.key, recordIndex, part: "district", value: region.district, placeholder: "区 / 县", disabled: !region.province || (!skipCity && !region.city), searchable: true, ariaLabel: `${label}区县` })}
   </div>`;
 }
 
@@ -802,17 +900,27 @@ function fieldLabel(group, item, record) {
   return item.label;
 }
 
-function renderField(group, item, recordIndex = 0, record = null) {
+function fieldPath(group, key) {
+  if (group === "basic") return `basic.${key}`;
+  if (group === "selfEvaluation") return "selfEvaluation";
+  return `${group}[].${key}`;
+}
+
+function renderField(group, item, recordIndex = 0, record = null, forceWide = false) {
   const value = getValue(group, item.key, recordIndex);
   const label = fieldLabel(group, item, record);
   const id = `field-${group}-${item.key}-${recordIndex}`;
-  const wide = item.wide || item.type === "textarea" || item.type === "region" || item.type === "skills";
+  const wide = forceWide || item.wide || item.type === "textarea" || item.type === "region" || item.type === "skills";
   let control = "";
   if (item.type === "select") {
     control = renderSelect(item, String(value), group, recordIndex, label, id);
   } else if (item.type === "languageCertificate") {
     const language = String(record?.name || "");
-    control = renderUiSelect({ id, kind: "field", group, key: item.key, recordIndex, value: String(value || ""), placeholder: language ? "未填写" : "先选择语种", disabled: !language, ariaLabel: label });
+    const certOptions = LANGUAGE_CERTIFICATES[language] || ["其他"];
+    const current = String(value || "");
+    const isCustom = Boolean(current && !certOptions.includes(current));
+    const selected = isCustom ? "其他" : current;
+    control = `<div class="certificate-field">${renderUiSelect({ id, kind: "field", group, key: item.key, recordIndex, value: selected, placeholder: language ? "请选择证书" : "先选择语种", disabled: !language, ariaLabel: label })}${selected === "其他" ? `<input data-language-cert-custom data-group="${group}" data-record-index="${recordIndex}" value="${escapeHTML(isCustom ? current : "")}" placeholder="填写证书名称" aria-label="自定义语言证书" autocomplete="off" />` : ""}</div>`;
   } else if (item.type === "date") {
     control = renderDateField(item, String(value || ""), group, recordIndex, label);
   } else if (item.type === "region") {
@@ -827,42 +935,44 @@ function renderField(group, item, recordIndex = 0, record = null) {
     control = `<input id="${id}" type="${inputType}" ${step ? `step="${step}"` : ""} aria-label="${escapeHTML(label)}" data-field-group="${group}" data-field-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(value)}" placeholder="请输入${escapeHTML(label)}" autocomplete="off" />`;
   }
   const composite = item.type === "date" || item.type === "region" || item.type === "skills";
-  const labelMarkup = composite ? `<span class="field-label">${escapeHTML(label)}</span>` : `<label for="${id}">${escapeHTML(label)}</label>`;
-  return `<div class="form-field ${wide ? "is-wide" : ""}" data-field-path="${group}.${item.key}">
+  const labelText = `${escapeHTML(label)}${item.sensitive ? `<span class="sensitive-tag">敏感</span>` : ""}`;
+  const labelMarkup = composite ? `<span class="field-label">${labelText}</span>` : `<label for="${id}">${labelText}</label>`;
+  return `<div class="form-field ${wide ? "is-wide" : ""} ${item.type === "textarea" ? "is-textarea" : ""} ${item.type === "skills" ? "is-skills" : ""}" data-field-path="${fieldPath(group, item.key)}">
     ${labelMarkup}
     ${control}
   </div>`;
 }
 
-function fieldRowWeight(item) {
-  if (item.type === "date") return 3;
-  if (item.type === "textarea" || item.type === "region" || item.type === "skills" || item.wide) return 6;
-  return 2;
+function isFieldWide(item) {
+  return Boolean(item.wide) || item.type === "textarea" || item.type === "region" || item.type === "skills";
 }
 
-function packFieldRows(fields) {
-  const rows = [];
-  let row = [];
-  let used = 0;
-  fields.forEach((item) => {
-    const weight = fieldRowWeight(item);
-    if (weight >= 6) {
-      if (row.length) { rows.push(row); row = []; used = 0; }
-      rows.push([{ item, weight: 6 }]);
-      return;
+function resolveFieldLayout(fields) {
+  const entries = fields.map((item) => ({ item, wide: isFieldWide(item) }));
+  let runLength = 0;
+  for (let index = 0; index < entries.length; index++) {
+    if (entries[index].wide) {
+      if (runLength % 2 === 1) {
+        for (let j = index - 1; j >= 0; j--) {
+          if (!entries[j].wide) { entries[j].wide = true; break; }
+        }
+      }
+      runLength = 0;
+    } else {
+      runLength += 1;
     }
-    if (used + weight > 6) { rows.push(row); row = []; used = 0; }
-    row.push({ item, weight });
-    used += weight;
-    if (used >= 6) { rows.push(row); row = []; used = 0; }
-  });
-  if (row.length) rows.push(row);
-  return rows;
+  }
+  if (runLength % 2 === 1) {
+    for (let j = entries.length - 1; j >= 0; j--) {
+      if (!entries[j].wide) { entries[j].wide = true; break; }
+    }
+  }
+  return entries;
 }
 
 function renderFieldRows(fields, group, recordIndex = 0, record = null) {
-  const rows = packFieldRows(fields);
-  return `<div class="field-rows">${rows.map((row) => `<div class="field-row" data-field-row style="grid-template-columns:${row.map((entry) => `${entry.weight}fr`).join(" ")}">${row.map((entry) => renderField(group, entry.item, recordIndex, record)).join("")}</div>`).join("")}</div>`;
+  const entries = resolveFieldLayout(fields);
+  return `<div class="field-rows">${entries.map(({ item, wide }) => renderField(group, item, recordIndex, record, wide)).join("")}</div>`;
 }
 
 function renderRecordCard(group, record, index) {
@@ -872,7 +982,7 @@ function renderRecordCard(group, record, index) {
   return `<article class="record-card ${expanded ? "expanded" : ""}" data-record-card="${record.id}">
     <header class="record-head">
       <span class="record-index">${String(index + 1).padStart(2, "0")}</span>
-      <div class="record-summary"><h3>${escapeHTML(copy.title)}</h3><p>${escapeHTML(copy.meta)}</p></div>
+      <div class="record-summary"><h3>${escapeHTML(copy.title)}</h3>${copy.meta ? `<p>${escapeHTML(copy.meta)}</p>` : ""}</div>
       <div class="record-actions">
         <button class="record-toggle" type="button" data-action="toggle-record" data-record-id="${record.id}" aria-expanded="${expanded}">${expanded ? "收起" : "编辑"}${icon("i-chevron-down", 14)}</button>
         <button class="icon-btn danger-hover" type="button" data-action="delete-record" data-group="${group}" data-record-id="${record.id}" aria-label="删除第 ${index + 1} 条记录">${icon("i-trash2", 15)}</button>
@@ -890,13 +1000,7 @@ function renderModule(group) {
   const addButton = group.repeatable && count > 0 ? `<button class="btn btn-secondary small" type="button" data-action="add-record" data-group="${group.id}">${icon("i-plus", 15)} 添加记录</button>` : "";
   let body = "";
   if (group.id === "basic") {
-    body = BASIC_SECTIONS.map((section) => {
-      const items = section.fields.map((key) => FIELDS.basic.find((candidate) => candidate.key === key));
-      return `<section class="form-block">
-        <div class="form-block-title"><span>${section.title}</span></div>
-        ${renderFieldRows(items, "basic", 0, resume.profile.basic)}
-      </section>`;
-    }).join("");
+    body = renderFieldRows(FIELDS.basic, "basic", 0, resume.profile.basic);
   } else if (group.id === "selfEvaluation") {
     const value = resume.profile.selfEvaluation || "";
     body = `<div class="self-eval-card">${renderFieldRows(FIELDS.selfEvaluation, "selfEvaluation", 0)}<span class="char-count" id="self-eval-count">${value.length} / 12000</span></div>`;
@@ -904,11 +1008,11 @@ function renderModule(group) {
     const records = resume.profile[group.id] || [];
     body = records.length
       ? `<div class="record-list">${records.map((record, index) => renderRecordCard(group.id, record, index)).join("")}</div>`
-      : `<div class="empty-module"><span class="empty-module-icon">${icon(group.icon, 28)}</span><h3>尚未添加${group.label}</h3><p>${group.description}</p><button class="btn btn-primary" type="button" data-action="add-record" data-group="${group.id}">${icon("i-plus", 16)} 添加第一条记录</button></div>`;
+      : `<div class="empty-module"><span class="empty-module-icon">${icon(group.icon, 24)}</span><h3>暂无${group.label}</h3><button class="btn btn-secondary" type="button" data-action="add-record" data-group="${group.id}">${icon("i-plus", 15)} 添加第一条记录</button></div>`;
   }
   return `<section class="module-panel module-section" id="module-${group.id}" data-module-section="${group.id}" aria-labelledby="module-heading-${group.id}">
     <header class="module-header">
-      <div class="module-heading"><span class="module-icon">${icon(group.icon, 20)}</span><div><h2 id="module-heading-${group.id}">${group.label}</h2><p>${group.description}</p></div></div>
+      <div class="module-heading"><span class="module-icon">${icon(group.icon, 18)}</span><h2 id="module-heading-${group.id}">${group.label}</h2></div>
       ${addButton}
     </header>
     <div class="module-body">${body}</div>
@@ -1613,12 +1717,10 @@ document.addEventListener("input", (event) => {
     updateChrome();
     return;
   }
-  if (target.matches("[data-region-part]")) {
-    const group = target.dataset.regionGroup;
-    const key = target.dataset.regionKey;
+  if (target.matches("[data-language-cert-custom]")) {
+    const group = target.dataset.group || "languages";
     const index = Number(target.dataset.recordIndex || 0);
-    const current = getValue(group, key, index);
-    setValue(group, key, { ...(current && typeof current === "object" ? current : {}), [target.dataset.regionPart]: target.value }, index);
+    setValue(group, "certificate", target.value, index);
     updateChrome();
     return;
   }
