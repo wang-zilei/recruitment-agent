@@ -92,6 +92,17 @@
 - 修改后运行类型检查、相关测试、JSON 校验与浏览器字段级验收。
 - 每次更新插件代码都递增版本号：`extension/manifest.json`、`extension/src/client.ts` 的 `VERSION`、`extension/package.json` 和 `package-lock.json` 中 extension 条目保持一致；改完执行 `npm run build --workspace extension`，人工测试前在 `chrome://extensions` 重新加载，保证诊断里的 `extensionVersion` 能区分构建。
 
+## 独立工作树与插件人工验收
+
+1. 独立 worktree/分支用于并行开发，不等于用户本地 `main` 已更新；推送远端 `main` 也不会自动更新本地 `main` 工作区。
+2. 任何需要用户人工检查插件能力的任务，收口前必须先把任务合入最新 `main` 并推送，再同步本地 `main` 到与 `origin/main` 同一提交。
+3. 本地 `main` 有其他未提交改动时，不得覆盖、回退或混提交；先安全保留这些改动并完成同步。无法安全同步时，不得宣称本地 `main` 已更新。
+4. 人工验收前必须在本地 `main` 执行 `npm run build --workspace extension`，确认 `extension/manifest.json`、`extension/src/client.ts`、`extension/package.json`、`package-lock.json` 和 `extension/dist/manifest.json` 版本一致；Chrome 必须重新加载本地 `main` 的 `extension/dist`，扩展卡片路径和日志 `extensionVersion` 必须匹配本次构建。
+5. 验收记录写明本地 `main` 提交、扩展版本、绝对加载路径、逐字段 `status/reason` 和页面错误。只验证 worktree 构建、只看到远端已推送或只改了本地源码，都不能计为任务完成。
+6. 若本地 `main` 无法安全同步，只能临时使用单独命名的验收 worktree；验收记录须明确这不是本地 `main` 构建，并在任务收口前完成同步。
+
+详细操作见 `docs/manual-test-workflow.md`。
+
 ## 第一阶段目标
 
 打通公开用户可验证的完整主链路，并以真实简历解析准确率和真实 Chrome 字段级填写结果为验收依据。
