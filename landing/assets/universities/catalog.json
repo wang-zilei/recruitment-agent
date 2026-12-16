@@ -1,0 +1,391 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-17",
+  "scope": "Landing Page 首批高校 Logo：参考图去重后的 13 所中国高校，不表示全量高校覆盖。",
+  "reference": {
+    "title": "全国合作高校名单",
+    "logoSlots": 15,
+    "uniqueSchools": 13,
+    "duplicateSchools": [
+      "上海交通大学",
+      "西南大学"
+    ],
+    "partnershipStatus": "unverified-reference-only"
+  },
+  "usageNotice": "本库仅作为 Landing Page 视觉素材留档。校徽、校名与商标归各高校所有；素材来自学校官网或官方视觉识别页面，不代表学校与本项目存在合作、赞助或授权关系。正式对外发布前请确认合作名单并遵守各校品牌使用规范。",
+  "generation": {
+    "whiteVariantRule": "由 original/ 派生至 white/，不覆盖原色文件；PNG 按亮度映射扣除白底与内部白色留白，保留抗锯齿透明边缘；SVG 将着色的 fill/stroke 替换为 #FFFFFF。",
+    "command": "npm run assets:whiten --workspace landing"
+  },
+  "items": [
+    {
+      "id": "wuhan-university",
+      "nameZh": "武汉大学",
+      "nameEn": "Wuhan University",
+      "referenceOccurrences": 1,
+      "format": "PNG",
+      "width": 2334,
+      "height": 734,
+      "aspectRatio": 3.18,
+      "original": "original/wuhan-university.png",
+      "white": "white/wuhan-university.png",
+      "sha256": {
+        "original": "352ed2eb5b1650e01064ee15b8e8a3103bab6099c09ff112d87ee1faa79f7af6",
+        "white": "b84da4f7a46090a6413d169206d6bc4a0257c24eb1746ff4bb5c04b98ba874d4"
+      },
+      "source": {
+        "publisher": "武汉大学",
+        "pageUrl": "https://www.whu.edu.cn/xxgk/wdbs.htm",
+        "assetUrl": "https://www.whu.edu.cn/new2024/wdbsxz/xiaobiaozuhe.zip",
+        "originalFilename": "3.1.1-校标组合-校徽与中英文-横向-标准版.png",
+        "evidence": "official-visual-identity-download",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "extracted-official-zip"
+      ],
+      "notes": "校标组合-校徽与中英文-横向标准版。"
+    },
+    {
+      "id": "southwest-university",
+      "nameZh": "西南大学",
+      "nameEn": "Southwest University",
+      "referenceOccurrences": 2,
+      "format": "PNG",
+      "width": 1940,
+      "height": 548,
+      "aspectRatio": 3.54,
+      "original": "original/southwest-university.png",
+      "white": "white/southwest-university.png",
+      "sha256": {
+        "original": "7950213ed7ad9a6c71b6e53d1b74dbc4af92b2ee7a02eed4869c3e84b40da03d",
+        "white": "412d3d5625ef4436d0aaddee7b51806425aae82e9bf365d352be5e3314b0b529"
+      },
+      "source": {
+        "publisher": "西南大学",
+        "pageUrl": "https://www.swu.edu.cn/xxgk/xxbs.htm",
+        "assetUrl": "https://www.swu.edu.cn/bs/Abufen-xinandaxueVISshouceban.pdf",
+        "originalFilename": "A-1-03 校旗横版组合（PDF 第 7 页）",
+        "evidence": "official-visual-identity-manual",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "rendered-pdf-page-at-400dpi",
+        "cropped-horizontal-lockup",
+        "removed-white-background"
+      ],
+      "notes": "从学校官方 VIS 手册 A-1-03 校旗页裁出横版中英文组合并去白底；参考图中重复出现两次，素材库只保留一份。"
+    },
+    {
+      "id": "nanchang-university",
+      "nameZh": "南昌大学",
+      "nameEn": "Nanchang University",
+      "referenceOccurrences": 1,
+      "format": "PNG",
+      "width": 4116,
+      "height": 1158,
+      "aspectRatio": 3.554,
+      "original": "original/nanchang-university.png",
+      "white": "white/nanchang-university.png",
+      "sha256": {
+        "original": "0329c102e0fe8ee49fa713fb52e2631e7a83815d738418795a005bc39f64172e",
+        "white": "227a9ccd85a6422137c4f6293e558388ba8da4cbfaf983eaea00659fb2f5ae73"
+      },
+      "source": {
+        "publisher": "南昌大学",
+        "pageUrl": "https://www.ncu.edu.cn/xxgk/xxxh.htm",
+        "assetUrl": "https://www.ncu.edu.cn/images/nanchangdaxue2022banquantaoxiaohui.zip",
+        "originalFilename": "标准.png",
+        "evidence": "official-visual-identity-download",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "extracted-official-zip"
+      ],
+      "notes": "2022 新版全套校徽中的横版标准组合。"
+    },
+    {
+      "id": "shanghai-jiao-tong-university",
+      "nameZh": "上海交通大学",
+      "nameEn": "Shanghai Jiao Tong University",
+      "referenceOccurrences": 2,
+      "format": "PNG",
+      "width": 3891,
+      "height": 1031,
+      "aspectRatio": 3.774,
+      "original": "original/shanghai-jiao-tong-university.png",
+      "white": "white/shanghai-jiao-tong-university.png",
+      "sha256": {
+        "original": "9649313472be5d6fe861a6a7a5911e5b29d3e135b932a74448abad1701ac6bce",
+        "white": "6eee44a8af7c3c26eb7f4cfe405806090633769442c4c9dd8274458988774839"
+      },
+      "source": {
+        "publisher": "上海交通大学",
+        "pageUrl": "https://vi.sjtu.edu.cn/index.php/articles/bulletin/13",
+        "assetUrl": "https://vi.sjtu.edu.cn/index.php/downloads/attachments/137",
+        "originalFilename": "标志中英文横版.png",
+        "evidence": "official-visual-identity-download",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "trimmed-transparent-margin"
+      ],
+      "notes": "视觉形象识别系统“校徽与标志”页中的标志中英文横版；参考图中出现两次，素材库只保留一份。"
+    },
+    {
+      "id": "hefei-university-of-technology",
+      "nameZh": "合肥工业大学",
+      "nameEn": "Hefei University of Technology",
+      "referenceOccurrences": 1,
+      "format": "PNG",
+      "width": 484,
+      "height": 91,
+      "aspectRatio": 5.319,
+      "original": "original/hefei-university-of-technology.png",
+      "white": "white/hefei-university-of-technology.png",
+      "sha256": {
+        "original": "629d6d8e06b3294f498f6fbf97f8cde7901f62cf4911d0e64be820dcddbfb7a6",
+        "white": "462fd2fe9cd28af56d205b5cb5fa6dd60976c00ebeededf81c4e7b4d36df572c"
+      },
+      "source": {
+        "publisher": "合肥工业大学",
+        "pageUrl": "https://www.hfut.edu.cn/xxgk/gdbs.htm",
+        "assetUrl": "https://www.hfut.edu.cn/images/logo-b.png",
+        "originalFilename": "logo-b.png",
+        "evidence": "official-school-identity-page",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "official-page-asset"
+      ],
+      "notes": "学校标识页公开的彩色横版图片；打包附件需要验证码，未绕过，采用同页公开素材。"
+    },
+    {
+      "id": "jinan-university",
+      "nameZh": "暨南大学",
+      "nameEn": "Jinan University",
+      "referenceOccurrences": 1,
+      "format": "SVG",
+      "width": 924.162,
+      "height": 296.531,
+      "aspectRatio": 3.117,
+      "original": "original/jinan-university.svg",
+      "white": "white/jinan-university.svg",
+      "sha256": {
+        "original": "426067648990163c0053b14d6aa4db6e0654018f31399ad6a2737e6452476129",
+        "white": "2f1d655fcbf8fa6cc1aef4e136acf9dd2119de82b198078dc88c034ae28c7cfc"
+      },
+      "source": {
+        "publisher": "暨南大学",
+        "pageUrl": "https://www.jnu.edu.cn/",
+        "assetUrl": "https://www.jnu.edu.cn/_upload/tpl/00/f5/245/template245/images/home/logo2.svg",
+        "originalFilename": "logo2.svg",
+        "evidence": "official-school-homepage",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "official-svg"
+      ],
+      "notes": "官网页头使用的横向矢量校标，保留青绿和深色原色。"
+    },
+    {
+      "id": "henan-university-of-science-and-technology",
+      "nameZh": "河南科技大学",
+      "nameEn": "Henan University of Science and Technology",
+      "referenceOccurrences": 1,
+      "format": "PNG",
+      "width": 570,
+      "height": 126,
+      "aspectRatio": 4.524,
+      "original": "original/henan-university-of-science-and-technology.png",
+      "white": "white/henan-university-of-science-and-technology.png",
+      "sha256": {
+        "original": "f50d6da1b6a5e67d6e651cca77faee30419a60bc70a6c3064ad84ed1845ea46e",
+        "white": "6320b8d2ac35a269015da279d4cfa5599d9addcc948b53658007c6fe60018301"
+      },
+      "source": {
+        "publisher": "河南科技大学",
+        "pageUrl": "https://www.haust.edu.cn/",
+        "assetUrl": "https://www.haust.edu.cn/images2025/logo.png",
+        "originalFilename": "logo.png（官网紫徽 + 白字横版）",
+        "evidence": "official-school-homepage",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "official-purple-emblem",
+        "recolored-official-white-wordmark-to-emblem-purple-574471"
+      ],
+      "notes": "官网公开横版为紫色校徽 + 白色校名，适用于深色页头；原色版保留官方校徽，把官方校名笔画还原为校徽中的紫色 #574471，反白版本再从该原色文件自动生成。取得正式彩色横版后优先替换。"
+    },
+    {
+      "id": "fudan-university",
+      "nameZh": "复旦大学",
+      "nameEn": "Fudan University",
+      "referenceOccurrences": 1,
+      "format": "PNG",
+      "width": 220,
+      "height": 64,
+      "aspectRatio": 3.438,
+      "original": "original/fudan-university.png",
+      "white": "white/fudan-university.png",
+      "sha256": {
+        "original": "2ad2b387da85ae6f0c259d516fb0dfa084d166373b6e282264e0cffe63f8ce0a",
+        "white": "f82e2dd24c0f6cc21a509d425093ca562a21f65bd6a5b773106ef3188102a6c9"
+      },
+      "source": {
+        "publisher": "复旦大学",
+        "pageUrl": "https://www.fudan.edu.cn/en/",
+        "assetUrl": "https://www.fudan.edu.cn/_upload/tpl/00/06/6/template6/images/logo.png",
+        "originalFilename": "logo.png",
+        "evidence": "official-school-homepage",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "trimmed-transparent-margin"
+      ],
+      "notes": "官方英文站页头的蓝色横版校标；中文站标识规范页 https://www.fudan.edu.cn/bsxt/list.htm 用于核对组合方式。"
+    },
+    {
+      "id": "northwestern-polytechnical-university",
+      "nameZh": "西北工业大学",
+      "nameEn": "Northwestern Polytechnical University",
+      "referenceOccurrences": 1,
+      "format": "PNG",
+      "width": 318,
+      "height": 63,
+      "aspectRatio": 5.048,
+      "original": "original/northwestern-polytechnical-university.png",
+      "white": "white/northwestern-polytechnical-university.png",
+      "sha256": {
+        "original": "dfae2d27d40365ab8a763739f98175221555ca78820251003fc7f10867138925",
+        "white": "75c9a08f9f045a0d202a7fc20d4f10f7aa92a490f00b76f30ae21fb603e45d13"
+      },
+      "source": {
+        "publisher": "西北工业大学",
+        "pageUrl": "https://www.nwpu.edu.cn/",
+        "assetUrl": "https://www.nwpu.edu.cn/images/logo2.png",
+        "originalFilename": "logo2.png",
+        "evidence": "official-school-homepage",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "trimmed-transparent-margin"
+      ],
+      "notes": "官网页头使用的蓝色横版校标。"
+    },
+    {
+      "id": "guangdong-university-of-technology",
+      "nameZh": "广东工业大学",
+      "nameEn": "Guangdong University of Technology",
+      "referenceOccurrences": 1,
+      "format": "PNG",
+      "width": 1000,
+      "height": 228,
+      "aspectRatio": 4.386,
+      "original": "original/guangdong-university-of-technology.png",
+      "white": "white/guangdong-university-of-technology.png",
+      "sha256": {
+        "original": "2b6a7a80fb205c411a6c6ff317f8953f7663a7757a48ed6766b9a68b74e4fa3c",
+        "white": "654c9045dd86c1c1c104a75f4c28c07b0ddfa0bc1ec855c91cd287c75afe18e8"
+      },
+      "source": {
+        "publisher": "广东工业大学",
+        "pageUrl": "https://www.gdut.edu.cn/xxgk/xhxxxg.htm",
+        "assetUrl": "https://www.gdut.edu.cn/images2020/logo.png",
+        "originalFilename": "logo.png",
+        "evidence": "official-school-identity-page",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "official-page-asset"
+      ],
+      "notes": "学校《校徽校训校歌》页面展示的红色横版校标。"
+    },
+    {
+      "id": "soochow-university",
+      "nameZh": "苏州大学",
+      "nameEn": "Soochow University",
+      "referenceOccurrences": 1,
+      "format": "PNG",
+      "width": 500,
+      "height": 162,
+      "aspectRatio": 3.086,
+      "original": "original/soochow-university.png",
+      "white": "white/soochow-university.png",
+      "sha256": {
+        "original": "523b859d6e1e07cfebc515f28fbe5305b25b5d89d249bf8bbc33fbd6f6809335",
+        "white": "991cf90c352248e3c5e87e58140e4195063ff3dcf5a510aa8272e9475fef3b14"
+      },
+      "source": {
+        "publisher": "苏州大学",
+        "pageUrl": "https://international.suda.edu.cn/",
+        "assetUrl": "https://international.suda.edu.cn/_upload/tpl/07/40/1856/template1856/images/logo.svg",
+        "originalFilename": "logo.svg（内嵌 PNG 横版反白稿）",
+        "evidence": "official-school-international-site",
+        "colorReferenceUrl": "https://www.suda.edu.cn/images/2.jpg",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "extracted-embedded-png-from-official-svg",
+        "recolored-to-school-banner-red-af251b"
+      ],
+      "notes": "官方 SVG 是白色横版，内含 500×162 PNG；原色版按学校官网首页红色横幅的主色 #AF251B 还原，保留透明通道与字形。"
+    },
+    {
+      "id": "kunming-university-of-science-and-technology",
+      "nameZh": "昆明理工大学",
+      "nameEn": "Kunming University of Science and Technology",
+      "referenceOccurrences": 1,
+      "format": "SVG",
+      "width": 403.746,
+      "height": 94.362,
+      "aspectRatio": 4.279,
+      "original": "original/kunming-university-of-science-and-technology.svg",
+      "white": "white/kunming-university-of-science-and-technology.svg",
+      "sha256": {
+        "original": "5c91bb9b4c8476389091f678d66bc329ea30a16eea65cecbbbac333f32669bb8",
+        "white": "358cba959cb01fde416132c6bfcf69d5bc7042166e489c8e49d7f3d30be619e0"
+      },
+      "source": {
+        "publisher": "昆明理工大学",
+        "pageUrl": "https://english.kmust.edu.cn/",
+        "assetUrl": "https://english.kmust.edu.cn/images/logo10.svg",
+        "originalFilename": "logo10.svg",
+        "evidence": "official-school-english-site",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "official-svg"
+      ],
+      "notes": "官方英文站矢量横版校标，保留棕红与深色原色。"
+    },
+    {
+      "id": "guizhou-university",
+      "nameZh": "贵州大学",
+      "nameEn": "Guizhou University",
+      "referenceOccurrences": 1,
+      "format": "PNG",
+      "width": 210,
+      "height": 58,
+      "aspectRatio": 3.621,
+      "original": "original/guizhou-university.png",
+      "white": "white/guizhou-university.png",
+      "sha256": {
+        "original": "dce76ac6aad094d025db58506ad40f3a47e6aaf53ff4eb5479bc083f2b8121ab",
+        "white": "21fdd5d91ad771c8b71e483828367fd791cb3f59ffc4875e2251534726cc75de"
+      },
+      "source": {
+        "publisher": "贵州大学",
+        "pageUrl": "https://www.gzu.edu.cn/24/list.htm",
+        "assetUrl": "https://www.gzu.edu.cn/_upload/tpl/0d/9b/3483/template3483/images/logo_s.png",
+        "originalFilename": "logo_s.png",
+        "evidence": "official-school-identity-page",
+        "retrievedAt": "2026-12-17"
+      },
+      "processing": [
+        "trimmed-transparent-margin"
+      ],
+      "notes": "学校《标识校训》页面同模板的彩色横版校标；官网深色页头使用的白色横版未作为原色素材。"
+    }
+  ]
+}

@@ -7,11 +7,15 @@
     "web",
     "server",
     "extension",
+    "landing",
     "packages/*"
   ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "dev:landing": "npm run dev --workspace landing",
     "build": "npm run build --workspace server && npm run build --workspace web && npm run build --workspace extension",
+    "build:landing": "npm run build --workspace landing",
+    "verify:landing": "npm run verify --workspace landing",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-tests.mjs",
     "check": "npm run typecheck && npm run guidance:check && npm test && npm run build && node scripts/validate-json.mjs",

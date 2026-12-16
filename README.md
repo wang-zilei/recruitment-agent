@@ -63,4 +63,8 @@ npm run test:feishu
 
 ## 目录
 
-`web/` 网页产品；`server/` 显式状态机与 API；`extension/` MV3 与执行器；`packages/contracts/` 跨端 Schema；`packages/profile/` 标准资料和字段目录；`fixtures/` 脱敏招聘页面；`prototype/fastapply/` 前端交互原型；`scripts/` 启动、Schema 导出与浏览器验收。
+`web/` 网页产品；`server/` 显式状态机与 API；`extension/` MV3 与执行器；`packages/contracts/` 跨端 Schema；`packages/profile/` 标准资料和字段目录；`fixtures/` 脱敏招聘页面；`prototype/fastapply/` 前端交互原型；`landing/` 对外 Landing Page 子项目；`scripts/` 启动、Schema 导出与浏览器验收。
+
+## Landing Page 子项目
+
+`landing/` 先从“全国合作高校名单”Logo 墙开始，已完成 13 所高校的原色/反白素材库、可复用组件和 Chromium 桌面/手机验收。本地启动用 `npm run dev:landing`，完整验收入口为 `npm run verify:landing`。素材来自各校官网或官方视觉识别页面，只作视觉演示，不代表合作、赞助或授权；正式上线前须确认合作名单与品牌规范，详见 `landing/README.md`。

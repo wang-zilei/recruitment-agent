@@ -1,0 +1,26 @@
+{
+  "name": "@recruitment/landing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5188 --strictPort",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "assets:whiten": "python3 scripts/make_white_variants.py",
+    "assets:verify": "node scripts/verify_assets.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "verify": "npm run assets:verify && npm run typecheck && npm run build && npm run smoke"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0"
+  }
+}
