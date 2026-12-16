@@ -64,7 +64,7 @@
 | 实习经历 | `recruitInternshipList[].endDate` | 结束时间 | `DatePicker` | 是 | 校园页没有“至今”勾选项；无客户端起止顺序校验 |
 | 实习经历 | `recruitInternshipList[].jobDuties` | 工作职责 | `TextArea` | 否 | 仅非空时写 |
 | 项目经验 | `recruitProjectList[].projectName` | 项目名称 | `Input` | 是 | 仅非空 |
-| 项目经验 | `recruitProjectList[].duty` | 项目职责 | `Input` | 是 | 单行输入，不接受换行 |
+| 项目经验 | `recruitProjectList[].duty` | 项目职责 | `Input` | 是 | 单行输入，不接受换行；产品语义确认为项目角色，映射 `projects[].role` |
 | 项目经验 | `recruitProjectList[].startDate` | 开始日期 | `DatePicker` | 是 | `YYYY-MM-DD` |
 | 项目经验 | `recruitProjectList[].endDate` | 结束时间 | `DatePicker` | 是 | `YYYY-MM-DD`；无“至今”入口 |
 | 项目经验 | `recruitProjectList[].projectDescription` | 项目描述 | `TextArea` | 否 | 保留换行 |
@@ -155,5 +155,5 @@
 1. 点击“保存”会触发 Ant Design 表单整体校验；失败时显示“请将全部必填项填写完整。”并滚动到第一个错误项，不调用 `updateReInfo`。
 2. 提交前再次校验手机号与邮箱格式；手机号必须为数字，区号 86 必须 11 位，邮箱必须包含 `@`。
 3. 提交处理会比较当前手机号、邮箱与账号侧初始值：已有候选人且两者未变化时直接调用 `updateReInfo`；否则弹出 6 位手机验证码弹窗，验证码通过后才继续保存。
-4. 因手机号或邮箱变化会触发短信验证码，适配器不写这两项；空值时保持人工原因，已有值按已有值保护。
+4. 手机号或邮箱只在点击整页保存后比较并可能触发短信验证码；适配器只把已确认值写入空输入框，已有值保护，不点击保存，因此不触发短信分支。
 5. 页面无自动保存；现场增栏、选择下拉、选择日期并逐项回读后，没有产生 `updateReInfo` 请求；刷新后未保存的本地修改全部消失。

@@ -21,7 +21,6 @@ type ItemSpec = {
   fallbackPaths?: string[]
   transform?: Transform
   derived?: 'english'
-  manualReason?: string
   sensitive?: boolean
 }
 
@@ -49,8 +48,8 @@ const sections: SectionSpec[] = [
       { key: 'name', label: '姓名', kind: 'text', path: 'basic.fullName', sensitive: true },
       { key: 'idType', label: '证件', kind: 'select', path: 'basic.idType', transform: 'idType', sensitive: true },
       { key: 'idNumber', label: '证件', kind: 'text', path: 'basic.idNumber', sensitive: true },
-      { key: 'mobile', label: '手机号', kind: 'text', path: 'basic.phone', manualReason: 'phone_verification_required', sensitive: true },
-      { key: 'email', label: '邮箱', kind: 'text', path: 'basic.email', manualReason: 'phone_verification_required', sensitive: true },
+      { key: 'mobile', label: '手机号', kind: 'text', path: 'basic.phone', sensitive: true },
+      { key: 'email', label: '邮箱', kind: 'text', path: 'basic.email', sensitive: true },
     ],
   },
   {
@@ -80,7 +79,7 @@ const sections: SectionSpec[] = [
   {
     key: 'projects', title: '项目经验', mode: 'records', canonicalGroup: 'projects', addLabel: '添加项目经历', items: [
       { key: 'projectName', label: '项目名称', kind: 'text', path: 'projects[].name' },
-      { key: 'duty', label: '项目职责', kind: 'text', path: 'projects[].responsibilities' },
+      { key: 'duty', label: '项目职责', kind: 'text', path: 'projects[].role' },
       { key: 'startDate', label: '开始日期', kind: 'date', path: 'projects[].start' },
       { key: 'endDate', label: '结束时间', kind: 'date', path: 'projects[].end' },
       { key: 'projectDescription', label: '项目描述', kind: 'textarea', path: 'projects[].description' },
@@ -119,7 +118,7 @@ const sections: SectionSpec[] = [
   },
   {
     key: 'portfolio', title: '作品集或附件', mode: 'single', items: [
-      { key: 'file', label: '作品集或附件', kind: 'file', manualReason: 'file_metadata_local_only' },
+      { key: 'file', label: '作品集或附件', kind: 'file' },
     ],
   },
 ]
@@ -491,6 +490,13 @@ function factText(profile: Profile, path: string | undefined, recordIndex: numbe
   return factValue(profile, [path], recordIndex)
 }
 
+/** 携程手机控件固定展示 86 区号，国家码只用于识别，不写入号码输入框。 */
+function ctripMobileValue(raw: string): string | undefined {
+  const compact = raw.replace(/[\s()\-]/g, '')
+  const normalized = compact.replace(/^(?:\+?86|0086)(?=1\d{10}$)/, '')
+  return /^\d{11}$/.test(normalized) ? normalized : undefined
+}
+
 function choice(raw: string, table: Map<string, string>, fallback?: string): { value: string; mappingTier: NonNullable<FillAction['mappingTier']> } | { reason: string } | undefined {
   if (!trimText(raw)) return undefined
   const target = table.get(aliasKey(raw))
@@ -554,6 +560,15 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
   if (section.key === 'basic') {
     const fact = factText(profile, spec.path, 0)
     if (!fact) return undefined
+    if (spec.key === 'mobile') {
+      const mobile = ctripMobileValue(fact.text)
+      return mobile
+        ? { value: mobile, source: fact.source }
+        : { value: '', source: fact.source, reason: 'phone_format_unsupported' }
+    }
+    if (spec.key === 'email' && !fact.text.includes('@')) {
+      return { value: '', source: fact.source, reason: 'email_format_unsupported' }
+    }
     if (spec.transform === 'idType') {
       const mapped = choice(fact.text, idTypes)
       if (!mapped) return undefined
@@ -632,11 +647,6 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     if (field.evidence?.controlSignals.includes(occupiedRecord)) { manual(field, 'existing_record_preserved'); continue }
     if (field.occupied || field.evidence?.controlSignals.includes(occupied)) { manual(field, 'existing_value_preserved'); continue }
     if (!field.editable) { manual(field, 'not_editable'); continue }
-    if (spec.key === 'mobile' || spec.key === 'email') {
-      const source = factText(profile, spec.path, 0)
-      manual(field, source ? 'phone_verification_required' : 'missing_confirmed_fact')
-      continue
-    }
     if (!spec.path && !spec.derived) continue
     const mapped = mappedValue(profile, section, spec, field.recordIndex)
     if (!mapped) { if (field.required) manual(field, 'missing_confirmed_fact'); continue }
@@ -736,11 +746,19 @@ async function closeVisiblePopups(node: Node, signal: AbortSignal) {
 
 function portalDropdownFor(trigger: HTMLElement, selector: string): HTMLElement | undefined {
   const rect = trigger.getBoundingClientRect()
-  return Array.from(documentOf(trigger).querySelectorAll<HTMLElement>(selector)).filter(isShown)
+  return Array.from(documentOf(trigger).querySelectorAll<HTMLElement>(selector)).filter(isActivePopup)
     .sort((left, right) => {
       const a = left.getBoundingClientRect(); const b = right.getBoundingClientRect()
       return Math.abs(a.top - rect.bottom) + Math.abs(a.left - rect.left) * 0.05 - (Math.abs(b.top - rect.bottom) + Math.abs(b.left - rect.left) * 0.05)
     })[0]
+}
+
+/** Ant Design 会在新旧面板切换时短暂保留离开动画节点，交互只能命中仍可点击的面板。 */
+function isActivePopup(element: HTMLElement): boolean {
+  if (!isShown(element)) return false
+  const style = ownerWindow(element).getComputedStyle(element)
+  if (style.pointerEvents === 'none') return false
+  return !Array.from(element.classList).some(name => name.includes('-leave'))
 }
 
 function optionNodes(dropdown: HTMLElement): HTMLElement[] {
@@ -872,6 +890,23 @@ function pickerDropdownFor(picker: HTMLElement): HTMLElement | undefined {
   return portalDropdownFor(picker, '.ant-picker-dropdown')
 }
 
+function visiblePickerPopups(document: Document): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('.ant-picker-dropdown')).filter(isShown)
+}
+
+async function chooseMonthInPanel(picker: HTMLElement, month: number, signal: AbortSignal) {
+  const dropdown = pickerDropdownFor(picker)
+  if (!dropdown?.querySelector('.ant-picker-month-panel')) throw new Error('date_month_panel_unavailable')
+  const target = datePanelCells(dropdown, '.ant-picker-month-panel').find(cell => monthNumber(clean(cell.textContent)) === month)
+  if (!target) throw new Error('date_month_cell_missing')
+  pointer(target)
+  const returnedToDatePanel = await until(picker, () => {
+    const current = pickerDropdownFor(picker)
+    return !!current?.querySelector('.ant-picker-date-panel') && !current.querySelector('.ant-picker-month-panel')
+  }, 1400, signal)
+  if (!returnedToDatePanel) throw new Error('date_panel_unavailable')
+}
+
 async function chooseDate(picker: HTMLElement, value: string, signal: AbortSignal) {
   const document = documentOf(picker)
   const input = pickerInput(picker)
@@ -891,6 +926,7 @@ async function chooseDate(picker: HTMLElement, value: string, signal: AbortSigna
   if (yearButton && clean(yearButton.textContent) !== `${year}年`) {
     pointer(yearButton)
     if (!await until(picker, () => !!pickerDropdownFor(picker)?.querySelector('.ant-picker-year-panel'), 1200, signal)) throw new Error('date_year_panel_unavailable')
+    let selectedYear = false
     for (let attempt = 0; attempt < 12; attempt++) {
       dropdown = pickerDropdownFor(picker)
       if (!dropdown) throw new Error('popup_not_opened')
@@ -902,6 +938,7 @@ async function chooseDate(picker: HTMLElement, value: string, signal: AbortSigna
         const target = cells.find(cell => clean(cell.textContent) === String(year))
         if (!target) throw new Error('date_year_cell_missing')
         pointer(target)
+        selectedYear = true
         break
       }
       const nav = dropdown.querySelector<HTMLElement>(year < min ? '.ant-picker-header-super-prev-btn' : '.ant-picker-header-super-next-btn')
@@ -909,26 +946,31 @@ async function chooseDate(picker: HTMLElement, value: string, signal: AbortSigna
       pointer(nav)
       await pause(picker, 180, signal)
     }
-    await until(picker, () => {
+    if (!selectedYear) throw new Error('date_year_cell_missing')
+    const movedToCalendar = await until(picker, () => {
       const current = pickerDropdownFor(picker)
-      return !!current && !current.querySelector('.ant-picker-year-panel') && !!current.querySelector('.ant-picker-date-panel')
+      return !!current && !current.querySelector('.ant-picker-year-panel')
+        && (!!current.querySelector('.ant-picker-date-panel') || !!current.querySelector('.ant-picker-month-panel'))
     }, 1400, signal)
+    if (!movedToCalendar) throw new Error('date_panel_unavailable')
   }
   dropdown = pickerDropdownFor(picker)
-  let monthButton = dropdown?.querySelector<HTMLElement>('.ant-picker-month-btn')
-  if (monthButton && monthNumber(clean(monthButton.textContent)) !== month) {
-    pointer(monthButton)
-    if (!await until(picker, () => !!pickerDropdownFor(picker)?.querySelector('.ant-picker-month-panel'), 1200, signal)) throw new Error('date_month_panel_unavailable')
-    dropdown = pickerDropdownFor(picker)
-    if (!dropdown) throw new Error('popup_not_opened')
-    const target = datePanelCells(dropdown, '.ant-picker-month-panel').find(cell => monthNumber(clean(cell.textContent)) === month)
-    if (!target) throw new Error('date_month_cell_missing')
-    pointer(target)
-    await until(picker, () => {
-      const current = pickerDropdownFor(picker)
-      return !!current && !current.querySelector('.ant-picker-month-panel') && !!current.querySelector('.ant-picker-date-panel')
-    }, 1400, signal)
+  if (!dropdown) throw new Error('popup_not_opened')
+  if (dropdown.querySelector('.ant-picker-month-panel')) {
+    // 跨年代选年后，携程页面会先停在月份面板，必须再选一次月份才进入日期格。
+    await chooseMonthInPanel(picker, month, signal)
+  } else {
+    const monthButton = dropdown.querySelector<HTMLElement>('.ant-picker-month-btn')
+    if (monthButton && monthNumber(clean(monthButton.textContent)) !== month) {
+      pointer(monthButton)
+      if (!await until(picker, () => !!pickerDropdownFor(picker)?.querySelector('.ant-picker-month-panel'), 1200, signal)) throw new Error('date_month_panel_unavailable')
+      await chooseMonthInPanel(picker, month, signal)
+    }
   }
+  if (!await until(picker, () => {
+    const current = pickerDropdownFor(picker)
+    return !!current?.querySelector('.ant-picker-date-panel') && !current.querySelector('.ant-picker-month-panel')
+  }, 1200, signal)) throw new Error('date_panel_unavailable')
   dropdown = pickerDropdownFor(picker)
   if (!dropdown) throw new Error('popup_not_opened')
   const dayCell = datePanelCells(dropdown, '.ant-picker-date-panel').find(cell => clean(cell.textContent) === String(day))
@@ -936,11 +978,11 @@ async function chooseDate(picker: HTMLElement, value: string, signal: AbortSigna
   pointer(dayCell)
   await until(picker, () => pickerInput(picker)?.value === value && !pickerDropdownFor(picker), 1600, signal)
   if (pickerInput(picker)?.value !== value) throw new Error('readback_mismatch')
-  if (pickerDropdownFor(picker)) {
+  if (visiblePickerPopups(document).length) {
     closePopups(document)
-    await until(picker, () => !pickerDropdownFor(picker), 800, signal)
+    await until(picker, () => !visiblePickerPopups(document).length, 800, signal)
   }
-  if (pickerDropdownFor(picker)) throw new Error('popup_not_closed')
+  if (visiblePickerPopups(document).length) throw new Error('popup_not_closed')
 }
 
 async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal) {
@@ -967,7 +1009,6 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
   if (action.type === 'add_record') return addRecord(root, action, signal)
   const unit = resolved(root, action.fieldId)
   if (!unit || !unit.field.editable) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
-  if (unit.section.key === 'basic' && (unit.spec.key === 'mobile' || unit.spec.key === 'email')) return { status: 'failed' as const, verified: false, reason: 'phone_verification_required' }
   if (unit.recordOccupied) return { status: 'failed' as const, verified: false, reason: 'existing_record_preserved' }
   if (trimText(currentValue(unit.element, unit.spec))) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
@@ -1000,7 +1041,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     closePopups(document)
     return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
   } catch (error) {
-    closePopups(document)
+    try { await closeVisiblePopups(unit.element, signal) } catch { closePopups(document) }
     return { status: 'failed' as const, verified: false, reason: error instanceof Error ? error.message : 'write_failed' }
   }
 }
