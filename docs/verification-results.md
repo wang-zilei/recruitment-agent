@@ -1086,3 +1086,13 @@ Web 已移除独立“经历声明”导航、整个区块、专用样式及任�
 4. 网易真实页本地填写参数：`--profile .local/auto-verify-profiles/netease --port 9342 --report .local/auto-verify-reports/netease-followup.json --seed .local/netease-followup.backup.json`；资料包含本科 `前10%` 与硕士 `前15%` 两条教育记录。
 5. 网易真实页本地填写结果：扩展 `0.2.30`，识别 `site_netease`；`filled 9 / failed 0 / manual 34`，页面错误 0，必填未填 11。已存在教育记录整组 `existing_record_preserved`；新增教育记录的 8 个字段全部 `filled/verified`，其中班级排名 `前15% → 前20%` 记 `mappingTier=normalized`。11 个必填未填来自已存在记录的 4 个空白必填、新增记录的「曾经休学/实验室」无来源、4 个游戏经历字段和简历上传。
 6. 安全与验收边界：两站均未点击保存、提交、上传、删除或条款，未产生投递记录。两站任务登记均返回 `offline_cached_plan`，按当前门禁只算本地填写验证；页面填写和逐字段回读均在真实页完成，在线 `closed` 会话需在共享服务重启后补验。
+
+## 2026-12-16 小红书 GitHub 链接全简历合并（扩展 0.2.31）
+
+用户人工复测确认小红书只剩“多条 GitHub 链接没有全部合并进同一个文本框”。根因是旧实现只扫描少量 URL 字段，且把一个字段当成一条链接；现已改为从全部已确认字段提取并逐行合并。
+
+1. 全量校验：`npm run check` 通过；类型检查通过，345/345 测试通过，三端构建通过，40 个 JSON 文件校验通过；扩展版本为 `0.2.31`。
+2. 实现：小红书扫描已确认简历全部字符串字段，提取其中所有 `github.com` 链接；支持同一字段内以空格、逗号、分号、换行、中文标点或裸域名分隔的多条链接。按作品、项目和其余字段顺序去重，一条一行写入 `workLink`，并按规范化换行严格回读；普通域名路径里出现 `github.com` 不会被误认成 GitHub 链接。
+3. 真实页本地填写参数：`--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu-github-merge.json --seed .local/xiaohongshu-github-merge.backup.json`。脱敏复验资料在同一个作品链接字段放入 3 条链接，在另一条作品名称、项目描述、工作描述和自我评价中各放入链接，并加入重复链接与含 `github.com` 路径的非 GitHub 链接。
+4. 真实页本地填写结果：扩展 `0.2.31`，`filled 49 / failed 0 / manual 9`，必填未填 0，页面错误 0；Github 链接 `filled/verified`，7 条唯一链接全部按顺序逐行写入，重复链接去重，非 GitHub 路径未写入。
+5. 安全与验收边界：未点击保存、提交、上传、删除或条款；任务登记返回 `offline_cached_plan`，按当前门禁只算本地填写验证，在线 `closed` 会话待共享服务重启后补验。

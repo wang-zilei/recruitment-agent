@@ -18,8 +18,8 @@ Moka 专属坑与 Sugar Design 问题看 `docs/ats-moka-lessons.md`，北森完�
 
 ### 多记录未写入单文本框 (2026-12-16)
 - **症状**: 小红书「作品/其他附件」的 GitHub 链接没有填入；用户确认该区域是自由文本框，一个框可以承接多条荣誉、作品或链接记录。
-- **根因**: Web 的 GitHub/作品记录确实在 `portfolio[].url`，链接文本也可能在 `portfolio[].name`，项目链接在 `projects[].url`；旧实现只取 `portfolio[].url` 且按名称猜 GitHub，漏掉其他来源。原有全局空白归一会把换行折叠成空格也判成功。
-- **修复**: 共享 `joinConfirmedLines`/`sameConfirmedLines` 规范换行和空行；小红书按确认记录原序收集作品与项目中的 GitHub 链接，一条一行写入 `workLink` 并严格按行回读；通用执行器也按同样规则校验 textarea。真实页本地填写 3 条链接回读通过，Fixture 覆盖多条、非 GitHub 过滤和页面折叠换行时 `readback_mismatch`。
+- **根因**: Web 的 GitHub 链接可能散落在作品、项目和其他已确认文本字段中，同一个字段也可能包含多条链接；旧实现只扫描 `portfolio[].url`、`portfolio[].name` 和 `projects[].url`，并把一个字段当成一条链接，导致多条链接没有全部合并。原有全局空白归一会把换行折叠成空格也判成功。
+- **修复**: 共享 `joinConfirmedLines`/`sameConfirmedLines` 规范换行和严格回读；小红书扫描已确认简历全部字符串字段，从同一字段提取空格、逗号、分号、换行或裸域名分隔的全部 `github.com` 链接，按作品、项目和其余字段顺序去重后逐行写入 `workLink`。真实页本地填写 7 条唯一链接回读通过，Fixture 覆盖单字段多链接、全简历来源、去重、非 GitHub 路径过滤和页面折叠换行时 `readback_mismatch`。
 - **教训**: 没有逐条增栏或独立 GitHub 控件，不代表没有落点；自由文本框可按行承载多条已确认记录。
 
 ### 携程手机邮箱只写不保存 (2026-12-16)

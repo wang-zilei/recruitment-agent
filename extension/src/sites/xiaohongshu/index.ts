@@ -522,41 +522,69 @@ function isOngoingEnd(raw: string): boolean {
 }
 
 function isGitHubLink(line: string): boolean {
+  const raw = line.trim()
+  if (!raw) return false
   try {
-    const url = new URL(/^https?:\/\//i.test(line) ? line : `https://${line}`)
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
     const host = url.hostname.toLowerCase().replace(/^www\./, '')
     return host === 'github.com' || host.endsWith('.github.com')
-  } catch {
-    return /(?:^|\/\/|www\.)github\.com(?:[/?#:]|$)/i.test(line)
-  }
+  } catch { return false }
 }
 
+/** 从任意确认文本中提取全部 GitHub 链接，支持空格、逗号、分号、换行和裸域名分隔。 */
 function githubLinkLines(value: unknown): string[] {
-  return String(value ?? '').replace(/\r\n?/g, '\n').split('\n').map(clean).filter(isGitHubLink)
+  const raw = String(value ?? '').replace(/\r\n?/g, '\n')
+  const pattern = /(?:^|[\s,，;；、|｜:：(\[（【"'“”‘’<>「『])((?:https?:\/\/)?(?:www\.)?(?:[a-z0-9-]+\.)*github\.com(?:\/[^\s,，;；、|｜"'“”‘’<>）】」』]*)?)/gi
+  const found: string[] = []
+  for (const match of raw.matchAll(pattern)) {
+    const candidate = (match[1] || '').replace(/[.,。;；:：!?！？]+$/, '')
+    if (!candidate) continue
+    for (const part of candidate.split(/(?=https?:\/\/)/i).map(clean).filter(Boolean)) {
+      if (isGitHubLink(part)) found.push(part)
+    }
+  }
+  return found
 }
 
-/** 收集已确认作品和项目中的 GitHub 链接，按原始记录顺序交给同一个自由文本框。 */
+/** 扫描已确认简历全部字段中的 GitHub 链接，按作品、项目和其余字段顺序去重后交给同一个自由文本框。 */
 function confirmedGitHubLinks(profile: Profile): MappingValue | undefined {
   const values: string[] = []
   const paths = new Set<string>()
-  const recordIds: string[] = []
+  const recordIds = new Set<string>()
+  const seen = new Set<string>()
   const collect = (path: string, id: string, value: unknown) => {
-    const lines = githubLinkLines(value)
-    if (!lines.length) return
-    paths.add(path)
-    if (id) recordIds.push(id)
-    values.push(...lines)
+    for (const line of githubLinkLines(value)) {
+      if (seen.has(line)) continue
+      seen.add(line)
+      values.push(line)
+      paths.add(path)
+      if (id) recordIds.add(id)
+    }
   }
-  for (const item of profile.portfolio) {
-    if (githubLinkLines(item.url).length) collect('portfolio[].url', item.id, item.url)
-    else collect('portfolio[].name', item.id, item.name)
+  const visit = (value: unknown, path: string, id: string) => {
+    if (typeof value === 'string') { collect(path, id, value); return }
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const itemId = item && typeof item === 'object' && 'id' in item ? clean((item as { id?: unknown }).id) : id
+        visit(item, `${path}[]`, itemId)
+      }
+      return
+    }
+    if (value && typeof value === 'object') {
+      for (const [key, child] of Object.entries(value)) visit(child, path ? `${path}.${key}` : key, id)
+    }
   }
-  for (const item of profile.projects) collect('projects[].url', item.id, item.url)
+  for (const item of profile.portfolio) visit(item, 'portfolio[]', clean(item.id))
+  for (const item of profile.projects) visit(item, 'projects[]', clean(item.id))
+  for (const [key, value] of Object.entries(profile)) {
+    if (['portfolio', 'projects', 'confirmedAbsences'].includes(key)) continue
+    visit(value, key, '')
+  }
   const value = joinConfirmedLines(values)
   if (!value) return undefined
   return {
     value,
-    source: { type: 'profile', path: [...paths][0], inputPaths: [...paths], ...(recordIds.length ? { recordIds } : {}) },
+    source: { type: 'profile', path: [...paths][0], inputPaths: [...paths], ...(recordIds.size ? { recordIds: [...recordIds] } : {}) },
   }
 }
 
