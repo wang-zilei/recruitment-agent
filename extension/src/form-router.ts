@@ -4,7 +4,6 @@ import type { PageSnapshot } from '@recruitment/contracts'
 import { resolveFormMapping } from '@recruitment/profile'
 import { PageCapture, genericCaptureAdapter } from './capture'
 import { contexts, visible, type ScanRoot } from './dom'
-import { legacyEngine, type LegacyEngine } from './legacy'
 import { matchAtsPlatforms, type AtsPlatform } from './platforms'
 import { companySiteAdapters, type CompanyRouteEntry } from './sites'
 import type { SiteAdapter } from './sites/site-adapter'
@@ -20,16 +19,11 @@ export const genericParser = 'ark-server-v1'
 export type FormRoute =
   | { kind: 'ats'; platform: AtsPlatform; parser: string; detection: Detection }
   | { kind: 'site'; adapter: SiteAdapter; parser: string; detection: Detection }
-  | { kind: 'legacy'; engine: LegacyEngine; parser: string; detection: Detection }
   | { kind: 'generic'; root: ScanRoot; parser: string; detection: Detection }
   | { kind: 'none'; detection: Detection; snapshot?: PageSnapshot }
 
 function rejected(reason: string, controls = 0, recognized = 0, detail?: string, snapshot?: PageSnapshot): FormRoute {
   return { kind: 'none', snapshot, detection: { eligible: false, reason, controls, recognized, ...(detail ? { detail } : {}) } }
-}
-
-function isJdResumePage(url: URL): boolean {
-  return url.hostname === 'campus.jd.com' && /^#\/resume(?:[/?]|$)/.test(url.hash)
 }
 
 /** Retired owned URLs must stop explicitly instead of falling through to generic AI filling. */
@@ -146,14 +140,6 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
       const { adapter } = matches[0]
       if (!adapter.detect(root)) return rejected('site_structure_unavailable', 0, 0, `site_${adapter.platform}`)
       return { kind: 'site', adapter, parser: adapter.parser, detection: { eligible: true, reason: `site_${adapter.platform}`, controls: 0, recognized: 0 } }
-    }
-    if (isJdResumePage(url)) {
-      const engine = legacyEngine(root)
-      if (!engine || engine.kind !== 'jd') return rejected('site_structure_unavailable', 0, 0, 'site_jd')
-      const page = engine.detect()
-      const controls = Array.from(root.querySelectorAll<HTMLElement>('input,textarea,select,[role="combobox"]')).filter(visible).length
-      if (!page.fillable) return rejected('site_structure_unavailable', controls, 0, 'site_jd')
-      return { kind: 'legacy', engine, parser: 'jd-dom-v1', detection: { eligible: true, reason: 'site_jd', controls, recognized: controls } }
     }
     const contextProbes = contexts(root).contexts.map(context => chooseContextSurface(context.root)).filter((probe): probe is SurfaceProbe => !!probe)
     const eligible = contextProbes.filter(probe => !probe.login && probe.snapshot.fields.length >= 3)

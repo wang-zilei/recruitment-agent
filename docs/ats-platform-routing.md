@@ -101,8 +101,8 @@ export type ControlAdapter = {
 5. 平台适配器不得 import 另一个平台的代码；共享只走 `PlatformAdapter`、`dom.ts` 和 `popups.ts` 的通用原语。
 6. 平台 Fixture 分目录：`fixtures/moka/`、`fixtures/beisen/`、`fixtures/feishu/`、`fixtures/dayee/`；测试分目录：`extension/test/platforms/`。
 7. 新增平台必须先有真实页面证据和脱敏 Fixture，再写适配器。
-8. 京东校招只接受 `campus.jd.com` 的 `#/resume...` hash；必须取得已迁移 `JdPocAdapter`，否则按已知站点结构失效停止。
-9. 旧版京东适配器是显式迁移例外；其他页面上的 `JobfillFormEngine` 等 legacy 全局不能解锁整页直填。
+8. 京东校招已注册到统一 `SiteAdapter` 表，只接受 `campus.jd.com` 的 `#/resume...` hash；结构不可用时按已知站点失效停止，不降级到通用层。
+9. 京东当前仅桥接已验证的 `JdPocAdapter` 完成整页字段执行，路由已不再使用独立 `legacy` 类型；其他页面上的 `JobfillFormEngine` 等 legacy 全局不能解锁整页直填。
 
 ## 通用层启用条件
 

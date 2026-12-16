@@ -55,12 +55,12 @@ recruitment-agent/
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
 7. Moka、北森、Feishu 基础能力已验证；Moka 采用基础适配器 + 租户覆盖，已支持平铺语言字段的受限跨区块规则和派生门控（基线 v0.1.33）。
-8. Dayee 已接入 Hotjob 专用路径；京东以精确 hash 进入 `JdPocAdapter`，按记录重定位日期并在弹层关闭后回读。
+8. Dayee 已接入 Hotjob 专用路径；京东通过统一 `SiteAdapter` 注册表命中 `campus.jd.com`，仅接受 `#/resume...`，执行桥接 `JdPocAdapter` 并按记录重定位日期、在弹层关闭后回读。
 9. 携程校招是自研 React + Ant Design 4 单页，精确路由匹配 `job.ctrip.com/#/campus/personal-homepage/editCV`；`ctrip-ant4-v1`（v0.2.29）已完成真实页收口：项目职责按产品语义写 `projects[].role`，手机号/邮箱只写空输入框不保存，跨年代日期兼容年→月→日面板；整页保存、上传、删除或验证码不点击。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- 四个 ATS 保持独立；`sites/` 已注册 12 个适配器、14 条路由（覆盖 12 家公司：阿里、蚂蚁集团、百度、字节、携程、快手、美团、网易、拼多多简历维护、平安、腾讯、小红书），京东走显式 legacy 路由。拼多多投递页不注册专用路由；平安支持 `add_record` 与受限 `save_record`，多记录按保存后新增状态机执行。
+- 四个 ATS 保持独立；`sites/` 已注册 13 个适配器、15 条路由（覆盖 13 家公司：阿里、蚂蚁集团、百度、字节、携程、京东、快手、美团、网易、拼多多简历维护、平安、腾讯、小红书）。京东路由已统一，整页写入继续桥接 `JdPocAdapter`；拼多多投递页不注册专用路由；平安支持 `add_record` 与受限 `save_record`，多记录按保存后新增状态机执行。
 - Hotjob Dayee 已通过专用运行时 Fixture；真实页面写入前必须确认 60 秒自动保存。
 - 前端原型子项目位于 `prototype/jobright-clone/`，使用原生 HTML/CSS/JS，独立于正式 `web/`；简历工作台已完成 116 个字段与 Web 源码对齐及布局收口，计划与边界见 `Guidance/knowledge/frontend-prototype-plan.md`。正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 

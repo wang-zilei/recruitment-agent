@@ -4,6 +4,7 @@ import { antgroupSiteAdapter } from './antgroup'
 import { baiduSiteAdapter } from './baidu'
 import { bytedanceSiteAdapter } from './bytedance'
 import { ctripSiteAdapter } from './ctrip'
+import { jdSiteAdapter } from './jd'
 import { kuaishouSiteAdapter } from './kuaishou'
 import { meituanSiteAdapter } from './meituan'
 import { neteaseSiteAdapter } from './netease'
@@ -18,6 +19,7 @@ export type CompanyRouteEntry = { url: string; adapter: SiteAdapter }
 // An owned URL with a structure mismatch is not an unknown form.
 export const companySiteAdapters: readonly CompanyRouteEntry[] = [
   { url: 'https://campus-talent.alibaba.com/personal/resume', adapter: alibabaSiteAdapter },
+  { url: 'https://campus.jd.com/', adapter: jdSiteAdapter },
   { url: 'https://talent.antgroup.com/campus-apply', adapter: antgroupSiteAdapter },
   { url: 'https://talent.baidu.com/jobs/resume/create', adapter: baiduSiteAdapter },
   { url: 'https://talent.baidu.com/jobs/resume/edit', adapter: baiduSiteAdapter },

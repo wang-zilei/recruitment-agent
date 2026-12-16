@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { build } from 'esbuild'
 import { chromium } from 'playwright'
+import { companySiteAdapters } from '../src/sites'
+import { jdSiteAdapter } from '../src/sites/jd'
 
 const chrome = process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : ''
 const executablePath = existsSync(chrome) ? chrome : undefined
@@ -11,6 +14,14 @@ const projects = [
   { name: '示例项目一', start: '2020年2月29日', end: '2020-09-30' },
   { name: '示例项目二', start: '2021-04-06', end: '2021-10-09' },
 ]
+
+test('京东进入统一 SiteAdapter 注册表，不再使用独立 legacy 路由', () => {
+  const entries = companySiteAdapters.filter(entry => entry.adapter === jdSiteAdapter)
+  assert.deepEqual(entries.map(entry => entry.url), ['https://campus.jd.com/'])
+  assert.equal(jdSiteAdapter.platform, 'jd')
+  assert.equal(jdSiteAdapter.parser, 'jd-dom-v1')
+  assert.equal(typeof jdSiteAdapter.fillProfile, 'function')
+})
 
 test('JD browser: date rebind, precision, rollback, records and scoped selects', {
   skip: !executablePath && !existsSync(chromium.executablePath()) && '需要本机 Chrome 或 Playwright Chromium',
@@ -20,6 +31,10 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
   const scripts = await Promise.all(['profile', 'mapping', 'antd', 'form-executor', 'jd-adapter'].map(name => (
     readFile(new URL(`../legacy/${name}.js`, import.meta.url), 'utf8')
   )))
+  const adapterBundle = await build({
+    entryPoints: [new URL('../src/sites/jd/index.ts', import.meta.url).pathname],
+    bundle: true, write: false, format: 'iife', globalName: 'jdSiteFixture', platform: 'browser',
+  })
   const browser = await chromium.launch({ executablePath })
   try {
     const page = await browser.newPage({ serviceWorkers: 'block', offline: true })
@@ -30,11 +45,12 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
       await page.goto('https://campus.jd.com/#/resume?type=present')
       await page.reload()
       // tsx's function naming helper is not serialized with page.evaluate().
-      await page.addScriptTag({ content: `${scripts.join('\n')}\nglobalThis.__name = fn => fn;` })
+      await page.addScriptTag({ content: `${scripts.join('\n')}\n${adapterBundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
       return page.evaluate(async ({ data, reject, rejectClear, stick, preset, existingRecords, rerunAwards }) => {
         const fixture = window as unknown as {
           jdFixtureAudit: { dateOpens: string[]; commits: string[][]; searches: string[]; adds: number }; jdFixtureReject?: string; jdFixtureRejectClear?: boolean; jdFixtureStick?: string;
           JdPocAdapter: { fill(profile: object): Promise<{ reason?: string; report: { field: string; status: string; reason?: string }[] }> };
+          jdSiteFixture: { jdSiteAdapter: { detect(root: Document): boolean; capture(root: Document): { fields: unknown[] }; fillProfile(profile: object): Promise<{ reason?: string; report: { field: string; status: string; reason?: string }[] }> } };
         }
         Object.assign(fixture, { jdFixtureReject: reject, jdFixtureRejectClear: rejectClear, jdFixtureStick: stick })
         if (preset) document.querySelector<HTMLInputElement>('[data-key="0-start"]')!.value = preset
@@ -45,7 +61,10 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
           document.querySelector<HTMLInputElement>('#thesis input')!.value = '已有其他论文'
         }
         const start = performance.now()
-        const result = await fixture.JdPocAdapter.fill(data)
+        const site = fixture.jdSiteFixture.jdSiteAdapter
+        const siteDetected = site.detect(document)
+        const siteCapture = site.capture(document)
+        const result = await site.fillProfile(data)
         const readCards = (section: string) => Array.from(document.querySelectorAll(`${section} .formGroupItem`), card =>
           Array.from(card.querySelectorAll('input, textarea, .ant-select-selection'),
             node => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement
@@ -58,7 +77,7 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
           if (name) name.value = ''
           rerunReport = (await fixture.JdPocAdapter.fill(rerunAwards)).report
         }
-        return { ...result, audit: fixture.jdFixtureAudit, timeMs: Math.round(performance.now() - start),
+        return { ...result, siteDetected, siteCapturedFields: siteCapture.fields.length, audit: fixture.jdFixtureAudit, timeMs: Math.round(performance.now() - start),
           dates: Array.from(document.querySelectorAll<HTMLInputElement>('.ant-calendar-picker-input'), input => input.value),
           popupCount: document.querySelectorAll('.ant-calendar-picker-container, .ant-select-dropdown').length,
           projectNames: Array.from(document.querySelectorAll<HTMLInputElement>('.program input:not([readonly])'), input => input.value),
@@ -67,6 +86,8 @@ test('JD browser: date rebind, precision, rollback, records and scoped selects',
       }, input)
     }
     const success = await run({ data: { basic: { birthDate: '2000-04-12' }, education: [{ school: '示例大学', level: '本科' }], projects } })
+    assert.equal(success.siteDetected, true)
+    assert.ok(success.siteCapturedFields > 0)
     assert.equal(success.popupCount, 0)
     assert.deepEqual(success.dates, ['2000-04-12', '2020-02-29', '2020-09-30', '2021-04-06', '2021-10-09'])
     assert.deepEqual(success.projectNames, projects.map(record => record.name))
