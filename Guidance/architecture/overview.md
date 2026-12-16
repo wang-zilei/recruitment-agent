@@ -57,7 +57,7 @@ recruitment-agent/
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
 7. Moka、北森、Feishu 基础能力已验证；Moka 采用基础适配器 + 租户覆盖，v0.1.33 支持平铺语言字段的受限跨区块规则和派生门控。
 8. Dayee 已接入 Hotjob 专用路径；京东以精确 hash 进入 `JdPocAdapter`，按记录重定位日期并在弹层关闭后回读。
-9. 携程校招是自研 React + Ant Design 4 单页，精确路由匹配 `job.ctrip.com/#/campus/personal-homepage/editCV`；`ctrip-ant4-v1` 不自动点击整页保存、上传、删除或验证码。
+9. 携程校招是自研 React + Ant Design 4 单页，精确路由匹配 `job.ctrip.com/#/campus/personal-homepage/editCV`；`ctrip-ant4-v1`（v0.2.29）已完成真实页收口：项目职责按产品语义写 `projects[].role`，手机号/邮箱只写空输入框不保存，跨年代日期兼容年→月→日面板；整页保存、上传、删除或验证码不点击。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
