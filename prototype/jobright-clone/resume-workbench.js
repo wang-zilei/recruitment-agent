@@ -81,29 +81,29 @@ const GROUPS = [
 const FIELDS = {
   basic: [
     field("fullName", "姓名"),
-    field("gender", "性别", "select", { options: OPTIONS.gender, sensitive: true }),
-    field("birthDate", "出生日期", "date", { sensitive: true }),
-    field("maritalStatus", "婚姻状况", "select", { options: OPTIONS.maritalStatus, sensitive: true }),
-    field("height", "身高（cm）", "number", { sensitive: true }),
-    field("weight", "体重（kg）", "number", { sensitive: true }),
-    field("healthStatus", "健康状况", "select", { options: OPTIONS.healthStatus, sensitive: true }),
-    field("ethnicity", "民族", "select", { options: OPTIONS.ethnicity, sensitive: true }),
-    field("nationality", "国籍", "select", { options: OPTIONS.nationality, sensitive: true }),
-    field("phone", "手机号", "tel", { sensitive: true }),
-    field("email", "邮箱", "email", { sensitive: true }),
-    field("idType", "证件类型", "select", { options: OPTIONS.idType, sensitive: true }),
-    field("idNumber", "身份证号", "password", { sensitive: true }),
-    field("politicalStatus", "政治面貌", "select", { options: OPTIONS.politicalStatus, sensitive: true }),
-    field("nativePlace", "籍贯", "region", { sensitive: true }),
+    field("gender", "性别", "select", { options: OPTIONS.gender }),
+    field("birthDate", "出生日期", "date"),
+    field("maritalStatus", "婚姻状况", "select", { options: OPTIONS.maritalStatus }),
+    field("height", "身高（cm）", "number"),
+    field("weight", "体重（kg）", "number"),
+    field("healthStatus", "健康状况", "select", { options: OPTIONS.healthStatus }),
+    field("ethnicity", "民族", "select", { options: OPTIONS.ethnicity }),
+    field("nationality", "国籍", "select", { options: OPTIONS.nationality }),
+    field("phone", "手机号", "tel"),
+    field("email", "邮箱", "email"),
+    field("idType", "证件类型", "select", { options: OPTIONS.idType }),
+    field("idNumber", "身份证号", "password"),
+    field("politicalStatus", "政治面貌", "select", { options: OPTIONS.politicalStatus }),
+    field("nativePlace", "籍贯", "region"),
     field("currentLocation", "现居地", "region"),
-    field("currentAddress", "现居住详细地址", "text", { wide: true, sensitive: true }),
+    field("currentAddress", "现居住详细地址", "text", { wide: true }),
     field("targetPosition", "意向岗位"),
-    field("wechat", "微信号", "text", { sensitive: true }),
+    field("wechat", "微信号"),
     field("skills", "其他技能", "skills", { wide: true }),
     field("hobbies", "个人爱好", "textarea", { wide: true }),
-    field("emergencyContact", "紧急联系人", "text", { sensitive: true }),
-    field("emergencyPhone", "紧急联系人电话", "text", { sensitive: true }),
-    field("emergencyRelationship", "与紧急联系人关系", "select", { options: OPTIONS.emergencyRelationship, sensitive: true }),
+    field("emergencyContact", "紧急联系人"),
+    field("emergencyPhone", "紧急联系人电话"),
+    field("emergencyRelationship", "与紧急联系人关系", "select", { options: OPTIONS.emergencyRelationship }),
     field("targetLocations", "意向地点"),
   ],
   education: [
@@ -935,7 +935,7 @@ function renderField(group, item, recordIndex = 0, record = null, forceWide = fa
     control = `<input id="${id}" type="${inputType}" ${step ? `step="${step}"` : ""} aria-label="${escapeHTML(label)}" data-field-group="${group}" data-field-key="${item.key}" data-record-index="${recordIndex}" value="${escapeHTML(value)}" placeholder="请输入${escapeHTML(label)}" autocomplete="off" />`;
   }
   const composite = item.type === "date" || item.type === "region" || item.type === "skills";
-  const labelText = `${escapeHTML(label)}${item.sensitive ? `<span class="sensitive-tag">敏感</span>` : ""}`;
+  const labelText = escapeHTML(label);
   const labelMarkup = composite ? `<span class="field-label">${labelText}</span>` : `<label for="${id}">${labelText}</label>`;
   return `<div class="form-field ${wide ? "is-wide" : ""} ${item.type === "textarea" ? "is-textarea" : ""} ${item.type === "skills" ? "is-skills" : ""}" data-field-path="${fieldPath(group, item.key)}">
     ${labelMarkup}

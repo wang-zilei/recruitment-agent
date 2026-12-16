@@ -9,10 +9,12 @@
   --canvas: #e9ebea;
   --rail: #f7f8f7;
   --surface: #ffffff;
-  --surface-soft: #f4f6f5;
+  --surface-soft: #f7f8f7;
   --surface-raised: #ffffff;
-  --field: #f4f6f5;
-  --field-hover: #fafbfa;
+  --field: #fafbfa;
+  --field-hover: #ffffff;
+  --field-border: #e8ede9;
+  --field-border-hover: #d7dfd9;
   --ink: #1f2421;
   --ink-soft: #4b544e;
   --muted: #7d8680;
@@ -592,7 +594,7 @@ svg {
 
 .form-field {
   display: grid;
-  grid-template-columns: 114px minmax(0, 1fr);
+  grid-template-columns: 104px minmax(0, 1fr);
   align-items: center;
   column-gap: 10px;
   min-width: 0;
@@ -607,28 +609,22 @@ svg {
 .form-field > .field-label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: flex-end;
+  gap: 0;
   margin: 0;
-  color: #222823;
+  color: #1f2521;
   font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.35;
   letter-spacing: 0;
+  text-align: right;
   white-space: nowrap;
 }
 
 .form-field.is-textarea > label,
 .form-field.is-textarea > .field-label,
 .form-field.is-skills > .field-label { padding-top: 8px; }
-
-.sensitive-tag {
-  color: #98a19b;
-  font-size: 8px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
 
 .upload-name-field > label {
   display: block;
@@ -649,7 +645,7 @@ svg {
   padding: 0 10px;
   color: #2d342f;
   background: var(--field);
-  border: 1px solid #e4e9e5;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-control);
   outline: 0;
   font-size: 12px;
@@ -666,7 +662,7 @@ svg {
 
 .form-field input:hover,
 .form-field textarea:hover,
-.ui-select-trigger:hover:not(:disabled) { border-color: #cfd7d1; background: var(--field-hover); }
+.ui-select-trigger:hover:not(:disabled) { border-color: var(--field-border-hover); background: var(--field-hover); }
 
 .form-field input:focus,
 .form-field textarea:focus,
@@ -697,7 +693,7 @@ svg {
   padding: 0 9px 0 10px;
   color: #2d342f;
   background: var(--field);
-  border: 1px solid #e4e9e5;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-control);
   outline: 0;
   font-size: 12px;
@@ -711,7 +707,7 @@ svg {
 .ui-select-trigger > svg { flex: 0 0 auto; width: 13px; height: 13px; color: #8a938d; transition: transform 160ms ease; }
 .ui-select-trigger[aria-expanded="true"] { background: #ffffff; border-color: #8e9993; box-shadow: 0 0 0 3px rgb(31 38 34 / 7%); }
 .ui-select-trigger[aria-expanded="true"] > svg { transform: rotate(180deg); }
-.ui-select-trigger:disabled { color: #9da59f; background: #f0f3f0; cursor: not-allowed; }
+.ui-select-trigger:disabled { color: #9da59f; background: #f4f6f5; cursor: not-allowed; }
 .ui-select.compact .ui-select-trigger { min-height: 34px; padding-inline: 8px 7px; font-size: 11px; gap: 5px; }
 .ui-select.compact .ui-select-trigger > svg { width: 12px; height: 12px; }
 
@@ -739,8 +735,8 @@ svg {
   height: 32px;
   margin-bottom: 4px;
   padding: 0 8px;
-  background: #f5f7f5;
-  border: 1px solid #e5eae6;
+  background: #f8faf8;
+  border: 1px solid #ebefec;
   border-radius: 9px;
 }
 .ui-select-search > svg { flex: 0 0 auto; width: 13px; height: 13px; color: #8b938e; }
@@ -778,7 +774,7 @@ svg {
   padding: 0 9px;
   color: var(--muted);
   background: var(--field);
-  border: 1px solid #e4e9e5;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-control);
   font-size: 10px;
   font-weight: 600;
@@ -786,7 +782,7 @@ svg {
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.present-toggle:hover { background: var(--field-hover); border-color: #cfd7d1; }
+.present-toggle:hover { background: var(--field-hover); border-color: var(--field-border-hover); }
 .present-toggle.active { color: #ffffff; background: var(--accent); border-color: var(--accent); }
 
 .region-field { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: center; }
@@ -796,12 +792,12 @@ svg {
 .skills-field {
   padding: 8px;
   background: var(--field);
-  border: 1px solid #e4e9e5;
+  border: 1px solid var(--field-border);
   border-radius: 10px;
 }
 
 .skills-field .ui-select-trigger,
-.skills-field input { background: #ffffff; border-color: #e0e5e1; }
+.skills-field input { background: #ffffff; border-color: var(--field-border); }
 .skill-chips { display: flex; flex-wrap: wrap; gap: 4px; min-height: 22px; }
 .skill-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 4px 0 7px; color: #364039; background: #e7ece8; border-radius: var(--radius-pill); font-size: 9px; font-weight: 620; }
 .skill-chip button { display: grid; place-items: center; width: 14px; height: 14px; padding: 0; color: #7d8680; background: transparent; border: 0; border-radius: 50%; }
@@ -809,7 +805,7 @@ svg {
 .skills-empty { align-self: center; color: var(--muted-2); font-size: 9.5px; }
 .skill-add-row { display: grid; grid-template-columns: minmax(120px, .9fr) minmax(120px, 1.1fr) 34px; gap: 6px; align-items: center; margin-top: 6px; }
 .skill-add-row input { min-height: 32px; font-size: 11.5px; }
-.skill-add-row .icon-btn { width: 34px; height: 32px; background: #ffffff; border-color: #e0e5e1; }
+.skill-add-row .icon-btn { width: 34px; height: 32px; background: #ffffff; border-color: var(--field-border); }
 
 /* 多记录卡片 */
 .record-list { display: grid; gap: 9px; }
@@ -817,7 +813,7 @@ svg {
 .record-card {
   overflow: hidden;
   background: var(--surface-soft);
-  border: 1px solid #e7ebe8;
+  border: 1px solid #ecefed;
   border-radius: 14px;
   transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
@@ -878,7 +874,7 @@ svg {
   padding: 30px 18px 32px;
   text-align: center;
   background: var(--surface-soft);
-  border: 1px dashed #d6ddd8;
+  border: 1px dashed #dde4df;
   border-radius: 14px;
 }
 
@@ -1214,10 +1210,9 @@ svg {
 @media (max-width: 640px) {
   .module-header { padding: 14px 14px 8px; }
   .module-body { padding: 0 14px 14px; }
-  .form-field { grid-template-columns: 88px minmax(0, 1fr); column-gap: 8px; }
+  .form-field { grid-template-columns: 92px minmax(0, 1fr); column-gap: 8px; }
   .form-field > label,
-  .form-field > .field-label { font-size: 10.5px; }
-  .sensitive-tag { display: none; }
+  .form-field > .field-label { font-size: 11px; }
   .field-rows { gap: 7px; }
   .resume-title-line h1 { font-size: 18px; }
   .resume-heading-copy p { max-width: 260px; }
@@ -1246,9 +1241,9 @@ svg {
 @media (max-width: 430px) {
   .field-rail { grid-template-columns: minmax(0, 1fr); }
   .resume-switcher, .resume-switch { width: 100%; }
-  .form-field { grid-template-columns: 84px minmax(0, 1fr); column-gap: 7px; }
+  .form-field { grid-template-columns: 90px minmax(0, 1fr); column-gap: 7px; }
   .form-field > label,
-  .form-field > .field-label { font-size: 10px; }
+  .form-field > .field-label { font-size: 11px; }
   .workspace-header-right .btn-secondary { flex: 1; }
   .workspace-header-right .btn-primary { flex: 1; }
   .record-actions .record-toggle { padding-inline: 6px; }
