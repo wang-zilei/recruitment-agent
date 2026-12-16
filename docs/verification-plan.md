@@ -16,7 +16,7 @@
 | 非阻断批量填写，未知字段原状 | 本地 fixture 全字段回读，未知保留预填 |
 | 文本、枚举、日期、弹窗、级联、重复增栏 | 页面真实 DOM 值、additions 实际数量 |
 | iframe、shadow、动态重绘、失败恢复 | 独立回读与 executor 回归 |
-| 登录/验证码/文件/条款/保存/提交禁止 | fixture audit 全零与不可执行动作测试 |
+| 最终提交禁止；保存动作显式受控 | 最终提交审计全零；记录/页面保存按适配器声明校验并回读 |
 | 填写结果提交后结束 Session | `filled` 结果和后直接进入 `closed` |
 | 不生成学习数据 | 不存在 learning-snapshot、候选 API 或候选页面 |
 | 真实 MV3 打包和桥接 / 缓存 | manifest JSON 校验、dist 文件、background/content 集成验证 |
@@ -51,7 +51,7 @@
 
 ### 约束
 
-- 脚本只读取页面，不点击保存、提交、投递、上传或删除。
+- 脚本只读取页面，不点击最终提交、投递、上传或删除；页面保存动作仅由显式适配器路径执行并留下回读证据。
 - 首次使用需在弹出的浏览器里手动登录；登录态保存在 `.local/auto-verify-profile`，不进仓库。
 - Google Chrome 新版已禁用 `--load-extension`，不可用于本流程；使用 Playwright 自带 Chromium 或 Microsoft Edge（`--channel msedge`）。
 - DOM 审计当前覆盖 antd 与 rocket 系；北森、Moka、飞书、大易需要补各自的字段行选择器。
