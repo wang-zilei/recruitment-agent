@@ -3,6 +3,7 @@ import { alibabaSiteAdapter } from './alibaba'
 import { antgroupSiteAdapter } from './antgroup'
 import { baiduSiteAdapter } from './baidu'
 import { bytedanceSiteAdapter } from './bytedance'
+import { ctripSiteAdapter } from './ctrip'
 import { kuaishouSiteAdapter } from './kuaishou'
 import { meituanSiteAdapter } from './meituan'
 import { neteaseSiteAdapter } from './netease'
@@ -31,4 +32,5 @@ export const companySiteAdapters: readonly CompanyRouteEntry[] = [
   { url: 'https://job.xiaohongshu.com/campus/position/22065/apply', adapter: xiaohongshuSiteAdapter },
   { url: 'https://careers.pddglobalhr.com/campus/personal-center/resume-detail', adapter: pddSiteAdapter },
   { url: 'https://careers.pddglobalhr.com/campus/resume-apply', adapter: pddApplySiteAdapter },
+  { url: 'https://job.ctrip.com/', adapter: ctripSiteAdapter },
 ]
