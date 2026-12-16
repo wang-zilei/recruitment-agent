@@ -57,11 +57,11 @@ recruitment-agent/
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
 7. Moka、北森、Feishu 基础能力已验证；Moka 采用基础适配器 + 租户覆盖，v0.1.33 支持平铺语言字段的受限跨区块规则和派生门控。
 8. Dayee 已接入 Hotjob 专用路径；京东以精确 hash 进入 `JdPocAdapter`，按记录重定位日期并在弹层关闭后回读。
+9. 携程校招是自研 React + Ant Design 4 单页，精确路由匹配 `job.ctrip.com/#/campus/personal-homepage/editCV`；`ctrip-ant4-v1` 不自动点击整页保存、上传、删除或验证码。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- 四个 ATS 保持独立；`sites/` 已注册 9 家公司的 10 个适配器、12 条路由（阿里、百度、字节、快手、美团、网易、拼多多、平安、腾讯），京东走显式 legacy 路由。平安支持 `add_record` 与受限 `save_record`，多记录按保存后新增状态机执行。
-- Hotjob Dayee 已通过专用运行时 Fixture；真实页面写入前必须确认 60 秒自动保存。
+- 四个 ATS 保持独立；`sites/` 已注册 13 个公司适配器、15 条公司路由（阿里、蚂蚁、百度、字节、携程、快手、美团、网易、拼多多校招/投递、平安、腾讯、小红书），京东走显式 legacy 路由。平安支持 `add_record` 与受限 `save_record`，多记录按保存后新增状态机执行。
 - 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 
 ## 表单覆盖与 AI 边界
