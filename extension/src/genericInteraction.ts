@@ -10,7 +10,7 @@ export async function settleForm(root: ScanRoot, phase: keyof typeof timing, sig
   const view = ownerWindow(root)
   if (signal?.aborted || !view.MutationObserver) return
   const [quietMs, maxMs] = timing[phase]
-  const relevant = 'input,select,textarea,option,label,fieldset,[role="combobox"],[role="radio"],[role="checkbox"],[aria-busy]'
+  const relevant = 'input,select,textarea,option,label,fieldset,button,[role="button"],[data-add-record],[role="combobox"],[role="radio"],[role="checkbox"],[aria-busy]'
   const busy = () => {
     if (root instanceof view.Element && root.matches('[aria-busy="true"]')) return true
     if (Array.from(root.querySelectorAll('[aria-busy="true"],.ant-spin-spinning,.el-loading-mask'))
@@ -83,4 +83,21 @@ export function pickerConfirmation(layer: Element): HTMLElement | 'disabled' | '
 export function readonlyPicker(element: Element): boolean {
   return element.matches('input[readonly]:not([aria-readonly="true"]):is([role="combobox"],[aria-haspopup="listbox"],[aria-haspopup="dialog"])') &&
     !element.matches('[type="password"],[type="file"],[type="hidden"]')
+}
+
+/** 优先相信原生日期类型和组件模式，再看格式、占位符和题目。四位数字本身不能证明是年份。 */
+export function calendarPrecision(element: Element, label = ''): 'year' | 'month' | 'date' | undefined {
+  const input = element.matches('input') ? element : element.querySelector('input')
+  if (input?.matches('[type="date"]') || element.matches('.el-date-editor--date')) return 'date'
+  if (input?.matches('[type="month"]') || element.matches('.el-date-editor--month,[data-picker="month"]')) return 'month'
+  if (element.matches('.el-date-editor--year,[data-picker="year"],[data-precision="year"]')) return 'year'
+  const hint = (element.getAttribute('data-format') || input?.getAttribute('placeholder') || element.getAttribute('placeholder') || '').trim()
+  if (/^yyyy[-/.年]mm[-/.月]dd日?$/i.test(hint)) return 'date'
+  if (/^yyyy[-/.年]mm月?$|^(?:请选择|选择|请输入)年月$/i.test(hint)) return 'month'
+  if (/^(?:yyyy年?|(?:请选择|选择|请输入)?(?:年份|年度)|(?:choose |select )?year)$/i.test(hint) ||
+    /(?:年份|年度|(?:入学|毕业|出生|开始|结束|获奖|取得|发表|颁发|获证)年|(?:enrollment|graduation|birth|\s|^)year)$/i.test(label.trim())) return 'year'
+  if (element.tagName === 'SELECT') {
+    const options = Array.from((element as HTMLSelectElement).options).filter(option => option.value && !/请选择/.test(option.label))
+    if (options.length >= 2 && options.every(option => /^(?:19|20)\d{2}年?$/.test(option.label.trim()))) return 'year'
+  }
 }

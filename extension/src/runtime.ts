@@ -359,10 +359,11 @@ export class RecruitmentRuntime {
         } catch { this.update({ connected: false, offline: true, reason: 'offline_cached_plan' }) }
       }
       let planCount = 0
+      // 同一标签在另一条记录中可以复用映射。新分组、字段类型和选项变化才需要重新判断。
+      const reviewedTemplates = new Set<string>()
+      let extraModelRounds = 0
       const buildPlan = async (): Promise<FillPlan> => {
-        // 首次分析走模型。重规划时保留服务端校验过的字段路径，重新按当前记录取值。
-        const skipModel = planCount > 0
-        planCount += 1
+        const reanalyzing = planCount++ > 0
         if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
         this.update({ status: 'analyzing', currentField: undefined })
         this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已只读采集字段、记录和门控依赖', parser: runtime.parser, counts: { fields: snapshot.fields.length } })
@@ -374,6 +375,23 @@ export class RecruitmentRuntime {
           preserved = new Map(compare.actions.filter(action => !action.purpose && action.type !== 'add_record').map(action => [action.fieldId, action]))
         }
         if (this.state.sessionId && this.state.connected) {
+          const unknown = new Set(local.manualFields.filter(item => item.reason === 'unknown_field').map(item => item.fieldId))
+          const fresh = new Set<string>()
+          if (generic) for (const field of snapshot.fields) {
+            if (processed.has(field.fieldId) || !field.editable || field.occupied || field.semanticRole || field.sensitive ||
+              !unknown.has(field.fieldId) && !field.options.length) continue
+            const template = JSON.stringify([field.sectionId, field.label, field.ariaLabel, field.name.replace(/\[\d+\]/g, '[]'),
+              field.placeholder, field.controlType, field.options.map(item => item.label)])
+            if (!reviewedTemplates.has(template)) fresh.add(template)
+          }
+          const incremental = reanalyzing && fresh.size > 0 && extraModelRounds < 4
+          const skipModel = reanalyzing && !incremental
+          if (incremental) {
+            extraModelRounds++
+            this.addDiagnostic({ phase: 'analyze', code: 'new_field_analysis', level: 'info', parser: runtime.parser,
+              message: `新出现 ${fresh.size} 种字段或选项，按需请求补充分析（第 ${extraModelRounds} 轮）` })
+          }
+          fresh.forEach(template => reviewedTemplates.add(template))
           // A later analysis failure cannot switch answer sources after earlier page mutations.
           const model = await this.transport.analyze(this.state.sessionId, snapshot, { skipModel })
           if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
@@ -383,6 +401,17 @@ export class RecruitmentRuntime {
         }
         const mapped = snapshot.fields.filter(field => next.actions.some(action => action.fieldId === field.fieldId && !action.purpose)).length
         next.recordTasks ??= local.recordTasks
+        if (generic && snapshot.repeatableGroups.length) {
+          this.addDiagnostic({ phase: 'plan', level: 'info', code: 'section_discovery', parser: runtime.parser,
+            message: '已核对经历模块、可见记录与新增入口', details: snapshot.repeatableGroups.map(group => {
+              const target = next.recordTasks?.find(task => task.groupId === group.groupId)?.targetCount || 0
+              const planned = next.actions.some(item => item.type === 'add_record' && item.groupId === group.groupId)
+              return { field: group.label, section: group.label, status: planned ? 'planned' : 'skipped',
+                reason: !target ? 'no_profile_records' : target <= group.recordCount ? 'records_present' : planned ? 'add_record' :
+                  group.addButtonId ? 'no_confirmed_record' : 'no_unique_safe_add',
+                attemptedStrategies: [`visible_records=${group.recordCount}`, `profile_records=${target}`] }
+            }) })
+        }
         this.update({ analysis: { fields: snapshot.fields.length, mapped, groups: snapshot.repeatableGroups.length }, mode: next.modelMode })
         const sectionLabels = new Map(snapshot.sections.map(section => [section.sectionId, section.label]))
         this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: runtime.parser, counts: { fields: snapshot.fields.length, mapped }, details: snapshot.fields.map(field => {
@@ -522,6 +551,10 @@ export class RecruitmentRuntime {
           const result: FieldResult = preserve
             ? { fieldId: action.fieldId, actionId: action.actionId, label: this.captureEngine.fields.get(action.fieldId)?.field.label, status: 'manual', reason: 'existing_value_preserved', verified: false }
             : await executor.executeAction(action, signal, completeRecords)
+          if (generic && action.type === 'add_record') {
+            const owner = snapshot.repeatableGroups.find(group => group.groupId === action.groupId)
+            if (owner) result.label = `新增${owner.label}（第${(action.recordIndex || 0) + 1}条）`
+          }
           append(result)
           if (generic && result.status === 'filled') {
             // 文本只做短暂停顿。下拉、单选和增栏可能触发异步校验或新的一组控件。
@@ -587,7 +620,8 @@ export class RecruitmentRuntime {
         const info = evidence.get(result.fieldId)
         const steps = [...(info?.rule ? [info.rule] : []), ...(action ? [action.type, action.mappingTier || action.source.type] : []), ...(trace?.steps || [])]
         return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, failureLayer: result.failureLayer, reasonCode: result.reasonCode,
-          sourcePath: action?.source.path || info?.path, profileFact: info?.fact || profileFact, attemptedStrategies: steps.length ? steps.slice(0, 20) : undefined,
+          sourcePath: steps.includes('education_level_options') ? 'education[].level' : action?.source.path || info?.path,
+          profileFact: info?.fact || profileFact, attemptedStrategies: steps.length ? steps.slice(0, 20) : undefined,
           recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined,
           controlType: field?.controlType, placeholder: field?.placeholder || undefined, name: field?.name || undefined, optionCount: trace?.optionCount ?? field?.options.length,
           optionLabels: generic ? undefined : field?.options.slice(0, 20).map(option => option.label) }

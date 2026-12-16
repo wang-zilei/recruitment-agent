@@ -52,9 +52,13 @@ function InspectionReport({ inspection, reasonText, fieldReasonText }: { inspect
 function PickerDetails({ log }: { log: RuntimeLog }) {
   const fields = log.diagnostics?.filter(item => item.phase === 'readback').flatMap(item => item.details)
     .filter(item => item.attemptedStrategies?.includes('open_picker') || item.attemptedStrategies?.includes('cascade_search') ||
+      item.attemptedStrategies?.includes('open_region') || item.attemptedStrategies?.includes('add_record') ||
       item.attemptedStrategies?.includes('last_choice') || item.status !== 'filled' && item.profileFact === 'confirmed') || []
-  if (log.platform !== 'generic' || !fields.length) return null
-  return <details className="field-detail"><summary>选项与漏填诊断 · {fields.length}</summary>
+  const sections = log.diagnostics?.filter(item => item.code === 'section_discovery').at(-1)?.details
+    .filter(item => item.reason === 'no_unique_safe_add' || item.reason === 'no_confirmed_record') || []
+  if (log.platform !== 'generic' || !(fields.length + sections.length)) return null
+  return <details className="field-detail"><summary>选项与漏填诊断 · {fields.length + sections.length}</summary>
+    {sections.map((item, i) => <div key={i}>{item.field} · {item.reason === 'no_confirmed_record' ? '没有可新增的已确认记录' : '没有唯一可用的新增入口，或已存在保存记录'}</div>)}
     <ul>{fields.map((field, index) => {
       const steps = field.attemptedStrategies || []
       const duration = steps.find(step => step.startsWith('elapsed_ms='))?.split('=')[1]
@@ -62,6 +66,10 @@ function PickerDetails({ log }: { log: RuntimeLog }) {
         field.section, field.field, field.profileFact === 'confirmed' && '简历有值',
         field.optionCount != null && `${field.optionCount} 个候选`, (steps.includes('search') || steps.includes('search_in_popup')) && '已搜索',
         steps.includes('cascade_search') && '已检索级联路径', steps.includes('cascade_column_1') && '已逐级选择',
+        steps.includes('open_region') && `地址已检查 ${steps.filter(step => step.startsWith('region_column_')).length} 级`,
+        steps.includes('education_level_options') && '按学历层次选择', steps.includes('study_mode_options') && '按学习形式选择',
+        steps.includes('add_clicked') && '已点击新增', steps.includes('editor_detected') && '已发现编辑字段',
+        steps.includes('editor_timeout') && '未等到编辑字段', field.reason === 'record_save_required' && '需手动保存本条经历',
         steps.includes('option_clicked') && '已点选', steps.includes('confirm_clicked') && '已点确认',
         steps.includes('auto_closed') && '菜单自动收起', field.status === 'filled' ? '回读通过' : '需核对',
         duration && `${duration} 毫秒`,

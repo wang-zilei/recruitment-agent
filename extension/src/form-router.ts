@@ -87,6 +87,10 @@ function visibleForms(root: ScanRoot): HTMLFormElement[] {
 }
 
 /** Selects one coherent form group, or the formless controls owned directly by this context. */
+function hasEmptyEditor(probe: SurfaceProbe): boolean {
+  return probe.snapshot.repeatableGroups.some(group => !group.recordCount && !!group.addButtonId)
+}
+
 function chooseContextSurface(root: ScanRoot): SurfaceProbe | undefined {
   const forms = visibleForms(root)
   if (!forms.length) return probeSurface(root)
@@ -94,7 +98,8 @@ function chooseContextSurface(root: ScanRoot): SurfaceProbe | undefined {
     const formProbe = probeSurface(forms[0])
     const rootProbe = probeSurface(root)
     // Resume editors frequently mix one real form with adjacent formless sections.
-    return !rootProbe.login && (root.nodeType === 1 || rootProbe.snapshot.fields.length >= formProbe.snapshot.fields.length + 3)
+    return !rootProbe.login && (root.nodeType === 1 || rootProbe.snapshot.fields.length >= formProbe.snapshot.fields.length + 3 ||
+      rootProbe.snapshot.repeatableGroups.filter(group => group.addButtonId).length > formProbe.snapshot.repeatableGroups.filter(group => group.addButtonId).length)
       ? { ...rootProbe, recognized: Math.max(rootProbe.recognized, formProbe.recognized) } : formProbe
   }
   // A resume editor may split one logical form into several section forms. Prefer the
@@ -103,7 +108,7 @@ function chooseContextSurface(root: ScanRoot): SurfaceProbe | undefined {
   while (container && !forms.every(form => container!.contains(form))) container = container.parentElement
   if (container && !/^(HTML|BODY)$/i.test(container.tagName)) {
     const grouped = probeSurface(container)
-    if (!grouped.login && grouped.snapshot.fields.length >= forms.length) return grouped
+    if (!grouped.login && (grouped.snapshot.fields.length >= forms.length || hasEmptyEditor(grouped))) return grouped
   }
   const probes = forms.map(form => probeSurface(form))
   return probes.sort((left, right) => right.recognized - left.recognized || right.snapshot.fields.length - left.snapshot.fields.length)[0]
@@ -142,7 +147,11 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
       return { kind: 'site', adapter, parser: adapter.parser, detection: { eligible: true, reason: `site_${adapter.platform}`, controls: 0, recognized: 0 } }
     }
     const contextProbes = contexts(root).contexts.map(context => chooseContextSurface(context.root)).filter((probe): probe is SurfaceProbe => !!probe)
-    const eligible = contextProbes.filter(probe => !probe.login && probe.snapshot.fields.length >= 3)
+    // 空简历编辑器只有明确的经历入口。仍需招聘页面语义并排除登录、预览与站点专用路由。
+    const editor = /招聘|应聘|求职|网申|简历|投递|recruit|career|resume|job[\s/-]+application|apply/i.test(
+      `${document.title} ${document.location?.pathname || ''} ${document.body?.innerText.slice(0, 30000) || ''}`)
+    const eligible = contextProbes.filter(probe => !probe.login && (probe.snapshot.fields.length >= 3 ||
+      editor && hasEmptyEditor(probe) && !contextProbes.some(item => item.login)))
     const best = [...contextProbes].sort((left, right) => right.recognized - left.recognized || right.snapshot.fields.length - left.snapshot.fields.length)[0]
     if (!recruitmentSemantic(document)) return rejected('not_recruitment_form', best?.snapshot.fields.length || 0, best?.recognized || 0, undefined, best?.snapshot)
     if (eligible.length) {

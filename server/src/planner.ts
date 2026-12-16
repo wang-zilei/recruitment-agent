@@ -1,5 +1,5 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
-import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, genericChoiceValue, genericOption, isOptionMatch, matchOption, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate, strictGenericChoice } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, genericChoiceValue, genericOption, isOptionMatch, matchOption, pendingEducationKind, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate, strictGenericChoice, yearOnlyField } from '@recruitment/profile'
 import { pageModelSchema, repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
@@ -120,7 +120,9 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     }
 
     if (path?.startsWith('portfolio[].file')) { manual('file_metadata_local_only'); continue }
-    const resolved = path ? resolveProfileFact(profile, path, mapping.recordIndex) : undefined
+    const kindPicker = snapshot.page.platform === 'generic' && path === 'education[].studyMode' && pendingEducationKind(field)
+    const resolved = path ? resolveProfileFact(profile, path, mapping.recordIndex) ??
+      (kindPicker ? resolveProfileFact(profile, 'education[].level', mapping.recordIndex) : undefined) : undefined
     const raw = resolved?.value
     const source = resolved?.source || { type: 'profile' as const, ...(path ? { path } : {}) }
     if (raw === undefined || raw === null || formatValue(raw) === '' || (typeof raw === 'number' && raw === 0)) { manual(path ? 'missing_confirmed_fact' : applicationAnswerRequired(field) ? 'user_application_answer_required' : 'unknown_field'); continue }
@@ -131,16 +133,23 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
       value = genericChoiceValue(field, path, value)
       if (!value) { manual('study_mode_ambiguous'); continue }
     }
-    const educationLevel = path && /^education\[\]\.(school|major)$/.test(path) ? formatValue(fact(profile, 'education[].level', mapping.recordIndex)) : ''
+    const educationLevel = path && (kindPicker || /^education\[\]\.(school|major)$/.test(path)) ? formatValue(fact(profile, 'education[].level', mapping.recordIndex)) : ''
     let choiceEvidence: Pick<FillAction, 'mappingTier' | 'matchScore' | 'matchMargin' | 'runnerUpLabel'> | undefined
+    const yearOnly = generic && yearOnlyField(field, path)
+    if (yearOnly) {
+      const year = projectCalendarDate(String(raw), 'year')
+      if (!year) { manual('invalid_year_value'); continue }
+      value = year
+    }
     if (field.controlType === 'date' || field.controlType === 'month') {
-      const date = projectCalendarDate(String(raw), field.controlType)
+      const date = projectCalendarDate(String(raw), yearOnly ? 'year' : field.controlType)
       if (!date) { manual('date_precision_or_format'); continue }
       value = date; type = 'set_date'
     } else if (field.controlType === 'date_range' && path?.endsWith('.start')) {
       const end = fact(profile, path.replace(/\.start$/, '.end'), mapping.recordIndex)
       const signals = field.evidence?.controlSignals || []
-      const precision = !generic || signals.includes('range_month') ? 'month' : signals.includes('range_date') ? 'date' : undefined
+      if (generic && signals.includes('range_precision_conflict')) { manual('date_precision_or_format'); continue }
+      const precision = !generic || signals.includes('range_month') ? 'month' : signals.includes('range_year') ? 'year' : signals.includes('range_date') ? 'date' : undefined
       const project = (part: string) => precision ? projectCalendarDate(part, precision) : part.trim()
       const from = project(String(raw)), to = project(String(end ?? ''))
       const ongoing = /^至今$|^present$/i.test(String(end ?? '').trim())
@@ -156,7 +165,7 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
       const choices = generic ? requested.map(part => genericOption(field.options, part, path || '', educationLevel)) : []
       if (choices.some(choice => choice.strategy === 'ambiguous')) { manual('ambiguous_option'); continue }
       const selected = generic ? choices.map(choice => choice.option) : requested.map(part => chooseOption(field.options, part))
-      if (generic && requested.length === 1 && !selected[0] && !strictGenericChoice(path || '')) {
+      if (generic && !yearOnly && requested.length === 1 && !selected[0] && !strictGenericChoice(path || '')) {
         const fallback = matchOption(requested[0], field.options)
         if (isOptionMatch(fallback)) {
           selected[0] = fallback.option
@@ -185,6 +194,10 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
 /** Keep warnings in PageModel for diagnosis. The generic write plan checks them separately. */
 export function safeMapping(snapshot: PageSnapshot, field: FieldSnapshot, path: string): { allowed: boolean; warnings: string[] } {
   if (!allowedPath(path) || prohibited(field) || !field.editable || field.semanticRole === 'record_gate' || path.startsWith('portfolio[].file')) return { allowed: false, warnings: [] }
+  if (snapshot.page.platform === 'generic' && normalize(field.label) === '学历类型') {
+    const resolved = resolveFormMapping(snapshot.page, field, canonicalGroup(snapshot, field))
+    if (resolved.path !== path) return { allowed: false, warnings: [] }
+  }
   const warnings: string[] = []
   if (/可接受|期望|意向|希望|愿意|desired|preferred|willing/i.test(field.label)) warnings.push('intent_label')
   if (positionField(field) || /工作授权|签证|薪资|期望薪|身份证|证件|work.?authorization|visa|salary|national.?id/i.test(`${field.label} ${field.name}`)) warnings.push('sensitive_label')
@@ -211,7 +224,8 @@ export function reuseGenericMappings(snapshot: PageSnapshot, rules: PageModel, p
     const group = page.repeatableGroups.find(item => item.sectionId === field.sectionId)
     const name = group ? field.name.replace(/\[\d+\]/g, '[]') : field.name
     return JSON.stringify([field.framePath, field.sectionId, section?.canonicalGroup, section?.label, group?.groupId,
-      group?.canonicalGroup, field.label, field.ariaLabel, field.placeholder, name, field.controlType, field.adapterId, field.semanticRole])
+      group?.canonicalGroup, field.label, field.ariaLabel, field.placeholder, name, field.controlType, field.adapterId, field.semanticRole,
+      field.evidence?.controlSignals, field.options.map(option => option.label)])
   }
   const previousMap = new Map(model.fields.map(mapping => [mapping.fieldId, mapping]))
   const templates = new Map<string, FieldSnapshot[]>()
@@ -267,7 +281,10 @@ export function modelFields(snapshot: PageSnapshot, ids: Set<string>) {
     name: field.name,
     section: canonicalGroup(snapshot, field),
     sectionLabel: sections.get(field.sectionId),
-    neighborLabels: snapshot.fields.filter(item => item.sectionId === field.sectionId && item.recordIndex === field.recordIndex && item.fieldId !== field.fieldId && item.editable).slice(0, 20).map(item => item.label).filter(Boolean),
+    neighborLabels: snapshot.fields.filter(item => item.sectionId === field.sectionId && item.recordIndex === field.recordIndex && item.fieldId !== field.fieldId && item.editable && !prohibited(item)).slice(0, 20).map(item => item.label).filter(Boolean),
+    labelSource: field.evidence?.labelSource,
+    controlSignals: field.evidence?.controlSignals,
+    required: field.required,
     recordIndex: field.recordIndex,
     controlType: field.controlType,
     options: field.options,

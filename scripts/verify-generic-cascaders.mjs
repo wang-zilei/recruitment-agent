@@ -54,7 +54,7 @@ try {
       return { name, filterable, options, value: [] }
     })
     const vm = new Vue({
-      el: '#app', data: { rows },
+      el: '#app', data: { rows, year: '' },
       template: `<main>
         <section v-for="(title,i) in ['基本信息','教育经历']" :key="i">
           <h2>{{title}}</h2><div class="record">
@@ -62,6 +62,11 @@ try {
               <label class="el-form-item__label">{{row.name}}</label>
               <el-cascader v-model="row.value" :options="row.options" :filterable="row.filterable"
                 :props="{label:'itemName',value:'id'}" clearable></el-cascader>
+            </div>
+            <div v-if="i===1" class="el-form-item">
+              <label class="el-form-item__label">入学年份</label>
+              <el-date-picker v-model="year" type="year" value-format="yyyy" placeholder="请选择年份"
+                default-value="2035-01-01"></el-date-picker>
             </div>
           </div>
         </section>
@@ -87,7 +92,8 @@ try {
     await new Promise(resolve => setTimeout(resolve, 450))
     capture.capture()
     return {
-      version: fixture.VERSION, element: window.ELEMENT.version, vue: Vue.version,
+      version: fixture.VERSION, element: window.ELEMENT.version, vue: Vue.version, year: vm.year,
+      displayedYear: document.querySelector('.el-date-editor input')?.value,
       fields: results.map(item => runner.recheck(item)), clicks, ids: vm.rows.map(row => row.value),
       values: [...document.querySelectorAll('.el-cascader input')].map(input => input.value),
       expanded: document.querySelectorAll('input[aria-expanded=true]').length,
@@ -98,7 +104,9 @@ try {
   assert.deepEqual(report.ids, [['1', '2'], ['101', '102', '103'], ['201', '202', '203'], ['301', '302', '303'], ['401', '402', '403']])
   assert.deepEqual(report.values, ['亚洲 / 中国', '吉林省 / 长春市 / 朝阳区', '中国 / 江苏省 / 示范测试大学', '北京市 / 北京市 / 海淀区', '管理学 / 工商管理类 / 工商管理'])
   assert.deepEqual(report.clicks, [...report.values.slice(0, 3), '北京市', '北京市', '海淀区', report.values[4]])
-  assert.equal(report.fields.filter(field => field.verified && field.status === 'filled').length, 5)
+  assert.equal(report.year, '2019')
+  assert.equal(report.displayedYear, '2019')
+  assert.equal(report.fields.filter(field => field.verified && field.status === 'filled').length, 6)
   assert.equal(report.expanded, 0)
 } finally {
   await browser.close()

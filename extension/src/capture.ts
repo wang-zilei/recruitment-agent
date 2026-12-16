@@ -3,7 +3,9 @@ import { repeatableKeys, type FieldSnapshot, type PageSnapshot, type PageOption,
 import { groupLabels, isPlaceholderOption } from '@recruitment/profile'
 import { contexts, controlDisabled, controlSelector, labelEvidenceOf, labelOf, labelText, ownerWindow, visible, type ScanRoot } from './dom'
 import { forbiddenControl, safeAddButton, safeField, safePageUrl } from './safety'
-import { readonlyPicker } from './genericInteraction'
+import { calendarPrecision, readonlyPicker } from './genericInteraction'
+import { addButtons, genericSections, hasSavedEntries, newRecordDialog, sectionKey } from './genericSections'
+import { regionComponent } from './genericAddress'
 
 export type CaptureAdapter = {
   platform: PageSnapshot['page']['platform']
@@ -82,13 +84,13 @@ export function canonicalGroup(element: Element, adapter: CaptureAdapter = gener
   const key = element.getAttribute('data-repeat-group') || element.getAttribute('data-section')
   if (repeatableKeys.includes(key as RepeatableKey)) return key as RepeatableKey
   const heading = element.getAttribute('aria-label') || element.querySelector(adapter.headingSelector)?.textContent || ''
+  if (adapter.platform === 'generic' && sectionKey(heading)) return sectionKey(heading)!
 
   return (['internships', ...repeatableKeys.filter(key => key !== 'internships')] as RepeatableKey[]).find(key => aliases[key].test(heading)) || null
 }
 
 
 function recordContainers(element: HTMLElement, adapter: CaptureAdapter): HTMLElement[] {
-  if (adapter.platform === 'generic') return genericRecords(element, adapter)
   const explicit = Array.from(element.querySelectorAll<HTMLElement>('[data-record-index]')).filter(record => !record.parentElement?.closest('[data-record-index]') && record.closest('[data-repeat-group]') === element)
   const candidates = Array.from(element.querySelectorAll<HTMLElement>(adapter.recordSelector)).filter(record => isRecordContainer(record, adapter))
   const merged = [...new Set([...explicit, ...candidates])]
@@ -99,9 +101,9 @@ function recordContainers(element: HTMLElement, adapter: CaptureAdapter): HTMLEl
 }
 
 /** 先找明确的记录边界，再按同一层兄弟卡片共同的字段识别。隐藏模板和控件内部输入框不计数。 */
-function genericRecords(section: HTMLElement, adapter: CaptureAdapter): HTMLElement[] {
+function genericRecords(section: HTMLElement, adapter: CaptureAdapter, buttons: HTMLElement[] = []): HTMLElement[] {
   const controls = Array.from(section.querySelectorAll<HTMLElement>(adapter.controlSelector)).filter(control =>
-    !control.matches('[type="hidden"],[type="submit"],[type="button"]') && !control.closest('[role="dialog"],dialog') &&
+    !buttons.includes(control) && !control.matches('[type="hidden"],[type="submit"],[type="button"]:not([role="combobox"]):not([aria-haspopup="dialog"])') && !control.closest('[role="dialog"],dialog') &&
     !control.parentElement?.closest(adapter.selectShellSelector) && visible(control))
   const outer = (selector: string) => Array.from(section.querySelectorAll<HTMLElement>(selector)).filter(node =>
     visible(node) && !node.parentElement?.closest(selector) && controls.some(control => node.contains(control)))
@@ -203,6 +205,13 @@ function controlType(element: Element, label: string, adapter: CaptureAdapter = 
   const picker = adapter.platform === 'generic' && readonlyPicker(element)
   if (forbiddenControl(element, label) || (element.hasAttribute('readonly') && !picker) || controlDisabled(element)) return 'readonly'
   if (element.matches('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) return 'date_range'
+  if (adapter.platform === 'generic') {
+    const precision = calendarPrecision(element, label)
+    if (precision === 'year' && element.matches(singleDateSelector)) return 'search_select'
+    if (precision === 'month' && element.matches(singleDateSelector)) return 'month'
+    if (precision && element.matches('input:not([readonly]):not([aria-controls]):not([aria-haspopup]):not([role])') &&
+      ['', 'text', 'number', 'date', 'month'].includes(type)) return precision === 'date' ? 'date' : 'month'
+  }
   if (element.matches(singleDateSelector)) return 'date'
   if (element.matches(adapter.selectShellSelector) || picker || (adapter.platform === 'generic' && element.matches('input[aria-haspopup="listbox"],input[aria-autocomplete="list"][aria-controls]'))) {
     if (Array.from(element.querySelectorAll('input,textarea')).some(input => ['password', 'file'].includes(input.getAttribute('type') || ''))) return 'readonly'
@@ -299,7 +308,20 @@ export class PageCapture {
   groups = new Map<string, GroupBinding>()
   gates = new Map<string, FieldBinding[]>()
   private snapshot?: PageSnapshot
+  private recentAdd?: { group: GroupBinding; controls: string | null; tree: Document | ShadowRoot }
+  private editor?: { groupId: string; element: HTMLElement }
+  private openedSection = new Map<HTMLElement, RepeatableKey>()
   constructor(readonly root: ScanRoot, readonly adapter: CaptureAdapter = genericCaptureAdapter) {}
+
+  /** 仅在执行器点击已验证的新增按钮后、等待记录期间允许关联新弹窗。 */
+  observeNewRecord(group?: GroupBinding) {
+    if (group) this.openedSection.set(group.element, group.key)
+    this.recentAdd = group && group.button ? { group, controls: group.button.getAttribute('aria-controls'), tree: group.button.getRootNode() as Document | ShadowRoot } : undefined
+  }
+
+  get activeEditor() {
+    return this.editor && visible(this.editor.element) ? this.editor : undefined
+  }
 
   /** 计划生成到实际执行之间，用户或联动逻辑可能已经填入了值。 */
   occupiedNow(fieldId: string): boolean {
@@ -321,30 +343,52 @@ export class PageCapture {
     const groupByElement = new Map<Element, GroupBinding>()
     const occurrences = new Map<string, number>()
     walked.contexts.forEach(({ root, framePath }, contextIndex) => {
-      for (const element of root.querySelectorAll<HTMLElement>(adapter.sectionSelector)) {
+      const discovered = platform === 'generic' ? genericSections(root, adapter.sectionSelector, node => canonicalGroup(node, adapter)) : null
+      const structureNodes = new Set<HTMLElement>()
+      const pending = this.recentAdd
+      if (discovered && pending && root.contains(pending.group.element)) {
+        const dialog = newRecordDialog(pending.tree, pending.group.key, pending.controls)
+        if (dialog) this.editor = { groupId: pending.group.groupId, element: dialog }
+      }
+      const editor = this.activeEditor
+      if (discovered) for (const [node, key] of this.openedSection) {
+        if (root.contains(node) && visible(node) && !discovered.has(node)) discovered.set(node, key)
+      }
+      const candidates = discovered ? [...discovered.keys()].sort((a, b) => a.compareDocumentPosition(b) & 4 ? -1 : 1) : root.querySelectorAll<HTMLElement>(adapter.sectionSelector)
+      for (const element of candidates) {
         if (element.closest('[data-recruitment-ui]') || element.matches('.date-range,.inline,[role="radiogroup"]') || element.parentElement?.closest('[data-repeat-group]') || Array.from(groupByElement.keys()).some(group => group.contains(element))) continue
-        const key = canonicalGroup(element, adapter)
+        const key = discovered?.get(element) || canonicalGroup(element, adapter)
         if (!key || platform === 'generic' && !visible(element)) continue
         const groupId = stableId('g', `${framePath.join('.')}/${contextIndex}/${key}/${repeatableGroups.filter(group => group.canonicalGroup === key).length}`)
-        const records = recordContainers(element, adapter)
-        const buttons = Array.from(element.querySelectorAll<HTMLElement>('button,[role="button"]')).filter(button => safeAddButton(button, key) && (platform !== 'generic' || visible(button)))
-        const button = platform === 'generic' && buttons.length !== 1 ? null : buttons[0] || null
+        const buttons = platform === 'generic' ? addButtons(element, key) :
+          Array.from(element.querySelectorAll<HTMLElement>('button,[role="button"]')).filter(button => safeAddButton(button, key))
+        const records = platform === 'generic' ? genericRecords(element, adapter, buttons) : recordContainers(element, adapter)
+        if (platform === 'generic') buttons.forEach(button => structureNodes.add(button))
+        if (editor?.groupId === groupId) records.push(editor.element)
+        const button = platform === 'generic' && (editor || buttons.length !== 1 || !records.length && hasSavedEntries(element)) ? null : buttons[0] || null
         const group = { groupId, key, element, records, button }
         this.groups.set(groupId, group)
         groupByElement.set(element, group)
+        if (editor?.groupId === groupId) groupByElement.set(editor.element, group)
         sections.set(groupId, { sectionId: groupId, label: groupLabels[key], canonicalGroup: key })
         repeatableGroups.push({ groupId, sectionId: groupId, label: groupLabels[key], canonicalGroup: key, recordCount: records.length, addButtonId: button ? `${groupId}_add` : null })
       }
       const processed = new Set<Element>()
-      for (const element of root.querySelectorAll<HTMLElement>(adapter.controlSelector)) {
-        if (processed.has(element) || !visible(element) || element.getAttribute('type') === 'hidden' || element.closest('[role="dialog"],dialog')) continue
+      const controls = Array.from(root.querySelectorAll<HTMLElement>(adapter.controlSelector))
+      if (editor && groupByElement.has(editor.element) && !root.contains(editor.element) && editor.element.ownerDocument === root.ownerDocument)
+        controls.push(...editor.element.querySelectorAll<HTMLElement>(adapter.controlSelector))
+      for (const element of controls) {
+        if (processed.has(element) || structureNodes.has(element) || !visible(element) || element.getAttribute('type') === 'hidden') continue
+        const dialog = element.closest('[role="dialog"],dialog')
+        if (dialog && (dialog !== editor?.element || !groupByElement.has(dialog))) continue
+        if (platform === 'generic' && element.matches('input[type="button"],input[type="submit"],input[type="reset"]')) continue
         if (adapter.skipControl?.(element)) continue
         if (element.closest('[role="combobox"]') !== element && element.closest('[role="combobox"]')) continue
         const shell = element.closest(adapter.selectShellSelector)
         if (shell && shell !== element) continue
         if (platform === 'generic' && element.parentElement?.closest(adapter.selectShellSelector)) continue
         if (element.matches('input') && element.closest('[data-date-range],.ant-picker-range,.el-date-editor--daterange')) continue
-        const groupElement = element.closest(adapter.sectionSelector)
+        const groupElement = platform === 'generic' ? element : element.closest(adapter.sectionSelector)
         let group: GroupBinding | undefined
         for (let ancestor: Element | null = groupElement; ancestor; ancestor = ancestor.parentElement) { group = groupByElement.get(ancestor); if (group) break }
         const ownerIndex = group ? group.records.findIndex(record => record === element || record.contains(element)) : 0
@@ -354,6 +398,7 @@ export class PageCapture {
         if (!sections.has(sectionId)) sections.set(sectionId, { sectionId, label: basic?.getAttribute('aria-label') || '基本信息', canonicalGroup: 'basic' })
         const evidence = labelEvidenceOf(element)
         let label = adapter.label?.(element, evidence.label) ?? evidence.label
+        if (platform === 'generic') label = regionComponent(element, label, evidence.candidates.map(candidate => candidate.text)) || label
         const dateGroup = adapter.dateGroup?.(element) || null
         const rangeMembers = dateGroup?.members || null
         let type = rangeMembers ? compoundDateType(label, rangeMembers.length, dateGroup?.fullDate) : adapter.controlType?.(element, label) || controlType(element, label, adapter)
@@ -383,10 +428,11 @@ export class PageCapture {
         if (platform === 'generic') {
           const unowned = ownerIndex < 0 && !isRecordGateLabel(label)
           const controlSignals = unowned ? ['record_owner_ambiguous'] : []
+          if (type !== 'date_range' && calendarPrecision(element, label) === 'year') controlSignals.push('calendar_year')
           if (type === 'date_range' && members.length === 2) {
-            const precision = members.map(member => member.matches('input[type="month"]') || member.querySelector('input[type="month"]') ? 'month' :
-              member.matches('input[type="date"]') || member.querySelector('input[type="date"]') ? 'date' : '')
+            const precision = members.map(member => calendarPrecision(member))
             if (precision[0] && precision[0] === precision[1]) controlSignals.push(`range_${precision[0]}`)
+            else if (precision.includes('year')) controlSignals.push('range_precision_conflict')
           }
           field.evidence = { labelSource: label === evidence.label ? evidence.source : 'adapter', labelCandidates: evidence.candidates, controlSignals, confidence: 0 }
           if (unowned) field.editable = false
@@ -472,11 +518,14 @@ export class PageCapture {
     const options: PageOption[] = []
     binding.options.clear()
     for (const root of roots) {
-      const candidates = Array.from(root.querySelectorAll<HTMLElement>(this.adapter.optionSelector))
+      const year = this.adapter.platform === 'generic' && binding.field.evidence?.controlSignals.includes('calendar_year')
+      const selector = year ? this.adapter.optionSelector + ',.el-year-table td.available:not(.disabled) a.cell' : this.adapter.optionSelector
+      const candidates = Array.from(root.querySelectorAll<HTMLElement>(selector))
       const nodes = candidates.filter(option => !candidates.some(parent => parent !== option && parent.contains(option)))
       for (const option of nodes) {
         if (!visible(option) || option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled') ||
-          this.adapter.platform === 'generic' && option.matches('.is-disabled,.ant-select-item-option-disabled,.ant-cascader-menu-item-disabled')) continue
+          this.adapter.platform === 'generic' && option.matches('.is-disabled,.ant-select-item-option-disabled,.ant-cascader-menu-item-disabled,.ant-picker-cell-disabled')) continue
+        if (year && option.matches('.ant-picker-cell') && !option.matches('.ant-picker-year-panel .ant-picker-cell-in-view')) continue
         const id = `${binding.field.fieldId}_p${options.length}`
         const label = (option.textContent || option.getAttribute('aria-label') || '').trim().slice(0, 300)
         binding.options.set(id, option)

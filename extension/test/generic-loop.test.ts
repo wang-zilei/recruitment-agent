@@ -77,6 +77,146 @@ async function fill(page: Page, online = false, profile = testProfile()) {
 
 const basic = '<title>招聘申请</title><label>姓名<input name="fullName"></label><label>手机号<input name="phone"></label><label>邮箱<input name="email"></label>'
 
+test('相同地址行内的省市区按各自语义和联动状态填写，不使用意向城市', async t => {
+  const page = await openForm(`<title>简历</title><div class="form-item"><label>现居地址</label>
+    <select id="province"><option value="">请选择省份</option><option value="p">江苏</option></select>
+    <select id="city" disabled><option value="">请选择城市</option></select>
+    <select id="district" disabled><option value="">请选择区县</option></select></div>
+    <script>
+      province.onchange=()=>{if(province.value)setTimeout(()=>{city.add(new Option('南京','c'));city.disabled=false},230)}
+      city.onchange=()=>{if(city.value)setTimeout(()=>{district.add(new Option('鼓楼区','d'));district.disabled=false},230)}
+    </script>`)
+  t.after(() => page.close())
+  const profile = testProfile()
+  profile.basic.currentLocation = { province: '江苏省', city: '南京市', district: '鼓楼区' }
+  const { state } = await fill(page, false, profile)
+  assert.deepEqual(await page.locator('select').evaluateAll(nodes => nodes.map(node => (node as HTMLSelectElement).value)), ['p', 'c', 'd'])
+  assert.equal(state.fieldSummary?.filled, 3)
+})
+
+test('只处理本次新增产生的同组编辑弹窗，不触发保存、关闭或后方增栏', async t => {
+  const html = `<title>我的简历</title><form>
+    <section><h3>教育经历</h3><button type="button" aria-haspopup="dialog" aria-controls="edu" id="open">新增</button></section>
+    <section><h3>项目经历</h3><button type="button" id="other">添加</button></section></form>
+    <dialog id="edu"><h3>新增教育经历</h3><label>毕业学校<input></label><label>专业<input></label><button>保存</button></dialog>
+    <script>
+      document.querySelector('#open').onclick = () => setTimeout(()=>document.querySelector('dialog').showModal(),200)
+      document.querySelectorAll('dialog button,#other').forEach(b=>b.onclick=()=>document.body.dataset.bad='yes')
+    </script>`
+  const page = await openForm(html)
+  t.after(() => page.close())
+  const { state, values } = await fill(page)
+  assert.deepEqual(values, ['TEST_SCHOOL_A','TEST_MAJOR'])
+  assert.equal(state.fieldSummary?.filled, 2)
+  assert.equal(await page.locator('dialog[open]').count(), 1)
+  assert.equal(await page.locator('body').getAttribute('data-bad'), null)
+})
+
+test('无单独标题时从完整的新增文案识别模块，入口消失后保留记录归属', async t => {
+  const page = await openForm(`<title>我的简历</title><div><button type="button" onclick="this.parentElement.innerHTML='<label>项目名称<input></label>'">+ 添加项目经历</button></div>`)
+  t.after(() => page.close())
+  const { values, state } = await fill(page)
+  assert.deepEqual(values, ['TEST_PROJECT'])
+  assert.equal(state.fieldSummary?.filled, 1)
+})
+
+test('表单外首次增栏、二级直辖市、学历和年份按真值验收，二次填写不新增', async t => {
+  const page = await openForm(await readFile(new URL('../../fixtures/generic-fill/empty-sections.html', import.meta.url), 'utf8'))
+  t.after(() => page.close())
+  for (const repeat of [false, true]) {
+    const { state } = await fill(page)
+    assert.equal(state.status, 'closed', state.reason)
+    assert.deepEqual(await page.evaluate(() => (window as any).counts), { schools: 2, projects: 1, forbidden: 0, region: ['上海', '浦东新区'] })
+    assert.deepEqual(await page.locator('input,select').evaluateAll(nodes => nodes.map(node => (node as HTMLInputElement).value)),
+      ['TEST_NAME', 'test@example.invalid', '2026', 'TEST_SCHOOL_A', 'B', '2019-09', '2023', 'TEST_SCHOOL_B', 'M', '2023-09', '2026', 'TEST_PROJECT', 'TEST_ROLE'])
+    assert.equal(await page.locator('[role="combobox"]').getAttribute('data-selected-label'), '上海 - 浦东新区')
+    assert.deepEqual(state.fieldSummary, { filled: repeat ? 0 : 14, failed: 0, manual: repeat ? 14 : 0, skipped: 0 })
+    assert.equal(state.results.filter(item => item.reason === 'record_count_increased').length, repeat ? 0 : 3)
+  }
+})
+
+test('地址同一弹层原地替换，等待三级菜单并确认，不能重选第一级', async t => {
+  const page = await openForm(`${basic}<button type="button" role="combobox" aria-label="现居地" aria-controls="menu">请选择</button>
+    <script>const trigger = document.querySelector('button')
+    trigger.onclick = () => {
+      const panel = document.createElement('div')
+      panel.id='menu';panel.setAttribute('role','listbox')
+      document.body.append(panel)
+      const path=['上海市','市辖区','浦东新区']
+      const render = index => {
+        panel.innerHTML='<div role="option">'+path[index]+'</div>'
+        panel.firstChild.onclick=()=>{
+          if (index !== 2) return setTimeout(()=>render(index+1),360)
+          panel.innerHTML='<button type="button">确定</button>'
+          panel.firstChild.onclick=()=>{trigger.textContent=path.join('/');panel.remove()}
+        }
+      }
+      render(0)
+    }</script>`)
+  t.after(() => page.close())
+  const { state } = await fill(page)
+  assert.equal(await page.locator('[role=combobox]').textContent(), '上海市/市辖区/浦东新区')
+  assert.equal(state.fieldSummary?.filled, 4)
+  assert.ok(JSON.stringify(state.log).includes('confirm_clicked'))
+})
+
+test('空简历仅有新增入口，按记录点开，模型只分析新增的陌生字段并复用同类映射', async t => {
+  const requests: string[][] = []
+  const h = await harness(t, { unknownFormFallback: true, model: {
+    baseUrl: 'https://model.invalid', key: 'test', name: 'fixture',
+    fetch: async (_url, init) => {
+      const fields: Array<{ label: string; fieldId: string }> = JSON.parse(JSON.parse(String(init?.body)).messages[1].content).fields
+      requests.push(fields.map(field => field.label))
+      const content = JSON.stringify({ fields: fields.map(field => ({ fieldId: field.fieldId, confidence: 0.96,
+        canonicalPath: field.label === '学府信息' ? 'education[].school' : field.label === '课题称谓' ? 'projects[].name' : null })) })
+      return Response.json({ choices: [{ message: { content } }] })
+    },
+  } })
+  const session = await h.create()
+  const page = await openForm(`<title>我的简历</title>
+    <div class="group"><div class="header"><h4>教育背景</h4><button aria-label="新增教育经历">＋</button></div><div id="schools"></div></div>
+    <section><header><h3>项目经历</h3><span role="button">新增</span></header><div id="projects"></div></section>
+    <script>
+      document.querySelector('button').onclick = () => setTimeout(() => schools.insertAdjacentHTML('beforeend',
+        '<div class="record"><label>学府信息<input></label><label>专业<input></label></div>'), 340)
+      document.querySelector('[role=button]').onclick = () => {
+        projects.innerHTML = '<label>课题称谓<input></label>'
+        document.querySelector('[role=button]').remove()
+      }
+    </script>`)
+  t.after(() => page.close())
+  await page.exposeFunction('request', (path: string, body: unknown) => h.request(`/v1/sessions/${session.sessionId}/${path}`, session.sessionToken, body))
+  const { state, values } = await fill(page, true)
+  assert.equal(state.status, 'closed', state.reason)
+  assert.deepEqual(values, ['TEST_SCHOOL_A', 'TEST_MAJOR', 'TEST_SCHOOL_B', 'TEST_MAJOR', 'TEST_PROJECT'])
+  assert.deepEqual(requests.flat().sort(), ['学府信息', '课题称谓'].sort())
+  assert.equal(state.coverage?.verified, 5)
+  assert.equal(state.results.filter(result => result.reason === 'record_count_increased').length, 3)
+  assert.equal(state.fieldSummary?.filled, 5)
+  assert.ok(JSON.stringify(state.log).includes('new_field_analysis'))
+})
+
+test('表单外空模块可识别，提交、歧义、已保存、缺少资料及跨组新增均不触发', async t => {
+  const page = await openForm(`<form>${basic}</form>
+    <section><h4>实习经历</h4><div class="add-btn">+ 新增</div><div id="intern"></div></section>
+    <section><h3>工作经历</h3><button type="submit">新增</button></section>
+    <section><h3>项目经历</h3><button>编辑</button><button>新增</button></section>
+    <section><h3>教育经历</h3><button>新增教育经历</button><button>添加</button></section>
+    <section><h3>证书信息</h3><button>新增</button></section>
+    <section><h3>校园经历</h3><button>新增项目经历</button></section>
+    <section><h3>奖项</h3><button title="保存并提交">新增</button></section>
+    <script>document.querySelector('.add-btn').onclick=()=>intern.innerHTML='<label>实习公司<input></label>'
+      document.querySelectorAll('button').forEach(b=>b.onclick=()=>document.body.dataset.unsafe='yes')</script>`)
+  t.after(() => page.close())
+  const profile = testProfile()
+  profile.certificates = []
+  const { state, values } = await fill(page, false, profile)
+  assert.equal(state.status, 'closed', state.reason)
+  assert.equal(values.at(-1), 'TEST_ORGANIZATION')
+  assert.equal(await page.locator('body').getAttribute('data-unsafe'), null)
+  assert.equal(state.results.filter(result => result.actionId.startsWith('add:')).length, 1)
+})
+
 test('唯一的同名末级地区也必须与简历中的上级地区相符', () => {
   const choice = { id: '1', label: '中国 / 长春市 / 朝阳区', value: '1' }
   assert.equal(cascaderSuggestion([choice], ['北京市', '朝阳区']), undefined)
@@ -84,6 +224,56 @@ test('唯一的同名末级地区也必须与简历中的上级地区相符', ()
   const municipality = { id: '2', label: '北京市 / 市辖区 / 朝阳区', value: '2' }
   assert.equal(cascaderSuggestion([choice, municipality], ['北京', '北京市', '朝阳区'], true), municipality)
   assert.equal(cascaderSuggestion([choice, municipality], ['朝阳区'], true), undefined)
+})
+
+test('年月、日、年份精度由各控件独立决定，年份选项和范围在线离线一致', async t => {
+  const h = await harness(t)
+  const session = await h.create()
+  for (const connected of [false, true]) {
+    const page = await openForm(`<title>招聘申请</title>
+      <label>毕业年份<input maxlength="4"></label><label>出生日期<input type="date"></label>
+      <section><h3>教育背景</h3><div class="record">
+        <label>入学年份<select><option value="">选择年份</option><option value="y18">2018年</option><option value="y19">2019年</option></select></label>
+        <label>毕业时间<input placeholder="YYYY"></label>
+        <label>学历类型<select><option value="">请选择</option><option value="a">大学本科</option><option value="b">硕士研究生</option></select></label>
+        <label>在校时间<div data-date-range><input placeholder="YYYY"><input placeholder="YYYY"></div></label>
+      </div><div class="record"><label>入学时间<input type="month"></label>
+        <label>毕业年份<input type="number"></label></div></section>`)
+    t.after(() => page.close())
+    if (connected) await page.exposeFunction('request', (path: string, body: unknown) => h.request(`/v1/sessions/${session.sessionId}/${path}`, session.sessionToken, body))
+    const { state, values } = await fill(page, connected)
+    assert.equal(state.status, 'closed', state.reason)
+    assert.deepEqual(values, ['2026', '2000-06-12', '2023', '2019', '2023', '2023-09', '2026'])
+    assert.deepEqual(await page.locator('select').evaluateAll(nodes => nodes.map(node => (node as HTMLSelectElement).value)), ['y19', 'a'])
+    assert.equal(state.fieldSummary?.filled, 8)
+  }
+})
+
+test('学历类型在展开后按实际值域选择，学习形式与学历层次不可混选', async t => {
+  const page = await openForm(`${basic}<section><h2>教育经历</h2>
+    <div class="record"><button type="button" aria-label="学历类型" role="combobox" aria-controls="listA">请选择</button></div>
+    <div class="record"><button type="button" aria-label="学历类型" role="combobox" aria-controls="listB">请选择</button></div></section>
+    <script>document.querySelectorAll('button').forEach((button,index)=>button.onclick=()=>{
+      const list=document.createElement('div')
+      list.id=button.getAttribute('aria-controls')
+      list.setAttribute('role','listbox')
+      document.body.append(list)
+      setTimeout(()=> (index?['大学本科','硕士研究生']:['非全日制','全日制']).forEach(label=>{
+        const option=document.createElement('div')
+        option.setAttribute('role','option')
+        option.textContent=label
+        option.onclick=()=>{button.textContent=label;list.remove()}
+        list.append(option)
+      }),550)
+    })</script>`)
+  t.after(() => page.close())
+  const profile = testProfile()
+  profile.education.forEach(row => row.studyMode = '全日制统招')
+  const { state } = await fill(page, false, profile)
+  assert.deepEqual(await page.locator('button').allTextContents(), ['全日制', '硕士研究生'])
+  assert.equal(state.fieldSummary?.filled, 5)
+  assert.ok(JSON.stringify(state.log).includes('study_mode_options'))
+  assert.ok(JSON.stringify(state.log).includes('education_level_options'))
 })
 
 test('十二字段固定回归页按 DOM 真值核对选项和确认次数，重跑不重复保存', async t => {

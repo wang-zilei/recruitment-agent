@@ -1,7 +1,9 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillAction, FillPlan, FieldResult, PageOption } from '@recruitment/contracts'
-import { genericOption, sameConfirmedLines, strictGenericChoice } from '@recruitment/profile'
+import { educationKind, genericOption, pendingEducationKind, sameConfirmedLines, strictGenericChoice, yearOnlyField } from '@recruitment/profile'
 import { pickerConfirmation, pickerLayer, readonlyPicker } from './genericInteraction'
+import { genericAddButton } from './genericSections'
+import { addressChoice, regionSegments, sameRegion } from './genericAddress'
 import { PageCapture, genericCaptureAdapter, readBinding, type FieldBinding } from './capture'
 import { controlDisabled, innerTextInput, nativeWrite, ownerWindow, visible } from './dom'
 import { actionAllowed, dangerousButton, forbiddenControl, safeAddButton, safeField } from './safety'
@@ -82,6 +84,10 @@ function regionName(value: string): string {
   return normalized(value).replace(/(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市|地区|盟|县|区)$/, '')
 }
 
+function regionSource(action?: FillAction) {
+  return /^(?:basic\.(?:currentLocation|nativePlace)|education\[\]\.schoolLocation)$/.test(action?.source.path || '')
+}
+
 
 /** Region menus commonly omit the final administrative suffix from each option. */
 export function regionOption(options: PageOption[], value: string): PageOption | undefined {
@@ -129,20 +135,17 @@ function isCascaderPopup(node: Element): boolean {
 const clickActions = new Set<FillAction['type']>(['select_option', 'open_popup', 'select_popup_option', 'choose_radio', 'choose_checkbox', 'add_record', 'save_record'])
 
 
-/** 省市后缀可省略，直辖市有时把第二级称为市辖区。区县名必须保持原义。 */
-function addressParts(parts: string[]) {
-  const labels = parts.map(normalized)
-  if (/^(?:北京|上海|天津|重庆)市?$/.test(labels[0]) && labels[1] === '市辖区') labels[1] = labels[0]
-  return labels.map((label, index) => index < labels.length - 1 ? label.replace(/[省市]$/, '') : label)
-}
-
 function pathSegments(label: string): string[] {
   return label.split(/\s*[/／>＞]\s*/).map(part => part.trim()).filter(Boolean)
 }
 
 /** 仅选择与已知祖先相符的唯一末级项，学校名称和专业名称不作地名归一化。 */
 export function cascaderSuggestion(options: PageOption[], parts: string[], address = false): PageOption | undefined {
-  const wanted = address ? addressParts(parts) : parts.map(normalized)
+  if (address) {
+    const candidates = options.filter(option => sameRegion(option.label, parts))
+    return candidates.length === 1 ? candidates[0] : undefined
+  }
+  const wanted = parts.map(normalized)
   const leaf = wanted[wanted.length - 1]
   if (!leaf) return undefined
   const byLeaf = options.filter(option => {
@@ -150,7 +153,7 @@ export function cascaderSuggestion(options: PageOption[], parts: string[], addre
     return segments.length > 0 && normalized(segments[segments.length - 1]) === leaf
   })
   const byPath = byLeaf.filter(option => {
-    const segments = address ? addressParts(pathSegments(option.label)) : pathSegments(option.label).map(normalized)
+    const segments = pathSegments(option.label).map(normalized)
     const offset = segments.length - wanted.length
     return offset >= 0 && wanted.every((part, index) => segments[offset + index] === part)
   })
@@ -262,16 +265,25 @@ export class FormExecutor {
       // Field updates can replace Moka block nodes. Resolve the add button from a fresh capture.
       this.capture.capture()
       const group = this.capture.groups.get(action.groupId)
-      if (!group?.button || !safeAddButton(group.button, group.key) || !visible(group.button) || action.fieldId !== `${group.groupId}_add` || group.records.length !== action.recordIndex) return result('manual', 'record_add_unavailable')
+      if (!group?.button || !(generic ? genericAddButton : safeAddButton)(group.button, group.key) || !visible(group.button) || action.fieldId !== `${group.groupId}_add` || group.records.length !== action.recordIndex) return result('manual', 'record_add_unavailable')
       if (this.capture.adapter.platform === 'generic' && group.records.some(record =>
         Array.from(record.querySelectorAll<HTMLElement>('button,[role="button"],input[type="submit"],input[type="button"]'))
           .some(button => visible(button) && /保存|确定|\bsave\b|\bconfirm\b/i.test([button.textContent, button.getAttribute('aria-label'), button.getAttribute('value')].join(' ')))
       )) return result('manual', 'record_save_required')
       try {
         checkCancelled(signal)
+        if (generic && Array.from((group.button.getRootNode() as Document | ShadowRoot).querySelectorAll('dialog[open],[role="dialog"]')).some(visible)) return result('manual', 'record_save_required')
+        if (generic) this.capture.observeNewRecord(group)
         group.button.focus()
         group.button.click()
-        const readCount = () => this.capture.capture().repeatableGroups.find(item => item.groupId === action.groupId)?.recordCount === action.recordIndex! + 1 || false
+        this.step(action, 'add_clicked')
+        const readCount = () => {
+          const fresh = this.capture.capture().repeatableGroups.find(item => item.groupId === action.groupId)
+          if (fresh?.recordCount !== action.recordIndex! + 1) return false
+          if (!generic || !fresh.records) return true
+          const record = fresh.records[action.recordIndex!]
+          return !!record && (!!record.gateFieldId || record.detailFieldIds.some(id => this.capture.fields.get(id)?.field.editable))
+        }
         let count = await waitFor(this.capture.root, readCount, 600, signal)
         if (!count) {
           const current = this.capture.groups.get(action.groupId)
@@ -280,16 +292,20 @@ export class FormExecutor {
             checkCancelled(signal)
             content.click()
           }
-          count = await waitFor(this.capture.root, readCount, 2200, signal)
+          count = await waitFor(this.capture.root, readCount, generic ? 3500 : 2200, signal)
         }
+        this.step(action, count ? 'editor_detected' : 'editor_timeout')
         return result(count ? 'filled' : 'failed', count ? 'record_count_increased' : 'record_count_unchanged', !!count)
       } catch (error) {
         if (signal?.aborted) return result('failed', 'operation_cancelled:rollback_unverified')
         throw error
+      } finally {
+        if (generic) this.capture.observeNewRecord()
       }
     }
     let binding = this.capture.resolve(action.fieldId)
     if (!binding) return result('failed', 'binding_not_found')
+    if (generic && this.capture.activeEditor && !this.capture.activeEditor.element.contains(binding.element)) return result('manual', 'record_save_required')
     if (!actionAllowed(action, binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding!.field.label)) || !visible(binding.element)) return result('manual', 'unsafe_or_unavailable_control')
     if (controlDisabled(binding.element) || binding.element.hasAttribute('readonly') && !(generic && readonlyPicker(binding.element) && ['search_select', 'popup', 'cascade'].includes(binding.field.controlType))) return result('manual', 'not_editable')
     if (action.type === 'read_field') return result('skipped', 'read_only_action', true)
@@ -388,6 +404,10 @@ export class FormExecutor {
           current.element.querySelector('input[aria-invalid="true"],textarea[aria-invalid="true"]') ||
           current.members.some(member => member.matches('input:invalid,textarea:invalid,select:invalid'))
         )) return false
+        if (generic && selectedLabels.length && regionSource(action)) {
+          const path = Array.isArray(action.value) ? action.value : regionSegments(action.value)
+          return sameRegion(raw, path) || (selectedLabels.length > 1 && sameRegion(raw, selectedLabels))
+        }
         if (generic && selectedLabels.length > 1 && current.element.matches('.el-cascader')) {
           return normalized(raw) === normalized(selectedLabels.join(' / '))
         }
@@ -587,7 +607,8 @@ export class FormExecutor {
 
   private clickOption(binding: FieldBinding, choice: PageOption, signal?: AbortSignal) {
     const option = binding.options.get(choice.id)
-    if (!option || !option.isConnected || !visible(option) || (option.getAttribute('role') !== 'option' && !option.matches(this.adapter.optionSelector)) ||
+    const yearCell = binding.field.evidence?.controlSignals.includes('calendar_year') && option?.matches('.el-year-table td.available:not(.disabled) a.cell:not([href])')
+    if (!option || !option.isConnected || !visible(option) || (!yearCell && option.getAttribute('role') !== 'option' && !option.matches(this.adapter.optionSelector)) ||
       option.getAttribute('type') === 'submit' || option.tagName === 'BUTTON' && (option as HTMLButtonElement).type === 'submit' ||
       dangerousButton.test(choice.label)) throw new Error('unsafe_option')
     checkCancelled(signal)
@@ -669,6 +690,8 @@ export class FormExecutor {
     let stableSince = 0
     let lastMenu: Element | undefined
     let ambiguous = false
+    const year = yearOnlyField(binding.field, action?.source.path)
+    const byKind = pendingEducationKind(binding.field) && /^education\[\]\.(level|studyMode)$/.test(action?.source.path || '')
     const observe = () => {
       if (input && !input.isConnected || !element.isConnected) throw new Error('binding_changed')
       const popup = menu()
@@ -684,17 +707,56 @@ export class FormExecutor {
         signature = next
         lastMenu = popup
       }
-      const match = genericOption(options, target, action?.source.path, action?.selectionContext?.educationLevel)
+      let path = action?.source.path
+      let wanted = target
+      if (byKind && action) {
+        const kind = educationKind(options)
+        ambiguous = kind === 'ambiguous'
+        if (!kind || kind === 'ambiguous') return false
+        if (kind === 'education[].level') wanted = action.selectionContext?.educationLevel || (path === kind ? target : '')
+        else if (kind !== path) return false
+        path = kind
+      }
+      const match = genericOption(options, wanted, path, action?.selectionContext?.educationLevel)
       ambiguous = match.strategy === 'ambiguous'
       if (!match.option || Date.now() - stableSince < 160) return false
+      if (byKind && path) this.step(action, path === 'education[].level' ? 'education_level_options' : 'study_mode_options')
       this.step(action, match.strategy)
       return { popup, choice: match.option }
     }
     if (input && (!visible(input) || forbiddenControl(input, binding.field.label)) || !target.trim()) throw new Error('unsafe_option')
-    if (!menu()) element.click()
+    if (!menu()) {
+      if (year && element.matches('.el-date-editor,.ant-picker')) element.querySelector<HTMLInputElement>('input')?.focus()
+      if (!menu()) element.click()
+    }
     this.step(action, 'open_picker')
     checkCancelled(signal)
     let match = await waitFor(element, observe, 400, signal)
+    if (!match && year && lastMenu && !before.has(lastMenu) && /^\d{4}$/.test(target)) {
+      // 年面板每次只显示一组年份，只点当前面板已知的翻页箭头并验证年代确实发生变化。
+      const panel = lastMenu
+      const years = () => Array.from(panel.querySelectorAll('.el-year-table td.available a.cell,.ant-picker-year-panel .ant-picker-cell-in-view'))
+        .filter(visible).map(cell => cell.textContent?.trim() || '').filter(text => /^\d{4}年?$/.test(text)).map(text => parseInt(text, 10))
+      for (let turn = 0; turn < 12 && panel === menu(); turn++) {
+        const shown = years()
+        if (!shown.length || shown.includes(+target)) break
+        const back = +target < Math.min(...shown)
+        const arrows = Array.from(panel.querySelectorAll<HTMLElement>(back ?
+          '.el-date-picker__prev-btn.el-icon-d-arrow-left,.ant-picker-header-super-prev-btn' :
+          '.el-date-picker__next-btn.el-icon-d-arrow-right,.ant-picker-header-super-next-btn')).filter(visible)
+        const arrow = arrows[0]
+        if (arrows.length !== 1 || controlDisabled(arrow) || arrow.matches('[form],[formaction],[type="submit"],a,[type="reset"]') ||
+          arrow.closest('form') && arrow.matches('button:not([type="button"])') || dangerousButton.test(arrow.textContent || '')) break
+        checkCancelled(signal)
+        arrow.click()
+        this.step(action, back ? 'previous_decade' : 'next_decade')
+        if (!await waitFor(element, () => {
+          const next = years()
+          return panel === menu() && next.length === shown.length && (back ? next[0] < shown[0] : next[0] > shown[0])
+        }, 800, signal)) throw new Error('option_not_found')
+      }
+      match = await waitFor(element, observe, 500, signal)
+    }
     // 学校和专业选择器有时把检索框放在新开的弹层，而触发器本身是只读输入框。
     let search = input
     if (!match && !input && lastMenu && !before.has(lastMenu) && lastMenu.matches(this.adapter.popupSelector)) {
@@ -702,16 +764,16 @@ export class FormExecutor {
         .filter(node => visible(node) && !node.readOnly && !controlDisabled(node) && !forbiddenControl(node) && !node.value)
       if (searches.length === 1 && !lastMenu.querySelector('form,textarea,select,input[type="password"],input[type="file"]')) search = searches[0]
     }
-    if (!match && search && !ambiguous) {
+    if (!match && search && !ambiguous && !(year && lastMenu?.querySelector('.el-year-table,.ant-picker-year-panel')) && !(byKind && lastMenu)) {
       this.step(action, search === input ? 'search' : 'search_in_popup')
       stableSince = 0
       nativeWrite(search, target, false, false)
       match = await waitFor(element, observe, 3200, signal)
-    } else if (!match && !input) {
+    } else if (!match && (!input || byKind || year)) {
       match = await waitFor(element, observe, 2600, signal)
     }
     // 保留已接入的受限候选 ID 决策。请求期间若选项重排，旧 ID 必须作废。
-    if (!match && !search && !ambiguous && this.popupDecision && lastMenu && lastMenu === menu() && !binding.field.sensitive &&
+    if (!match && !year && !search && !ambiguous && this.popupDecision && lastMenu && lastMenu === menu() && !binding.field.sensitive &&
         !strictGenericChoice(action?.source.path) && stableSince && Date.now() - stableSince >= 160) {
       const options = this.capture.popupOptions(binding, lastMenu)
       if (options.length && new Set(options.map(item => normalized(item.label))).size === options.length) {
@@ -732,12 +794,86 @@ export class FormExecutor {
       input?.blur()
       return match.choice.label
     }
-    if (ambiguous || !allowCustom || !input) throw new Error(ambiguous ? 'ambiguous_option' : lastMenu ? 'option_not_found' : 'popup_unavailable')
+    if (ambiguous || byKind || year || !allowCustom || !input) throw new Error(ambiguous ? 'ambiguous_option' : lastMenu ? 'option_not_found' : 'popup_unavailable')
     input.blur()
     const popup = menu()
     if (popup) await this.closeMenu(binding, popup, signal)
     this.step(action, 'explicit_custom_input')
     return target
+  }
+
+  /** 同时支持多列级联、原地替换列表、带全路径的检索列表。每一级等到新列表稳定后才点击。 */
+  private async selectRegion(binding: FieldBinding, parts: string[], before: Set<Element>, signal?: AbortSignal, action?: FillAction) {
+    const { element } = binding
+    const input = writableSearchInput(element)
+    const tree = element.getRootNode() as Document | ShadowRoot
+    const menu = () => {
+      const id = element.getAttribute('aria-controls') || input?.getAttribute('aria-controls')
+      if (id) {
+        const declared = tree.getElementById(id)
+        if (!declared || !popupOpen(declared)) return undefined
+        const outer = declared.closest('.ant-cascader-dropdown,.ant-select-dropdown,.el-cascader__dropdown')
+        return outer && popupOpen(outer) ? outer : declared
+      }
+      return ownedPopup(element, before, this.adapter.popupSelector)
+    }
+    if (!menu()) element.click()
+    this.step(action, 'open_region')
+    const selected: string[] = []
+    let previous: Element | undefined
+    let previousSignature = ''
+    for (let index = 0; index < parts.length; index++) {
+      let stableSince = 0
+      let last: Element | undefined
+      let signature = ''
+      let duplicate = false
+      let searched = false
+      const started = Date.now()
+      const pick = await waitFor(element, () => {
+        if (!element.isConnected) throw new Error('binding_changed')
+        const popup = menu()
+        if (!popup || popup.contains(element) || popup.closest('[aria-busy="true"]') || popup.querySelector('[aria-busy="true"]')) {
+          stableSince = 0
+          return false
+        }
+        const columns = Array.from(popup.querySelectorAll('.el-cascader-menu,.ant-cascader-menu,[role="listbox"]'))
+          .filter(column => visible(column) && !column.parentElement?.closest('.el-cascader-menu,.ant-cascader-menu'))
+        const column = columns.length > 1 ? columns[index] : columns[0] || popup
+        if (!column) return false
+        const options = this.capture.popupOptions(binding, column)
+        const next = JSON.stringify(options.map(option => [option.label, option.value]))
+        if (previous === column && previousSignature === next) return false
+        if (column !== last || next !== signature || !stableSince) {
+          last = column
+          signature = next
+          stableSince = Date.now()
+          this.step(action, `region_column_${index + 1}`, options.length)
+        }
+        const result = addressChoice(options, parts, index)
+        duplicate = result.ambiguous
+        if (!result.choice && !duplicate && !searched && index === 0 && Date.now() - started >= 500 &&
+          input && input.isConnected && visible(input) && !forbiddenControl(input) && !columns.length && !isCascaderPopup(popup)) {
+          checkCancelled(signal)
+          searched = true
+          this.step(action, 'region_search')
+          nativeWrite(input, parts[parts.length - 1], false, false)
+          stableSince = 0
+        }
+        if (!result.choice || Date.now() - stableSince < 160) return false
+        return { popup, column, choice: result.choice, end: result.end }
+      }, 3200, signal)
+      if (!pick) throw new Error(duplicate ? 'ambiguous_option' : last ? 'option_not_found' : 'popup_unavailable')
+      previous = pick.column
+      previousSignature = signature
+      selected.push(pick.choice.label)
+      if (pick.end === parts.length - 1) {
+        await this.commitChoice(binding, pick.popup, before, pick.choice, action, signal)
+        if (menu()) throw new Error('option_not_committed')
+        return selected
+      }
+      this.clickOption(binding, pick.choice, signal)
+    }
+    throw new Error('option_not_found')
   }
 
   private async selectCustom(binding: FieldBinding, value: string | string[], signal?: AbortSignal, candidate: CandidateMatcher = localOption, action?: FillAction): Promise<string[]> {
@@ -752,7 +888,8 @@ export class FormExecutor {
     checkCancelled(signal)
     const beforeDialogs = new Set(Array.from(tree.querySelectorAll('dialog[open],[role="dialog"]')).filter(visible))
     const beforePopups = new Set(Array.from(tree.querySelectorAll(this.adapter.popupSelector)).filter(popupOpen))
-    const parts = Array.isArray(value) ? value : binding.field.controlType === 'cascade' ? value.split(/\s*[/／]\s*/) : [value]
+    const address = generic && regionSource(action)
+    const parts = Array.isArray(value) ? value : address ? regionSegments(value) : binding.field.controlType === 'cascade' ? value.split(/\s*[/／]\s*/) : [value]
     let popup: Element | undefined
     let popupAfterTyping: Element | undefined
     const selectedLabels: string[] = []
@@ -779,6 +916,7 @@ export class FormExecutor {
         selectedLabels.push(await this.selectCascaderSuggestion(binding, search, searchParts, beforePopups, signal, action))
         return selectedLabels
       }
+      if (address && parts.length) return await this.selectRegion(binding, parts, beforePopups, signal, action)
       if (generic && ['search_select', 'popup'].includes(binding.field.controlType) && parts.length === 1 && candidate === localOption &&
         (element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector) || element.tagName === 'INPUT')) {
         const input = writableSearchInput(element)

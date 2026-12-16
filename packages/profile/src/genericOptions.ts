@@ -19,9 +19,24 @@ const yesNo = [['是', '有', '具备', 'yes', 'true'], ['否', '无', '没有',
 const dictionaryPaths = new Set(['education[].school', 'education[].major', 'derived.highestSchool', 'derived.highestMajor'])
 const rankingPaths = new Set(['education[].majorRanking', 'education[].classRanking'])
 
+/** 学历类型在不同站点分别指学历层次或学习形式。只按选项文案消歧，不使用内部代码推断。 */
+export function educationKind(options: readonly PageOption[]) {
+  const names = options.filter(option => !isPlaceholderOption(option)).map(option => clean(option.label))
+  const level = names.some(name => levels.some(group => group.some(item => clean(item) === name)) || /^(?:高中|中专|研究生)$/.test(name))
+  const mode = names.some(name => /全日制|统招|自考|成人教育|函授|脱产|full-?time|part-?time/.test(name))
+  if (level && mode) return 'ambiguous'
+  return level ? 'education[].level' : mode ? 'education[].studyMode' : undefined
+}
+
+/** 单选弹层在点击后才有值域，允许用本条已确认的学历层次作为另一种解释。 */
+export function pendingEducationKind(field: Pick<FieldSnapshot, 'controlType' | 'label'> & Partial<Pick<FieldSnapshot, 'options'>>) {
+  return ['search_select', 'popup'].includes(field.controlType) && !field.options?.length && field.label.replace(/[\s*：:]/g, '') === '学历类型'
+}
+
 /** 学历、排名、字典及身份类选项必须有确定证据，不能由模型把相近值补成事实。 */
 export function strictGenericChoice(path = ''): boolean {
   return dictionaryPaths.has(path) || rankingPaths.has(path) || Object.hasOwn(aliases, path) ||
+    /^(?:basic\.(?:currentLocation|nativePlace)|education\[\]\.schoolLocation)(?:\.(?:province|city|district))?$/.test(path) ||
     ['education[].gpa', 'basic.ethnicity', 'basic.idNumber', 'basic.phone', 'basic.email'].includes(path)
 }
 
@@ -52,11 +67,18 @@ export function genericOption(options: readonly PageOption[], value: string, pat
   const matches = (option: PageOption, key: string) => clean(option.label) === key || clean(option.value) === key
   const exact = usable.filter(option => matches(option, target))
   if (exact.length) return unique(exact, 'exact')
+  if (/^\d{4}$/.test(target) && /\.(?:start|end|birthDate|highestGraduation|date|issuedAt|validUntil|publishedAt|registrationDate)$/.test(path)) {
+    return unique(usable.filter(option => clean(option.label) === target + '年'), 'alias')
+  }
   if (path === 'education[].studyLength' && /^\d+(?:\.\d+)?年?$/.test(target)) {
     return unique(usable.filter(option => clean(option.label).replace(/年$/, '') === target.replace(/年$/, '')), 'alias')
   }
   if (['basic.currentLocation.city', 'basic.nativePlace.city', 'education[].schoolLocation.city'].includes(path)) {
     return unique(usable.filter(option => clean(option.label).replace(/市$/, '') === target.replace(/市$/, '')), 'alias')
+  }
+  if (['basic.currentLocation.province', 'basic.nativePlace.province', 'education[].schoolLocation.province'].includes(path)) {
+    const base = (name: string) => name.replace(/(?:省|市|壮族自治区|维吾尔自治区|回族自治区|特别行政区|自治区)$/, '')
+    return unique(usable.filter(option => base(clean(option.label)) === target || clean(option.label) === base(target)), 'alias')
   }
   if (rankingPaths.has(path)) {
     const bucket = matchRankingBucket(value, usable.map(option => option.label))
@@ -73,5 +95,9 @@ export function genericOption(options: readonly PageOption[], value: string, pat
   // 目标明确包含统招性质时，可以回答粒度更粗的全日制/非全日制题。
   if (path === 'education[].studyMode' && /^(全日制(非)?统招|(非)?统招全日制)$/.test(target) &&
     !usable.some(option => alternatives.some(key => matches(option, key)))) alternatives.push('全日制')
+  if (path === 'education[].studyMode' && !usable.some(option => alternatives.some(key => matches(option, key)))) {
+    if (/^(全日制统招|统招全日制|全日制统分统招)$/.test(target)) alternatives.push('统招')
+    if (/^(全日制非统招|非统招全日制)$/.test(target)) alternatives.push('非统招')
+  }
   return unique(usable.filter(option => alternatives.some(key => matches(option, key))), 'alias')
 }

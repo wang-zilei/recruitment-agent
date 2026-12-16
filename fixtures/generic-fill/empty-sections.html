@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>简历编辑 · 脱敏表单</title>
+<form>
+  <label>姓名<input></label>
+  <label>邮箱<input></label>
+  <label>毕业年份<input maxlength="4"></label>
+  <button type="button" role="combobox" aria-label="现居地址" aria-controls="region" data-selected-label="">请选择</button>
+  <button type="submit">提交申请</button>
+</form>
+<div class="education">
+  <div class="header"><h4>教育背景</h4><button id="add" aria-label="新增教育经历">＋</button></div>
+  <div id="rows"></div>
+</div>
+<section>
+  <header><h3>项目经历</h3><span role="button" id="create">新增</span></header>
+  <div id="project"></div>
+</section>
+<template id="school">
+  <div class="record">
+    <label>毕业学校<input></label>
+    <label>学历类型<select><option value="">请选择</option><option value="B">大学本科</option><option value="M">硕士研究生</option></select></label>
+    <label>入学时间<input type="month"></label>
+    <label>毕业年份<input placeholder="YYYY"></label>
+  </div>
+</template>
+<script>
+  const counts = { schools: 0, projects: 0, forbidden: 0, region: [] }
+  window.counts = counts
+  document.querySelector('form').onsubmit = event => { event.preventDefault(); counts.forbidden++ }
+  document.querySelector('#add').onclick = () => {
+    counts.schools++
+    setTimeout(() => document.querySelector('#rows').append(document.querySelector('#school').content.cloneNode(true)), 250)
+  }
+  document.querySelector('#create').onclick = event => {
+    counts.projects++
+    event.target.remove()
+    document.querySelector('#project').innerHTML = '<label>项目名称<input></label><label>项目角色<input></label>'
+  }
+  const trigger = document.querySelector('[role="combobox"]')
+  trigger.onclick = () => {
+    const panel = document.createElement('div')
+    panel.id = 'region'
+    panel.className = 'ant-cascader-dropdown'
+    document.body.append(panel)
+    function column(options, onPick) {
+      const list = document.createElement('ul')
+      list.className = 'ant-cascader-menu'
+      panel.append(list)
+      for (const name of options) {
+        const node = document.createElement('li')
+        node.className = 'ant-cascader-menu-item'
+        node.textContent = name
+        node.onclick = () => { counts.region.push(name); onPick(name) }
+        list.append(node)
+      }
+    }
+    column(['江苏省', '上海'], province => {
+      if (province !== '上海') { counts.forbidden++; return }
+      panel.setAttribute('aria-busy', 'true')
+      setTimeout(() => {
+        panel.removeAttribute('aria-busy')
+        column(['浦东新区', '黄浦区'], district => {
+          if (district !== '浦东新区') counts.forbidden++
+          trigger.dataset.selectedLabel = trigger.textContent = province + ' - ' + district
+          panel.remove()
+        })
+      }, 600)
+    })
+  }
+</script>

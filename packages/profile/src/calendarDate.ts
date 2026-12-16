@@ -1,4 +1,12 @@
 /** Normalize calendar facts and project them to a verified destination precision. */
+import type { FieldSnapshot } from '@recruitment/contracts'
+
+/** 仅在日期资料路径上截取年份。禁止把证件、编号或工作年限当作日期。 */
+export function yearOnlyField(field: FieldSnapshot, path?: string | null): boolean {
+  return !!path && /\.(?:start|end|birthDate|highestGraduation|date|issuedAt|validUntil|publishedAt|registrationDate)$/.test(path) &&
+    (field.evidence?.controlSignals.includes('calendar_year') || /^yyyy年?$/i.test(field.placeholder.trim()) ||
+      /(?:年份|年度|入学年|毕业年|出生年|开始年|结束年)$/.test(field.label.trim()) && !['date', 'month'].includes(field.controlType))
+}
 export function parseCalendarDate(value: string): { year: string; month: string; day: string } | null {
   const text = value.trim()
   const match = /^(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?$/.exec(text)

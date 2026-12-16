@@ -1,7 +1,8 @@
 /** 文件作用：标准资料模型，定义字段目录、重复记录和本地资料读取方法。 */
 import { profileSchema, type FillAction, type FieldSnapshot, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 export { planRecordStructure } from './recordPlan'
-export { genericChoiceValue, genericOption, strictGenericChoice } from './genericOptions'
+import { educationKind, pendingEducationKind } from './genericOptions'
+export { educationKind, pendingEducationKind, genericChoiceValue, genericOption, strictGenericChoice } from './genericOptions'
 export { absenceLabels, hasPotentialRecords, presenceFieldKeys, profileRowsForGroup, recordGateKey, resolvePresenceFact } from './presence'
 export { CONFIDENCE_THRESHOLD, MIN_FUZZY_TARGET_LENGTH, RUNNER_UP_MARGIN, isOptionMatch, isOpaqueTarget, isPlaceholderOption, matchOption, matchRankingBucket, normalizeOptionText, scoreOptionText } from './optionMatch'
 export type { OptionMatch, OptionMatchFailure, RankingBucketMatch } from './optionMatch'
@@ -12,7 +13,7 @@ export type { Profile, Resume, RepeatableKey } from '@recruitment/contracts'
 import { presenceFieldKeys, resolvePresenceFact } from './presence'
 import { scoreOptionText } from './optionMatch'
 
-export { parseCalendarDate, projectCalendarDate } from './calendarDate'
+export { parseCalendarDate, projectCalendarDate, yearOnlyField } from './calendarDate'
 
 export function emptyProfile(): Profile {
   return profileSchema.parse({ basic: { nativePlace: {}, currentLocation: {} }, education: [], work: [], internships: [], projects: [], campusActivities: [], papers: [], patents: [], certificates: [], languages: [], portfolio: [], awards: [], confirmedAbsences: [] })
@@ -211,7 +212,7 @@ const reusableMappings = new Set([
 ])
 
 /** 优先采用站点规则和标准目录，其次按分组检索可复用的精确标签，最后才允许模糊匹配。 */
-export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'>, group?: string | null, rules: FormMappingRule[] = platformFieldMappings): { path: string | null; reason: string; tier?: 'tenant_exact' | 'platform_exact' | 'global_exact' | 'fuzzy'; score?: number; margin?: number; runnerUpLabel?: string | null } {
+export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<FieldSnapshot, 'label' | 'ariaLabel' | 'name' | 'controlType'> & Partial<Pick<FieldSnapshot, 'options'>>, group?: string | null, rules: FormMappingRule[] = platformFieldMappings): { path: string | null; reason: string; tier?: 'tenant_exact' | 'platform_exact' | 'global_exact' | 'fuzzy'; score?: number; margin?: number; runnerUpLabel?: string | null } {
   let pathname = ''
   try { pathname = new URL(page.url).pathname } catch { return { path: null, reason: 'invalid_page' } }
   const matches = rules.filter(rule => {
@@ -226,6 +227,32 @@ export function resolveFormMapping(page: PageSnapshot['page'], field: Pick<Field
     return { path: paths.length === 1 ? paths[0] : null, reason: paths.length === 1 ? `mapping:${applicable.map(rule => `${rule.id}@${rule.revision}`).join(',')}` : 'mapping_conflict', ...(paths.length === 1 ? { tier: tenant.length ? 'tenant_exact' as const : 'platform_exact' as const } : {}) }
   }
   const matched = matchProfileFieldDetailed(field, group)
+  if (page.platform === 'generic' && !applicationAnswerRequired(field)) {
+    const name = normalizeFieldLabel(field.label)
+    const shared = (path: string, rule: string) => ({ path, reason: `shared:${rule}@1`, tier: 'global_exact' as const, score: 1, margin: 1 })
+    if (group === 'education' && name === '学历类型') {
+      const kind = educationKind(field.options || [])
+      if (kind === 'ambiguous') return { path: null, reason: 'mapping_conflict' }
+      if (kind) return shared(kind, 'education-kind-options')
+      if (pendingEducationKind(field)) return shared('education[].studyMode', 'education-kind-popup')
+      return { path: null, reason: 'education_kind_unknown' }
+    }
+    if (group === 'education' && /^(?:入学年(?:份|度)?|入学年月|enrollmentyear)$/.test(name)) return shared('education[].start', 'enrollment-year')
+    if (group === 'education' && /^(?:毕业年(?:份|度)?|毕业年月|graduationyear)$/.test(name)) return shared('education[].end', 'graduation-year')
+    if (group && /^(?:education|work|internships|projects|campusActivities)$/.test(group) && /^(?:开始|结束)年(?:份|度)?$/.test(name)) {
+      return shared(`${group}[].${name.startsWith('开始') ? 'start' : 'end'}`, 'record-year')
+    }
+    if (group === 'awards' && /^获奖年(?:份|度)?$/.test(name)) return shared('awards[].date', 'award-year')
+    if (group === 'certificates' && /^(?:取得|颁发|获证)年(?:份|度)?$/.test(name)) return shared('certificates[].issuedAt', 'certificate-year')
+    if (!group || group === 'basic') {
+      if (/^(?:出生年(?:份|度)?|birthyear)$/.test(name)) return shared('basic.birthDate', 'birth-year')
+      if (/^(?:毕业年|毕业年度|graduationyear)$/.test(name)) return shared('derived.highestGraduation', 'graduation-year')
+      if (/^(?:现居地址|现居住地址|当前居住地址|现居地区|目前所在地|现所在地|当前所在地|居住地区)$/.test(name) &&
+        ['cascade', 'search_select', 'popup'].includes(field.controlType)) return shared('basic.currentLocation', 'residence-picker')
+    }
+    if (group === 'education' && /^(?:学校地址|院校地址|学校所在地区|校区所在地|校区地址)$/.test(name) &&
+      ['cascade', 'search_select', 'popup'].includes(field.controlType)) return shared('education[].schoolLocation', 'school-region-picker')
+  }
   if (page.platform === 'generic' && matched?.tier !== 'exact' && !applicationAnswerRequired(field)) {
     const owner = group || 'basic'
     const reuse = rules.filter(rule => reusableMappings.has(rule.id) && !rule.hostname && !rule.pathname && !rule.allowCrossGroup &&

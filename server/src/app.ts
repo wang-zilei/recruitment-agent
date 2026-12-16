@@ -186,13 +186,21 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     try {
       const rules = analyze(snapshot)
       const mappedBefore = rules.fields.filter(field => field.canonicalPath).length
-      const reused = unknownFormFallback && skipModel ? reuseGenericMappings(snapshot, rules, saved.snapshot, saved.pageModel) : 0
+      const reused = unknownFormFallback ? reuseGenericMappings(snapshot, rules, saved.snapshot, saved.pageModel) : 0
       const unknown = new Set(rules.fields.filter(item => !item.canonicalPath).map(item => item.fieldId))
-      const eligible = snapshot.fields.some(field => unknown.has(field.fieldId) && field.editable && !field.semanticRole && !prohibited(field))
+      // 新增记录时只补充首次出现或值域发生变化的未知字段，保留已经验证过的映射。
+      const prior = new Map(saved.snapshot?.page.platform === 'generic' ? saved.snapshot.fields.map(field => [field.fieldId, field]) : [])
+      const pending = new Set(snapshot.fields.filter(field => {
+        if (!unknown.has(field.fieldId) || !field.editable || field.semanticRole || prohibited(field)) return false
+        const old = prior.get(field.fieldId)
+        return !old?.editable || old.label !== field.label || old.placeholder !== field.placeholder || old.sectionId !== field.sectionId ||
+          old.controlType !== field.controlType || JSON.stringify(old.options) !== JSON.stringify(field.options)
+      }).map(field => field.fieldId))
+      const eligible = pending.size > 0
       const skipReason = !unknownFormFallback ? 'disabled' : skipModel ? 'replan' : !eligible ? 'no_eligible_fields' : undefined
       // 状态仅属于本次请求。跳过模型时不能沿用上一轮（或另一会话）的成功记录。
       const supplement = gateway.configured && !skipReason ? new ModelGateway(modelOptions) : undefined
-      const model = pageModelSchema.parse(supplement ? await supplement.supplement(snapshot, rules) : rules)
+      const model = pageModelSchema.parse(supplement ? await supplement.supplement(snapshot, rules, pending) : rules)
       saved.snapshot = snapshot; saved.pageModel = model
       if (gateway.configured) {
         const mappedAfter = model.fields.filter(field => field.canonicalPath).length

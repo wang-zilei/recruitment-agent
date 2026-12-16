@@ -48,7 +48,11 @@ export function planRecordStructure(snapshot: PageSnapshot, profile: Profile): P
         manualFields.push({ fieldId: gate.fieldId, reason: 'missing_experience_declaration' })
       }
     }
+    if (snapshot.page.platform === 'generic' && key && profile.confirmedAbsences.includes(key)) continue
     if (group.addButtonId) for (let index = group.recordCount; index < rows.length; index++) {
+      // 空白简历条目不能触发页面副作用，也不能跳过它后错用下一条资料。
+      if (snapshot.page.platform === 'generic' && !Object.entries(rows[index]).some(([name, value]) =>
+        name !== 'id' && typeof value === 'string' && !!value.trim())) break
       actions.push({ actionId: `add:${group.groupId}:${index}`, fieldId: group.addButtonId, type: 'add_record', value: '', source: { type: 'rule' }, confidence: 1, groupId: group.groupId, recordIndex: index, afterRecordIndex: index - 1, waitFor: 'record_count' })
     }
   }
