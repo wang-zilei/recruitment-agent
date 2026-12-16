@@ -459,7 +459,12 @@
     const yearCell = target.closest('[data-picker-year]')
     if (yearCell) {
       const pickerState = pickerStateOf()
-      if (pickerState) { pickerState.year = Number(yearCell.getAttribute('data-picker-year')); pickerState.view = 'date'; renderPicker(pickerState) }
+      if (pickerState) {
+        pickerState.year = Number(yearCell.getAttribute('data-picker-year'))
+        const currentDecade = Math.floor(new Date().getFullYear() / 10) * 10
+        pickerState.view = Math.floor(pickerState.year / 10) * 10 === currentDecade ? 'date' : 'month'
+        renderPicker(pickerState)
+      }
       return
     }
     const monthCell = target.closest('[data-picker-month]')

@@ -1076,13 +1076,13 @@ Web 已移除独立“经历声明”导航、整个区块、专用样式及任�
 5. 固定参数验收期间未重启共享 4318 服务，任务登记为 `offline_cached_plan`；页面填写和逐字段回读均在真实页完成，在线任务登记需在共享服务重启后复验。
 6. 合并后主分支回归通过：331/331 测试、类型检查、三端构建、40 个 JSON 文件校验，扩展打包版本 `0.2.27`。
 
-## 2026-12-16 小红书与网易泛化修复及真实页复验（扩展 0.2.29）
+## 2026-12-16 小红书与网易泛化修复及真实页本地填写复验（扩展 0.2.30）
 
-完成连续排名保守归并、可自定义 AutoComplete 先写后回读、多记录单文本框逐行严格回读三项修复。`packages/profile` 新增共享排名归并与逐行文本工具；自动验收报告补充 `mappingTier`、匹配分数、失败分层和原因码，便于直接从真实页报告核对。
+完成连续排名保守归并、可自定义 AutoComplete 先写后回读、多记录单文本框逐行严格回读三项修复，并与携程 `ctrip-ant4-v1`（0.2.29）合并后统一版本为 `0.2.30`。`packages/profile` 新增共享排名归并与逐行文本工具；自动验收报告补充 `mappingTier`、匹配分数、失败分层和原因码，便于直接从真实页报告核对。
 
-1. 全量校验：`npm run check` 通过；类型检查通过，342/342 测试通过，三端构建通过，40 个 JSON 文件校验通过；扩展版本为 `0.2.29`。
-2. 小红书真实页参数：`--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu-followup-cases.json --seed .local/xiaohongshu-followup.backup.json`；脱敏复验资料包含硕士 `前15%`、候选外自定义奖项名与名次、3 条 TEST GitHub 链接（其中 1 条来自项目链接）。
-3. 小红书真实页结果：扩展 `0.2.29`，识别 `site_xiaohongshu`；`filled 49 / failed 0 / manual 9`，必填未填 0，页面错误 0。两条成绩排名均 `filled/verified` 且 `mappingTier=normalized`（`前15% → TOP20%`）；自定义竞赛/奖项名称与获奖名次均 `filled/verified`；Github 链接 `filled/verified`。第二条奖项缺名次、时间和描述，保留 `missing_confirmed_fact`。
-4. 网易真实页参数：`--profile .local/auto-verify-profiles/netease --port 9342 --report .local/auto-verify-reports/netease-followup.json --seed .local/netease-followup.backup.json`；资料包含本科 `前10%` 与硕士 `前15%` 两条教育记录。
-5. 网易真实页结果：扩展 `0.2.29`，识别 `site_netease`；`filled 9 / failed 0 / manual 34`，页面错误 0，必填未填 11。已存在教育记录整组 `existing_record_preserved`；新增教育记录的 8 个字段全部 `filled/verified`，其中班级排名 `前15% → 前20%` 记 `mappingTier=normalized`。11 个必填未填来自已存在记录的 4 个空白必填、新增记录的「曾经休学/实验室」无来源、4 个游戏经历字段和简历上传。
-6. 安全边界：两站均未点击保存、提交、上传、删除或条款，未产生投递记录。真实页运行期间共享 4318 服务未重启，任务登记返回 `offline_cached_plan`；页面填写和逐字段回读均在真实页本地完成，在线任务登记需在共享服务重启后复验。
+1. 全量校验：`npm run check` 通过；类型检查通过，344/344 测试通过，三端构建通过，40 个 JSON 文件校验通过；扩展版本为 `0.2.30`。
+2. 小红书真实页本地填写参数：`--profile .local/auto-verify-profiles/xiaohongshu --port 9341 --report .local/auto-verify-reports/xiaohongshu-followup-cases.json --seed .local/xiaohongshu-followup.backup.json`；脱敏复验资料包含硕士 `前15%`、候选外自定义奖项名与名次、3 条 TEST GitHub 链接（其中 1 条来自项目链接）。
+3. 小红书真实页本地填写结果：扩展 `0.2.30`，识别 `site_xiaohongshu`；`filled 49 / failed 0 / manual 9`，必填未填 0，页面错误 0。两条成绩排名均 `filled/verified` 且 `mappingTier=normalized`（`前15% → TOP20%`）；自定义竞赛/奖项名称与获奖名次均 `filled/verified`；Github 链接 `filled/verified`。第二条奖项缺名次、时间和描述，保留 `missing_confirmed_fact`。
+4. 网易真实页本地填写参数：`--profile .local/auto-verify-profiles/netease --port 9342 --report .local/auto-verify-reports/netease-followup.json --seed .local/netease-followup.backup.json`；资料包含本科 `前10%` 与硕士 `前15%` 两条教育记录。
+5. 网易真实页本地填写结果：扩展 `0.2.30`，识别 `site_netease`；`filled 9 / failed 0 / manual 34`，页面错误 0，必填未填 11。已存在教育记录整组 `existing_record_preserved`；新增教育记录的 8 个字段全部 `filled/verified`，其中班级排名 `前15% → 前20%` 记 `mappingTier=normalized`。11 个必填未填来自已存在记录的 4 个空白必填、新增记录的「曾经休学/实验室」无来源、4 个游戏经历字段和简历上传。
+6. 安全与验收边界：两站均未点击保存、提交、上传、删除或条款，未产生投递记录。两站任务登记均返回 `offline_cached_plan`，按当前门禁只算本地填写验证；页面填写和逐字段回读均在真实页完成，在线 `closed` 会话需在共享服务重启后补验。

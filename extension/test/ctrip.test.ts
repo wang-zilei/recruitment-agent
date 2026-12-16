@@ -28,7 +28,7 @@ function blankFacts(): Profile {
     fullName: 'TEST_NAME',
     idType: '居民身份证',
     idNumber: 'TEST_ID_NUMBER',
-    phone: '13800000000',
+    phone: '+86 13800000000',
     email: 'test@example.invalid',
   })
   facts.education = [
@@ -46,8 +46,8 @@ function blankFacts(): Profile {
     id: 'INT_1', organization: 'TEST_COMPANY', role: 'TEST_ROLE', description: 'TEST_DUTY', start: '2022-07-01', end: '2022-09-30',
   })]
   facts.projects = [
-    projectSchema.parse({ id: 'PROJECT_1', name: 'TEST_PROJECT_1', responsibilities: 'TEST_RESP_1', description: 'TEST_DESC_1', start: '2022-03-01', end: '2022-08-31' }),
-    projectSchema.parse({ id: 'PROJECT_2', name: 'TEST_PROJECT_2', responsibilities: 'TEST_RESP_2', description: 'TEST_DESC_2', start: '2023-03-01', end: '2023-08-31' }),
+    projectSchema.parse({ id: 'PROJECT_1', name: 'TEST_PROJECT_1', role: 'TEST_PROJECT_ROLE_1', responsibilities: '1. TEST_RESP_1\n2. TEST_RESP_2', description: 'TEST_DESC_1', start: '2022-03-01', end: '2022-08-31' }),
+    projectSchema.parse({ id: 'PROJECT_2', name: 'TEST_PROJECT_2', role: 'TEST_PROJECT_ROLE_2', responsibilities: 'TEST_RESP_3\nTEST_RESP_4', description: 'TEST_DESC_2', start: '2023-03-01', end: '2023-08-31' }),
   ]
   facts.papers = [
     paperSchema.parse({ id: 'PAPER_1', title: 'TEST_PAPER_1', submissionChannel: 'CVPR', authorOrder: '第一作者', influenceFactor: '3.2' }),
@@ -131,6 +131,8 @@ test('携程已有值与已有记录保护，且按目标数只增不删', { ski
     ])
     assert.equal(output.actionIds.length, 0, '已有内容与空目标数不得产生覆盖或删除动作')
     assert.ok(output.manual.includes('ctrip:basic:0:name=existing_value_preserved'))
+    assert.ok(output.manual.includes('ctrip:basic:0:mobile=existing_value_preserved'))
+    assert.ok(output.manual.includes('ctrip:basic:0:email=existing_value_preserved'))
     assert.ok(output.manual.includes('ctrip:education:0:schoolName=existing_record_preserved'))
     assert.ok(output.manual.includes('ctrip:portfolio:0:file=file_metadata_local_only'))
   })
@@ -162,8 +164,8 @@ test('携程空白页按记录增栏并完成字段写入、联动和逐字段�
     assert.equal(state.basic.name, 'TEST_NAME')
     assert.equal(state.basic.idType, '身份证')
     assert.equal(state.basic.idNumber, 'TEST_ID_NUMBER')
-    assert.equal(state.basic.mobile, '', '手机号不自动写，保存时触发短信验证')
-    assert.equal(state.basic.email, '', '邮箱不自动写，保存时触发短信验证')
+    assert.equal(state.basic.mobile, '13800000000', '已确认手机号只写输入框，不点击保存或短信验证')
+    assert.equal(state.basic.email, 'test@example.invalid', '已确认邮箱只写输入框，不点击保存或短信验证')
     assert.equal(state.education.length, 2)
     assert.equal(state.education[0].schoolName, '北京大学')
     assert.equal(state.education[0].highestDegree, '本科')
@@ -175,7 +177,8 @@ test('携程空白页按记录增栏并完成字段写入、联动和逐字段�
     assert.equal(state.internships[0].companyName, 'TEST_COMPANY')
     assert.equal(state.internships[0].jobDuties, 'TEST_DUTY')
     assert.equal(state.projects.length, 2)
-    assert.equal(state.projects[0].duty, 'TEST_RESP_1')
+    assert.equal(state.projects[0].duty, 'TEST_PROJECT_ROLE_1', '携程项目职责写项目角色，不写多行本人职责')
+    assert.equal(state.projects[1].duty, 'TEST_PROJECT_ROLE_2')
     assert.equal(state.projects[1].projectDescription, 'TEST_DESC_2')
     assert.equal(state.papers.length, 2)
     assert.equal(state.papers[0].publicationChannel, '其他', 'CVPR 不在页面渠道中，回退其他')
@@ -191,13 +194,89 @@ test('携程空白页按记录增栏并完成字段写入、联动和逐字段�
     assert.equal(state.self.evaluation, 'TEST_SELF_EVALUATION')
 
     const manual = new Map(output.manual.map(item => [item.fieldId, item.reason]))
-    assert.equal(manual.get('ctrip:basic:0:mobile'), 'phone_verification_required')
-    assert.equal(manual.get('ctrip:basic:0:email'), 'phone_verification_required')
+    assert.equal(manual.get('ctrip:basic:0:mobile'), 'existing_value_preserved')
+    assert.equal(manual.get('ctrip:basic:0:email'), 'existing_value_preserved')
+    assert.equal(manual.get('ctrip:projects:0:duty'), 'existing_value_preserved')
+    assert.equal(manual.get('ctrip:projects:1:duty'), 'existing_value_preserved')
+    assert.ok(output.actions.some(item => item.fieldId === 'ctrip:projects:0:duty' && item.status === 'filled' && item.verified))
     assert.equal(manual.get('ctrip:papers:1:authorOrder'), 'page_option_not_found')
     assert.equal(manual.get('ctrip:portfolio:0:file'), 'file_metadata_local_only')
     assert.ok(output.actions.some(item => item.fieldId === 'ctrip:english:0:languageType' && item.status === 'filled' && item.verified))
     assert.ok(output.actions.some(item => item.fieldId === 'ctrip:english:0:languageLevel' && item.status === 'filled' && item.verified))
     assert.ok(output.actions.some(item => item.fieldId === 'ctrip:education:0:startDate' && item.status === 'filled' && item.verified))
+  })
+})
+
+test('携程项目职责按项目角色写入，保留已有记录且不回退职责文本', { skip }, async () => {
+  await withFixture('existing', async page => {
+    const facts = emptyProfile()
+    facts.projects = [
+      projectSchema.parse({ id: 'PROJECT_EXISTING_TARGET', name: 'TEST_IGNORED', role: 'TEST_ROLE_OVERWRITE', responsibilities: 'TEST_RESP_OVERWRITE', start: '2021-03-01', end: '2021-08-31' }),
+      projectSchema.parse({ id: 'PROJECT_ROLE', name: 'TEST_PROJECT_2', role: 'TEST_ROLE_MULTI', responsibilities: '1. TEST_RESP_A\n2. TEST_RESP_B', start: '2022-03-01', end: '2022-08-31' }),
+      projectSchema.parse({ id: 'PROJECT_RESP_ONLY', name: 'TEST_PROJECT_3', responsibilities: '1. TEST_RESP_C\n2. TEST_RESP_D', start: '2023-03-01', end: '2023-08-31' }),
+    ]
+    const output = await page.evaluate(async factsValue => {
+      const site = (window as unknown as { ctripFixture: { ctripSiteAdapter: typeof ctripSiteAdapter } }).ctripFixture.ctripSiteAdapter
+      const fixture = (window as unknown as { __ctripFixture: { state: { projects: Array<{ duty: string }> } } }).__ctripFixture
+      const clicks = (window as unknown as { __ctripClicks: Record<string, number> }).__ctripClicks
+      const signal = new AbortController().signal
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const plan = site.plan(site.capture(document), factsValue)
+        const add = plan.actions.find(action => action.type === 'add_record' && action.fieldId === 'ctrip:add:projects')
+        if (!add) break
+        await site.execute(document, add, signal)
+      }
+      let plan = site.plan(site.capture(document), factsValue)
+      const duty = plan.actions.find(action => action.fieldId === 'ctrip:projects:1:duty')!
+      const outcome = await site.execute(document, duty, signal)
+      plan = site.plan(site.capture(document), factsValue)
+      return {
+        outcome: `${outcome.status}/${outcome.reason}`,
+        duties: fixture.state.projects.map(project => project.duty),
+        manual: plan.manualFields.map(item => `${item.fieldId}=${item.reason}`),
+        clicks,
+      }
+    }, facts)
+    assert.equal(output.outcome, 'filled/verified')
+    assert.deepEqual(output.duties, ['TEST_DUTY', 'TEST_ROLE_MULTI', ''])
+    assert.ok(output.manual.includes('ctrip:projects:0:duty=existing_record_preserved'))
+    assert.ok(output.manual.includes('ctrip:projects:2:duty=missing_confirmed_fact'))
+    assert.equal(output.manual.some(item => item.endsWith('=unsupported_control')), false)
+    assert.deepEqual(output.clicks, { save: 0, cancel: 0, delete: 0, upload: 0, consent: 0, sms: 0 })
+  })
+})
+
+test('携程跨年代日期选年后继续选择月份并回读', { skip }, async () => {
+  await withFixture('blank', async page => {
+    const facts = emptyProfile()
+    facts.projects = [projectSchema.parse({ id: 'PROJECT_OLD', name: 'TEST_PROJECT_OLD', role: 'TEST_ROLE', start: '2012-12-31', end: '2000-02-29' })]
+    const output = await page.evaluate(async factsValue => {
+      const site = (window as unknown as { ctripFixture: { ctripSiteAdapter: typeof ctripSiteAdapter } }).ctripFixture.ctripSiteAdapter
+      const fixture = (window as unknown as { __ctripFixture: { state: { projects: Array<{ startDate: string; endDate: string }> } } }).__ctripFixture
+      const clicks = (window as unknown as { __ctripClicks: Record<string, number> }).__ctripClicks
+      const signal = new AbortController().signal
+      let plan = site.plan(site.capture(document), factsValue)
+      await site.execute(document, plan.actions.find(action => action.fieldId === 'ctrip:add:projects')!, signal)
+      const outcomes: string[] = []
+      for (const fieldId of ['ctrip:projects:0:startDate', 'ctrip:projects:0:endDate']) {
+        plan = site.plan(site.capture(document), factsValue)
+        const outcome = await site.execute(document, plan.actions.find(action => action.fieldId === fieldId)!, signal)
+        outcomes.push(`${fieldId}=${outcome.status}/${outcome.reason}`)
+      }
+      return {
+        outcomes,
+        dates: fixture.state.projects.map(project => [project.startDate, project.endDate]),
+        portals: document.querySelectorAll('.ant-select-dropdown,.ant-picker-dropdown').length,
+        clicks,
+      }
+    }, facts)
+    assert.deepEqual(output.outcomes, [
+      'ctrip:projects:0:startDate=filled/verified',
+      'ctrip:projects:0:endDate=filled/verified',
+    ])
+    assert.deepEqual(output.dates, [['2012-12-31', '2000-02-29']])
+    assert.equal(output.portals, 0)
+    assert.deepEqual(output.clicks, { save: 0, cancel: 0, delete: 0, upload: 0, consent: 0, sms: 0 })
   })
 })
 

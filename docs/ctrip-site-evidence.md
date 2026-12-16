@@ -41,7 +41,7 @@
 | 姓名 | `#basicInfo_name` | `input.value` | 标签“姓名” |
 | 证件号码 | `#basicInfo_idNumber` | `input.value` | 与证件类型共处 `.ant-input-group-wrapper` |
 | 手机号 | `#phoneNumber`，外层 `.phone-editing`、`.region` | `input.value` | 自定义国家码组件；另有一个国家码搜索输入，不能用普通 `input` 全量匹配 |
-| 邮箱 | `#basicInfo_email` | `input.value` | 修改后保存会进入短信验证 |
+| 邮箱 | `#basicInfo_email` | `input.value` | 输入阶段不触发保存；修改后仅在点击整页保存时进入短信验证 |
 | 教育字段 | `#basicInfo_recruitEducationList_<index>_<field>` | `input.value` / `textarea.value` | 学校组件例外，见下节 |
 | 实习字段 | `#basicInfo_recruitInternshipList_<index>_<field>` | `input.value` / `textarea.value` | 含 `companyName`、`positionName`、`startDate`、`endDate`、`jobDuties` |
 | 项目字段 | `#basicInfo_recruitProjectList_<index>_<field>` | `input.value` / `textarea.value` | 含 `projectName`、`duty`、`startDate`、`endDate`、`projectDescription` |
@@ -110,7 +110,7 @@
 | 校验失败态 | 必填字段为空时触发校验，或在整页提交时统一校验 | `.ant-form-item` 追加 `ant-form-item-with-help ant-form-item-has-error`，出现空的 `.ant-form-item-explain-error`；页面级失败才弹“请将全部必填项填写完整。”并滚动 | 以错误类判断，不能依赖错误文本 | 错误提示由整页提交触发；适配器不触发 | 单字段失败继续其他字段，不伪造成功 |
 | Ant Design 下拉展开态 | 点击 `.ant-select` | `body` 追加 `.ant-select-dropdown`，含 `.ant-select-item-option`；触发框 `aria-expanded=true` | 选择后读 `.ant-select-selection-item[title]` | `Escape` / 外部点击 / 选中后关闭 | 选项必须唯一匹配；失败时关闭面板 |
 | 学校无匹配态 | 学校下拉输入不存在的查询 | 只剩“未找到院校，添加学校全称”选项；点击内层 `div` 进入 `.school-selector-custom-panel` | 确认后由受控 Select 回读学校名 | 取消按钮或点击外部关闭 | 仅用 Web 学校值；不编造 |
-| 日期面板态 | 点击 `.ant-picker` | `body` 追加 `.ant-picker-dropdown`；年/月按钮切换年面板、月面板、日面板 | 选中后读 `.ant-picker-input input.value`，同时确认面板已关闭 | `Escape`、点击外部或选中日期关闭 | 每次选择后关闭；异常时兜底关闭 |
+| 日期面板态 | 点击 `.ant-picker` | `body` 追加 `.ant-picker-dropdown`；当前年代内选年直接回日面板，跨年代翻页后选年会先停在月面板，再选月进入日面板 | 选中后读 `.ant-picker-input input.value`，同时确认没有可见面板 | `Escape`、点击外部或选中日期关闭 | 兼容选年后的日/月两种面板；过滤离开动画节点；异常时兜底关闭 |
 | 英语成绩联动展开/收起 | 选择有子项的考试类型 | 追加 `englishAbility.languageLevel` 下拉；选择无子项类型时不渲染该字段 | 选择后读两个 `.ant-select-selection-item` | 同普通 Ant Design 下拉 | 先选考试类型，再选成绩；切换类型会清空旧成绩 |
 | 上传区态 | 页面初始即存在 | `.uploadArea .ant-upload` 与 `.cv-manualupload .ant-upload` 可见 | 不读文件内容 | 不打开系统文件选择框 | 上传、替换简历、删除附件全部禁止 |
 | 整页保存后态 | 源码确认：`updateReInfo` 返回 `201` 后返回上一页 | 现场未触发；保存失败时保留当前表单，验证码分支弹窗；成功后离开编辑页 | 真实页验收不保存，刷新回到服务端回显 | 短信验证码弹窗由保存触发 | 整页保存不由适配器执行 |
@@ -119,11 +119,14 @@
 
 1. 在新增空白语言记录中打开掌握程度下拉，通过真实鼠标事件选择“进阶”，`.ant-select-selection-item` 回读为“进阶”，`.ant-select-dropdown` 可见数量为 0。
 2. 在新增空白项目记录中打开开始日期，依次点击年份按钮、2020 年、月份按钮、3 月、1 日，`.ant-picker-input input.value` 回读为 `2020-03-01`，`.ant-picker-dropdown` 可见数量为 0。
-3. 上述操作没有产生 `updateReInfo` 请求；刷新后新增项目和语言记录均消失，页面回到初始服务端回显，证明页面无自动保存。
-4. 现场读取字典确认学校接口为 10,671 个不重名学校；下拉采用局部筛选和虚拟列表，不能用固定前 10 项直接匹配。
+3. 2026-12-16 续验确认：目标年份仍在当前年代（如 2022）时，选年直接回日面板；目标年份跨年代（如翻到 2010 年代选 2012）时，选年后先停在月面板，再选月份才出现日期格。旧实现只等待日面板，跨年代日期因此报 `date_day_cell_missing`。
+4. 真实页对 31 个日期执行写入和逐字段回读，覆盖 1999–2026、跨年代、月底和闰日，结果 31/31 `filled/verified`，可见日期面板残留 0。
+5. 上述操作没有产生 `updateReInfo` 请求；刷新后新增项目和语言记录均消失，页面回到初始服务端回显，证明页面无自动保存。
+6. 现场读取字典确认学校接口为 10,671 个不重名学校；下拉采用局部筛选和虚拟列表，不能用固定前 10 项直接匹配。
+7. 在未保存页面暂时清空手机号、邮箱并写入脱敏测试值，两项均回读成功；监听 `updateReInfo`、`addRecruitInfo`、`getAnalyseInfo` 请求均为 0，短信弹窗 0、页面错误 0，刷新后恢复账号原值。
 
 ## 未触发但源码已确认的状态
 
 1. 未点击整页“保存”、未打开短信验证码弹窗，也未触发保存成功后的返回上一页。
 2. 未点击删除、取消、简历导入、作品集上传或文件选择。
-3. 手机号/邮箱发生变化时进入 6 位短信验证码弹窗的分支来自源码模块 `46096` 的提交校验与 `ve` 弹窗组件；适配器据此把空手机号/邮箱列为人工原因，不触发该分支。
+3. 手机号/邮箱发生变化时进入 6 位短信验证码弹窗的分支来自源码模块 `46096` 的提交校验与 `ve` 弹窗组件；适配器只写空输入框，不点击整页保存，因此不触发该分支。
