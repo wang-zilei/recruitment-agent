@@ -169,7 +169,7 @@ export function App() {
       <div className="page-frame">
       {view === 'profiles' ? <>
         <section className="hero">
-          <div className="hero-copy"><p className="eyebrow">RECRUITMENT AGENT</p><h1>维护求职资料</h1><p className="hint">当前工作区有 {workspace.resumes.length} 份已确认简历、{drafts.length} 份本地草稿。未确认内容不会用于插件填写。</p></div>
+          <div className="hero-copy"><p className="eyebrow">FASTAPPLY</p><h1>维护求职资料</h1><p className="hint">当前工作区有 {workspace.resumes.length} 份已确认简历、{drafts.length} 份本地草稿。未确认内容不会用于插件填写。</p></div>
           <div className="hero-actions"><button className="button secondary" data-testid="import-resume" onClick={() => setDialog('import')}><FileUp size={16} />导入文件</button><button className="button primary" data-testid="new-resume" onClick={() => { setDialogName(''); setDialog('new') }}><Plus size={16} />新建简历</button></div>
         </section>
         <section className="workspace-overview card" aria-label="工作区摘要">

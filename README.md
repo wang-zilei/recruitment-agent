@@ -1,4 +1,4 @@
-# 简历小填填 · Recruitment Agent Demo
+# FastApply（简历小填填）Demo
 
 这是当前主项目。网页端管理已确认简历，服务端分析字段并生成批量计划，Chrome 插件在招聘表单本地执行并逐字段回读。
 
@@ -63,4 +63,4 @@ npm run test:feishu
 
 ## 目录
 
-`web/` 网页产品；`server/` 显式状态机与 API；`extension/` MV3 与执行器；`packages/contracts/` 跨端 Schema；`packages/profile/` 标准资料和字段目录；`fixtures/` 脱敏招聘页面；`scripts/` 启动、Schema 导出与浏览器验收。
+`web/` 网页产品；`server/` 显式状态机与 API；`extension/` MV3 与执行器；`packages/contracts/` 跨端 Schema；`packages/profile/` 标准资料和字段目录；`fixtures/` 脱敏招聘页面；`prototype/fastapply/` 前端交互原型；`scripts/` 启动、Schema 导出与浏览器验收。

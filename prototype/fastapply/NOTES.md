@@ -1,4 +1,6 @@
-# jobright-clone · 克隆笔记
+# FastApply（简历小填填）· 原型笔记
+
+产品英文名已确认为 **FastApply**，中文名沿用「简历小填填」。目录最早参考 Jobright 的岗位推荐与简历页时曾用名 `prototype/jobright-clone/`，现已更名为 `prototype/fastapply/`；下方保留 Jobright 原站记录作为参考来源，不再作为产品名称。
 
 ## 源信息
 - 原站 URL: https://jobright.ai/jobs/recommend?from=homepage
@@ -26,7 +28,7 @@ cd /Users/admin/Documents/ChatGPT/recruitment-agent
 python3 -m http.server 8123
 ```
 
-打开 `http://127.0.0.1:8123/prototype/jobright-clone/`。也可以直接打开 `index.html`，页面脚本已按非模块方式加载；从仓库根目录启动 HTTP 服务时可使用同一套 Logo 相对路径。
+打开 `http://127.0.0.1:8123/prototype/fastapply/`。也可以直接打开 `index.html`，页面脚本已按非模块方式加载；从仓库根目录启动 HTTP 服务时可使用同一套 Logo 相对路径。
 
 ## 改了什么（对照原版）
 - 侧栏只保留：推荐岗位、简历管理、秒投插件、设置。
