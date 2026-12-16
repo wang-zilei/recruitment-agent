@@ -362,12 +362,12 @@ function renderJobListCard(job) {
     <div class="job-list-copy">
       <h2 class="job-list-title" id="title-${job.id}">${escapeHTML(job.title)}</h2>
       <div class="job-list-company">
-        ${icon("building")}<span>${escapeHTML(job.company)}</span>
-        <i></i><span>${escapeHTML(job.companyType || "")}</span>
+        <span>${escapeHTML(job.company)}</span>
         <i></i><span>${escapeHTML(job.industry || "")}</span>
-        <span class="job-list-location">${icon("map-pin")}${escapeHTML(job.location || "")}</span>
+        <i></i><span class="job-list-location">${escapeHTML(job.location || "")}</span>
       </div>
     </div>
+    <span class="job-list-score" title="匹配度 ${job.score}"><b>${job.score}</b><i style="--s:${job.score}%"></i></span>
     <button class="job-list-bookmark ${saved ? "saved" : ""}" type="button" data-bookmark="${job.id}" aria-pressed="${saved}" aria-label="${saved ? "取消收藏" : "收藏岗位"}">${icon("bookmark")}</button>
   </article>`;
 }
@@ -382,8 +382,7 @@ function renderJobPreview(job) {
     <div class="embedded-job-dialog-body">
       <div class="job-detail-stack">
         <section class="job-detail-card job-overview-card">
-          <h3 class="detail-card-title">岗位信息</h3>
-          <div class="job-overview-head">
+                    <div class="job-overview-head">
             <div class="job-preview-company">
               ${renderCompanyLogo(job)}
               <div><strong>${escapeHTML(job.company)}</strong><span>${escapeHTML(job.companyDesc || job.industry || "")}</span></div>
@@ -391,11 +390,10 @@ function renderJobPreview(job) {
             <span class="embedded-posted">${escapeHTML(shortPosted(job.posted))}</span>
           </div>
           <h2 class="job-detail-title embedded-job-title">${escapeHTML(job.title)}</h2>
-          <div class="job-detail-company">${escapeHTML(job.company)} · ${escapeHTML(job.companyType || "")} · ${escapeHTML(job.industry || "")} · ${escapeHTML(job.location || "")}</div>
-          <div class="detail-tags">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
+                    <div class="detail-tags">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
           <div class="match-summary" style="--score:${job.score}" aria-label="岗位匹配度 ${job.score}%，公司信用分 ${job.credit}">
             <div class="mini-score-ring"><span>${job.score}</span></div>
-            <div class="match-summary-copy"><strong>${escapeHTML(job.scoreLabel)} · ${escapeHTML(job.stage)}</strong><p>匹配分综合当前简历的技能、经验和教育背景。</p></div>
+            <div class="match-summary-copy"><span>匹配度</span><strong>${escapeHTML(job.scoreLabel)} · ${escapeHTML(job.stage)}</strong></div>
             <div class="company-credit-chip"><span>公司信用分</span><strong>${job.credit}</strong></div>
           </div>
           <div class="detail-meta-grid">
@@ -415,10 +413,6 @@ function renderJobPreview(job) {
 
         <section class="job-detail-card company-intro-card">
           <h3 class="detail-card-title">公司介绍</h3>
-          <div class="company-intro-head">
-            ${renderCompanyLogo(job)}
-            <div><strong>${escapeHTML(job.company)}</strong><span>${escapeHTML(job.companyDesc || job.industry || "")}</span></div>
-          </div>
           <p class="company-intro-copy">${escapeHTML(job.companyDesc || job.industry || "")}企业，当前岗位来自${escapeHTML(job.source)}。</p>
           <div class="company-facts">
             <div><span>公司性质</span><strong>${escapeHTML(job.companyType || "")}</strong></div>
@@ -428,7 +422,6 @@ function renderJobPreview(job) {
           </div>
         </section>
 
-        <div class="job-preview-disclaimer">${icon("info")} 公司信用分与匹配度当前为原型示意值，正式口径待定义。</div>
       </div>
     </div>
 
@@ -611,8 +604,8 @@ function renderPlugin() {
 function renderSettings() {
   $("#app").innerHTML = `<div class="settings-page">
     <section class="settings-intro">
-      <span class="brand-mark"><svg class="brand-spark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkles"></use></svg><span>填</span></span>
-      <div><h2>简历小填填</h2><p>林知夏 · 个人工作区 · 免费版</p></div>
+      <span class="brand-mark"><img src="./assets/logo-j1.svg" alt="" width="40" height="40" /></span>
+      <div><h2>秒投</h2><p>林知夏 · 个人工作区 · 免费版</p></div>
     </section>
     <div class="settings-grid">
       <section class="settings-card">
@@ -763,7 +756,7 @@ function openAutofillModal(jobId = null) {
         <div class="field-preview-row"><strong>电子邮箱</strong><span>linzhixia@example.com</span><span class="field-status">已准备</span></div>
         <div class="field-preview-row"><strong>工作经历</strong><span>AI 产品经理 · 3 年经验</span><span class="field-status">已准备</span></div>
         <div class="field-preview-row"><strong>教育经历</strong><span>硕士 · 信息管理</span><span class="field-status">已准备</span></div>
-        <div class="field-preview-row"><strong>到岗时间</strong><span>页面选项需本人确认</span><span class="field-status" style="color:#a26700">需人工</span></div>
+        <div class="field-preview-row"><strong>到岗时间</strong><span>页面选项需本人确认</span><span class="field-status" style="color:#9a6b12">需人工</span></div>
       </div>
       <div class="safety-banner">${icon("shield")} 原型仅展示交互，不连接真实招聘页、不写入字段，也不会提交申请。</div>
       <div class="modal-actions"><button class="secondary-button" type="button" data-close-overlay>取消</button><button class="primary-button" type="button" data-action="start-fill">${icon("zap")} 开始填写（原型）</button></div>

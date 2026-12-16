@@ -1,5 +1,5 @@
 // 简历工作台原型：字段定义、简历数据与交互逻辑。
-// 抽屉、折叠、Toast 与滚动入场按 Motion Prompt #050 / #052 / #056 / #074 的节奏改写：
+// 抽屉、折叠、Toast 与滚动入场按 Motion Prompt #050 / #050 / #056 / #074 的节奏改写：
 // Motion Prompt · MIT License (c) 2026 Shohei Ohtaki · https://showheyohtaki.github.io/motion-prompt/
 
 const icon = (name, size = 18) =>
@@ -497,7 +497,7 @@ function renderWorkspaceHeader() {
           <span class="status-badge ${resume.status}">${STATUS_LABELS[resume.status]}</span>
           ${resume.id === state.activeResumeId ? `<span class="active-resume-tag">当前简历</span>` : ""}
         </div>
-        <p>${escapeHTML(resume.source)} · 更新于 ${escapeHTML(resume.updatedAt)} · ${records} 条经历记录</p>
+        <p>更新于 ${escapeHTML(resume.updatedAt)}</p>
       </div>
     </div>
     <div class="workspace-header-right">
@@ -519,7 +519,7 @@ function renderSaveBar() {
   return `<footer class="save-bar" id="save-bar">
     <div class="save-state ${resume.status}">
       <span class="save-state-icon">${icon(isConfirmed ? "i-check" : "i-info", 15)}</span>
-      <div><strong>${label}</strong><span>${detail}</span></div>
+      <div><strong>${label}</strong></div>
     </div>
     <div class="save-actions">
       <button class="btn btn-secondary" type="button" data-action="save-draft">保存草稿</button>

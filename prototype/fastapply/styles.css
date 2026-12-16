@@ -5,17 +5,17 @@
   --ink-soft: #374151;
   --muted: #7a8290;
   --muted-2: #a2a9b3;
-  --canvas: #fbfcfa;
+  --canvas: #fafbfc;
   --surface: #ffffff;
   --surface-soft: #f8f9fa;
   --line: #e7e9ec;
   --line-strong: #d9dde2;
-  --mint: #00e69a;
-  --mint-bright: #00f0a0;
-  --mint-soft: #e8fff6;
-  --mint-pale: #f2fff9;
-  --mint-ink: #087a57;
-  --dark-green: #082d27;
+  --mint: #254ef4;
+  --mint-bright: #254ef4;
+  --mint-soft: #e9edfe;
+  --mint-pale: #f3f5fe;
+  --mint-ink: #081f7a;
+  --dark-green: #080f2d;
   --blue: #3c96fa;
   --yellow: #fda700;
   --red: #ef5b5b;
@@ -76,7 +76,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgb(0 230 154 / 24%);
+  outline: 3px solid rgb(37 78 244 / 24%);
   outline-offset: 2px;
 }
 
@@ -136,12 +136,12 @@ svg {
   width: 52px;
   height: 52px;
   margin: 0 auto 16px;
-  color: #053b2d;
+  color: #05103b;
   text-decoration: none;
-  background: linear-gradient(145deg, #baffdf, #33efae);
-  border: 1px solid rgb(0 154 102 / 12%);
+  background: linear-gradient(145deg, #bdc9fc, #254ef4);
+  border: 1px solid rgb(6 34 148 / 12%);
   border-radius: 16px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 65%), 0 8px 20px rgb(0 192 128 / 14%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 65%), 0 8px 20px rgb(8 43 184 / 14%);
 }
 
 .brand-mark span {
@@ -210,7 +210,7 @@ svg {
 }
 
 .side-bottom .side-item.active {
-  color: #06462f;
+  color: #061346;
   background: var(--mint-soft);
 }
 
@@ -428,8 +428,8 @@ svg {
 
 .search-box:focus-within {
   background: #fff;
-  border-color: #bfe8d7;
-  box-shadow: 0 0 0 3px rgb(0 230 154 / 9%);
+  border-color: #bfc7e8;
+  box-shadow: 0 0 0 3px rgb(37 78 244 / 9%);
 }
 
 .search-box svg {
@@ -584,16 +584,16 @@ svg {
 
 /* 通用控件 */
 .primary-button {
-  color: #043529;
+  color: #040e35;
   background: var(--mint-bright);
-  border: 1px solid #00d58f;
+  border: 1px solid #254ef4;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%);
   text-decoration: none;
 }
 
 .primary-button:hover {
-  background: #14f5aa;
-  box-shadow: 0 6px 16px rgb(0 205 141 / 18%);
+  background: #254ef4;
+  box-shadow: 0 6px 16px rgb(37 78 244 / 18%);
 }
 
 .secondary-button {
@@ -659,8 +659,8 @@ svg {
 
 .status-pill.green,
 .soft-pill.green {
-  color: #08744f;
-  background: #dcfbea;
+  color: #081e74;
+  background: #dce2fb;
 }
 
 .status-pill.yellow {
@@ -732,7 +732,7 @@ svg {
 
 .filter-chip.active {
   background: var(--mint-pale);
-  border-color: #bff3da;
+  border-color: #bfc9f3;
 }
 
 .filter-chip svg {
@@ -742,15 +742,15 @@ svg {
 }
 
 .filter-chip.emphasis {
-  color: #075d42;
-  background: #e6fff3;
-  border-color: #c5f7df;
+  color: #07185d;
+  background: #e7ecfe;
+  border-color: #c5cff7;
 }
 
 .filter-chip.primary-filter {
-  color: #04382b;
+  color: #040e38;
   background: var(--mint-bright);
-  border-color: #00d58f;
+  border-color: #254ef4;
 }
 
 .filter-popover-anchor {
@@ -790,7 +790,7 @@ svg {
 }
 
 .filter-menu button.selected {
-  color: #086246;
+  color: #081a62;
   background: var(--mint-pale);
   font-weight: 650;
 }
@@ -879,7 +879,7 @@ svg {
   place-items: center;
   width: 48px;
   height: 48px;
-  color: #0b7958;
+  color: #0b2179;
   background: var(--mint-soft);
   border-radius: 14px;
 }
@@ -914,7 +914,7 @@ svg {
   min-height: 310px;
   padding: 30px;
   background: #fff;
-  border: 1px dashed #d9dfdf;
+  border: 1px dashed #d9dbdf;
   border-radius: 11px;
 }
 
@@ -923,7 +923,7 @@ svg {
   align-items: center;
   min-height: 23px;
   padding: 0 8px;
-  color: #087252;
+  color: #081d72;
   background: var(--mint-soft);
   border-radius: 99px;
   font-size: 9px;
@@ -955,7 +955,7 @@ svg {
 .placeholder-skeleton span {
   display: block;
   height: 46px;
-  background: linear-gradient(90deg, #f5f7f6 20%, #fbfcfb 50%, #f5f7f6 80%);
+  background: linear-gradient(90deg, #f5f6f7 20%, #fbfbfc 50%, #f5f6f7 80%);
   background-size: 220% 100%;
   border-radius: 8px;
   animation: skeleton-shimmer 2.4s ease-in-out infinite;
@@ -989,7 +989,7 @@ svg {
 }
 
 .job-card:focus-visible {
-  outline: 3px solid rgb(0 230 154 / 28%);
+  outline: 3px solid rgb(37 78 244 / 28%);
   outline-offset: 2px;
 }
 
@@ -1034,8 +1034,8 @@ svg {
 }
 
 .company-logo.arcvideo {
-  color: #0f6e6b;
-  background: #e8fbf7;
+  color: #0f226e;
+  background: #e8ecfb;
 }
 
 .company-logo.mengniu {
@@ -1072,9 +1072,9 @@ svg {
   align-items: center;
   min-height: 17px;
   padding: 0 6px;
-  color: #087a57;
-  background: #e9fff6;
-  border: 1px solid #cdf4e4;
+  color: #081f7a;
+  background: #eaeefe;
+  border: 1px solid #cdd5f4;
   border-radius: 999px;
   font-size: 8.5px;
   font-weight: 650;
@@ -1178,8 +1178,8 @@ svg {
   padding: 12px 14px;
   color: #fff;
   background:
-    radial-gradient(circle at 78% 20%, rgb(0 240 160 / 14%), transparent 32%),
-    linear-gradient(155deg, #153d35 0%, #0b2c27 58%, #071f1c 100%);
+    radial-gradient(circle at 78% 20%, rgb(37 78 244 / 14%), transparent 32%),
+    linear-gradient(155deg, #151d3d 0%, #0b122c 58%, #070c1f 100%);
 }
 
 .match-panel::after {
@@ -1188,7 +1188,7 @@ svg {
   right: -54px;
   width: 118px;
   height: 118px;
-  border: 1px solid rgb(0 240 160 / 10%);
+  border: 1px solid rgb(37 78 244 / 10%);
   border-radius: 50%;
   content: "";
 }
@@ -1204,7 +1204,7 @@ svg {
 }
 
 .match-kicker {
-  color: #b6cbc5;
+  color: #b5bdcc;
   font-size: 8.5px;
   font-weight: 560;
   letter-spacing: 0.03em;
@@ -1245,7 +1245,7 @@ svg {
   width: 100%;
   margin-top: 7px;
   padding-top: 7px;
-  color: #abc0ba;
+  color: #aab2c1;
   border-top: 1px solid rgb(255 255 255 / 10%);
   font-size: 8.5px;
 }
@@ -1261,7 +1261,7 @@ svg {
   align-items: center;
   min-height: 15px;
   padding: 0 4px;
-  color: #043b2b;
+  color: #040f3b;
   background: var(--mint-bright);
   border-radius: 4px;
   font-size: 7.5px;
@@ -1275,7 +1275,7 @@ svg {
   align-items: center;
   gap: 3px;
   margin-top: 6px;
-  color: #d3e0dc;
+  color: #d2d7e1;
   font-size: 8.5px;
   font-weight: 560;
 }
@@ -1296,8 +1296,8 @@ svg {
   padding: 16px 12px;
   color: #fff;
   background:
-    radial-gradient(circle at 50% 13%, rgb(0 240 160 / 12%), transparent 37%),
-    linear-gradient(165deg, #123a32 0%, #092823 60%, #081f1d 100%);
+    radial-gradient(circle at 50% 13%, rgb(37 78 244 / 12%), transparent 37%),
+    linear-gradient(165deg, #121a3a 0%, #090f28 60%, #080d1f 100%);
 }
 
 .score-panel::after {
@@ -1306,8 +1306,8 @@ svg {
   bottom: -52px;
   width: 130px;
   height: 130px;
-  background: rgb(0 240 160 / 4%);
-  border: 1px solid rgb(0 240 160 / 8%);
+  background: rgb(37 78 244 / 4%);
+  border: 1px solid rgb(37 78 244 / 8%);
   border-radius: 50%;
   content: "";
 }
@@ -1326,7 +1326,7 @@ svg {
 .score-ring::before {
   position: absolute;
   inset: 5px;
-  background: #0c2b27;
+  background: #0c122b;
   border-radius: 50%;
   content: "";
 }
@@ -1362,7 +1362,7 @@ svg {
   align-items: center;
   gap: 5px;
   margin-top: 6px;
-  color: #c4d3cf;
+  color: #c3c9d4;
   font-size: 9px;
 }
 
@@ -1390,7 +1390,7 @@ svg {
   grid-template-columns: 42px 1fr 24px;
   align-items: center;
   gap: 6px;
-  color: #aebeb9;
+  color: #adb3bf;
   font-size: 8px;
 }
 
@@ -1498,8 +1498,8 @@ svg {
   align-items: flex-start;
   gap: 9px;
   padding: 10px;
-  background: #f8faf9;
-  border: 1px solid #edf0ef;
+  background: #f8f9fa;
+  border: 1px solid #edeef0;
   border-radius: 9px;
 }
 
@@ -1543,7 +1543,7 @@ svg {
   height: 5px;
   margin-top: 9px;
   overflow: hidden;
-  background: #e9edeb;
+  background: #e9eaed;
   border-radius: 999px;
 }
 
@@ -1551,7 +1551,7 @@ svg {
   display: block;
   width: var(--progress, 50%);
   height: 100%;
-  background: linear-gradient(90deg, #16d99a, #6df6c7);
+  background: linear-gradient(90deg, #254ef4, #6d88f6);
   border-radius: inherit;
 }
 
@@ -1588,8 +1588,8 @@ svg {
   position: relative;
   overflow: hidden;
   padding: 15px;
-  background: linear-gradient(145deg, #edfff7, #f8fffc);
-  border-color: #d6f4e6;
+  background: linear-gradient(145deg, #eef1fe, #f8faff);
+  border-color: #d6dcf4;
 }
 
 .plugin-mini::after {
@@ -1598,7 +1598,7 @@ svg {
   bottom: -28px;
   width: 90px;
   height: 90px;
-  background: rgb(0 230 154 / 9%);
+  background: rgb(37 78 244 / 9%);
   border-radius: 50%;
   content: "";
 }
@@ -1614,8 +1614,8 @@ svg {
   place-items: center;
   width: 32px;
   height: 32px;
-  color: #07533b;
-  background: #c9ffe7;
+  color: #071653;
+  background: #cbd5fd;
   border-radius: 9px;
 }
 
@@ -1671,7 +1671,7 @@ svg {
 .resume-count-line svg {
   width: 18px;
   height: 18px;
-  color: #08a774;
+  color: #0828a7;
 }
 
 .resume-count-line strong {
@@ -1813,7 +1813,7 @@ svg {
   flex: 0 0 auto;
   width: 16px;
   height: 16px;
-  color: #0a8a62;
+  color: #0a248a;
 }
 
 /* 秒投插件 */
@@ -1839,8 +1839,8 @@ svg {
   overflow: hidden;
   padding: 34px 36px;
   background:
-    radial-gradient(circle at 92% 10%, rgb(0 230 154 / 12%), transparent 30%),
-    linear-gradient(160deg, #fff, #f7fffb 78%);
+    radial-gradient(circle at 92% 10%, rgb(37 78 244 / 12%), transparent 30%),
+    linear-gradient(160deg, #fff, #f7f9ff 78%);
 }
 
 .plugin-hero-copy::after {
@@ -1849,9 +1849,9 @@ svg {
   bottom: -70px;
   width: 180px;
   height: 180px;
-  border: 1px solid #dff8ed;
+  border: 1px solid #dfe4f8;
   border-radius: 50%;
-  box-shadow: 0 0 0 28px rgb(0 230 154 / 3%), 0 0 0 58px rgb(0 230 154 / 2%);
+  box-shadow: 0 0 0 28px rgb(37 78 244 / 3%), 0 0 0 58px rgb(37 78 244 / 2%);
   content: "";
 }
 
@@ -1861,9 +1861,9 @@ svg {
   gap: 6px;
   min-height: 25px;
   padding: 0 9px;
-  color: #075b42;
-  background: #e6fff4;
-  border: 1px solid #c6f6df;
+  color: #07185b;
+  background: #e7ecfe;
+  border: 1px solid #c6d0f6;
   border-radius: 99px;
   font-size: 9.5px;
   font-weight: 700;
@@ -1926,7 +1926,7 @@ svg {
 .connection-strip span::before {
   width: 6px;
   height: 6px;
-  background: #00d98f;
+  background: #254ef4;
   border-radius: 50%;
   content: "";
 }
@@ -1939,14 +1939,14 @@ svg {
   min-height: 390px;
   padding: 34px 28px;
   overflow: hidden;
-  background: #f2f5f4;
+  background: #f2f3f5;
   border-left: 1px solid var(--line);
 }
 
 .extension-visual::before {
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(rgb(20 47 39 / 3%) 1px, transparent 1px), linear-gradient(90deg, rgb(20 47 39 / 3%) 1px, transparent 1px);
+  background-image: linear-gradient(rgb(20 25 47 / 3%) 1px, transparent 1px), linear-gradient(90deg, rgb(20 25 47 / 3%) 1px, transparent 1px);
   background-size: 24px 24px;
   content: "";
   mask-image: linear-gradient(to bottom, black, transparent 88%);
@@ -1958,9 +1958,9 @@ svg {
   width: min(100%, 420px);
   overflow: hidden;
   background: #fff;
-  border: 1px solid #dce2df;
+  border: 1px solid #dcdee2;
   border-radius: 14px;
-  box-shadow: 0 26px 60px rgb(13 44 36 / 16%);
+  box-shadow: 0 26px 60px rgb(13 19 44 / 16%);
   transform: rotate(-1deg);
 }
 
@@ -1970,14 +1970,14 @@ svg {
   gap: 5px;
   height: 29px;
   padding: 0 10px;
-  background: #f4f6f5;
-  border-bottom: 1px solid #e5e8e7;
+  background: #f4f5f6;
+  border-bottom: 1px solid #e5e6e8;
 }
 
 .browser-top i {
   width: 6px;
   height: 6px;
-  background: #d4d9d7;
+  background: #d4d6d9;
   border-radius: 50%;
 }
 
@@ -1997,7 +1997,7 @@ svg {
 
 .mock-form {
   padding: 18px;
-  background: #fbfcfc;
+  background: #fbfbfc;
 }
 
 .mock-form h4 {
@@ -2031,15 +2031,15 @@ svg {
 
 .mock-field.filled div {
   position: relative;
-  background: #f6fffb;
-  border-color: #bef0da;
+  background: #f6f8ff;
+  border-color: #bec8f0;
 }
 
 .mock-field.filled div::after {
   position: absolute;
   top: 6px;
   right: 7px;
-  color: #00a970;
+  color: #0726a2;
   font-size: 9px;
   content: "✓";
 }
@@ -2047,7 +2047,7 @@ svg {
 .extension-panel {
   padding: 12px;
   background: #fff;
-  border-left: 1px solid #e7eae9;
+  border-left: 1px solid #e7e8ea;
 }
 
 .extension-brand {
@@ -2055,7 +2055,7 @@ svg {
   align-items: center;
   gap: 6px;
   padding-bottom: 9px;
-  border-bottom: 1px solid #eff1f0;
+  border-bottom: 1px solid #eff0f1;
   font-size: 8px;
   font-weight: 700;
 }
@@ -2065,7 +2065,7 @@ svg {
   place-items: center;
   width: 19px;
   height: 19px;
-  background: #baffdf;
+  background: #bdc9fc;
   border-radius: 6px;
   font-size: 8px;
 }
@@ -2073,8 +2073,8 @@ svg {
 .extension-card {
   margin-top: 9px;
   padding: 8px;
-  background: #f8faf9;
-  border: 1px solid #edf0ef;
+  background: #f8f9fa;
+  border: 1px solid #edeef0;
   border-radius: 7px;
 }
 
@@ -2096,8 +2096,8 @@ svg {
   gap: 5px;
   margin-top: 9px;
   padding: 7px;
-  color: #07704f;
-  background: #e9fff5;
+  color: #071c70;
+  background: #eaeefe;
   border-radius: 6px;
   font-size: 7px;
   font-weight: 600;
@@ -2106,7 +2106,7 @@ svg {
 .extension-ready::before {
   width: 5px;
   height: 5px;
-  background: #00d58f;
+  background: #254ef4;
   border-radius: 50%;
   content: "";
 }
@@ -2116,7 +2116,7 @@ svg {
   place-items: center;
   height: 28px;
   margin-top: 10px;
-  color: #053b2c;
+  color: #05103b;
   background: var(--mint-bright);
   border-radius: 6px;
   font-size: 7.5px;
@@ -2142,7 +2142,7 @@ svg {
   place-items: center;
   width: 35px;
   height: 35px;
-  color: #096447;
+  color: #091b64;
   background: var(--mint-soft);
   border-radius: 10px;
 }
@@ -2190,7 +2190,7 @@ svg {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px 12px;
   padding: 12px;
-  background: #f8faf9;
+  background: #f8f9fa;
   border-radius: 9px;
 }
 
@@ -2237,7 +2237,7 @@ svg {
   width: 15px;
   height: 15px;
   margin-top: 1px;
-  color: #0b9066;
+  color: #0b2690;
 }
 
 /* 设置 */
@@ -2362,7 +2362,7 @@ svg {
   margin-top: 12px;
   padding: 10px 11px;
   color: #68717b;
-  background: #f8faf9;
+  background: #f8f9fa;
   border-radius: 8px;
   font-size: 9px;
 }
@@ -2371,7 +2371,7 @@ svg {
   flex: 0 0 auto;
   width: 15px;
   height: 15px;
-  color: #0b9066;
+  color: #0b2690;
 }
 
 /* 浮层、弹窗和抽屉 */
@@ -2585,8 +2585,8 @@ svg {
   gap: 14px;
   margin-top: 16px;
   padding: 14px;
-  color: #eafff7;
-  background: linear-gradient(150deg, #10372f, #082620);
+  color: #ebeffe;
+  background: linear-gradient(150deg, #101837, #080e26);
   border-radius: 11px;
 }
 
@@ -2605,7 +2605,7 @@ svg {
   place-items: center;
   width: 46px;
   height: 46px;
-  background: #0b2d27;
+  background: #0b122d;
   border-radius: 50%;
   font-size: 15px;
   font-weight: 720;
@@ -2619,7 +2619,7 @@ svg {
 
 .match-summary p {
   margin: 4px 0 0;
-  color: #adc0ba;
+  color: #acb3c1;
   font-size: 9px;
 }
 
@@ -2629,8 +2629,8 @@ svg {
   min-height: 160px;
   padding: 24px;
   text-align: center;
-  background: #fbfdfc;
-  border: 1.5px dashed #c9ddd4;
+  background: #fbfbfd;
+  border: 1.5px dashed #c9d0dd;
   border-radius: 12px;
 }
 
@@ -2639,7 +2639,7 @@ svg {
   place-items: center;
   width: 44px;
   height: 44px;
-  color: #09704f;
+  color: #091e70;
   background: var(--mint-soft);
   border-radius: 13px;
 }
@@ -2689,8 +2689,8 @@ svg {
 
 .input-group input:focus,
 .input-group select:focus {
-  border-color: #8edfbe;
-  box-shadow: 0 0 0 3px rgb(0 230 154 / 10%);
+  border-color: #8e9edf;
+  box-shadow: 0 0 0 3px rgb(37 78 244 / 10%);
 }
 
 .modal-actions {
@@ -2705,8 +2705,8 @@ svg {
   align-items: center;
   gap: 10px;
   padding: 14px;
-  background: linear-gradient(145deg, #eefff8, #f9fffc);
-  border: 1px solid #d8f5e7;
+  background: linear-gradient(145deg, #eff2fe, #f9faff);
+  border: 1px solid #d8def5;
   border-radius: 12px;
 }
 
@@ -2715,7 +2715,7 @@ svg {
   place-items: center;
   width: 38px;
   height: 38px;
-  color: #063e2f;
+  color: #06113e;
   background: var(--mint-bright);
   border-radius: 11px;
 }
@@ -2733,7 +2733,7 @@ svg {
 .autofill-header span {
   display: block;
   margin-top: 2px;
-  color: #61706a;
+  color: #606671;
   font-size: 9px;
 }
 
@@ -2746,8 +2746,8 @@ svg {
 
 .summary-box {
   padding: 11px;
-  background: #f8faf9;
-  border: 1px solid #edf0ef;
+  background: #f8f9fa;
+  border: 1px solid #edeef0;
   border-radius: 9px;
 }
 
@@ -2797,7 +2797,7 @@ svg {
 
 .field-preview-row .field-status {
   justify-self: end;
-  color: #07855c;
+  color: #072085;
   font-size: 8px;
 }
 
@@ -2808,7 +2808,7 @@ svg {
   margin-top: 12px;
   padding: 10px 11px;
   color: #68717b;
-  background: #f8faf9;
+  background: #f8f9fa;
   border-radius: 8px;
   font-size: 9px;
   line-height: 1.55;
@@ -2818,7 +2818,7 @@ svg {
   flex: 0 0 auto;
   width: 15px;
   height: 15px;
-  color: #0c9368;
+  color: #0c2793;
 }
 
 .resume-actions {
@@ -2842,7 +2842,7 @@ svg {
 }
 
 .resume-action:hover {
-  background: #f6f8f8;
+  background: #f6f7f8;
 }
 
 .resume-action.danger {
@@ -2862,7 +2862,7 @@ svg {
   max-width: min(360px, calc(100vw - 32px));
   padding: 11px 15px;
   color: #fff;
-  background: #15201d;
+  background: #151920;
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: 9px;
   box-shadow: var(--shadow-md);
@@ -2911,15 +2911,15 @@ svg {
   margin-left: auto;
   padding: 0 12px;
   color: #838b95;
-  background: #f5f7f6;
+  background: #f5f6f7;
   border: 1px solid transparent;
   border-radius: 9px;
 }
 
 .job-searchbox:focus-within {
   background: #fff;
-  border-color: #b9e9d5;
-  box-shadow: 0 0 0 3px rgb(0 230 154 / 9%);
+  border-color: #b9c3e9;
+  box-shadow: 0 0 0 3px rgb(37 78 244 / 9%);
 }
 
 .job-searchbox svg {
@@ -2956,7 +2956,7 @@ svg {
   height: 34px;
   padding: 0 10px;
   color: #4f5761;
-  background: #f5f7f6;
+  background: #f5f6f7;
   border-color: transparent;
   border-radius: 8px;
   box-shadow: none;
@@ -2964,8 +2964,8 @@ svg {
 
 .browser-filter-chip:hover,
 .browser-filter-chip.active {
-  background: #eef8f3;
-  border-color: #ccefe0;
+  background: #eef0f8;
+  border-color: #ccd3ef;
 }
 
 .browser-filter-chip span {
@@ -2992,16 +2992,16 @@ svg {
   height: 34px;
   padding: 0;
   color: #4c545e;
-  background: #f5f7f6;
+  background: #f5f6f7;
   border: 1px solid transparent;
   border-radius: 8px;
 }
 
 .browser-tool-button:hover,
 .browser-tool-button.active {
-  color: #075d42;
+  color: #07185d;
   background: var(--mint-soft);
-  border-color: #bfe9d8;
+  border-color: #bfc7e9;
 }
 
 .browser-tool-button svg {
@@ -3019,7 +3019,7 @@ svg {
   height: 17px;
   padding: 0 4px;
   color: #fff;
-  background: #17211e;
+  background: #161a22;
   border: 2px solid var(--canvas);
   border-radius: 999px;
   font-size: 7.5px;
@@ -3044,7 +3044,7 @@ svg {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #f9faf8;
+  background: #f8f9fa;
   border: 1px solid var(--line);
   border-radius: 15px;
   box-shadow: 0 8px 24px rgb(17 24 39 / 4%);
@@ -3122,21 +3122,21 @@ svg {
 }
 
 .job-list-card:hover {
-  background: #fbfdfc;
-  border-color: #d7dfdc;
+  background: #fbfbfd;
+  border-color: #d7dadf;
   box-shadow: 0 7px 18px rgb(17 24 39 / 6%);
   transform: translateY(-1px);
 }
 
 .job-list-card.selected {
-  background: #effdf8;
-  border-color: #8fe7c4;
-  box-shadow: 0 0 0 1px rgb(0 230 154 / 12%), 0 8px 20px rgb(0 191 125 / 8%);
+  background: #eff2fd;
+  border-color: #8fa1e7;
+  box-shadow: 0 0 0 1px rgb(37 78 244 / 12%), 0 8px 20px rgb(8 43 183 / 8%);
 }
 
 .job-list-card:focus-visible {
   z-index: 1;
-  outline: 3px solid rgb(0 230 154 / 25%);
+  outline: 3px solid rgb(37 78 244 / 25%);
   outline-offset: -3px;
 }
 
@@ -3165,7 +3165,7 @@ svg {
   min-height: 20px;
   padding: 2px 7px;
   color: #66707a;
-  background: #edf2f0;
+  background: #edeff2;
   border-radius: 999px;
   font-size: 8.5px;
   font-weight: 600;
@@ -3250,7 +3250,7 @@ svg {
 
 .job-list-bookmark.saved,
 .preview-icon-button.saved {
-  color: #087a57;
+  color: #081f7a;
 }
 
 .job-list-bookmark.saved svg,
@@ -3290,7 +3290,7 @@ svg {
   min-height: 0;
   padding: 14px;
   overflow: hidden;
-  background: #f9faf8;
+  background: #f8f9fa;
   border: 1px solid var(--line);
   border-radius: 15px;
   box-shadow: 0 8px 24px rgb(17 24 39 / 4%);
@@ -3325,7 +3325,7 @@ svg {
   min-height: 23px;
   padding: 3px 8px;
   color: #64707a;
-  background: #f1f4f3;
+  background: #f1f2f4;
   border-radius: 999px;
   font-size: 8.5px;
   font-weight: 600;
@@ -3443,7 +3443,7 @@ svg {
   gap: 8px;
   min-height: 34px;
   padding: 0 10px;
-  background: #f7f9f8;
+  background: #f7f8f9;
   border-radius: 8px;
 }
 
@@ -3480,7 +3480,7 @@ svg {
 }
 
 .company-credit-chip span {
-  color: #a9c0b9;
+  color: #a8b0c1;
   font-size: 8px;
 }
 
@@ -3505,8 +3505,8 @@ svg {
 }
 
 .embedded-bookmark.saved {
-  color: #087a57;
-  border-color: #bfe9d8;
+  color: #081f7a;
+  border-color: #bfc7e9;
   background: var(--mint-pale);
 }
 
@@ -3574,7 +3574,7 @@ svg {
 .preview-icon-button {
   width: 40px;
   height: 40px;
-  background: #f7f9f8;
+  background: #f7f8f9;
 }
 
 .preview-apply {
@@ -3603,7 +3603,7 @@ svg {
 .job-preview-source svg {
   width: 13px;
   height: 13px;
-  color: #0b8a62;
+  color: #0b248a;
 }
 
 .job-preview-source i {
@@ -3652,8 +3652,8 @@ svg {
   gap: 1px 12px;
   min-height: 72px;
   padding: 12px 14px;
-  background: #f7f9f8;
-  border: 1px solid #edf0ef;
+  background: #f7f8f9;
+  border: 1px solid #edeef0;
   border-radius: 11px;
 }
 
@@ -3665,7 +3665,7 @@ svg {
 .job-preview-scores strong {
   grid-row: 1 / 3;
   grid-column: 2;
-  color: #0a664a;
+  color: #0a1c66;
   font-size: 24px;
   font-weight: 760;
   letter-spacing: -0.05em;
@@ -3766,7 +3766,7 @@ svg {
   margin-top: 18px;
   padding: 9px 10px;
   color: #7f8791;
-  background: #f8faf9;
+  background: #f8f9fa;
   border-radius: 8px;
   font-size: 8.5px;
 }
