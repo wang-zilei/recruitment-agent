@@ -1,0 +1,501 @@
+﻿排名,公司,行业,省份,招聘形态,是否自研,平台/系统,招聘入口,证据链接,判断依据,置信度,是否需登录确认,入口登录要求,备注,调研日期
+1,国家电网有限公司,公用设施,北京,自研,是,官网人力资源招聘平台,https://zhaopin.sgcc.com.cn/,https://zhaopin.sgcc.com.cn/,国家电网人力资源招聘平台为官网域名系统,高,否,可能需登录,公开岗位可见，简历填报需登录。,2026-12-16
+2,中国石油天然气集团有限公司,炼油,北京,自研,是,中国石油高校毕业生招聘平台,https://zhaopin.cnpc.com.cn/,https://zhaopin.cnpc.com.cn/,中国石油官方招聘平台,高,否,可能需登录,公开公告可见，投递需登录。,2026-12-16
+3,中国石油化工集团有限公司,炼油,北京,自研,是,中国石化招聘网站,https://job.sinopec.com/,https://job.sinopec.com/,中国石化官方招聘网站,高,否,可能需登录,本地误匹配的 cnpc 域名已剔除。,2026-12-16
+4,中国建筑集团有限公司,工程与建筑,北京,自研,是,中国建筑校园招聘,https://recruit.cscec.com/recruit#/,https://recruit.cscec.com/recruit#/,中建官方校园招聘系统,高,否,可能需登录,,2026-12-16
+5,鸿海精密工业股份有限公司,电子、电气设备,台湾,自研,是,富士康“我要聘”,https://www.51pin.foxconn.com/,https://www.51pin.foxconn.com/,Foxconn 官方子域名的招聘系统，页面为自建 ASP.NET 流程,中,否,投递需登录,投递/完善简历需登录；未检出主流第三方 ATS 指纹。,2026-12-16
+6,中国工商银行股份有限公司,银行：商业储蓄,北京,自研,是,中国工商银行人才招聘,https://job.icbc.com.cn/pc/index.html#/main/home,https://job.icbc.com.cn/,工商银行官方人才招聘网站,高,否,投递需登录,另有 icbcasia.zhaopin.com.hk 为香港机构辅助入口。,2026-12-16
+7,中国农业银行股份有限公司,银行：商业储蓄,北京,自研,是,中国农业银行招聘,https://career.abchina.com.cn/,https://career.abchina.com.cn/,农业银行官方招聘网站,高,否,投递需登录,,2026-12-16
+8,中国建设银行股份有限公司,银行：商业储蓄,北京,自研,是,中国建设银行招聘,https://job1.ccb.com/cn/job/index.html,https://job1.ccb.com/cn/job/index.html,建设银行官方招聘网站,高,否,投递需登录,,2026-12-16
+9,京东集团股份有限公司,互联网服务和零售,北京,自研,是,京东校招,https://campus.jd.com/,https://campus.jd.com/,项目已验收自研适配器,高,否,未见强制登录,campus.jd.com 为京东自有校招站。,2026-12-16
+10,中国人寿保险（集团）公司,人寿与健康保险（股份）,北京,第三方ATS,否,北森,https://chinalife.zhiye.com/custom/campus?hideMenu=1,https://chinalife.zhiye.com/custom/campus?hideMenu=1,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+11,中国银行股份有限公司,银行：商业储蓄,北京,第三方招聘平台,否,中华英才网,https://campus.chinahr.com/pages/2027-boc/#/jobs,https://campus.chinahr.com/pages/2027-boc/#/jobs,中国银行校招使用 campus.chinahr.com 专题页,中,否,投递需登录,年度专题链接会变化。,2026-12-16
+12,中国平安保险（集团）股份有限公司,人寿与健康保险（股份）,广东,混合,部分,自研；大易 Hotjob（校招）,https://talent.pingan.com/recruit/personalcenter.html,https://campus.pingan.com/,项目已验收自研简历维护页；校招官网 campus.pingan.com 为 wecruit/大易系统,高,否,未见强制登录,项目已构建平安自研适配器；校招入口为第三方大易。,2026-12-16
+13,中国铁路工程集团有限公司,工程与建筑,北京,自研,是,中国中铁人才招聘,https://www.crecg.com/web/rlzy65/rczp11/index.html,https://www.crecg.com/web/rlzy65/rczp11/index.html,中国中铁（中国铁路工程集团）官网“人才招聘”栏目，页面标题即人才招聘,中,否,未见强制登录,,2026-12-16
+14,中国移动通信集团有限公司,电信,北京,自研,是,中国移动招聘网站,https://job.10086.cn/,https://job.10086.cn/personal/campus/,中国移动官方招聘网站，公开校招/社招入口,高,否,投递需登录,xyzp.51job.com 为辅助校招页面，不是主入口。,2026-12-16
+15,阿里巴巴集团控股有限公司,互联网服务和零售,浙江,自研,是,阿里巴巴校园招聘,https://campus-talent.alibaba.com/,https://campus-talent.alibaba.com/personal/resume,项目已验收自研适配器,高,否,投递需登录,,2026-12-16
+16,中国铁道建筑集团有限公司,工程与建筑,北京,自研,是,中国铁建人才招聘,https://www.crcc.cn/col/col214/index.html,https://www.crcc.cn/col/col214/index.html,中国铁建官网“人才招聘”栏目集中发布招聘公告,中,否,未见强制登录,,2026-12-16
+17,中国中信集团有限公司,多元化金融,北京,混合,部分,各子公司独立招聘（北森/自研/猎聘等）,https://www.citic.com/,https://careers.citics.com/,中信集团官网及各子公司独立招聘：中信证券 careers.citics.com、中信建投北森、中信银行 job.citicbank.com 等,中,否,未见强制登录,未找到集团统一 ATS；需按具体子公司查询。,2026-12-16
+18,中国交通建设集团有限公司,工程与建筑,北京,第三方ATS,否,北森,https://zhaopin.ccccltd.cn/,https://zhaopin.ccccltd.cn/,官方招聘域名页面含北森前端与资源指纹（327 次）,高,否,投递需登录,投递需登录；域名 zhaopin.ccccltd.cn 为北森自定义域名形态。,2026-12-16
+19,中国华润有限公司,多元化金融,香港特别行政区,自研,是,华润集团招聘平台,https://runjob.crc.com.cn/,https://runjob.crc.com.cn/,华润集团自有域名的招聘系统，未检出第三方 ATS 指纹,中,否,投递需登录,,2026-12-16
+20,恒力集团有限公司,纺织,江苏,自研,是,恒力集团人才招聘,http://www.henlee.cn/joinus/rczp/,http://www.henlee.cn/joinus/rczp/,恒力集团官网人才招聘页面,中,否,未见强制登录,,2026-12-16
+21,华为投资控股有限公司,网络、通讯设备,广东,自研,是,华为招聘官网,https://career.huawei.com/,https://career.huawei.com/,华为官方招聘官网,高,否,投递需登录,问卷星链接只是个别活动登记，不是主招聘系统。,2026-12-16
+22,台积公司,半导体、电子元件,台湾,自研,是,TSMC Careers,https://careers.tsmc.com/,https://careers.tsmc.com/,台积电官方招聘站（公开访问受防抓取限制）,中,否,投递需登录,站点有访问防护，未能进入简历表单；按官方招聘域名判定。,2026-12-16
+23,中国海洋石油集团有限公司,采矿、原油生产,北京,第三方招聘平台,否,智联招聘,https://cnooc.zhaopin.com/,https://cnooc.zhaopin.com/,中国海油校招使用智联招聘定制域名,高,否,投递需登录,,2026-12-16
+24,中国南方电网有限责任公司,公用设施,广东,自研,是,南方电网招聘平台,https://zhaopin.csg.cn/,https://zhaopin.csg.cn/,南方电网官方招聘平台,高,否,投递需登录,问卷星链接只是个别活动问卷。,2026-12-16
+25,山东能源集团有限公司,采矿、原油生产,山东,自研,是,山东能源招聘,https://zhaopin.shandong-energy.com/recruit,https://zhaopin.shandong-energy.com/recruit,山东能源集团官方招聘系统,高,否,投递需登录,,2026-12-16
+26,比亚迪股份有限公司,车辆与零部件,广东,自研,是,比亚迪人力资源服务平台,https://job.byd.com/,https://job.byd.com/,比亚迪官方招聘系统,高,否,投递需登录,,2026-12-16
+27,腾讯控股有限公司,互联网服务和零售,广东,自研,是,腾讯招聘/校招,https://join.qq.com/,https://join.qq.com/resumeedit.html,项目已验收自研适配器,高,否,投递需登录,,2026-12-16
+28,中国五矿集团有限公司,金属产品,北京,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU62f3786ebef57c29ead8adba/mc/position/campus,https://wecruit.hotjob.cn/SU62f3786ebef57c29ead8adba/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+29,中国宝武钢铁集团有限公司,金属产品,上海,第三方招聘平台,否,前程无忧,https://campus.51job.com/baowugroup2026,https://campus.51job.com/baowugroup2026,中国宝武校招使用 51job 校招专题,中,否,投递需登录,,2026-12-16
+30,中国电力建设集团有限公司,工程与建筑,北京,自研,是,中国电建招聘平台,https://zhaopin.powerchina.cn/,https://zhaopin.powerchina.cn/,中国电建官方招聘平台，页面未见第三方 ATS 指纹,中,否,投递需登录,,2026-12-16
+31,国家能源投资集团有限责任公司,能源,北京,自研,是,国家能源集团招聘系统,https://zhaopin.chnenergy.com.cn/,https://zhaopin.chnenergy.com.cn/,国家能源集团官方招聘平台，公开入口为登录页,高,否,投递需登录,需登录后查看完整岗位与简历表单。,2026-12-16
+32,厦门建发集团有限公司,贸易,福建,第三方ATS,否,北森,https://chinacdc.zhiye.com/campus,https://chinacdc.zhiye.com/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+33,浙江荣盛控股集团有限公司,化学品,浙江,自研,是,荣盛控股应聘登记系统,https://talent.rong-sheng.com/,https://talent.rong-sheng.com/,荣盛控股官方应聘登记系统，未检出第三方 ATS 指纹,中,否,投递需登录,,2026-12-16
+34,中国邮政集团有限公司,邮件、包裹及货物包装运输,北京,第三方招聘平台,否,智联招聘,https://chinapost2027.zhaopin.com/,https://chinapost2027.zhaopin.com/,中国邮政校招使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+35,中国人民保险集团股份有限公司,财产与意外保险（股份）,北京,第三方ATS,否,北森,https://picc.zhiye.com/custom/index,https://picc.zhiye.com/custom/index,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+36,上海汽车集团股份有限公司,车辆与零部件,上海,自研,是,上汽集团招聘,https://saic-recruit.saicmotor.com/recruit/pc/,https://saic-recruit.saicmotor.com/recruit/pc/,上汽集团官方招聘子域，官网招聘页可访问,中,否,投递需登录,上汽各子公司可能另有平台。,2026-12-16
+37,中国医药集团有限公司,批发：保健,北京,自研,是,国药集团官网人才招聘,https://www.sinopharm.com/recruitment.html,https://www.sinopharm.com/recruitment.html,国药集团官网设人才资源/人才招聘页面，未见统一第三方 ATS 指纹,中,否,未见强制登录,子公司/板块可能各有入口。,2026-12-16
+38,中国电信集团有限公司,电信,北京,第三方ATS,否,大易 Hotjob（主入口）；北森（部分子公司）,https://job.chinatelecom.com.cn/wt/TELE/web/index#/,https://job.chinatelecom.com.cn/wt/TELE/web/index#/,主招聘域名使用 /wt/TELE/ 大易路径；另有 eshore.zhiye.com 北森入口,高,否,投递需登录,主入口为大易；eshore.zhiye.com 属于部分子公司/业务线。,2026-12-16
+39,浙江吉利控股集团有限公司,车辆与零部件,浙江,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/geely/78436#/jobs,https://app.mokahr.com/campus-recruitment/geely/78436#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+40,联想集团有限公司,计算机、办公设备,香港特别行政区,自研,是,联想招聘,https://talent.lenovo.com.cn/,https://talent.lenovo.com.cn/,联想官方招聘网站，未检出第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+41,物产中大集团股份有限公司,贸易,浙江,第三方ATS,否,Moka,https://campus.wzgroup.cn/campus_apply/wzgroup/41923#/jobs,https://campus.wzgroup.cn/campus_apply/wzgroup/41923#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+42,山东魏桥创业集团有限公司,纺织,山东,自研,是,魏桥创业人力资源,http://www.weiqiaocy.com/cn/hr/55.html,http://www.weiqiaocy.com/cn/hr/55.html,山东魏桥创业集团官网“人力资源/人才招引”页面,中,否,未见强制登录,官网公告/联系渠道为主，未见第三方 ATS 指纹。,2026-12-16
+43,中粮集团有限公司,贸易,北京,第三方招聘平台,否,前程无忧,http://campus.51job.com/cofco/,http://campus.51job.com/cofco/,中粮集团校招使用 51job 专题,中,否,投递需登录,,2026-12-16
+44,盛虹控股集团有限公司,化学品,江苏,第三方招聘平台,否,智联招聘,https://company.zhaopin.com/CZ381470520.htm?srccode=401901&preactionid=6d51abcb-1b85-4809-8641-1a98ed1269ce,https://company.zhaopin.com/CZ381470520.htm?srccode=401901&preactionid=6d51abcb-1b85-4809-8641-1a98ed1269ce,官网招聘页面链接到第三方招聘系统,中,否,投递需登录,,2026-12-16
+45,江西铜业集团有限公司,金属产品,江西,混合,部分,官网招聘公告；金蝶云,https://www.jxcc.com/join/xyJoinList.html,http://wscloud.kingdee.com/ws_sync/register/index.html,江铜官网设校园招聘栏目，部分报名跳转金蝶云招聘表单,中,否,可能需登录,,2026-12-16
+46,太平洋建设集团有限公司,工程与建筑,新疆维吾尔自治区,自研,是,太平洋建设招聘,https://www.cpcg.com.cn/index.php/rlzy/xyzp.html,https://www.cpcg.com.cn/index.php/rlzy/xyzp.html,太平洋建设官网设校园招聘与社会招聘页面,中,否,未见强制登录,,2026-12-16
+47,中国第一汽车集团有限公司,车辆与零部件,吉林,第三方ATS,否,大易 Hotjob,https://faw-zhaopin.hotjob.cn/,https://faw-zhaopin.hotjob.cn/,中国一汽招聘使用大易 Hotjob 租户；一汽解放等子公司也有大易入口,高,否,投递需登录,集团及多品牌分散招聘，均见大易。,2026-12-16
+48,交通银行股份有限公司,银行：商业储蓄,上海,自研,是,交通银行人才招聘,https://job.bankcomm.com/,https://job.bankcomm.com/,交通银行官方人才招聘系统,高,否,投递需登录,,2026-12-16
+49,纬创集团,计算机、办公设备,台湾,自研,是,Wistron Careers,https://www.wistron.com/en/careers,https://www.wistron.com/en/careers,纬创官网招聘页面；公开站点有访问防护,中,否,投递需登录,未检出主流 ATS URL；未能抓取完整表单。,2026-12-16
+50,浙江恒逸集团有限公司,化学品,浙江,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU64a650e3bef57c3af72089fb/mc/position/campus,https://wecruit.hotjob.cn/SU64a650e3bef57c3af72089fb/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+51,中国铝业集团有限公司,金属产品,北京,第三方招聘平台,否,国聘,https://chinalco.iguopin.com/job-campus,https://chinalco.iguopin.com/job-campus,中国铝业招聘使用国聘平台,高,否,投递需登录,,2026-12-16
+52,广达电脑股份有限公司,计算机、办公设备,台湾,自研,是,广达/达丰招聘,https://m.quantawork.com/index.jsp,https://www.quantacn.com/TalentAcquisition8497/index.aspx,达丰(上海)电脑/广达制造总部招聘官网与 quantawork 招聘平台,中,否,可能需登录,quantawork 为广达招聘入口；需要时以投递页为准。,2026-12-16
+53,中国保利集团有限公司,房地产,北京,第三方ATS,否,北森,https://polycareer.zhiye.com/campus,https://polycareer.zhiye.com/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+54,金川集团股份有限公司,金属产品,甘肃,未确认,待确认,待核实,https://www.jnmc.com/,https://28geldk4.jsjform.com/f/p7H0eM,金川集团官网未见明确招聘入口；快照仅见金数据活动表单，不能据此判定全公司主系统,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+55,招商银行股份有限公司,银行：商业储蓄,广东,自研,是,招商银行招聘,https://career.cmbchina.com/,https://career.cmbchina.com/,招商银行官方招聘网站,高,否,投递需登录,,2026-12-16
+56,厦门象屿集团有限公司,贸易,福建,第三方ATS,否,北森,https://xiangyu.zhiye.com/campus/jobs,https://xiangyu.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+57,美的集团股份有限公司,电子、电气设备,广东,自研,是,美的集团校园招聘,https://careers.midea.com/,https://careers.midea.com/schoolOut/home,美的官方招聘网站,高,否,投递需登录,,2026-12-16
+58,小米集团,电子、电气设备,北京,第三方ATS,否,飞书招聘,https://xiaomi.jobs.f.mioffice.cn/,https://xiaomi.jobs.f.mioffice.cn/,官方校招/社招页使用飞书招聘 ATSX 的 tenant_info 与 ATSX 资源,高,否,投递需登录,mi.feishu.cn 表单只是补充登记，不是主招聘系统。,2026-12-16
+59,中国能源建设集团有限公司,工程与建筑,北京,第三方招聘平台,否,国聘,https://ceec.iguopin.com/,https://ceec.iguopin.com/,中国能建招聘使用国聘平台,高,否,投递需登录,,2026-12-16
+60,中国远洋海运集团有限公司,船务,上海,第三方招聘平台,否,国聘,https://coscoshipping.iguopin.com/,https://coscoshipping.iguopin.com/,中远海运招聘使用国聘平台,高,否,投递需登录,,2026-12-16
+61,中国太平洋保险（集团）股份有限公司,人寿与健康保险（股份）,上海,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU66542f2e1eb8051cd20d9673/mc/detail,https://wecruit.hotjob.cn/SU66542f2e1eb8051cd20d9673/mc/detail,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+62,陕西煤业化工集团有限责任公司,采矿、原油生产,陕西,自研,是,官网招聘公告/招聘入口,https://www.shccig.com/,https://www.shccig.com/index/Article/index.html?id=1429902&cid=97,陕煤集团官网持续发布高校毕业生/管理培训生招聘简章，未见统一第三方 ATS 指纹,中,否,未见强制登录,,2026-12-16
+63,厦门国贸控股集团有限公司,贸易,福建,第三方ATS,否,北森,https://itgholding.zhiye.com/homenew,https://itgholding.zhiye.com/homenew,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+64,青山控股集团有限公司,金属产品,浙江,混合,部分,大易 Hotjob（青山实业/永青集团）；智联招聘（辅助）,https://wecruit.hotjob.cn/SU648a7b08bef57c16d35880e6/mc/position/campus,https://www.tssgroup.com.cn/job/join2/,青山实业/永青集团招聘使用大易 Hotjob；集团官网诚聘英才页另链智联招聘,中,否,未见强制登录,按青山控股集团主要校招入口归为大易。,2026-12-16
+65,拼多多控股公司,互联网服务和零售,上海,自研,是,拼多多校园招聘,https://careers.pddglobalhr.com/,https://careers.pddglobalhr.com/campus/personal-center/resume-detail,项目已验收自研适配器,高,否,投递需登录,,2026-12-16
+66,宁德时代新能源科技股份有限公司,车辆与零部件,福建,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/catlhr/142992#/jobs,https://app.mokahr.com/campus-recruitment/catlhr/142992#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+67,河钢集团有限公司,金属产品,河北,自研,是,河钢招聘系统,https://biz.hbisco.com/gf/hrpc/recruit/campus,https://biz.hbisco.com/gf/hrpc/recruit/campus,河钢集团官方招聘子域，未检出主流 ATS 指纹,中,否,投递需登录,,2026-12-16
+68,国家电力投资集团有限公司,能源,北京,第三方招聘平台,否,国聘,https://spic2027.iguopin.com/,https://www.spic.com.cn/2021/jrwm/,国家电投官网招聘页指向国聘校招专题 spic2027.iguopin.com,高,否,投递需登录,,2026-12-16
+69,中国联合网络通信股份有限公司,电信,北京,第三方招聘平台,否,国聘；智联招聘,https://zglt.iguopin.com/job,https://zglt.zhaopin.com/scjobs/index.html,中国联通在国聘有 zglt 招聘主页，并有 zglt.zhaopin.com 智联校招入口,中,否,投递需登录,,2026-12-16
+70,中国华能集团有限公司,能源,河北,自研,是,中国华能招聘官网,https://zhaopin.chng.com.cn/home,https://zhaopin.chng.com.cn/home,华能集团官方招聘域名,高,否,投递需登录,,2026-12-16
+71,兴业银行股份有限公司,银行：商业储蓄,福建,自研,是,兴业银行微招聘,https://job.cib.com.cn/,https://job.cib.com.cn/,兴业银行官方招聘系统,高,否,投递需登录,,2026-12-16
+72,泰康保险集团股份有限公司,人寿与健康保险（互助）,北京,第三方ATS,否,北森,https://jobtaikang.zhiye.com/custom/campuslist,https://jobtaikang.zhiye.com/custom/campuslist,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+73,广州汽车工业集团有限公司,车辆与零部件,广东,混合,部分,北森；猎聘；自建官网（子公司分散）,https://www.gacgroup.com/cn/talent,https://www.gacgroup.com/cn/talent,广汽集团人才培养页列出子公司入口：广汽丰田/优湃用北森，广汽汇理用猎聘，广汽国际等自建,中,否,未见强制登录,集团不统一一套 ATS，各子公司独立招聘系统。,2026-12-16
+74,敬业集团有限公司,金属产品,河北,自研,是,敬业集团招聘,https://www.hbjyjt.com/postings.html,https://www.hbjyjt.com/postings.html,敬业集团官网招聘信息页,中,否,未见强制登录,官网展示招聘岗位，未见第三方 ATS 指纹。,2026-12-16
+75,浙江省交通投资集团有限公司,运输及物流,浙江,未确认,待确认,待核实,,,公开资料不足，未检出明确招聘系统,低,否,未知/待确认,需人工登录或官方渠道确认。,2026-12-16
+76,美团公司,互联网服务和零售,北京,自研,是,美团招聘,https://zhaopin.meituan.com/,https://zhaopin.meituan.com/web/personal-center/resume-detail,项目已验收自研适配器,高,否,投递需登录,,2026-12-16
+77,东风汽车集团有限公司,车辆与零部件,湖北,第三方ATS,否,Moka；大易 Hotjob,https://app.mokahr.com/campus-recruitment/dfmc/164438#/jobs,https://dfmc.hotjob.cn/,东风汽车同时有 Moka 与大易 Hotjob 的校招入口（不同业务/批次）,高,否,投递需登录,按公司多入口保留两个平台。,2026-12-16
+78,紫金矿业集团股份有限公司,金属产品,福建,第三方ATS,否,Moka,https://app.mokahr.com/social-recruitment/zijinmining/72010#/jobs,https://app.mokahr.com/social-recruitment/zijinmining/72010#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+79,立讯精密工业股份有限公司,电子、电气设备,广东,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU601778b25d83dc072073230a/pb/school.html,https://wecruit.hotjob.cn/SU601778b25d83dc072073230a/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+80,苏商建设集团有限公司,工程与建筑,上海,未确认,待确认,待核实,http://www.ss-ceo.com/,http://www.ss-ceo.com/,苏商建设官网可访问但未检出招聘系统或 ATS,低,否,未知/待确认,公开信息不足。,2026-12-16
+81,上海浦东发展银行股份有限公司,银行：商业储蓄,上海,自研,是,浦发招聘,https://job.spdb.com.cn/,https://job.spdb.com.cn/,浦发银行官方招聘域名，设社会/校园/实习生招聘栏目，未见主流第三方 ATS 指纹,中,否,投递需登录,页面有问卷星链接但非主招聘入口。,2026-12-16
+82,中国通用技术（集团）控股有限责任公司,贸易,北京,第三方ATS,否,北森,https://genertec.zhiye.com/custom/7a34f1fa-99fc-d287-e761-c9dc230e5baa,https://genertec.zhiye.com/custom/7a34f1fa-99fc-d287-e761-c9dc230e5baa,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+83,中国华电集团有限公司,公用设施,北京,自研,是,中国华电招聘,https://rencaishichang.chd.com.cn/,https://rencaishichang.chd.com.cn/,中国华电官方招聘/人才市场域名,中,否,投递需登录,,2026-12-16
+84,顺丰控股股份有限公司,运输及物流,广东,自研,是,顺丰校园招聘,https://campus.sf-express.com/,https://campus.sf-express.com/,顺丰官方校招网站,高,否,投递需登录,,2026-12-16
+85,中国机械工业集团有限公司,工业机械,北京,第三方ATS,否,大易 Hotjob,https://zhaopin.sinomach.com.cn/SU64b4cfe82f9d24760ae8b80c/pb/school.html,https://zhaopin.sinomach.com.cn/SU64b4cfe82f9d24760ae8b80c/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+86,海尔智家股份有限公司,电子、电气设备,山东,自研,是,海尔校园招聘,https://maker.haier.net/,https://maker.haier.net/client/campusmobile/customized,海尔官方校园招聘入口,中,否,投递需登录,,2026-12-16
+87,奇瑞汽车股份有限公司,车辆与零部件,安徽,第三方ATS,否,北森,https://cheryholding.zhiye.com/campus/jobs,https://cheryholding.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+88,广州工业投资控股集团有限公司,工业机械,广东,混合,部分,官网招聘页；国聘,https://www.giihg.com/rczp,https://www.giihg.com/rczp,广州工控官网设人才招聘页，同时在国聘发布岗位,中,否,未见强制登录,官网招聘页未见统一 ATS 指纹。,2026-12-16
+89,晋能控股集团有限公司,采矿、原油生产,山西,未确认,待确认,待核实,http://www.jinnenggroup.cn/,http://www.jinnenggroup.cn/,晋能控股官网未检出明确招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+90,山东高速集团有限公司,运输及物流,山东,自研,是,山东高速招聘平台,https://zhaopin.sdhsg.com/,https://zhaopin.sdhsg.com/,山东高速集团官方招聘域名,中,否,投递需登录,,2026-12-16
+91,中国建材集团有限公司,建材、玻璃,北京,第三方招聘平台,否,国聘,https://cnbmjob.iguopin.com/job-campus,https://cnbmjob.iguopin.com/job-campus,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+92,陕西延长石油（集团）有限责任公司,采矿、原油生产,陕西,自研,是,陕西延长石油招聘,https://talent-xaa.ycpc.com:8088/,https://talent-xaa.ycpc.com:8088/,延长石油官方招聘子域（公开岗位由官网发布）,中,否,投递需登录,,2026-12-16
+93,广东省广新控股集团有限公司,多元化金融,广东,未确认,待确认,待核实,https://www.gdghg.com/,https://www.gdghg.com/,广新控股官网未检出招聘系统或 ATS 入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+94,友邦保险控股有限公司,人寿与健康保险（股份）,香港特别行政区,第三方ATS,否,Workday,https://aia.wd3.myworkdayjobs.com/External,https://aia.wd3.myworkdayjobs.com/External,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+95,中国中车集团有限公司,工业机械,北京,第三方ATS,否,大易 Hotjob,https://crrc.hotjob.cn/,https://crrc.hotjob.cn/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+96,上海医药集团股份有限公司,批发：保健,上海,第三方ATS,否,北森；Moka,https://sph.zhiye.com/campus/jobs,https://app.mokahr.com/campus-recruitment/sphchina/37653#/jobs,上海医药同时存在北森与 Moka 校招入口,高,否,投递需登录,,2026-12-16
+97,北京汽车集团有限公司,车辆与零部件,北京,第三方ATS,否,北森,https://baicgroup.zhiye.com/campus/jobs,https://baicgroup.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+98,新华人寿保险股份有限公司,人寿与健康保险（股份）,北京,第三方ATS,否,北森,http://nci.zhiye.com/,http://nci.zhiye.com/,新华保险官网人才招聘链接指向 nci.zhiye.com,高,否,投递需登录,,2026-12-16
+99,杭州钢铁集团有限公司,金属产品,浙江,自研,是,杭州钢铁招贤纳士,https://www.hzsteel.com/zxnsy/index.htm,https://www.hzsteel.com/zxnsy/index.htm,杭州钢铁集团官网招贤纳士页面,中,否,未见强制登录,,2026-12-16
+100,杭州市实业投资集团有限公司,多元化金融,浙江,自研,是,杭实集团招聘,https://zhzp.hziam.com/,https://zhzp.hziam.com/,杭实集团官方招聘子域,中,否,可能需登录,,2026-12-16
+101,深圳市投资控股有限公司,多元化金融,广东,未确认,待确认,待核实,http://www.sihc.com.cn/,http://www.sihc.com.cn/,深投控官网未检出公开招聘系统入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+102,山东黄金集团有限公司,金属产品,山东,第三方招聘平台,否,智联招聘,https://sdhjjt.zhaopin.com/,https://sdhjjt.zhaopin.com/,山东黄金招聘使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+103,广州市建筑集团有限公司,工程与建筑,广东,未确认,待确认,待核实,https://www.gzjj.com.cn/,https://www.gzjj.com.cn/,未取得广州市建筑集团稳定公开招聘系统入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+104,文晔科技股份有限公司,批发：电子、办公设备,台湾,第三方招聘平台,否,前程无忧,http://campus.51job.com/wtmec,http://campus.51job.com/wtmec,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+105,海亮集团有限公司,贸易,浙江,第三方ATS,否,飞书招聘,https://hailiang.jobs.feishu.cn/420069/position/list,https://hailiang.jobs.feishu.cn/420069/position/list,海亮股份招聘使用飞书招聘 ATSX,高,否,投递需登录,海亮集团其他板块另有北森入口。,2026-12-16
+106,铜陵有色金属集团控股有限公司,金属产品,安徽,第三方招聘平台,否,智联招聘,https://tlysjt.zhaopin.com/,https://tlysjt.zhaopin.com/,铜陵有色招聘使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+107,蜀道投资集团有限责任公司,工程与建筑,四川,自研,是,蜀道集团招聘,https://hr.shudaojt.com/,https://hr.shudaojt.com/,蜀道集团官方招聘子域，另有 sdhr.shudaojt.com 招聘系统,中,否,投递需登录,智联链接为辅助岗位发布。,2026-12-16
+108,中国民生银行股份有限公司,银行：商业储蓄,北京,自研,是,中国民生银行招聘,https://career.cmbc.com.cn/,https://career.cmbc.com.cn/,民生银行官方招聘网站,高,否,投递需登录,,2026-12-16
+109,江苏沙钢集团有限公司,金属产品,江苏,未确认,待确认,待核实,https://www.shaganggf.com,https://www.shaganggf.com,公开资料不足，未检出明确招聘系统,低,否,未知/待确认,需人工登录或官方渠道确认。,2026-12-16
+110,中国电子信息产业集团有限公司,电子、电气设备,广东,自研,是,官网招聘系统,https://campus.cec.com.cn/position?positionType=0,https://campus.cec.com.cn/,中国电子校园招聘官网为集团自有域名，页面未见第三方 ATS 指纹,中,否,未见强制登录,本地目录中的“中国电子” Moka 入口实为迈普通信/中国电科子公司，已剔除。,2026-12-16
+111,中国大唐集团有限公司,能源,北京,自研,是,中国大唐招聘,https://zhaopin.china-cdt.com/,https://zhaopin.china-cdt.com/,中国大唐集团官方招聘平台,高,否,投递需登录,,2026-12-16
+112,长江和记实业有限公司,专业零售,香港特别行政区,自研,是,长江和记招聘,https://www.ckh.com.hk/en/about/career.php,https://www.ckh.com.hk/en/about/career.php,长江和记官网 Career 页面,中,否,可能需登录,,2026-12-16
+113,和硕联合科技股份有限公司,电子、电气设备,台湾,自研,是,和硕人才招募,https://cht.pegatroncorp.com/,https://www.pegatroncorp.com/,和硕官方招聘/人才页面,中,否,可能需登录,官网及招聘页有访问防护，未检出主流 ATS 指纹。,2026-12-16
+114,湖南钢铁集团有限公司,金属产品,湖南,自研,是,湖南钢铁招聘,https://xyzp.hnxg.com.cn/,https://xyzp.hnxg.com.cn/,湖南钢铁集团官方招聘子域,中,否,投递需登录,,2026-12-16
+115,通威集团有限公司,能源,四川,自研,是,通威招聘系统,https://rctapp.tongwei.com:8553/,https://rctapp.tongwei.com:8553/,通威官方招聘系统,中,否,投递需登录,,2026-12-16
+116,广州医药集团有限公司,制药,广东,第三方ATS,否,大易 Hotjob,https://sc.hotjob.cn/wt/GZMPC/mobweb/v8/position/list,https://sc.hotjob.cn/wt/GZMPC/mobweb/v8/position/list,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+117,德龙钢铁产业集团有限公司,金属产品,天津,自研,是,德龙钢铁诚聘英才,https://www.delongsteel.com/dlsteel/webpage/hiring.html,https://www.delongsteel.com/dlsteel/webpage/hiring.html,德龙钢铁官网诚聘英才页面,中,否,未见强制登录,,2026-12-16
+118,新希望控股集团有限公司,食品生产,四川,第三方ATS,否,北森,https://newhope.m.zhiye.com/#/jobs?jc=2,https://newhope.m.zhiye.com/#/jobs?jc=2,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+119,怡和集团,车辆与零部件,香港特别行政区,自研,是,Jardine Careers,https://www.jardines.com/en/careers.html,https://www.jardines.com/en/careers.html,怡和集团官网 Careers 页面（公开访问返回 403）,中,否,可能需登录,受访问防护影响，未能看到具体表单。,2026-12-16
+120,北京建龙重工集团有限公司,金属产品,北京,未确认,待确认,待核实,https://www.ejianlong.com/,https://www.ejianlong.com/,建龙集团官网可访问但未检出招聘系统或 ATS,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+121,鞍钢集团有限公司,金属产品,辽宁,第三方招聘平台,否,前程无忧,https://campus.51job.com/ansteel2026/job.html,https://campus.51job.com/ansteel2026/job.html,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+122,广西投资集团有限公司,多元化金融,广西,第三方招聘平台,否,前程无忧,http://campus.51job.com/guangtouzhaopin/xz3.html,http://campus.51job.com/guangtouzhaopin/xz3.html,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+123,台湾中油股份有限公司,炼油,台湾,自研,是,台湾中油招募,https://www.cpc.com.tw/,https://www.cpc.com.tw/,台湾中油官网（cpc.com.tw）设招募/人才信息,中,否,可能需登录,台湾站点抓取超时，未能核验具体表单。,2026-12-16
+124,国泰金融控股股份有限公司,人寿与健康保险（股份）,台湾,自研,是,官网招聘系统/页面,https://www.cathayholdings.com/holdings/career,https://www.cathayholdings.com/holdings/career,官网/官方招聘页面，未见第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+125,万科企业股份有限公司,房地产,广东,第三方ATS,否,Moka,https://rc.vanke.com/campus-recruitment/vanke/37550/,https://rc.vanke.com/campus-recruitment/vanke/37550/,万科校招域名 rc.vanke.com 跳转到 Moka 路径；社会招聘亦为 app.mokahr.com,高,否,投递需登录,,2026-12-16
+126,潍柴动力股份有限公司,车辆与零部件,山东,第三方ATS,否,北森,https://weichai.zhiye.com/custom/xiaoyuan?hideMenu=1,https://weichai.zhiye.com/custom/xiaoyuan?hideMenu=1,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+127,大联大投资控股股份有限公司,批发：电子、办公设备,台湾,未确认,待确认,待核实,https://www.wpgholdings.com/,https://www.wpgholdings.com/esg_area/info/zhcn/2468,大联大官网仅定位到 ESG/人才发展页面，未找到实际招聘系统入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+128,中国航空油料集团有限公司,贸易,北京,第三方ATS,否,北森,https://cnaf.zhiye.com/campus/jobs,https://cnaf.zhiye.com/campus/jobs,中国航油使用北森租户 cnaf.zhiye.com,高,否,投递需登录,,2026-12-16
+129,富邦金融控股股份有限公司,人寿与健康保险（股份）,台湾,自研,是,官网招聘系统/页面,https://careers.fubon.com/home,https://careers.fubon.com/home,官网/官方招聘页面，未见第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+130,长城汽车股份有限公司,车辆与零部件,河北,第三方ATS,否,大易 Hotjob,https://zhaopin.gwm.cn/SU64eeb4ff1eb80519a80a074c/pb/school.html,https://zhaopin.gwm.cn/SU64eeb4ff1eb80519a80a074c/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+131,亨通集团有限公司,网络、通讯设备,江苏,第三方招聘平台,否,智联招聘,https://m.zhaopin.com/xiaoyuan/company/detail?redirect=mxiaoyuan&comid=KA0120135350P90000003000&productId=-1&channelId=-1,https://m.zhaopin.com/xiaoyuan/company/detail?redirect=mxiaoyuan&comid=KA0120135350P90000003000&productId=-1&channelId=-1,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+132,纬颖科技服务股份有限公司,计算机、办公设备,台湾,自研,是,官网招聘系统/页面,https://www.wiwynn.com/careers,https://www.wiwynn.com/careers,官网/官方招聘页面，未见第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+133,万向集团公司,车辆与零部件,浙江,第三方招聘平台,否,前程无忧,https://campus.51job.com/wx2026/about1.html,https://campus.51job.com/wx2026/about1.html,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+134,首钢集团有限公司,金属产品,北京,自研,是,首钢招聘,https://zp.shougang.com.cn/,https://zp.shougang.com.cn/,首钢集团官方招聘子域,中,否,投递需登录,,2026-12-16
+135,洛阳栾川钼业集团股份有限公司,金属产品,河南,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU67e513c01c240e188726a2e9/pb/index.html,https://wecruit.hotjob.cn/SU67e513c01c240e188726a2e9/pb/index.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+136,上海建工集团股份有限公司,工程与建筑,上海,第三方招聘平台,否,前程无忧,http://ideal.51job.com/scg/index4.html?slideTo=4,http://ideal.51job.com/scg/index4.html?slideTo=4,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+137,京东方科技集团股份有限公司,电子、电气设备,北京,第三方ATS,否,北森,https://boe.m.zhiye.com/2022/campus2022.html,https://boe.m.zhiye.com/2022/campus2022.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+138,云南省投资控股集团有限公司,多元化金融,云南,未确认,待确认,待核实,https://www.ynicg.com/,https://www.ynicg.com/,云投集团官网未检出招聘系统或主流 ATS,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+139,万华化学集团股份有限公司,化学品,山东,第三方ATS,否,大易 Hotjob,https://whchem.hotjob.cn/,https://whchem.hotjob.cn/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+140,万洲国际有限公司,食品生产,香港特别行政区,自研,是,万洲国际 Careers,https://www.wh-group.com/en/careers,https://www.wh-group.com/en/careers,万洲国际官网页脚/导航有 Careers 页面（JS 站点）,中,否,可能需登录,,2026-12-16
+141,中国长安汽车集团有限公司,车辆与零部件,重庆,第三方ATS,否,北森,https://changanqiche.zhiye.com/jobs?queryId=056576fa-bad3-46f2-a076-8adf7e6dd0a9,https://changanqiche.zhiye.com/jobs?queryId=056576fa-bad3-46f2-a076-8adf7e6dd0a9,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+142,山东省港口集团有限公司,运输及物流,山东,第三方招聘平台,否,前程无忧,https://campus.51job.com/spgcampus2027,https://campus.51job.com/spgcampus2027,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+143,中国化学工程股份有限公司,工程与建筑,北京,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU69294dabe3842960d1a72594/pb/school.html,https://wecruit.hotjob.cn/SU69294dabe3842960d1a72594/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+144,TCL科技集团股份有限公司,半导体、电子元件,广东,第三方ATS,否,大易 Hotjob,https://zhaopin.tcl.com/campus,https://zhaopin.tcl.com/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+145,中国南方航空股份有限公司,航空,广东,自研,是,中国南方航空招聘,https://job.csair.cn/,https://job.csair.cn/,南航官方招聘网站,高,否,投递需登录,,2026-12-16
+146,绿地控股集团股份有限公司,房地产,上海,第三方招聘平台,否,猎聘,https://www.liepin.com/company/4811624,https://www.liepin.com/company/4811624,绿地集团官网诚聘英才页链接猎聘企业页,中,否,投递需登录,,2026-12-16
+147,仁宝电脑工业股份有限公司,计算机、办公设备,台湾,自研,是,仁宝人才招募,https://www.compal.com/zh-hans/join-us/,https://www.compal.com/zh-hans/join-us/,仁宝电脑官网人才招募页；页面另有前程无忧链接,中,否,可能需登录,,2026-12-16
+148,复星国际有限公司,多元化金融,香港特别行政区,第三方招聘平台,否,智联招聘,https://fosun.zhaopin.com/,https://fosun.zhaopin.com/,复星招聘使用智联招聘定制域名入口,中,否,投递需登录,,2026-12-16
+149,贵州茅台酒股份有限公司,饮料,贵州,自研,是,贵州茅台人力资源招聘系统,https://zp.moutai.com.cn/,https://zp.moutai.com.cn/,贵州茅台官方招聘系统 zp.moutai.com.cn,高,否,投递需登录,,2026-12-16
+150,中国国际航空股份有限公司,航空,北京,自研,是,中国航空集团招聘,https://zhaopin.airchina.com.cn/,https://zhaopin.airchina.com.cn/,中国航空集团官方招聘网站,中,否,投递需登录,国航官网招聘入口指向该域名。,2026-12-16
+151,华勤技术股份有限公司,电子、电气设备,上海,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/hq/44757#/jobs,https://app.mokahr.com/campus-recruitment/hq/44757#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+152,珠海格力电器股份有限公司,电子、电气设备,广东,自研,是,格力电器招聘,https://zhaopin.greeyun.com/,https://zhaopin.greeyun.com/,格力官方招聘域名,中,否,可能需登录,,2026-12-16
+153,TCL实业控股股份有限公司,电子、电气设备,广东,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU6491506a2f9d24316e91b81b/mc/position/campus,https://wecruit.hotjob.cn/SU6491506a2f9d24316e91b81b/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+154,华硕电脑股份有限公司,计算机、办公设备,台湾,第三方ATS,否,北森,https://asus.m.zhiye.com/#/jobs?jc=2,https://asus.m.zhiye.com/#/jobs?jc=2,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+155,华夏银行股份有限公司,银行：商业储蓄,北京,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU645b1c2ebef57c0907ea0622/mc/position/campus,https://wecruit.hotjob.cn/SU645b1c2ebef57c0907ea0622/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+156,赛力斯集团股份有限公司,车辆与零部件,重庆,第三方ATS,否,北森,https://sokon.zhiye.com/campus/jobs,https://sokon.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+157,浪潮电子信息产业股份有限公司,计算机、办公设备,山东,自研,是,浪潮信息招聘,https://career.inspur.com/,https://career.inspur.com/,浪潮信息官方招聘子域,中,否,投递需登录,,2026-12-16
+158,中升集团控股有限公司,汽车零售和服务,辽宁,自研,是,中升集团职位列表,https://www.zs-group.com.cn/jobs,https://www.zs-group.com.cn/jobs,中升集团官网职位列表页面,中,否,未见强制登录,,2026-12-16
+159,江苏银行股份有限公司,银行：商业储蓄,江苏,自研,是,江苏银行招聘,https://hr.jsbchina.cn/,https://hr.jsbchina.cn/,江苏银行官方招聘系统，未见第三方 ATS 指纹,中,否,投递需登录,站点防抓取，投递需登录。,2026-12-16
+160,中国宏桥集团有限公司,金属产品,山东,自研,是,中国宏桥人力资源,http://www.hongqiaochina.com/careers.html,http://www.hongqiaochina.com/careers.html,中国宏桥官网人力资源/招聘页面,中,否,未见强制登录,,2026-12-16
+161,九州通医药集团股份有限公司,批发：保健,湖北,第三方ATS,否,Moka；大易 Hotjob,https://app.mokahr.com/campus-recruitment/jointown/141506#/jobs,https://app.mokahr.com/campus-recruitment/jointown/141506#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+162,英业达股份有限公司,计算机、办公设备,台湾,自研,是,英业达人才招募,https://career.inventec.com/tw,https://career.inventec.com/tw,英业达官网“加入英业达”链接到 career.inventec.com 招聘站；大陆地区另有 51job/智联招聘企业页,中,否,可能需登录,官网招聘站受 Cloudflare 防护。,2026-12-16
+163,中国国际海运集装箱（集团）股份有限公司,金属产品,广东,第三方ATS,否,大易 Hotjob,https://cimc.hotjob.cn/,https://cimc.hotjob.cn/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+164,统一企业股份有限公司,食品：消费产品,台湾,未确认,待确认,待核实,https://www.uni-president.com.cn/,https://www.uni-president.com.cn/,统一企业官网未检出主流 ATS 或明确招聘系统,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+165,卓尔智联集团有限公司,贸易,湖北,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/kfconcept/144795#/,https://app.mokahr.com/campus-recruitment/kfconcept/144795#/,卓尔使用 Moka 校招租户,高,否,投递需登录,,2026-12-16
+166,绿城中国控股有限公司,房地产,浙江,第三方ATS,否,北森,https://gtgroup.m.zhiye.com/#/jobs?jc=3,https://gtgroup.m.zhiye.com/#/jobs?jc=3,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+167,碧桂园控股有限公司,房地产,广东,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU5fe5a6489b0d78e6f422f425/mc/position/campus,https://wecruit.hotjob.cn/SU5fe5a6489b0d78e6f422f425/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+168,宁波金田投资控股有限公司,金属产品,浙江,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU663c2abe1eb8053acd9c0e34/mc/position/campus,https://wecruit.hotjob.cn/SU663c2abe1eb8053acd9c0e34/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+169,日月光投资控股股份有限公司,半导体、电子元件,台湾,未确认,待确认,待核实,https://www.aseglobal.com/,https://www.aseglobal.com/,日月光官网未能提取稳定招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+170,中国东方航空股份有限公司,航空,上海,自研,是,官网招聘系统,https://job.ceair.com/,https://job.ceair.com/,中国东航招聘官网为东航自有域名，页面未见第三方 ATS 指纹,中,否,可能需登录,本地目录中的中国东方北森入口实为东方资产，已剔除。,2026-12-16
+171,台塑石化股份有限公司,炼油,台湾,自研,是,台塑石化招募,http://www.fpcc.com.tw/tw/about/careers,http://www.fpcc.com.tw/tw/about/careers,台塑石化官网设有招募页面（台湾站）,中,否,可能需登录,站点有安全验证。,2026-12-16
+172,牧原食品股份有限公司,食品生产,河南,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/muyuan/74358#/jobs,https://app.mokahr.com/campus-recruitment/muyuan/74358#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+173,神州数码集团股份有限公司,批发：电子、办公设备,北京,第三方ATS,否,北森,https://digitalchina.zhiye.com/campus/jobs,https://digitalchina.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+174,快手科技,互联网服务和零售,北京,自研,是,快手校招,https://campus.kuaishou.cn/,https://campus.kuaishou.cn/recruit/campus/e,项目已验收自研适配器,高,否,投递需登录,,2026-12-16
+175,其亚集团有限公司,多元化金融,四川,未确认,待确认,待核实,,,其亚集团公开信息不足，未取得官方招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+176,联发科技股份有限公司,半导体、电子元件,台湾,第三方ATS,否,北森,https://mediatek.zhiye.com/campus/jobs,https://mediatek.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+177,江苏省苏豪控股集团有限公司,多元化金融,江苏,第三方招聘平台,否,智联招聘,https://meetsoho.zhaopin.com/,https://meetsoho.zhaopin.com/,苏豪控股招聘使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+178,北京银行股份有限公司,银行：商业储蓄,北京,第三方ATS,否,北森,https://bankofbeijing.zhiye.com/custom/campus?hideMenu=1,https://bankofbeijing.zhiye.com/custom/campus?hideMenu=1,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+179,中兴通讯股份有限公司,网络、通讯设备,广东,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/zte/46903#/jobs,https://app.mokahr.com/campus-recruitment/zte/46903#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+180,新奥天然气股份有限公司,公用设施,河北,第三方ATS,否,北森,https://enn.zhiye.com/campus/jobs,https://enn.zhiye.com/campus/jobs,新奥集团校园招聘使用北森租户 enn.zhiye.com,高,否,投递需登录,官网另有加入我们页面。,2026-12-16
+181,安徽海螺集团有限责任公司,建材、玻璃,安徽,自研,是,海螺水泥人才招聘,https://www.conch.cn/rctd/zpxx/,https://www.conch.cn/rctd/zpxx/,海螺水泥官网人才招聘页面,中,否,未见强制登录,海螺集团官网同体系，未检出第三方 ATS 指纹。,2026-12-16
+182,百度集团股份有限公司,互联网服务和零售,北京,自研,是,百度招聘,https://talent.baidu.com/,https://talent.baidu.com/jobs/resume/create,项目已验收自研适配器,高,否,投递需登录,,2026-12-16
+183,广东海大集团股份有限公司,食品生产,广东,第三方ATS,否,北森；Moka,https://haid1.zhiye.com/campus/jobs,https://haid1.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+184,台达电子工业股份有限公司,电子、电气设备,台湾,自研,是,台达人才招募,https://www.delta-china.com.cn/zh-CN/career/campus-recruitment,https://www.delta-china.com.cn/zh-CN/career/index,台达中国官网设人才招募/校园招聘页面，另有 51job/BOSS 辅助,中,否,可能需登录,,2026-12-16
+185,宁波银行股份有限公司,银行：商业储蓄,浙江,自研,是,宁波银行招聘,https://zhaopin.nbcb.com.cn/,https://zhaopin.nbcb.com.cn/,宁波银行官方招聘子域,中,否,投递需登录,,2026-12-16
+186,中国再保险（集团）股份有限公司,财产与意外保险（股份）,北京,第三方ATS,否,北森,https://chinare.zhiye.com/campus/jobs,https://chinare.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+187,浙商银行股份有限公司,银行：商业储蓄,浙江,自研,是,浙商银行招聘,https://zp.czbank.com.cn/,https://zp.czbank.com.cn/,浙商银行官方招聘子域,中,否,投递需登录,,2026-12-16
+188,浙江卫星控股股份有限公司,化学品,浙江,第三方ATS,否,北森,https://satlpec.zhiye.com/campus/jobs,https://satlpec.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+189,内蒙古伊利实业集团股份有限公司,食品：消费产品,内蒙古,第三方ATS,否,大易 Hotjob,https://www.hotjob.cn/wt/yili/mobweb/recruit/positionList,https://www.hotjob.cn/wt/yili/mobweb/recruit/positionList,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+190,网易公司,互联网服务和零售,浙江,自研,是,网易招聘,https://campus.game.163.com/,https://campus.game.163.com/app/sendFlow/1,项目已验收自研适配器；社招 hr.163.com；部分海外业务另链 Greenhouse,高,否,投递需登录,,2026-12-16
+191,理想汽车,车辆与零部件,北京,自研,是,理想汽车校园招聘,https://www.lixiang.com/employ/campus.html,https://www.lixiang.com/employ/campus.html,理想汽车官网招聘子路径,中,否,投递需登录,,2026-12-16
+192,中天科技集团有限公司,能源,江苏,第三方招聘平台,否,前程无忧；问卷星/金数据等表单,http://campus.51job.com/ztt/p3.html,http://campus.51job.com/ztt/p3.html,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+193,中国重汽（香港）有限公司,车辆与零部件,香港特别行政区,自研,是,中国重汽招聘平台,https://zhaopin.sinotruk.com:8009/,https://zhaopin.sinotruk.com:8009/,中国重汽官方招聘域名,中,否,投递需登录,,2026-12-16
+194,四川长虹电器股份有限公司,电子、电气设备,四川,第三方ATS,否,大易 Hotjob,https://zhaopin.changhong.com/SU6886eae30287e94ac767de53/pb/school.html,https://zhaopin.changhong.com/SU6886eae30287e94ac767de53/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+195,南京银行股份有限公司,银行：商业储蓄,江苏,自研,是,南京银行招聘,https://job.njcb.com.cn/,https://job.njcb.com.cn/,南京银行官方招聘子域,中,否,投递需登录,,2026-12-16
+196,唯品会控股有限公司,互联网服务和零售,广东,第三方ATS,否,Moka,https://app-tc.mokahr.com/campus-recruitment/vipshophr/10039#/jobs,https://app-tc.mokahr.com/campus-recruitment/vipshophr/10039#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+197,福建广源再生资源回收有限公司,废物管理,福建,未确认,待确认,待核实,,,福建广源再生资源公开信息不足，未取得官方招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+198,温氏食品集团股份有限公司,食品生产,广东,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/wens/92366#/jobs,https://app.mokahr.com/campus-recruitment/wens/92366#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+199,国泰海通证券股份有限公司,证券,上海,自研,是,国泰海通招聘,https://hr.gtht.com/,https://hr.gtht.com/recruitment/main/sy,国泰海通官方招聘子域，页面未见主流第三方 ATS 指纹,中,否,投递需登录,另有 51job 入口为辅助。,2026-12-16
+200,上海银行股份有限公司,银行：商业储蓄,上海,第三方ATS,否,北森,https://bosc.zhiye.com/campus/jobs,https://bosc.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+201,山东融汇物产集团有限公司,能源,山东,第三方招聘平台,否,前程无忧,https://young.yingjiesheng.com/xyzlogin,https://young.yingjiesheng.com/xyzlogin,山东融汇物产招聘经应届生登录跳转 51job 系统,中,否,投递需登录,,2026-12-16
+202,徐工集团工程机械股份有限公司,建筑和农业机械,江苏,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/xcmg/148091?locale=zh-CN#/jobs,https://app.mokahr.com/campus-recruitment/xcmg/148091?locale=zh-CN#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+203,中国铁塔股份有限公司,网络、通讯设备,北京,自研,是,中国铁塔网申系统,https://zhaopin.chinatowercom.cn/,https://zhaopin.chinatowercom.cn/recruit,中国铁塔官方招聘/网申系统,中,否,投递需登录,,2026-12-16
+204,深圳市立业集团有限公司,多元化金融,广东,未确认,待确认,待核实,http://www.liyegroup.com/,http://www.liyegroup.com/,深圳立业集团官网可见但未检出招聘系统或 ATS,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+205,特变电工股份有限公司,工业机械,新疆维吾尔自治区,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU612f5c9a0dcad44b8580e479/mc/position/campus,https://wecruit.hotjob.cn/SU612f5c9a0dcad44b8580e479/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+206,龙湖集团控股有限公司,房地产,北京,第三方招聘平台,否,智联招聘,http://longfor.zhaopin.com/,http://longfor.zhaopin.com/,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+207,中国外运股份有限公司,运输及物流,北京,第三方ATS,否,北森,https://sinotrans.zhiye.com/,https://sinotrans.zhiye.com/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+208,歌尔股份有限公司,半导体、电子元件,山东,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU63c50f8b0dcad47488052192/mc/position/campus,https://wecruit.hotjob.cn/SU63c50f8b0dcad47488052192/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+209,阳光保险集团股份有限公司,人寿与健康保险（股份）,广东,第三方ATS,否,北森,https://sunzhaopin.sinosig.com/custom/intern?hideMenu=1,https://sunzhaopin.sinosig.com/custom/intern?hideMenu=1,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+210,贝壳控股有限公司,互联网服务和零售,北京,第三方ATS,否,北森,https://join.ke.com/,https://join.ke.com/,贝壳招聘官网 join.ke.com 使用北森系统（页面与资源指纹 52+56 次）,高,否,投递需登录,,2026-12-16
+211,桐昆集团股份有限公司,化学品,浙江,自研,是,官网招聘系统/页面,https://www.zjtkgf.com/recruit,https://www.zjtkgf.com/recruit,官网/官方招聘页面，未见第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+212,北京金隅集团股份有限公司,建材、玻璃,北京,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU62d139692f9d2470a6e6e052/pb/school.html,https://wecruit.hotjob.cn/SU62d139692f9d2470a6e6e052/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+213,伟仕佳杰控股有限公司,批发：电子、办公设备,香港特别行政区,未确认,待确认,待核实,https://www.vstecs.com/,https://www.vstecs.com/,伟仕佳杰官网未检出招聘系统或主流 ATS,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+214,三一重工股份有限公司,建筑和农业机械,北京,第三方ATS,否,北森,https://sany.zhiye.com/home,https://sany.zhiye.com/home,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+215,阳光电源股份有限公司,电子、电气设备,安徽,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/sungrow/94416?locale=zh-CN#/jobs,https://app.mokahr.com/campus-recruitment/sungrow/94416?locale=zh-CN#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+216,蔚来集团,车辆与零部件,上海,第三方ATS,否,飞书招聘,https://nio.jobs.feishu.cn/campus,https://nio.jobs.feishu.cn/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+217,极兔速递环球有限公司,运输及物流,上海,第三方ATS,否,飞书招聘,https://jtexpress.jobs.feishu.cn/478610/position/list,https://jtexpress.jobs.feishu.cn/478610/position/list,极兔速递招聘使用飞书招聘 ATSX,高,否,投递需登录,,2026-12-16
+218,北京控股有限公司,多元化金融,香港特别行政区,未确认,待确认,待核实,https://www.behl.com.hk/,https://www.behl.com.hk/,北京控股官网未检出明确公开招聘系统,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+219,周大福珠宝集团有限公司,专业零售,香港特别行政区,第三方ATS,否,北森,https://hr.ctf.com.cn/campus/detail?jobAdId=41de7c6f-d2fb-48b3-884d-f2dadd812087,https://hr.ctf.com.cn/campus/detail?jobAdId=41de7c6f-d2fb-48b3-884d-f2dadd812087,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+220,越秀地产股份有限公司,房地产,香港特别行政区,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU5f2a75379b0d7882cc5135c2/pb/index.html,https://wecruit.hotjob.cn/SU5f2a75379b0d7882cc5135c2/pb/index.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+221,中国长江电力股份有限公司,能源,北京,自研,是,长江电力企业招聘,https://www.cypc.com.cn/cypc/qyzp/index.html,https://www.cypc.com.cn/cypc/qyzp/index.html,长江电力官网企业招聘页面,中,否,未见强制登录,,2026-12-16
+222,白银有色集团股份有限公司,金属产品,甘肃,需登录确认,待确认,钉钉专属网关招聘系统,https://192-168-100-1868888-9h69v2mehclc10d.ztna-dingtalk.com/zp.html#/channel/01,https://192-168-100-1868888-9h69v2mehclc10d.ztna-dingtalk.com/zp.html#/channel/01,白银有色招聘入口为钉钉专属网关，需授权登录,高,是,需登录后确认,,2026-12-16
+223,珠海华发实业股份有限公司,房地产,广东,第三方招聘平台,否,前程无忧,http://campus.51job.com/huafa2024/about.html,http://campus.51job.com/huafa2024/about.html,华发股份校园招聘使用 51job 专题,中,否,投递需登录,,2026-12-16
+224,安徽建工集团股份有限公司,工程与建筑,安徽,第三方招聘平台,否,前程无忧,https://campus.51job.com/szcg/job.html,https://campus.51job.com/szcg/job.html,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+225,杭州滨江房产集团股份有限公司,房地产,浙江,未确认,待确认,待核实,https://www.binjiang.com.cn/,https://www.binjiang.com.cn/,滨江集团官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+226,中国蒙牛乳业有限公司,食品：消费产品,香港特别行政区,第三方ATS,否,北森,https://mengniu.zhiye.com/custom/xiaoyuan,https://mengniu.zhiye.com/custom/xiaoyuan,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+227,心里程控股集团有限公司,多元化金融,广东,自研,是,官网招聘系统/页面,https://nwygroup.com/join,https://nwygroup.com/join,官网/官方招聘页面，未见第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+228,中电控股有限公司,公用设施,香港特别行政区,需登录确认,待确认,中电控股招聘,https://www.clpgroup.com/,https://www.clpgroup.com/,中电控股官网返回 Access Denied，未能核验招聘系统,低,是,需登录后确认,,2026-12-16
+229,浙江省建设投资集团股份有限公司,工程与建筑,浙江,自研,是,浙江建投招聘系统,https://hr.cnzgc.com/,https://hr.cnzgc.com/Mobile/application/resumeAddIndex.html,浙江建投官方招聘子域，登录后填简历,中,否,投递需登录,,2026-12-16
+230,浙江华友钴业股份有限公司,金属产品,浙江,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU6465f3d9bef57c0907f3bb58/pb/school.html,https://wecruit.hotjob.cn/SU6465f3d9bef57c0907f3bb58/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+231,安踏体育用品集团有限公司,服装,福建,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/antahr/142914#/jobs,https://app.mokahr.com/campus-recruitment/antahr/142914#/jobs,安踏集团多品牌校招使用 Moka 租户 antahr,高,否,投递需登录,,2026-12-16
+232,浙江浙能电力股份有限公司,能源,浙江,第三方招聘平台,否,智联招聘,https://zndl2026.zhaopin.com/,https://zndl2026.zhaopin.com/,浙能电力校招使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+233,中金黄金股份有限公司,金属产品,北京,自研,是,中金黄金人才招聘,https://zjgold.chinagoldgroup.com/zjgold/rlzy/rczp/A059008001Gone1.html,https://zjgold.chinagoldgroup.com/,中金黄金官网人才招聘页面,中,否,未见强制登录,,2026-12-16
+234,康师傅控股有限公司,食品：消费产品,上海,第三方招聘平台,否,刺猬实习/实习僧；前程无忧,https://act.ciweilive.com/ksf/,https://campus.51job.com/ksf/,康师傅校招活动页托管在 ciweilive/实习僧资源（shixijob.net），并有 51job 校招入口,中,否,未见强制登录,页面未检出大易；此前主机指纹命中为误报。,2026-12-16
+235,东方电气股份有限公司,工业机械,四川,第三方招聘平台,否,国聘,https://dec2026.iguopin.com/,https://dec2026.iguopin.com/,东方电气校招使用国聘平台,高,否,投递需登录,,2026-12-16
+236,大秦铁路股份有限公司,铁路运输,山西,未确认,待确认,待核实,https://www.daqintielu.com/,https://www.daqintielu.com/,大秦铁路官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+237,创新新材料科技股份有限公司,金属产品,北京,未确认,待确认,待核实,https://www.innovationmetal.com/,https://www.innovationmetal.com/,创新新材官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+238,小鹏集团,车辆与零部件,广东,第三方ATS,否,飞书招聘,https://xiaopeng.jobs.feishu.cn/campus,https://xiaopeng.jobs.feishu.cn/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+239,中国广核电力股份有限公司,能源,广东,第三方ATS,否,大易 Hotjob,https://cgn.hotjob.cn/,https://cgn.hotjob.cn/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+240,圆通速递股份有限公司,运输及物流,上海,未确认,待确认,待核实,https://www.yto.net.cn/,https://www.yto.net.cn/,圆通速递官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+241,杭州银行股份有限公司,银行：商业储蓄,浙江,自研,是,杭州银行招聘,https://myjob.hzbank.com.cn/,https://myjob.hzbank.com.cn/,杭州银行官方招聘子域,中,否,投递需登录,,2026-12-16
+242,远大产业控股股份有限公司,贸易,江苏,未确认,待确认,待核实,https://www.grand-holding.cn/,https://www.grand-holding.cn/,远大产业官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+243,广东省广物控股集团有限公司,贸易,广东,自研,是,官网招聘系统/页面,https://www.gdwz.com/html/jiaruguangwu/rencailinian/index.html,https://www.gdwz.com/html/jiaruguangwu/rencailinian/index.html,官网/官方招聘页面，未见第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+244,徽商银行股份有限公司,银行：商业储蓄,安徽,自研,是,徽商银行招聘系统,https://rczp.hsbank.com.cn/,https://rczp.hsbank.com.cn/,徽商银行官方招聘子域，标题为“徽商银行招聘系统”，未见第三方 ATS 指纹,中,否,投递需登录,另有 51job 岗位页。,2026-12-16
+245,蓝思科技股份有限公司,半导体、电子元件,湖南,第三方ATS,否,北森,https://hnlens.zhiye.com/campus/jobs,https://hnlens.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+246,新鸿基地产发展有限公司,房地产,香港特别行政区,第三方招聘平台,否,前程无忧,https://xym.51job.com/wechat/vuectmjobs/#/index?id=7DD4EE44-A97F-4225-8AE4-6198E0063381&color=31BE88&prd=yddzy,https://xym.51job.com/wechat/vuectmjobs/#/index?id=7DD4EE44-A97F-4225-8AE4-6198E0063381&color=31BE88&prd=yddzy,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+247,金风科技股份有限公司,工业机械,北京,第三方ATS,否,北森,https://goldwind.zhiye.com/campus/jobs,https://goldwind.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+248,中国信达资产管理股份有限公司,多元化金融,香港特别行政区,第三方ATS,否,北森,https://cinda.zhiye.com/campus/jobs,https://cinda.zhiye.com/campus/jobs,中国信达使用北森校招租户,高,否,投递需登录,,2026-12-16
+249,新凤鸣集团股份有限公司,化学品,浙江,自研,是,新凤鸣招聘,https://www.xinfengming.com/cn/recruit,https://www.xinfengming.com/cn/recruit,新凤鸣集团官网人才战略/招聘页面,中,否,未见强制登录,,2026-12-16
+250,上海钢联电子商务股份有限公司,互联网服务和零售,上海,自研,是,上海钢联招贤纳士,https://about.mysteel.com/career.html,https://about.mysteel.com/career.html,上海钢联官网招聘页面,中,否,未见强制登录,,2026-12-16
+251,隆基绿能科技股份有限公司,电子、电气设备,陕西,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU649d30920dcad4644b43e39b/mc/position/campus,https://wecruit.hotjob.cn/SU649d30920dcad4644b43e39b/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+252,创维集团有限公司,电子、电气设备,广东,第三方ATS,否,大易 Hotjob,https://skyworth.hotjob.cn/wt/Skyworth/web/index/campus,https://skyworth.hotjob.cn/wt/Skyworth/web/index/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+253,中国黄金集团黄金珠宝股份有限公司,专业零售,北京,自研,是,中国黄金人才引进,https://www.chnau99999.com/page/tiIndex,https://www.chnau99999.com/page/tiIndex,中国黄金官网人才引进页面,中,否,未见强制登录,,2026-12-16
+254,广州产业投资控股集团有限公司,多元化金融,广东,未确认,待确认,待核实,,,广州产业投资控股集团未取得可确认的官方招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+255,广东省建筑工程集团股份有限公司,工程与建筑,广东,自研,是,广东建工招聘系统,https://hr.gdceg.com:8087/rmweb/,https://hr.gdceg.com:8087/rmweb/,广东建工控股官方招聘系统，登录后填写,中,否,投递需登录,,2026-12-16
+256,柳州钢铁股份有限公司,金属产品,广西,未确认,待确认,待核实,https://www.liusteel.com/,https://www.liusteel.com/,柳钢股份官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+257,永道控股集团股份有限公司,多元化金融,广东,未确认,待确认,待核实,,,永道控股公开信息不足，未取得官方招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+258,北京蓝色光标数据科技集团股份有限公司,广告及市场营销,北京,第三方ATS,否,飞书招聘,https://bluefocus.jobs.feishu.cn/066083,https://bluefocus.jobs.feishu.cn/066083,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+259,中国燃气控股有限公司,公用设施,广东,第三方招聘平台,否,智联招聘,https://zr.zhaopin.com/job/index.html,https://zr.zhaopin.com/,中国燃气招聘使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+260,中储发展股份有限公司,运输及物流,天津,自研,是,中储发展人才招聘,http://www.cmstd.com.cn/rlzy/rcln/index.shtml,http://www.cmstd.com.cn/rlzy/rcln/index.shtml,中储发展官网人才理念/招聘页面,中,否,未见强制登录,,2026-12-16
+261,中芯国际集成电路制造有限公司,半导体、电子元件,上海,第三方ATS,否,北森,https://smics.zhiye.com/,https://smics.zhiye.com/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+262,天合光能股份有限公司,电子、电气设备,江苏,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/trinasolar/126157#/jobs,https://app.mokahr.com/campus-recruitment/trinasolar/126157#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+263,振石控股集团有限公司,建材、玻璃,浙江,第三方ATS,否,北森,https://zhenshigroup.zhiye.com/campus/jobs,https://zhenshigroup.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+264,内蒙古包钢钢联股份有限公司,金属产品,内蒙古,未确认,待确认,待核实,http://www.baoganggf.com/,http://www.baoganggf.com/,包钢股份官网证书异常/未能抓取招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+265,湖南鸣鸣很忙商业连锁股份有限公司,批发：食品,湖南,第三方ATS,否,北森,https://hnlshm3.zhiye.com/campus/jobs,https://hnlshm3.zhiye.com/campus/jobs,鸣鸣很忙集团招聘官网 hnlshm4.zhiye.com；另有 hnlshm3 校招入口,高,否,投递需登录,,2026-12-16
+266,中国大冶有色金属矿业有限公司,金属产品,香港特别行政区,第三方招聘平台,否,国聘,https://hrcnmc.iguopin.com/jobcampus,https://hrcnmc.iguopin.com/,中国有色矿业集团/大冶有色招聘使用国聘平台,高,否,投递需登录,,2026-12-16
+267,深圳传音控股股份有限公司,半导体、电子元件,广东,第三方ATS,否,北森,https://transsion.zhiye.com/5/jobs,https://transsion.zhiye.com/5/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+268,晶科能源股份有限公司,电子、电气设备,上海,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/jinkosolar/41896#/,https://app.mokahr.com/campus-recruitment/jinkosolar/41896#/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+269,金发科技股份有限公司,化学品,广东,第三方ATS,否,北森,https://kingfa.zhiye.com/campus/jobs,https://kingfa.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+270,北京金融街资本运营集团有限公司,多元化金融,北京,第三方招聘平台,否,前程无忧,https://xym.51job.com/wechat/vuectmjobs/,https://xym.51job.com/wechat/vuectmjobs/,北京金融街资本招聘入口在 51job 移动专题,中,否,投递需登录,,2026-12-16
+271,宏旺控股集团有限公司,金属产品,广东,未确认,待确认,待核实,https://www.cnhwjt.com/,https://www.cnhwjt.com/,宏旺控股官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+272,浙江零跑科技股份有限公司,车辆与零部件,浙江,自研,是,零跑汽车工作机会,https://www.leapmotor.com/join/societyRecruitment.html,https://www.leapmotor.com/home.html,零跑汽车官网设工作机会/招聘页面,中,否,可能需登录,,2026-12-16
+273,高鑫零售有限公司,综合商业,上海,未确认,待确认,待核实,https://www.sunartretail.com/,https://www.sunartretail.com/,高鑫零售官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+274,欣旺达电子股份有限公司,半导体、电子元件,广东,第三方ATS,否,北森,https://liwinon.zhiye.com/campus/jobs,https://liwinon.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+275,玖龙纸业（控股）有限公司,林产品与纸制品,香港特别行政区,第三方ATS,否,飞书招聘,https://ninedragonspaper.jobs.feishu.cn/502309/position,https://ninedragonspaper.jobs.feishu.cn/502309/position,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+276,携程集团有限公司,互联网服务和零售,上海,混合,部分,自研（校招/简历）；Moka（校招入口）,https://job.ctrip.com/,https://app.mokahr.com/campus-recruitment/trip/37757,项目已验收 job.ctrip.com 自研校招表单；另检索到 Moka 的“携程集团-校园招聘”入口,高,否,投递需登录,同集团存在两套入口，按实际进入页面区分。,2026-12-16
+277,西部矿业股份有限公司,金属产品,青海,第三方ATS,否,北森,https://westmining.zhiye.com/campus/jobs,https://westmining.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+278,惠州亿纬锂能股份有限公司,化学品,广东,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU630487ca0dcad45aa7768a79/pb/social.html,https://wecruit.hotjob.cn/SU630487ca0dcad45aa7768a79/pb/social.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+279,宁波均胜电子股份有限公司,车辆与零部件,浙江,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/joyson/94311#/jobs,https://app.mokahr.com/campus-recruitment/joyson/94311#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+280,渤海银行股份有限公司,银行：商业储蓄,天津,第三方招聘平台,否,前程无忧,https://young.yingjiesheng.com/xyzlogin,https://young.yingjiesheng.com/xyzlogin,渤海银行校招通过应届生登录跳转 51job,中,否,投递需登录,,2026-12-16
+281,安徽楚江科技新材料股份有限公司,金属产品,安徽,自研,是,楚江新材人才发展,http://www.ahcjxc.com/job/ren-cai-fa-zhan.htm,http://www.ahcjxc.com/job/ren-cai-fa-zhan.htm,楚江新材官网人才发展页面,中,否,未见强制登录,,2026-12-16
+282,深圳市中金岭南有色金属股份有限公司,金属产品,广东,第三方ATS,否,北森,https://nonfemet.zhiye.com/,https://nonfemet.zhiye.com/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+283,华峰集团有限公司,化学品,浙江,第三方ATS,否,北森,https://huafeng.zhiye.com/campus/jobs,https://huafeng.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+284,浙江正泰电器股份有限公司,电子、电气设备,浙江,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/chint/40745#/jobs,https://app.mokahr.com/campus-recruitment/chint/40745#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+285,超聚变数字技术股份有限公司,计算机、办公设备,河南,自研,是,超聚变招聘官网,https://career.xfusion.com/,https://career.xfusion.com/cn/job,超聚变官方招聘子域，设招贤纳士/我的简历/我的投递,高,否,投递需登录,,2026-12-16
+286,漳州市九龙江集团有限公司,多元化金融,福建,未确认,待确认,待核实,https://www.zzjljjt.com/,https://www.zzjljjt.com/,漳州九龙江集团官网未见明确招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+287,上海隧道工程股份有限公司,工程与建筑,上海,第三方ATS,否,北森,https://zhaopin.stec.net/,https://zhaopin.stec.net/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+288,物美科技集团有限公司,综合商业,北京,未确认,待确认,待核实,https://www.wumart.com/,https://www.wumart.com/,物美集团官网未检出明确招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+289,申通快递股份有限公司,运输及物流,浙江,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/sto/126265#/jobs,https://app.mokahr.com/campus-recruitment/sto/126265#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+290,深圳市爱施德股份有限公司,批发：电子、办公设备,广东,第三方招聘平台,否,前程无忧,http://campus.51job.com/aisidi/job.htm,http://campus.51job.com/aisidi/job.htm,爱施德校园招聘使用 51job 专题,中,否,投递需登录,,2026-12-16
+291,南京医药集团股份有限公司,批发：保健,江苏,自研,是,南京医药招聘系统,https://hr.njyy.com:8898/zp.html#/,https://hr.njyy.com:8898/zp.html#/,南京医药官方招聘子域，未见第三方 ATS 指纹,中,否,投递需登录,,2026-12-16
+292,中国永达汽车服务控股有限公司,汽车零售和服务,上海,第三方ATS,否,北森,https://yonda1.zhiye.com/campus/jobs,https://yonda1.zhiye.com/campus/jobs,永达汽车使用北森租户 yonda1.zhiye.com,高,否,投递需登录,,2026-12-16
+293,超威动力控股有限公司,车辆与零部件,浙江,未确认,待确认,待核实,https://www.chilwee.com/,https://www.chilwee.com/,超威动力官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+294,天能动力国际有限公司,车辆与零部件,香港特别行政区,自研,是,天能人才发展,https://www.tianneng.com/career/development,https://www.tianneng.com/career/development,天能控股集团官网人才发展/招聘页面,中,否,未见强制登录,,2026-12-16
+295,中国旅游集团中免股份有限公司,综合商业,北京,自研,是,中免官网人才战略,https://www.ctgdutyfree.com.cn/p/rencaizhanlue.html,https://www.ctgdutyfree.com.cn/p/rencaizhanlue.html,中免官网设人才战略/招聘信息页面，未见统一第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+296,永辉超市股份有限公司,综合商业,福建,第三方ATS,否,北森；飞书招聘,https://yhchaoshi.zhiye.com/campus/jobs,https://yhchaoshi.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+297,长江实业集团有限公司,房地产,香港特别行政区,自研,是,长江实业 Careers,https://www.ckah.com/careers,https://www.ckah.com/careers,长江实业集团官网 Careers 页面,中,否,可能需登录,,2026-12-16
+298,新城发展控股有限公司,房地产,上海,第三方ATS,否,Moka；大易 Hotjob,https://app.mokahr.com/campus-recruitment/seazen/168436?locale=zh-CN#/jobs,https://app.mokahr.com/campus-recruitment/seazen/168436?locale=zh-CN#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+299,国投电力控股股份有限公司,能源,北京,第三方招聘平台,否,国聘,https://sdicpower.iguopin.com/,https://sdicpower.iguopin.com/,官网招聘页面链接到第三方招聘系统,中,否,投递需登录,,2026-12-16
+300,渤海租赁股份有限公司,设备租赁,新疆维吾尔自治区,自研,是,渤海租赁招贤纳士,https://www.bohaileasing.com/Careers/careers.html,https://www.bohaileasing.com/Careers/careers.html,渤海租赁官网招贤纳士页面,中,否,未见强制登录,,2026-12-16
+301,老凤祥股份有限公司,专业零售,上海,未确认,待确认,待核实,https://www.lfxgf.com/,https://www.lfxgf.com/,老凤祥股份官网未能提取招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+302,农夫山泉股份有限公司,饮料,香港特别行政区,第三方ATS,否,Moka,https://app.mokahr.com/campus_apply/yst/68367#/jobs,https://app.mokahr.com/campus_apply/yst/68367#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+303,汇通达网络股份有限公司,互联网服务和零售,香港特别行政区,第三方ATS,否,Moka,https://app.mokahr.com/apply/huitongda/3951#/,https://app.mokahr.com/apply/huitongda/3951#/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+304,中联重科股份有限公司,建筑和农业机械,湖南,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU60a63b952f9d2430fdc11855/mc/position/campus,https://wecruit.hotjob.cn/SU60a63b952f9d2430fdc11855/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+305,广东电力发展股份有限公司,能源,广东,未确认,待确认,待核实,https://www.ged.com.cn/,https://www.ged.com.cn/,粤电力官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+306,韵达控股集团股份有限公司,运输及物流,浙江,自研,是,韵达招聘,https://ydzph5.yundasys.com:30625/zph5/campusSchool,https://ydzph5.yundasys.com:30625/zph5/campusSchool,韵达官方域名的校园招聘页面,中,否,可能需登录,,2026-12-16
+307,福建万辰食品集团股份有限公司,批发：食品,福建,第三方ATS,否,北森,https://vanchen1.zhiye.com/campus/jobs,https://vanchen1.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+308,广东领益智造股份有限公司,半导体、电子元件,广东,第三方ATS,否,Moka；大易 Hotjob,https://app.mokahr.com/campus-recruitment/lingyiitech/182049?locale=zh-CN#/jobs,https://app.mokahr.com/campus-recruitment/lingyiitech/182049?locale=zh-CN#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+309,重庆农村商业银行股份有限公司,银行：商业储蓄,重庆,第三方招聘平台,否,前程无忧；智联招聘,https://campus.51job.com/CQRCB2027/job.html,https://cqrcb2026.zhaopin.com/,重庆农商行同时有 51job 校招与智联招聘专题,中,否,投递需登录,,2026-12-16
+310,香港铁路有限公司,公用设施,香港特别行政区,需登录确认,待确认,港铁 SmartOrg 招聘系统,https://careers.mtr.com.hk/,https://careers.mtr.com.hk/smartorg/smartorg/common/toc.jsf?lang=en,港铁招聘子域跳转 SmartOrg 并走 SAML 登录，无法在未登录状态确认完整表单,高,是,需登录后确认,,2026-12-16
+311,北京国联视讯信息技术股份有限公司,互联网服务和零售,北京,未确认,待确认,待核实,https://www.ueiibi.com/,https://www.ueiibi.com/,国联股份官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+312,天津友发钢管集团股份有限公司,金属产品,天津,未确认,待确认,待核实,https://www.yfgg.com/,https://www.yfgg.com/,友发集团官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+313,中原银行股份有限公司,银行：商业储蓄,河南,第三方ATS,否,北森,https://zybank.zhiye.com/jobs,https://zybank.zhiye.com/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+314,湖南黄金股份有限公司,金属产品,湖南,自研,是,湖南黄金人才招聘,https://www.hngoldcorp.com/job/list-400.html,https://www.hngoldcorp.com/job/list-400.html,湖南黄金官网人才招聘页面,中,否,未见强制登录,,2026-12-16
+315,香港中华煤气有限公司,公用设施,香港特别行政区,自研,是,香港中华煤气 Careers,https://www.towngas.com/en/Careers,https://www.towngas.com/en/Careers,香港中华煤气官网 Careers 页面（200）,中,否,可能需登录,,2026-12-16
+316,河南豫光金铅股份有限公司,金属产品,河南,自研,是,豫光金铅招聘,https://www.yggf.com.cn/cn/JobList.aspx?TypeId=10751,https://www.yggf.com.cn/cn/JobList.aspx?TypeId=10751,豫光金铅官网招聘列表页面,中,否,未见强制登录,,2026-12-16
+317,晶澳太阳能科技股份有限公司,电子、电气设备,北京,未确认,待确认,待核实,https://www.jasolar.com/,https://www.jasolar.com/,晶澳科技官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+318,中通快递（开曼）有限公司,运输及物流,上海,自研,是,中通快递招聘,https://hr.zto.com/,https://hr.zto.com/campus,中通快递官方招聘子域,中,否,可能需登录,,2026-12-16
+319,苏宁易购集团股份有限公司,专业零售,江苏,自研,是,苏宁易购校园招聘,https://campus.suning.cn/,https://campus.suning.cn/rps-campus/,苏宁易购官方招聘子域,中,否,投递需登录,,2026-12-16
+320,云南云天化股份有限公司,化学品,云南,第三方ATS,否,北森,https://yythzb3.zhiye.com/custom/campus,https://yythzb3.zhiye.com/custom/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+321,碧桂园服务控股有限公司,房地产,广东,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/bgyfw/47073#/jobs,https://app.mokahr.com/campus-recruitment/bgyfw/47073#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+322,中伟新材料股份有限公司,化学品,贵州,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU61ebbdfdbef57c632beecbc5/pb/index.html#/,https://wecruit.hotjob.cn/SU61ebbdfdbef57c632beecbc5/pb/index.html#/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+323,宁夏宝丰能源集团股份有限公司,化学品,宁夏,自研,是,宝丰能源人事招聘,https://www.baofengenergy.com/lxpro.asp?classid=362,https://www.baofengenergy.com/lxpro.asp?classid=362,宝丰能源官网人事招聘页面,中,否,未见强制登录,,2026-12-16
+324,广东粤海控股集团有限公司,多元化金融,广东,第三方ATS,否,北森,https://gdh.zhiye.com/,https://gdh.zhiye.com/,广东粤海控股招聘官网跳转到北森租户 gdh.zhiye.com,高,否,投递需登录,已纠正原先把粤海饲料当作本公司官网的错误。,2026-12-16
+325,上海农村商业银行股份有限公司,银行：商业储蓄,上海,第三方ATS,否,大易 Hotjob,https://heros.shrcb.com/recruit/talent/official.html#/shrcb,https://heros.shrcb.com/recruit/talent/official.html#/shrcb,招聘入口页含大易 Hotjob 资源与脚本指纹（88 次）,中,否,投递需登录,,2026-12-16
+326,先导科技集团有限公司,半导体、电子元件,广东,第三方ATS,否,北森,https://vital.zhiye.com/campus/jobs,https://vital.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+327,华泰证券股份有限公司,证券,江苏,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU5d4bd89a9b0d7889b8422dbe/mc/position/campus,https://wecruit.hotjob.cn/SU5d4bd89a9b0d7889b8422dbe/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+328,成都银行股份有限公司,银行：商业储蓄,四川,第三方ATS,否,北森,https://bocd.zhiye.com/jobs,https://bocd.zhiye.com/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+329,浙农集团股份有限公司,批发：食品,浙江,第三方招聘平台,否,前程无忧,https://jobs.51job.com/all/coB2dQMVEyATwHagBrUjA.html,https://jobs.51job.com/all/coB2dQMVEyATwHagBrUjA.html,浙农集团在 51job 的企业招聘页,中,否,投递需登录,,2026-12-16
+330,洛阳工业控股集团有限公司,多元化金融,河南,未确认,待确认,待核实,,,洛阳工业控股未取得公开招聘系统入口；原匹配的洛阳钼业 Hotjob 入口不属于本公司，已剔除,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+331,安徽江淮汽车集团股份有限公司,车辆与零部件,安徽,第三方ATS,否,北森,https://jac.zhiye.com/campus/jobs,https://jac.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+332,上海华谊集团股份有限公司,化学品,上海,第三方招聘平台,否,智联招聘,https://xiaoyuan.zhaopin.com/company/XY000676916,https://xiaoyuan.zhaopin.com/company/XY000676916,上海华谊在智联校园的企业招聘页,中,否,投递需登录,,2026-12-16
+333,中国航发动力股份有限公司,工业机械,陕西,第三方招聘平台,否,国聘,https://aecc.iguopin.com/job,https://aecc.iguopin.com/job,中国航发集团在国聘设有 aecc 招聘主页，航发动力按集团入口归类,中,否,投递需登录,,2026-12-16
+334,厦门钨业股份有限公司,金属产品,福建,第三方ATS,否,北森,https://gesac.zhiye.com/jobs,https://gesac.zhiye.com/jobs,厦门钨业子公司厦门金鹭使用北森租户；集团按主要招聘入口归北森,中,否,投递需登录,,2026-12-16
+335,福耀玻璃工业集团股份有限公司,车辆与零部件,福建,第三方ATS,否,Tupu360,https://job.fuyaogroup.com/fuyao/position/index?recruitmentType=CAMPUSRECRUITMENT,https://job.fuyaogroup.com/fuyao/position/index?recruitmentType=SOCIALRECRUITMENT,福耀招聘子域使用 Tupu360 招聘系统（资源指纹 51 次）,高,否,投递需登录,,2026-12-16
+336,哈尔滨电气股份有限公司,工业机械,香港特别行政区,自研,是,官网招聘页；智联招聘（辅助）,https://www.harbin-electric.com/zxns.htm,https://www.harbin-electric.com/zxns/xyzp.htm,哈电官网设招贤纳士/校园招聘/社会招聘页，另见智联招聘链接,中,否,未见强制登录,,2026-12-16
+337,无锡药明康德新药开发股份有限公司,制药,上海,第三方ATS,否,北森,https://wuxiapptec.zhiye.com/,https://wuxiapptec.zhiye.com/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+338,银河娱乐集团有限公司,酒店、赌场、度假村,香港特别行政区,自研,是,官网招聘系统/页面,https://www.mygalaxycareer.com/?locale=en_US,https://www.mygalaxycareer.com/?locale=en_US,官网/官方招聘页面，未见第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+339,北京国际人力资本集团股份有限公司,多元化外包服务,北京,自研,是,FESCO 招聘公告,https://www.fescogroup.com/notice.html?id=105813,https://www.fescogroup.com/notice.html?id=105813,北京国际人力（FESCO）官网招聘公告页,中,否,未见强制登录,,2026-12-16
+340,融创中国控股有限公司,房地产,天津,未确认,待确认,待核实,https://www.sunac.com.cn/,https://www.sunac.com.cn/,融创中国官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+341,深圳市汇川技术股份有限公司,工业机械,广东,第三方ATS,否,北森,https://inovance.zhiye.com/campus/jobs,https://inovance.zhiye.com/campus/jobs,汇川技术使用北森校招租户 inovance.zhiye.com,高,否,投递需登录,,2026-12-16
+342,国轩高科股份有限公司,车辆与零部件,安徽,第三方ATS,否,北森,https://gotion.zhiye.com/intern/jobs,https://gotion.zhiye.com/intern/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+343,中策橡胶集团股份有限公司,车辆与零部件,浙江,自研,是,中策橡胶招贤纳士,https://www.zcrubber.com/index.php/contact.html?mt=3,https://www.zcrubber.com/index.php/contact.html?mt=3,中策橡胶官网招贤纳士页面,中,否,未见强制登录,,2026-12-16
+344,长沙银行股份有限公司,银行：商业储蓄,湖南,第三方ATS,否,北森；大易 Hotjob,https://cscb.zhiye.com/campus/jobs,https://cscb.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+345,广发证券股份有限公司,证券,广东,第三方ATS,否,大易 Hotjob,https://gf.hotjob.cn/,https://gf.hotjob.cn/,广发证券官网人才招聘入口指向 gf.hotjob.cn，且社会/校招为 wecruit.hotjob.cn,高,否,投递需登录,,2026-12-16
+346,中创新航科技集团股份有限公司,车辆与零部件,江苏,第三方ATS,否,北森,https://calbjs.zhiye.com/campus/jobs,https://calbjs.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+347,大明国际控股有限公司,金属产品,江苏,自研,是,大明国际诚聘英才,http://www.dmssc.net/,http://www.dmssc.net/,大明国际官网首页/诚聘英才入口,中,否,未见强制登录,官网为 JS 站点，未检出第三方 ATS 指纹。,2026-12-16
+348,海底捞国际控股有限公司,食品：饮食服务业,香港特别行政区,第三方ATS,否,飞书招聘；大易 Hotjob,https://haidilao.jobs.feishu.cn/412456,https://haidilao.jobs.feishu.cn/412456,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+349,华东医药股份有限公司,批发：保健,浙江,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/eastchinapharm/67935?locale=zh-CN#/jobs,https://app.mokahr.com/campus-recruitment/eastchinapharm/67935?locale=zh-CN#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+350,云南锡业股份有限公司,金属产品,云南,自研,是,云南锡业人才招聘,http://www.ytl.com.cn/gywm/rczp.htm,http://www.ytl.com.cn/gywm/rczp.htm,云南锡业官网人才招聘页面,中,否,未见强制登录,,2026-12-16
+351,浙江正凯集团有限公司,化学品,浙江,自研,是,浙江正凯人力资源,https://www.zhink.cc/index/human_resources/other_recruitment.html,https://www.zhink.cc/index/human_resources/other_recruitment.html,正凯集团官网人力资源招聘页面,中,否,未见强制登录,,2026-12-16
+352,深圳能源集团股份有限公司,能源,广东,第三方招聘平台,否,前程无忧；智联招聘,https://campus.51job.com/szny2026/,https://szny2027.zhaopin.com/,深圳能源校招同时使用 51job 与智联专题,中,否,投递需登录,,2026-12-16
+353,舜宇光学科技（集团）有限公司,半导体、电子元件,浙江,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/sunnyoptical/98169?sourceToken=5191f4676f372a7043aedd98f53e2578,https://app.mokahr.com/campus-recruitment/sunnyoptical/98169?sourceToken=5191f4676f372a7043aedd98f53e2578,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+354,京沪高速铁路股份有限公司,铁路运输,北京,未确认,待确认,待核实,https://www.cr-jh.cn/,https://www.cr-jh.cn/,京沪高铁官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+355,福建三钢闽光股份有限公司,金属产品,福建,未确认,待确认,待核实,https://www.sgmg.com.cn,https://www.sgmg.com.cn,公开资料不足，未检出明确招聘系统,低,否,未知/待确认,需人工登录或官方渠道确认。,2026-12-16
+356,CWT International Limited,运输及物流,香港特别行政区,未确认,待确认,待核实,https://www.cwtinternational.com/,https://www.cwtinternational.com/,CWT 官网证书异常，未取得招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+357,甬金科技集团股份有限公司,金属产品,浙江,自研,是,甬金科技加入我们,https://www.yjgf.com/join-us/,https://www.yjgf.com/join-us/,甬金科技官网加入我们页面,中,否,未见强制登录,,2026-12-16
+358,中国北方稀土(集团)高科技股份有限公司,金属产品,内蒙古,自研,是,北方稀土人才招聘,https://www.cre.net/,https://www.cre.net/,北方稀土官网设人才招聘页面,中,否,未见强制登录,,2026-12-16
+359,海南天然橡胶产业集团股份有限公司,化学品,海南,自研,是,海南橡胶招聘,https://www.hirub.cn/jobBoard.html,https://www.hirub.cn/jobBoard.html,海南橡胶官网招聘公告页面,中,否,可能需登录,,2026-12-16
+360,上海龙旗科技股份有限公司,电子、电气设备,上海,第三方ATS,否,北森；Moka,https://longcheerzp1.zhiye.com/campus/jobs,https://longcheerzp1.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+361,建滔集团有限公司,半导体、电子元件,香港特别行政区,自研,是,建滔集团招聘信息,https://www.kingboard.com/portal/list/index/id/80.html,https://www.kingboard.com/portal/list/index/id/80.html,建滔集团官网人力资源招聘页面,中,否,未见强制登录,,2026-12-16
+362,宇通客车股份有限公司,车辆与零部件,河南,第三方ATS,否,Moka；大易 Hotjob,https://app.mokahr.com/campus-recruitment/yutong/172567#/jobs,https://wecruit.hotjob.cn/SU64e7157a1eb80519a8e4efcf/mc/index,宇通集团有 Moka 校招与 Hotjob 入口,高,否,投递需登录,,2026-12-16
+363,中创智领(郑州)工业技术集团股份有限公司,工业机械,河南,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/zczl/172433,https://app.mokahr.com/campus-recruitment/zczl/172433,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+364,河南神火煤电股份有限公司,金属产品,河南,自研,是,神火股份人才招聘,http://www.shenhuo.com/home/list/list?categoryId=17,http://www.shenhuo.com/home/list/list?categoryId=17,神火股份官网人才招聘页面,中,否,未见强制登录,,2026-12-16
+365,淮北矿业控股股份有限公司,采矿、原油生产,安徽,自研,是,淮北矿业招聘信息,http://www.hbcoal.com/jrwm/zpxx.htm,http://www.hbcoal.com/jrwm/zpxx.htm,淮北矿业官网设招聘信息/人才政策页面,中,否,未见强制登录,,2026-12-16
+366,云南白药集团股份有限公司,批发：保健,云南,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU6136b970bef57c3b638162c4/pb/school.html,https://wecruit.hotjob.cn/SU6136b970bef57c3b638162c4/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+367,中国国际金融股份有限公司,多元化金融,北京,第三方ATS,否,北森,https://cicc.zhiye.com/custom/index,https://cicc.zhiye.com/custom/index,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+368,中国东方集团控股有限公司,金属产品,香港特别行政区,自研,是,官网招聘页,http://www.china-orientgroup.com/join/social.html,http://www.china-orientgroup.com/join/index.html,中国东方集团官网设“加入东方”及社会招聘页面，未见第三方 ATS 指纹,中,否,未见强制登录,本地目录中的 coamc.zhiye.com 是中国东方资产，非本公司。,2026-12-16
+369,宁波力勤资源科技股份有限公司,金属产品,浙江,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/lygend/72100#/,https://app.mokahr.com/campus-recruitment/lygend/72100#/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+370,湖南博深实业集团有限公司,多元化金融,湖南,自研,是,湖南博深招贤纳士,https://www.hn-bosen.com/tc/talent,https://www.hn-bosen.com/tc/talent,博深实业官网招贤纳士页面,中,否,未见强制登录,,2026-12-16
+371,苏州东山精密制造股份有限公司,半导体、电子元件,江苏,自研,是,东山精密 Join Us,https://www.dsbj.com/en/index/pageview/catid/49.html,https://www.dsbj.com/en/index/pageview/catid/49.html,东山精密官网 Join Us 页面,中,否,可能需登录,,2026-12-16
+372,福建省电子信息（集团）有限责任公司,半导体、电子元件,福建,第三方招聘平台,否,智联招聘,https://company.zhaopin.com/CZ000378880.htm,https://company.zhaopin.com/CZ000378880.htm,福建省电子信息集团在智联招聘企业页发布岗位,中,否,投递需登录,,2026-12-16
+373,上海国际港务（集团）股份有限公司,运输及物流,上海,第三方招聘平台,否,前程无忧,https://shgzwzp.51job.com/campus-recruitment.html,https://shgzwzp.51job.com/campus-recruitment.html,上港集团招聘入口指向上海国资国企招聘平台（51job）,中,否,投递需登录,,2026-12-16
+374,江苏国泰国际集团股份有限公司,贸易,江苏,自研,是,江苏国泰人才发展,http://www.gtig.com/?list_15/,http://www.gtig.com/?list_15/,江苏国泰官网人才发展页面,中,否,未见强制登录,,2026-12-16
+375,北方华创科技集团股份有限公司,半导体、电子元件,北京,第三方ATS,否,北森,https://career.naura.com/campus,https://career.naura.com/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+376,中国旭阳集团有限公司,化学品,北京,第三方ATS,否,北森,https://risun.zhiye.com/campus/jobs,https://risun.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+377,山东太阳纸业股份有限公司,林产品与纸制品,山东,自研,是,太阳纸业招聘表单,https://wj.sunpaper.cn/,https://wj.sunpaper.cn/,太阳纸业官方子域 wj.sunpaper.cn 承载招聘/报名表单，未见第三方 ATS 指纹,中,否,可能需登录,另有智联、猎聘岗位页。,2026-12-16
+378,江铃汽车股份有限公司,车辆与零部件,江西,第三方ATS,否,北森,https://jmc.zhiye.com/campus/jobs,https://jmc.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+379,鹏鼎控股(深圳)股份有限公司,半导体、电子元件,广东,第三方ATS,否,北森,http://avaryholding.zhiye.com/,http://avaryholding.zhiye.com/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+380,深圳市天行云供应链有限公司,贸易,广东,第三方ATS,否,飞书招聘,https://xingyun.jobs.feishu.cn/index,https://xingyun.jobs.feishu.cn/index,行云集团（深圳市天行云供应链）招聘使用飞书招聘 ATSX,高,否,投递需登录,,2026-12-16
+381,江苏长电科技股份有限公司,半导体、电子元件,江苏,自研,是,长电科技招聘,https://www.jcetglobal.com/site/careers,https://www.jcetglobal.com/site/careers,长电科技官网 Careers 页面,中,否,可能需登录,,2026-12-16
+382,淮河能源(集团)股份有限公司,贸易,安徽,自研,是,官网招聘系统/页面,http://218.22.167.228:48080/rczpapp/#/pages/personInfoFillin/scan-home/scan-home,http://218.22.167.228:48080/rczpapp/#/pages/personInfoFillin/scan-home/scan-home,官网/官方招聘页面，未见第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+383,山西杏花村汾酒厂股份有限公司,饮料,山西,未确认,待确认,待核实,https://www.fenjiu.com.cn/,https://www.fenjiu.com.cn/,汾酒官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+384,百济神州有限公司,制药,北京,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/beigene/98935#/jobs,https://app.mokahr.com/campus-recruitment/beigene/98935#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+385,中国银河证券股份有限公司,证券,北京,第三方ATS,否,北森,https://chinastock.zhiye.com/custom/campus,https://chinastock.zhiye.com/custom/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+386,中际旭创股份有限公司,半导体、电子元件,山东,第三方ATS,否,飞书招聘,https://zj-innolight.jobs.feishu.cn/300308,https://zj-innolight.jobs.feishu.cn/300308,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+387,邯郸正大制管集团股份有限公司,金属产品,河北,未确认,待确认,待核实,,,公开资料不足，未检出明确招聘系统,低,否,未知/待确认,需人工登录或官方渠道确认。,2026-12-16
+388,明阳智慧能源集团股份公司,电子、电气设备,广东,第三方ATS,否,北森,https://mywind.zhiye.com/campus/jobs,https://mywind.zhiye.com/campus/jobs,明阳集团使用北森校招租户 mywind.zhiye.com,高,否,投递需登录,,2026-12-16
+389,浙江世纪华通集团股份有限公司,互联网服务和零售,浙江,第三方ATS,否,Moka,https://app.mokahr.com/su/17LgmD,https://app.mokahr.com/su/17LgmD,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+390,广州农村商业银行股份有限公司,银行：商业储蓄,广东,未确认,待确认,待核实,https://www.grcbank.com/,https://www.grcbank.com/,广州农商银行官网未取得稳定招聘系统入口，公开检索见第三方招聘信息,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+391,深圳控股有限公司,房地产,香港特别行政区,未确认,待确认,待核实,https://www.shenzheninvestment.com/,https://www.shenzheninvestment.com/,深圳控股官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+392,格林美股份有限公司,化学品,广东,未确认,待确认,待核实,https://www.gem.com.cn/,https://www.wjx.cn/vm/PsuTq71.aspx,格林美公开快照只见问卷星表单，不能确认是全公司主招聘系统,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+393,泡泡玛特国际集团有限公司,专业零售,北京,第三方ATS,否,北森,https://popmart.zhiye.com/campus/jobs,https://popmart.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+394,中骏集团控股有限公司,房地产,上海,第三方招聘平台,否,前程无忧,https://xyz.51job.com/External/Apply.aspx,https://xyz.51job.com/External/Apply.aspx,中骏集团校招使用 51job 网申链接,中,否,投递需登录,,2026-12-16
+395,电讯盈科有限公司,电信,香港特别行政区,第三方ATS,否,SAP SuccessFactors,https://job.pccw.com/pccw,https://job.pccw.com/pccw,电讯盈科招聘入口 job.pccw.com 使用 SAP SuccessFactors 招聘系统,高,否,投递需登录,,2026-12-16
+396,新濠国际发展有限公司,酒店、赌场、度假村,香港特别行政区,自研,是,新濠国际人才页,https://www.melco-group.com/en/GrowingTalent.html,https://www.melco-group.com/en/GrowingTalent.html,新濠国际官网 People/Growing Talent 页面,中,否,可能需登录,,2026-12-16
+397,新兴铸管股份有限公司,金属产品,河北,自研,是,新兴铸管人才战略,https://www.xinxing-pipes.com/xxpipes/rlzy/rczl/A133007001Gone1.html,https://www.xinxing-pipes.com/xxpipes/rlzy/rczl/A133007001Gone1.html,新兴铸管官网人才战略页面,中,否,未见强制登录,,2026-12-16
+398,雅迪集团控股有限公司,车辆与零部件,江苏,第三方ATS,否,Moka,https://app.mokahr.com/social-recruitment/yadea/144891?locale=zh-CN#/jobs,https://app.mokahr.com/social-recruitment/yadea/144891?locale=zh-CN#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+399,赛轮集团股份有限公司,车辆与零部件,山东,第三方ATS,否,北森,https://sailuntire.zhiye.com/campus/jobs,https://sailuntire.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+400,众安在线财产保险股份有限公司,财产与意外保险（股份）,上海,第三方ATS,否,Moka,https://app.mokahr.com/social-recruitment/zhongan/102015#/,https://app.mokahr.com/social-recruitment/zhongan/102015#/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+401,金地（集团）股份有限公司,房地产,广东,自研,是,金地集团加入我们,https://www.gemdale.com/join.html,https://www.gemdale.com/join.html,金地集团官网加入我们页面,中,否,未见强制登录,,2026-12-16
+402,成都农村商业银行股份有限公司,银行：商业储蓄,四川,第三方招聘平台,否,智联招聘,https://cdrcb2027.zhaopin.com/jobs/index.html,https://cdrcb2027.zhaopin.com/jobs/index.html,成都农商银行2027校园招聘使用智联招聘定制域名,高,否,投递需登录,,2026-12-16
+403,远东宏信有限公司,多元化金融,香港特别行政区,第三方ATS,否,Moka,https://app.mokahr.com/social-recruitment/fehorizon01/99011,https://app.mokahr.com/social-recruitment/fehorizon01/99011,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+404,禾丰食品股份有限公司,食品生产,辽宁,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/hfsp/37149?locale=zh-CN#/jobs,https://app.mokahr.com/campus-recruitment/hfsp/37149?locale=zh-CN#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+405,福建晟育投资发展集团有限公司,多元化金融,福建,未确认,待确认,待核实,https://www.shengyu-group.com/,https://www.shengyu-group.com/,福建晟育官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+406,天津银行股份有限公司,银行：商业储蓄,天津,第三方招聘平台,否,智联招聘；前程无忧,https://bankoftianjin.zhaopin.com/,https://campus.51job.com/tjyh_2026/job.html,天津银行同时有智联与 51job 校招入口,中,否,投递需登录,,2026-12-16
+407,江苏国信股份有限公司,能源,江苏,自研,是,江苏国信人才建设,http://www.jsgxgf.com/channels/10.html,http://www.jsgxgf.com/channels/10.html,江苏国信官网人才建设页面,中,否,未见强制登录,,2026-12-16
+408,北京京能电力股份有限公司,能源,北京,需登录确认,待确认,SAP 云平台招聘应用,https://smirs-prod.smirs.cn40.apps.platform.sapcloud.cn/wechat/newui/jingnengprod?_s=5,https://www.powerbeijing.com/,京能集团招聘入口部署在 SAP Cloud Platform 应用，访问需登录,中,是,需登录后确认,,2026-12-16
+409,盈峰集团有限公司,多元化金融,广东,第三方ATS,否,Moka,https://app.mokahr.com/social-recruitment/inforeenviro/182014?locale=zh-CN#/,https://app.mokahr.com/social-recruitment/inforeenviro/182014?locale=zh-CN#/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+410,香农芯创科技股份有限公司,半导体、电子元件,安徽,未确认,待确认,待核实,https://www.shannonxsemi.com/,https://www.shannonxsemi.com/,香农芯创官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+411,河南明泰铝业股份有限公司,金属产品,河南,自研,是,明泰铝业人才理念,http://www.hngymt.com/contact/talent/,http://www.hngymt.com/contact/talent/,明泰铝业官网人才理念/招聘页面,中,否,未见强制登录,,2026-12-16
+412,软通动力信息技术（集团）股份有限公司,网络、通讯设备,北京,自研,是,软通动力人才招聘,https://career.isoftstone.com/,https://career.isoftstone.com/,软通动力官方招聘子域,中,否,投递需登录,,2026-12-16
+413,中信建投证券股份有限公司,证券,北京,第三方ATS,否,北森,https://csc108.zhiye.com/campus/jobs,https://csc108.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+414,中国铁路通信信号股份有限公司,网络、通讯设备,北京,自研,是,中国通号招聘信息,https://www.crsc.cn/crsc/gywm/rlzy/zpxx/A167002008004Gone1.html,https://www.crsc.cn/crsc/gywm/rlzy/zpxx/A167002008004Gone1.html,中国通号官网设招聘信息页面,中,否,未见强制登录,,2026-12-16
+415,湖南裕能新能源电池材料股份有限公司,化学品,湖南,自研,是,湖南裕能校招网申,https://www.hunanyuneng.com/rlzy/1.html,https://www.hunanyuneng.com/rlzy/1.html,湖南裕能官网校招网申通道,中,否,投递需登录,,2026-12-16
+416,山东南山铝业股份有限公司,金属产品,山东,自研,是,南山集团人才发展,https://www.nanshan.com.cn/talent-development-society.html,https://www.nanshan.com.cn/talent-development-society.html,南山集团官网人才发展页面,中,否,未见强制登录,,2026-12-16
+417,富卫集团有限公司,人寿与健康保险（股份）,香港特别行政区,第三方ATS,否,Workday,https://fwd.wd3.myworkdayjobs.com/FWDcareersite/,https://www.fwd.com/en/join-us/,富卫官网 Join us 页面链接到 fwd.wd3.myworkdayjobs.com,高,否,投递需登录,,2026-12-16
+418,中国铁路物资股份有限公司,铁路运输,天津,自研,是,中国铁物招聘,https://twgf.crmsc.com.cn/rlzy/xyzp/index.shtml,https://twgf.crmsc.com.cn/rlzy/shzp/index.shtml,中国铁物官网设校园招聘/社会招聘栏目,中,否,未见强制登录,,2026-12-16
+419,申万宏源集团股份有限公司,证券,新疆维吾尔自治区,第三方ATS,否,Moka；大易 Hotjob,https://app.mokahr.com/campus-recruitment/swhysc-job/140752#/jobs,https://wecruit.hotjob.cn/SU64464d3abef57c46aff3357c/pb/school.html,申万宏源证券/集团使用 Moka 校招，研究板块另见大易 Hotjob,高,否,投递需登录,,2026-12-16
+420,重庆银行股份有限公司,银行：商业储蓄,重庆,第三方招聘平台,否,智联招聘,https://cqcbank2027.zhaopin.com/post/index.html,https://cqcbank2027.zhaopin.com/,重庆银行校招使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+421,浙江英特集团股份有限公司,批发：保健,浙江,自研,是,浙江英特招聘,https://www.intmedic.com/recruit.html,https://www.intmedic.com/recruit.html,浙江英特集团官网招聘页面,中,否,未见强制登录,,2026-12-16
+422,佛燃能源集团股份有限公司,公用设施,广东,未确认,待确认,待核实,https://www.fsgas.com/,https://www.fsgas.com/,佛燃能源官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+423,蜜雪冰城股份有限公司,食品：饮食服务业,河南,第三方ATS,否,北森,https://careers.mxbc.com/campus/jobs,https://careers.mxbc.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+424,哈尔滨银行股份有限公司,银行：商业储蓄,黑龙江,自研,是,哈尔滨银行招聘,https://wisehr.hrbb.com.cn/pages/jobs/index.html,https://wisehr.hrbb.com.cn/pages/jobs/index.html,哈尔滨银行官方招聘子域,中,否,投递需登录,,2026-12-16
+425,深圳迈瑞生物医疗电子股份有限公司,医疗器材和设备,广东,第三方ATS,否,北森,https://mindray.zhiye.com/social/jobs,https://mindray.zhiye.com/social/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+426,广西柳工机械股份有限公司,建筑和农业机械,广西,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU6132f9c3bef57c3b637ddf32/mc/position/campus,https://wecruit.hotjob.cn/SU6132f9c3bef57c3b637ddf32/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+427,东方国际创业股份有限公司,贸易,上海,第三方招聘平台,否,国聘,https://www.iguopin.com/company?id=10685332045598287,https://www.iguopin.com/company?id=10685332045598287,东方国际集团招聘主页在国聘平台,中,否,投递需登录,,2026-12-16
+428,浙江大华技术股份有限公司,信息技术服务,浙江,自研,是,大华招聘,https://job.dahuatech.com/,https://job.dahuatech.com/,大华股份官方招聘子域,中,否,投递需登录,,2026-12-16
+429,惠州市德赛西威汽车电子股份有限公司,车辆与零部件,广东,第三方ATS,否,飞书招聘,https://yesv-desaysv.jobs.feishu.cn/campus,https://yesv-desaysv.jobs.feishu.cn/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+430,青岛啤酒股份有限公司,饮料,山东,第三方ATS,否,北森,https://tsingtao.zhiye.com/campus/jobs,https://tsingtao.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+431,立中四通轻合金集团股份有限公司,金属产品,河北,自研,是,立中集团加入我们,http://www.lizhonggroup.com/zhaopin/list-387.html,http://www.lizhonggroup.com/zhaopin/list-387.html,立中集团官网加入我们页面,中,否,未见强制登录,,2026-12-16
+432,中国生物制药有限公司,制药,香港特别行政区,第三方ATS,否,北森,https://cttq.zhiye.com/,https://cttq.zhiye.com/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+433,瑞声科技控股有限公司,半导体、电子元件,香港特别行政区,第三方ATS,否,飞书招聘,https://talent.aactechnologies.com/campus,https://talent.aactechnologies.com/campus,瑞声科技校招官网使用飞书招聘 ATSX 的 tenant_info 与 ATSX 资源,高,否,投递需登录,自定义域名 talent.aactechnologies.com 为飞书招聘白标站点。,2026-12-16
+434,玉锋实业集团有限公司,食品生产,河北,未确认,待确认,待核实,https://www.yufengholding.cn/,https://www.yufengholding.cn/,玉锋实业官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+435,江苏恒瑞医药股份有限公司,制药,江苏,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/hengrui/145997?locale=zh-CN#/jobs,https://app.mokahr.com/campus-recruitment/hengrui/145997?locale=zh-CN#/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+436,深圳华侨城股份有限公司,房地产,广东,第三方招聘平台,否,智联招聘,http://oct.zhaopin.com/,http://oct.zhaopin.com/,华侨城招聘使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+437,闻泰科技股份有限公司,半导体、电子元件,湖北,第三方ATS,否,北森,http://jobs.wingtech.com/campus,http://jobs.wingtech.com/social,闻泰科技招聘子域 jobs.wingtech.com 命中北森系统（页面 33 次、资源 56 次）,高,否,投递需登录,,2026-12-16
+438,宁波舟山港股份有限公司,运输及物流,浙江,未确认,待确认,待核实,https://www.nbport.com.cn/,https://www.nbport.com.cn/,宁波舟山港官网未能提取招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+439,浙江三花智能控制股份有限公司,电子、电气设备,浙江,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/zjshc/56209#/,https://app.mokahr.com/campus-recruitment/zjshc/56209#/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+440,申洲国际集团控股有限公司,服装,香港特别行政区,第三方ATS,否,北森,https://career.shenzhouintl.com/campus/detail?jobAdId=fc07d685-8756-4924-86e3-42f866f96522,https://career.shenzhouintl.com/campus/detail?jobAdId=fc07d685-8756-4924-86e3-42f866f96522,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+441,山东华鲁恒升化工股份有限公司,化学品,山东,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU69b20f3e10919a570b6a96a0/pb/school.html,https://wecruit.hotjob.cn/SU69b20f3e10919a570b6a96a0/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+442,安徽灵通集团控股有限公司,贸易,安徽,自研,是,官网招聘系统/页面,http://www.ahltgroup.com/Mobile/Channel/List/21,http://www.ahltgroup.com/Mobile/Channel/List/21,官网/官方招聘页面，未见第三方 ATS 指纹,中,否,可能需登录,,2026-12-16
+443,无锡市太极实业股份有限公司,半导体、电子元件,江苏,自研,是,太极实业人才招聘,https://www.wxtj.com/rczp,https://www.wxtj.com/rczp,太极实业官网人才招聘页面,中,否,未见强制登录,,2026-12-16
+444,甘肃酒钢集团宏兴钢铁股份有限公司,金属产品,甘肃,第三方招聘平台,否,国聘,https://zhaogong.iguopin.com/,https://zhaogong.iguopin.com/,酒钢集团招聘官网指向国聘 zhaogong.iguopin.com,高,否,投递需登录,,2026-12-16
+445,安克创新科技股份有限公司,电子、电气设备,湖南,第三方ATS,否,飞书招聘,https://anker-in.jobs.feishu.cn/campushirecn,https://anker-in.jobs.feishu.cn/campushirecn,安克创新校招使用飞书招聘 ATSX,高,否,投递需登录,,2026-12-16
+446,哔哩哔哩股份有限公司,互联网服务和零售,上海,自研,是,哔哩哔哩招聘,https://jobs.bilibili.com/,https://jobs.bilibili.com/campus/,哔哩哔哩官方招聘子域,中,否,投递需登录,,2026-12-16
+447,北京城建投资发展股份有限公司,房地产,北京,第三方招聘平台,否,前程无忧,https://xym.51job.com/wechat/vuectmjobs/,https://xym.51job.com/wechat/vuectmjobs/,北京城建校招使用 51job 移动专题,中,否,投递需登录,,2026-12-16
+448,北京首都开发股份有限公司,房地产,北京,第三方招聘平台,否,前程无忧,http://campus.51job.com/bcdh2026/,http://campus.51job.com/bcdh2026/,首开股份校招使用 51job 专题；官网社会招聘另页,中,否,投递需登录,,2026-12-16
+449,奥克斯电气有限公司,电子、电气设备,浙江,第三方ATS,否,北森,https://auxgroup.zhiye.com/campus/jobs,https://auxgroup.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+450,盛屯矿业集团股份有限公司,金属产品,福建,第三方招聘平台,否,智联招聘,https://shengtun2027.zhaopin.com/,https://shengtun2027.zhaopin.com/,盛屯矿业校招使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+451,安阳钢铁股份有限公司,金属产品,河南,未确认,待确认,待核实,http://www.aysteel.com.cn/,http://www.aysteel.com.cn/,安阳钢铁官网未见明确招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+452,深圳市燃气集团股份有限公司,公用设施,广东,第三方ATS,否,北森,https://szgas.zhiye.com/campus,https://szgas.zhiye.com/campus,深圳燃气招聘使用北森租户 szgas.zhiye.com（页面 45 次、资源 57 次）,高,否,投递需登录,,2026-12-16
+453,李宁有限公司,服装,香港特别行政区,第三方ATS,否,大易 Hotjob,https://lining.hotjob.cn/,https://lining.hotjob.cn/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+454,宁波拓普集团股份有限公司,车辆与零部件,浙江,第三方招聘平台,否,智联招聘,https://tuopu.zhaopin.com/social/index.html,https://tuopu.zhaopin.com/social/index.html,官网招聘页面链接到第三方招聘系统,中,否,投递需登录,,2026-12-16
+455,天山铝业集团股份有限公司,金属产品,新疆维吾尔自治区,自研,是,天山铝业人才招聘,http://www.tslyjt.com/node/93,http://www.tslyjt.com/node/93,天山铝业官网人才招聘页面,中,否,未见强制登录,,2026-12-16
+456,运达能源科技集团股份有限公司,电子、电气设备,浙江,第三方招聘平台,否,前程无忧,https://xym.51job.com/wechat/vuectmjobs/#/index?id=A2F2516D-2FCB-4EF5-86A4-10F2A0CD285A&color=31BE88&prd=yddzy,https://xym.51job.com/wechat/vuectmjobs/#/index?id=A2F2516D-2FCB-4EF5-86A4-10F2A0CD285A&color=31BE88&prd=yddzy,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+457,湖北兴发化工集团股份有限公司,化学品,湖北,第三方招聘平台,否,前程无忧,https://xym.51job.com/wechat/vuectmjobs/#/index?id=C88056D5-49C8-4A31-ACE0-3C793FF7AC31&color=31BE88&prd=yddzy,https://xym.51job.com/wechat/vuectmjobs/#/index?id=C88056D5-49C8-4A31-ACE0-3C793FF7AC31&color=31BE88&prd=yddzy,招聘入口位于第三方招聘平台/表单,中,否,投递需登录,,2026-12-16
+458,天地科技股份有限公司,工业机械,北京,第三方招聘平台,否,国聘,https://cctegjob.iguopin.com/,https://cctegjob.iguopin.com/,官网招聘页面链接到第三方招聘系统,中,否,投递需登录,,2026-12-16
+459,北京大北农科技集团股份有限公司,食品生产,北京,未确认,待确认,待核实,https://www.dbn.com.cn/,https://www.dbn.com.cn/,大北农官网未能提取招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+460,佛山市海天调味食品股份有限公司,食品生产,广东,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU6322dfb70dcad46a862da4c5/pb/social.html,https://wecruit.hotjob.cn/SU6322dfb70dcad46a862da4c5/pb/social.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+461,豪威集成电路(集团)股份有限公司,电子、电气设备,上海,第三方ATS,否,北森,https://ovt-omnivision.zhiye.com/campus/jobs,https://ovt-omnivision.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+462,山鹰国际控股股份公司,林产品与纸制品,安徽,第三方ATS,否,Moka,https://app.mokahr.com/social-recruitment/shanyingintl/95049,https://app.mokahr.com/social-recruitment/shanyingintl/95049,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+463,广深铁路股份有限公司,铁路运输,广东,未确认,待确认,待核实,https://www.gsrc.com/,https://www.gsrc.com/,广深铁路官网未能提取招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+464,广东生益科技股份有限公司,半导体、电子元件,广东,自研,是,生益科技人才招聘,https://www.syst.com.cn/cn/zwztc/index_77.aspx,https://www.syst.com.cn/cn/zwztc/index_77.aspx,生益科技官网人才招聘页面,中,否,未见强制登录,,2026-12-16
+465,世茂集团控股有限公司,房地产,香港特别行政区,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/shimao/41541,https://app.mokahr.com/campus-recruitment/shimao/41541,世茂集团校园招聘使用 Moka 租户,高,否,投递需登录,,2026-12-16
+466,中国三峡新能源(集团)股份有限公司,能源,北京,第三方招聘平台,否,BOSS直聘,https://www.zhipin.com/dz/sxjt/school,https://www.zhipin.com/dz/sxjt/school,三峡能源官网招聘公告指向 BOSS 直聘校招页面,中,否,投递需登录,,2026-12-16
+467,国银金融租赁股份有限公司,设备租赁,广东,自研,是,国银金租人才招聘,https://www.cdb-leasing.com/lxwm/#110,https://www.cdb-leasing.com/lxwm/#110,国银金租官网设人才招聘栏目,中,否,可能需登录,,2026-12-16
+468,招商局能源运输股份有限公司,船务,香港特别行政区,自研,是,招商轮船加入我们,https://www.cmenergyshipping.com/page.php?p=hr,https://www.cmenergyshipping.com/page.php?p=hr,招商轮船官网加入我们/HR 页面,中,否,可能需登录,,2026-12-16
+469,时捷集团有限公司,批发：电子、办公设备,香港特别行政区,未确认,待确认,待核实,https://www.sasdragon.com.hk/,https://www.sasdragon.com.hk/,时捷集团官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+470,远东智慧能源股份有限公司,电子、电气设备,青海,混合,部分,大易 Hotjob；智联招聘,https://wecruit.hotjob.cn/SU63fda86c2f9d240675de36ef/mc/position/campus,https://www.600869.com/HR.html,远东股份有 Hotjob 校招入口；官网人力资源页另链智联招聘,中,否,投递需登录,,2026-12-16
+471,申能股份有限公司,能源,上海,第三方ATS,否,北森,https://shenergy.zhiye.com/campus/jobs,https://shenergy.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+472,通富微电子股份有限公司,半导体、电子元件,江苏,自研,是,通富微电招贤纳士,https://www.tfme.com/news/4/,https://www.tfme.com/news/4/,通富微电官网招贤纳士页面,中,否,未见强制登录,,2026-12-16
+473,北方铜业股份有限公司,金属产品,山西,第三方招聘平台,否,国聘,https://bfky.iguopin.com/,https://bfky.iguopin.com/,北方铜业/中条山集团招聘使用国聘 bfky 招聘主页,中,否,投递需登录,,2026-12-16
+474,阜丰集团有限公司,食品生产,山东,自研,是,阜丰集团人才理念,http://www.fufeng-group.com/list-33-1.html,http://www.fufeng-group.com/list-33-1.html,阜丰集团官网人才理念页面,中,否,未见强制登录,,2026-12-16
+475,雅居乐集团控股有限公司,房地产,广东,未确认,待确认,待核实,https://www.agile.com.cn/,http://agilezp.zhiye.com/,检索到旧北森入口 agilezp.zhiye.com，但公开访问已 404，当前入口无法确认,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+476,北京东方雨虹防水技术股份有限公司,建材、玻璃,北京,第三方ATS,否,北森,https://yuhongzp.zhiye.com/,https://yuhongzp.zhiye.com/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+477,东华能源股份有限公司,化学品,广东,第三方招聘平台,否,智联招聘；前程无忧,http://www.chinadhe.com/rlzy/rczp.html,http://www.chinadhe.com/rlzy/rczp.html,东华能源官网人才招聘页链接智联招聘与 51job,中,否,投递需登录,,2026-12-16
+478,大参林医药集团股份有限公司,批发：保健,广东,第三方ATS,否,Moka,https://app.mokahr.com/campus-recruitment/dslyy/136052#/page/2026,https://app.mokahr.com/campus-recruitment/dslyy/136052#/page/2026,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+479,三一重能股份有限公司,电子、电气设备,北京,第三方ATS,否,北森,https://sany.zhiye.com/campus/jobs,https://sany.zhiye.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+480,安徽省皖能股份有限公司,能源,安徽,自研,是,皖能电力招聘信息,http://www.wenergy.cn/xxgk/zpxx.htm,http://www.wenergy.cn/xxgk/zpxx.htm,皖能电力官网招聘信息页面,中,否,未见强制登录,,2026-12-16
+481,老铺黄金股份有限公司,专业零售,北京,未确认,待确认,待核实,https://www.lphj.com/,https://www.lphj.com/,老铺黄金官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+482,青岛银行股份有限公司,银行：商业储蓄,山东,第三方招聘平台,否,前程无忧；智联招聘,https://campus.51job.com/qdccb2027/job.html,https://campus.51job.com/qdccb2027/job.html,青岛银行校招同时使用 51job 与智联专题,中,否,投递需登录,,2026-12-16
+483,科大讯飞股份有限公司,信息技术服务,安徽,第三方ATS,否,北森,https://iflytek.zhiye.com/jobs,https://iflytek.zhiye.com/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+484,浙江巨化股份有限公司,化学品,浙江,第三方ATS,否,北森,https://juhua.zhiye.com/,https://juhua.zhiye.com/,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+485,贵阳银行股份有限公司,银行：商业储蓄,贵州,第三方招聘平台,否,前程无忧,http://ideal.51job.com/gyyh2026cz,http://ideal.51job.com/gyyh2026cz,贵阳银行校招使用 51job 专题,中,否,投递需登录,,2026-12-16
+486,香港交易及结算所有限公司,证券,香港特别行政区,第三方ATS,否,Workday,https://hkex.wd3.myworkdayjobs.com/HKEXCareerPage,https://hkex.wd3.myworkdayjobs.com/HKEXCareerPage,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+487,深圳市海王生物工程股份有限公司,批发：保健,广东,未确认,待确认,待核实,https://www.neptunusbio.com/,https://www.neptunusbio.com/,海王生物官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+488,江苏鼎胜新能源材料股份有限公司,金属产品,江苏,自研,是,鼎胜新材招贤纳士,https://www.dingshengxincai.com/channels/28.html,https://www.dingshengxincai.com/channels/28.html,鼎胜新材官网招贤纳士页面,中,否,未见强制登录,,2026-12-16
+489,宁波华翔电子股份有限公司,车辆与零部件,上海,第三方招聘平台,否,前程无忧,https://campus.51job.com/NBHX/,https://campus.51job.com/NBHX/,宁波华翔校招使用 51job 专题,中,否,投递需登录,,2026-12-16
+490,石药集团有限公司,制药,河北,自研,是,石药集团人才理念,https://www.e-cspc.com/hr/idea_208.html,https://www.e-cspc.com/hr/idea_208.html,石药集团官网设 HR/人才理念页面,中,否,未见强制登录,,2026-12-16
+491,龙佰集团股份有限公司,化学品,河南,第三方招聘平台,否,智联招聘,https://lbjtxyzp.zhaopin.com/,https://lbjtxyzp.zhaopin.com/,龙佰集团2026校园招聘使用智联招聘定制域名,中,否,投递需登录,,2026-12-16
+492,澳门博彩控股有限公司,酒店、赌场、度假村,香港特别行政区,未确认,待确认,待核实,https://www.sjmholdings.com/zh/,https://www.sjmholdings.com/zh/,澳博控股官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+493,郑州银行股份有限公司,银行：商业储蓄,河南,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU64f952b41eb8051fabaed066/pb/school.html,https://wecruit.hotjob.cn/SU64f952b41eb8051fabaed066/pb/school.html,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+494,内蒙古鄂尔多斯资源股份有限公司,金属产品,内蒙古,第三方招聘平台,否,前程无忧,https://campus.51job.com/erdos/job.html,https://campus.51job.com/erdos/job.html,鄂尔多斯资源校招使用 51job 专题,中,否,投递需登录,,2026-12-16
+495,滔搏国际控股有限公司,专业零售,上海,自研,是,滔搏招聘,https://www.topsports.com.cn/careers,https://www.topsports.com.cn/careers,滔搏官网设有 /careers 页面（SPA）,中,否,可能需登录,,2026-12-16
+496,敏实集团有限公司,车辆与零部件,浙江,第三方ATS,否,大易 Hotjob,https://wecruit.hotjob.cn/SU623c199bbef57c080bdd8da0/mc/position/campus,https://wecruit.hotjob.cn/SU623c199bbef57c080bdd8da0/mc/position/campus,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+497,泸州老窖股份有限公司,饮料,四川,第三方ATS,否,北森,https://job.lzlj.com/campus/jobs,https://job.lzlj.com/campus/jobs,招聘入口或主机资源命中第三方 ATS 指纹,高,否,投递需登录,,2026-12-16
+498,湖北宜化化工股份有限公司,化学品,湖北,未确认,待确认,待核实,https://www.hbyh.cn/,https://www.hbyh.cn/,湖北宜化官网未检出招聘入口,低,否,未知/待确认,公开渠道未取得明确招聘系统入口，需登录或向官方确认。,2026-12-16
+499,新世界发展有限公司,房地产,香港特别行政区,自研,是,新世界发展招聘,https://www.nwd.com.hk/people/job-opportunities,https://www.nwd.com.hk/people/job-opportunities,新世界发展官网 Job Opportunities 页面,中,否,可能需登录,,2026-12-16
+500,东方证券股份有限公司,证券,上海,第三方ATS,否,Moka,https://app.mokahr.com/campus_apply/dfzq/4928,https://www.dfzq.com.cn/osoa/views/main/companyinfodisclosure/companyrecruitment/index.shtml,东方证券官网“校园招聘/加入我们”分别跳转 app.mokahr.com 的 dfzq 租户,高,否,投递需登录,,2026-12-16
