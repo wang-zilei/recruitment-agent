@@ -57,6 +57,14 @@ export function pendingManualResults(snapshot: PageSnapshot, plan: FillPlan, exi
     .map(field => ({ actionId: `manual:${field.fieldId}`, fieldId: field.fieldId, label: field.label, status: 'manual' as const, verified: false, reason: reasons.get(field.fieldId) || 'unsupported_control' }))
 }
 
+/** 服务端覆盖率与字段校验只依赖这些结构字段；普通写入造成的回读值变化不需要重新登记。 */
+export function companyStructureSignature(snapshot: PageSnapshot): string {
+  return JSON.stringify({
+    fields: snapshot.fields.map(field => `${field.fieldId}|${field.required ? 1 : 0}|${field.editable ? 1 : 0}|${field.controlType}|${field.semanticRole || ''}`).sort(),
+    addButtons: snapshot.repeatableGroups.map(group => `${group.groupId}|${group.addButtonId || ''}`).sort(),
+  })
+}
+
 function dayeeStructureSignature(catalog: ReturnType<typeof captureDayeePage>): string {
   return JSON.stringify({
     sections: catalog.sections.map(section => [section.sectionKey, section.recordCount, section.addButtonId]),
@@ -497,6 +505,15 @@ export class RecruitmentRuntime {
     }
   }
 
+  /** 步骤切换或增栏后更新服务端快照并补登新增动作，让最终覆盖率能对上本轮结果。 */
+  private async syncLocalRun(sessionId: string, snapshot: PageSnapshot, actions: ClientPlan['actions'], manualFieldIds: string[]): Promise<void> {
+    const { platform, parser, runtimeVersion } = this.runtimeInfo()
+    if (!platform || platform !== snapshot.page.platform) return
+    await this.transport.analyze(sessionId, snapshot, { skipModel: true })
+    await this.transport.clientPlan(sessionId, { platform, parser, runtimeVersion, actions, manualFieldIds })
+    await this.transport.event(sessionId, { event: 'started' })
+  }
+
   private async finishLocalRun(snapshot: PageSnapshot, results: FieldResult[], blocked: string | undefined, signal: AbortSignal) {
     if (signal.aborted) return this.getState()
     const summary = summarize(results)
@@ -606,7 +623,41 @@ export class RecruitmentRuntime {
         await this.recordLog().catch(() => {})
         return this.getState()
       }
-      if (!this.state.sessionId) await this.registerLocalRun(run, resume, signal, { skipModel: true })
+      // 步骤切换或增栏会改变字段集合；重新采集后把新快照与尚未登记的动作补送到当前会话，
+      // 否则服务端只知道首次快照，结束时会把新增字段判为未知动作或覆盖率不一致。
+      const sentActionIds = new Set<string>()
+      const sentManualFieldIds = new Set<string>()
+      let syncedStructure = ''
+      let resyncFailed = false
+      const manualIdsInSnapshot = () => {
+        const fieldIds = new Set(snapshot.fields.map(field => field.fieldId))
+        return [...new Set(results.filter(result => result.status === 'manual' && fieldIds.has(result.fieldId)).map(result => result.fieldId))]
+      }
+      const markSessionSynced = () => {
+        for (const action of plan.actions) sentActionIds.add(action.actionId)
+        for (const fieldId of manualIdsInSnapshot()) sentManualFieldIds.add(fieldId)
+        syncedStructure = companyStructureSignature(snapshot)
+      }
+      const syncSessionIfNeeded = async () => {
+        if (resyncFailed || !this.state.sessionId || !this.state.connected) return
+        const structure = companyStructureSignature(snapshot)
+        const actions = plan.actions.filter(action => !sentActionIds.has(action.actionId)).map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type }))
+        const manualFieldIds = manualIdsInSnapshot().filter(fieldId => !sentManualFieldIds.has(fieldId))
+        if (structure === syncedStructure && !actions.length && !manualFieldIds.length) return
+        try {
+          await this.syncLocalRun(this.state.sessionId, snapshot, actions, manualFieldIds)
+          markSessionSynced()
+        } catch {
+          resyncFailed = true
+          this.addDiagnostic({ phase: 'transport', level: 'warning', code: 'local_session_resync_failed', message: '页面结构变化后未能同步任务记录', parser: adapter.parser })
+        }
+      }
+      if (!this.state.sessionId) {
+        await this.registerLocalRun(run, resume, signal, { skipModel: true })
+        if (this.state.sessionId) markSessionSynced()
+      } else {
+        await syncSessionIfNeeded()
+      }
       let blocked: string | undefined
       const blockedGroups = new Set<string>()
       const verified = new Map<string, FillAction>()
@@ -663,6 +714,7 @@ export class RecruitmentRuntime {
           queue = next.actions.filter(item => !attempted.has(item.actionId))
           index = -1
           this.update({ analysis: { fields: fields.size, mapped: mappedFields(plan), groups: snapshot.repeatableGroups.length } })
+          await syncSessionIfNeeded()
         }
       }
       blocked ??= pendingRecordSaveGroup(snapshot, plan)

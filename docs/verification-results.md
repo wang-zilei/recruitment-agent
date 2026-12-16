@@ -1050,3 +1050,17 @@ Web 已移除独立“经历声明”导航、整个区块、专用样式及任�
 4. Fixture 新增校招形态（应聘信息、学术成果、获奖信息、GPA 字段），`extension/test/baidu.test.ts` 增至 7 项全部通过。
 5. 真实校招页（登录态，脱敏资料）41 个动作全部 `filled/verified`，残留弹层 0：奖学金+国家励志奖学金、奖学金+其他、荣誉称号+其他、其他+自由文本；GPA 4.8 写入且类型留空，GPA 3.8 写入且类型 4分制；行业映射到「互联网/电子商务」；无学术成果门控已勾选。验收后 reload 还原，未产生服务端写入。
 6. `scripts/auto-verify.mjs` 未能执行：其浏览器资料 `.local/auto-verify-profile` 未登录 `talent.baidu.com`，脚本报「未找到目标标签页」。需先执行 `node scripts/auto-verify.mjs https://talent.baidu.com/jobs/resume/create --login` 手动登录一次。
+
+## 2026-12-16 蚂蚁集团校招投递页字段级验收（空简历账号，未保存）
+
+新增 `antgroup-antd-v1` 专用适配器（路由 `talent.antgroup.com/campus-apply`），完成真实页源码、运行时 DOM、全状态表、动作状态机、失败作用域和 Fixture 场景后再实现。取证与边界见 `docs/antgroup-site-evidence.md`。
+
+1. 真实页验收使用指定参数：`--profile .local/auto-verify-profiles/antgroup --port 9342 --report .local/auto-verify-reports/antgroup.json --seed fixtures/full-profile.acceptance.backup.json`（脱敏全字段确认简历，未使用默认 profile、9333 或默认报告路径）。
+2. 扩展 0.2.26 结果：状态 `closed`；`filled 107 / failed 0 / manual 14`；`captured 104`，`verified 90 / missingProfile 1 / needsUser 3 / unsupported 10 / failed 0 / unaccounted 0 / skipped 0`；页面报错 0；必填未填 1 项「招聘信息来源」（`no_profile_source`）。
+3. 107 个 filled 由 90 个字段回读通过、16 次增栏（教育 2、语言 2、实习 3、项目 3、论文 3、主页 3）和 1 个意向门控组成；所有写入均逐字段 `status/reason = filled/verified`。
+4. 14 个 manual 字段及原因：简历附件/作品/其他附件 `file_metadata_local_only`；家庭所在城市 `ambiguous_profile_mapping`；该学历是否保送 3 条 `no_profile_source`；技术开发语言 `missing_confirmed_fact`；其他信息、招聘信息来源 `no_profile_source`；声明条款 `user_consent_required`；论文发表等级 3 条 `no_profile_source`。
+5. 修复真实页暴露的两处问题：
+   - 分步/增栏后服务端会话快照未更新，结束时 `filled` 事件被拒为 `unknown_result_action`。扩展运行时改为在结构变化后重新登记快照并补登新增动作与人工字段，普通字段写入不重复登记；仅改 `extension/src/runtime.ts`，未改 Web、服务端、共享契约、字段目录或其他平台。
+   - 空简历账号意向确认后会短暂渲染「简历确认」占位态再自动进入编辑态，导致编辑门控在过渡态被误判为 `step_gate_unavailable`。适配器改为等待落定，且已进入编辑态时门控直接视为完成；Fixture 用 `transient` 参数复现。
+6. 新增回归：`extension/test/antgroup.test.ts` 增至 8 项，覆盖空编辑态采集、意向门控与无匹配/已有勾选、瞬态预览、已保存预览与已有记录保护、单字段失败隔离与安全点击审计、校验失败 DOM、分步与增栏后的服务端会话核对。
+7. 安全边界：未点击「保存简历」「投递简历」「确认投递」「上一步」「调整意向」、上传、删除或声明条款；未调用保存/投递接口。真实登录账号当前没有已保存简历，已有值编辑态和已有记录保护仅由本地读取拦截和脱敏 Fixture 覆盖，不能表述为真实账号已有值验收。

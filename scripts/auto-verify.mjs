@@ -182,8 +182,14 @@ const readRuntime = () => serviceWorker.evaluate(async (id) => {
 }, tabId)
 
 await page.waitForTimeout(1500)
-const before = await readRuntime()
+let before = await readRuntime()
 if (!before?.mounted) { console.error('内容脚本未挂载'); if (!attachedToServed) await context.close(); process.exit(1) }
+// SPA pages can finish rendering after the content script watch interval; wait briefly before treating the page as unsupported.
+const eligibleDeadline = Date.now() + 8000
+while (before && !before.eligible && Date.now() < eligibleDeadline) {
+  await page.waitForTimeout(500)
+  before = await readRuntime()
+}
 if (!before.eligible) {
   const loginLike = await page.evaluate(() => /登录|注册|请登录|sign\s*in|log\s*in/i.test(document.body.innerText.slice(0, 3000)))
   if (loginLike) {
@@ -212,20 +218,41 @@ while (Date.now() < deadline) {
   if (after?.status === 'filling' && after?.currentField === '等待进入下一步') break
 }
 
-const dom = await page.evaluate(() => {
+// Ant Design 4 renders `.ant-form-item` without `.ant-row`; keep the audit read-only and shared by both report paths.
+const readDom = () => page.evaluate(() => {
   const clean = value => (value || '').replace(/\s+/g, ' ').trim()
-  const rows = [...document.querySelectorAll('.ant-row.ant-form-item, .rocket-form-field-item')].filter(row => row.offsetParent !== null)
+  const visible = element => !!element && !!element.getClientRects().length && !element.closest('[hidden],[aria-hidden="true"]')
+  const labelOf = row => {
+    const root = row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')
+    if (!root) return ''
+    const primary = [...root.querySelectorAll('[class*="formItemLabel"]')].find(node => !/Wrap|Tip/i.test(String(node.className)) && clean(node.textContent))
+    if (primary) return clean(primary.textContent)
+    const clone = root.cloneNode(true)
+    clone.querySelectorAll('[class*="formItemTip"], [class*="tooltip"], .ant-form-item-tooltip, [role="img"]').forEach(node => node.remove())
+    return clean(clone.textContent).replace(/[：:]\s*$/, '')
+  }
+  const rows = [...document.querySelectorAll('.ant-row.ant-form-item, .ant-form-item, .rocket-form-field-item')].filter(visible)
   return rows.map(row => {
-    const label = clean(row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')?.textContent).replace(/[：:]\s*$/, '')
-    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
-    const selected = control?.querySelector?.('.ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')
-    const checked = control?.querySelector?.('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
-    // 外层壳（日期选择器、选择器容器）没有 value，必须读内部 input。
-    const input = control?.matches?.('input, textarea') ? control : control?.querySelector?.('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
-    const value = checked ? clean(checked.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
-    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled || !!control?.classList.contains('ant-select-disabled') || !!control?.classList.contains('ant-cascader-picker-disabled'), control: control ? `${control.tagName.toLowerCase()}${control.id ? '#' + control.id : ''}` : null, rowHTML: row.outerHTML.slice(0, 400) }
+    const label = labelOf(row)
+    const pickerInputs = [...row.querySelectorAll('.ant-picker-input input')].filter(visible)
+    const native = [...row.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="radio"]):not([type="checkbox"]), textarea')].find(node => visible(node) && !node.closest('.ant-select'))
+    const select = row.querySelector('.ant-select')
+    const autoCompleteInput = row.querySelector('.ant-select-auto-complete input')
+    const selected = [...(select?.querySelectorAll('.ant-select-selection-item, .ant-select-selection-selected-value') || [])].filter(visible)
+    const checked = [...row.querySelectorAll('input[type="radio"]:checked, input[type="checkbox"]:checked')].map(node => clean(node.closest('label')?.textContent)).filter(Boolean)
+    let value = ''
+    if (pickerInputs.length) value = pickerInputs.map(input => clean(input.value) || (input.getAttribute('placeholder') === '至今' ? '至今' : '')).filter(Boolean).join('~')
+    else if (native) value = clean(native.value)
+    else if (autoCompleteInput) value = clean(autoCompleteInput.value)
+    else if (selected.length) value = selected.map(node => clean(node.getAttribute('title') || node.textContent)).join(' / ')
+    else if (checked.length) value = checked.join(' / ')
+    const control = pickerInputs[0] || native || select || row.querySelector('.ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
+    const disabled = row.classList.contains('ant-form-item-disabled') || !!row.querySelector('.ant-select-disabled, .ant-picker-disabled') || !!control?.disabled
+    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required, [aria-required="true"]'), value, error: clean(row.querySelector('.ant-form-item-explain-error, .ant-form-explain')?.textContent) || null, disabled, control: control ? `${control.tagName.toLowerCase()}${control.id ? '#' + control.id : ''}` : null, rowHTML: row.outerHTML.slice(0, 400) }
   }).filter(row => row.label)
 })
+
+const dom = await readDom()
 
 const results = after?.results || []
 const unfilled = dom.filter(row => row.required && !row.value && !row.disabled)
@@ -253,19 +280,6 @@ const printReport = (label, runtime, dom) => {
   if (failed.length) { console.log('写入失败:'); for (const item of failed) console.log(`  - ${item.label || item.fieldId}：${item.reason}`) }
   if (manual.length) { console.log('人工字段:'); for (const item of manual) console.log(`  - ${item.label || item.fieldId}：${item.reason}`) }
 }
-
-const readDom = () => page.evaluate(() => {
-  const clean = value => (value || '').replace(/\s+/g, ' ').trim()
-  return [...document.querySelectorAll('.ant-row.ant-form-item, .rocket-form-field-item')].filter(row => row.offsetParent !== null).map(row => {
-    const label = clean(row.querySelector('.ant-form-item-label, .rocket-form-field-item-label')?.textContent).replace(/[：:]\s*$/, '')
-    const control = row.querySelector('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, .ant-select, .ant-cascader-picker, .rocket-select, .ant-calendar-picker, .ant-radio-group, .rocket-radio-group')
-    const selected = control?.querySelector?.('.ant-select-selection-selected-value, .ant-cascader-picker-label, .rocket-select-selection-item')
-    const checked = control?.querySelector?.('.ant-radio-wrapper-checked, .rocket-radio-wrapper-checked')
-    const input = control?.matches?.('input, textarea') ? control : control?.querySelector?.('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea')
-    const value = checked ? clean(checked.textContent) : selected ? clean(selected.getAttribute('title') || selected.textContent) : (input ? clean(input.value) : '')
-    return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required'), value, error: clean(row.querySelector('.ant-form-explain')?.textContent) || null, disabled: !!control?.disabled || !!control?.classList.contains('ant-select-disabled') || !!control?.classList.contains('ant-cascader-picker-disabled') }
-  }).filter(row => row.label)
-})
 
 const readStep = () => page.evaluate(() => {
   const clean = value => (value || '').replace(/\s+/g, ' ').trim()
