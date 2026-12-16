@@ -35,6 +35,10 @@
     "fixtures:full-profile": "tsx scripts/generate-full-profile-fixture.ts",
     "schemas": "tsx scripts/export-schemas.ts",
     "test:http": "tsx scripts/http-smoke.ts",
+    "otp:bridge": "tsx scripts/dev-otp-bridge.ts serve",
+    "otp:status": "tsx scripts/dev-otp-bridge.ts status",
+    "otp:wait": "tsx scripts/dev-otp-bridge.ts wait",
+    "otp:latest": "tsx scripts/dev-otp-bridge.ts latest",
     "start": "tsx server/src/index.ts"
   },
   "dependencies": {
