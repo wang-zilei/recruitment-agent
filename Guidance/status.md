@@ -7,7 +7,7 @@
 - [下次-平台] 飞书、大易等通用平台和已验证大厂补实验室填写；下拉候选含「其他」时是否回退仍需按字段类型确认
 - 未知招聘页复验服务端 AI 通用路由
 - 岗位引擎优先补 Tupu360 官网归属，并扩北森官网可追溯租户
-- 岗位推荐页下个对话先提卡片尺寸、样式和信息层级方案，详见 `knowledge/job-recommendation-ui-brief.md`
+- 前端原型子项目：`prototype/jobright-clone/` 简历工作台已与 Web 源码对齐并完成布局、下拉、地区、敏感标记和自我评价精简（`3300ba8`、`678a8c8`、`6fb3f65`）；下一步确认岗位推荐页方向和演示范围，详见 `knowledge/frontend-prototype-plan.md`
 ## 3. 待解决
 - [P0] 比亚迪旧会话复盘仍有 36 个 `unknown_field`、9 个控件失败和 12 个记录编排问题；剩余记录容器 `.list-form-container` 与增栏专用适配器待做
 - [P0] 66 个岗位来源中仅 5 个启用；Tupu360 和其余候选仍缺官网归属
@@ -38,6 +38,7 @@
 - 人工插件验收前必须合入 `main`、同步本地 `main` 并重建 `extension/dist`；只验证 worktree 构建或只推送远端不算完成，详见 `docs/manual-test-workflow.md`
 - 改契约或字段目录后必须重启 API；单描述框页面只写简历描述，不拼接多字段标签
 ## 5. 最近完成
+- 2026-12-16：前端原型简历工作台完成 Web 字段/选项对齐和 UI 收口（`3300ba8`、`678a8c8`、`6fb3f65`）；116 个字段源码核对 0 差异、五档视口验收通过，自我评价改为单文本框
 - 2026-12-16：小红书 GitHub 链接合并修复完成并以 v0.2.32 收口，用户人工检查确认结束：明确作品/项目链接字段合并全部 URL（不按域名过滤），其余确认文本只提取 `github.com` 链接；支持单字段多链接、空格/逗号/分号/换行分隔和裸域名，按作品、项目和其余字段顺序去重后逐行写入；真实页本地填写 `filled 49 / failed 0 / manual 9`、必填未填 0、页面错误 0，Github 链接 `filled/verified`
 - 2026-12-16：小红书三项泛化与网易新增教育记录排名归并修复完成（v0.2.30）：小红书真实页本地填写 `filled 49 / failed 0 / manual 9`、必填未填 0、页面错误 0，前15%→TOP20% 记 `normalized`，自定义奖项名/名次与 3 条 GitHub 链接均 `filled/verified`；网易新增教育记录班级排名前15%→前20% 记 `normalized` 并 `filled/verified`，已有记录整组保护
 - 2026-12-16：携程 `ctrip-ant4-v1`（v0.2.29）收口；连续两轮真实页 50 filled、0 failed、68 manual、0 必填未填、页面报错 0；手机号/邮箱、项目角色映射、跨年代日期均验证通过
@@ -46,4 +47,4 @@
 - 2026-12-15：快手日期、美团实验室/语言/论文渠道/影响因子与投递渠道、拼多多投递页、百度获奖类型/GPA/行业缺口修复完成真实页验证
 ## 6. 本次重要记录
 ## 7. 下次建议调用的 Skill
-- `project-context-guidance` — 更新 Guidance 后运行 `npm run guidance:check` 并全盘复核
+- `project-context-guidance` — 更新 Guidance 后运行 `npm run guidance:check`；前端原型改版按需调用 `design-taste-frontend`、`motion-prompt`

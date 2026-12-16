@@ -10,6 +10,7 @@ recruitment-agent/
 ├── packages/profile/    # Profile 模型、字段目录与映射规则
 ├── job-discovery/       # 招聘来源实验、候选 URL 与纯 HTTP 采集器
 ├── job-search-engine/   # 来源台账、岗位索引、自动刷新、匹配与查询
+├── prototype/jobright-clone/  # 前端交互原型子项目（独立演示，不替代正式 Web）
 ├── assets/company-logos/  # by-company 主目录、来源 SVG、别名索引和招聘信号
 ├── fixtures/            # 脱敏招聘表单样本
 └── Guidance/            # 项目状态与架构档案
@@ -36,8 +37,7 @@ recruitment-agent/
 ```
 用户登录 Web 并创建多版本简历
 → 上传 PDF/Word 后识别、核对和补充；空列表保持未确认，Web 不再提供新的缺席声明入口
-→ Web 确认简历成为唯一填写基准，并自动设为当前简历
-→ 插件同步最小资料上下文；既有缺席声明仅作底层兼容
+→ Web 确认简历成为唯一填写基准并自动设为当前简历；插件同步最小资料上下文（既有缺席声明仅作底层兼容）
 → 侧栏读取 Web 匿名工作区，或后台打开 Web 后自动连接
 → 用户点击浏览器侧栏“自动填写当前页”
 → 平台适配器识别 ATS、区块、记录和控件
@@ -48,21 +48,21 @@ recruitment-agent/
 → 用户核对和补填；本轮结束后只保留结果和覆盖率，不生成学习候选
 ```
 ## ATS 平台路由
-
 1. 平台识别使用多信号；ATS 冲突停止，已登记公司结构失效不得落入通用层。
 2. Moka、北森、Feishu、大易各自适配器目录，不互相 import；Moka 已迁入 `platforms/moka/`。
 3. 通用采集/计划/执行/回读只依赖 `CaptureAdapter` / `ControlAdapter`，不写 `platform === 'moka'` 分支。
 4. 服务端只接收标准化 `PageSnapshot`，不接收平台选择器或 DOM。
 5. 北森从零取证，不复制 Moka 的类名、事件节点或弹层逻辑。
 6. 详细契约和迁移顺序见 `docs/ats-platform-routing.md`。
-7. Moka、北森、Feishu 基础能力已验证；Moka 采用基础适配器 + 租户覆盖，v0.1.33 支持平铺语言字段的受限跨区块规则和派生门控。
+7. Moka、北森、Feishu 基础能力已验证；Moka 采用基础适配器 + 租户覆盖，已支持平铺语言字段的受限跨区块规则和派生门控（基线 v0.1.33）。
 8. Dayee 已接入 Hotjob 专用路径；京东以精确 hash 进入 `JdPocAdapter`，按记录重定位日期并在弹层关闭后回读。
 9. 携程校招是自研 React + Ant Design 4 单页，精确路由匹配 `job.ctrip.com/#/campus/personal-homepage/editCV`；`ctrip-ant4-v1`（v0.2.29）已完成真实页收口：项目职责按产品语义写 `projects[].role`，手机号/邮箱只写空输入框不保存，跨年代日期兼容年→月→日面板；整页保存、上传、删除或验证码不点击。
 
 ## 目标态与现状
 - 长期目标允许登录、多版本简历、PDF/Word 导入、字段复制和用户明确启动填写；当前固定右侧栏入口且可本地运行。
-- 四个 ATS 保持独立；`sites/` 已注册 13 个公司适配器、15 条公司路由（阿里、蚂蚁、百度、字节、携程、快手、美团、网易、拼多多校招/投递、平安、腾讯、小红书），京东走显式 legacy 路由。平安支持 `add_record` 与受限 `save_record`，多记录按保存后新增状态机执行。
-- 正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
+- 四个 ATS 保持独立；`sites/` 已注册 13 个适配器、15 条路由（覆盖 12 家公司：阿里、蚂蚁集团、百度、字节、携程、快手、美团、网易、拼多多、平安、腾讯、小红书），京东走显式 legacy 路由。平安支持 `add_record` 与受限 `save_record`，多记录按保存后新增状态机执行。
+- Hotjob Dayee 已通过专用运行时 Fixture；真实页面写入前必须确认 60 秒自动保存。
+- 前端原型子项目位于 `prototype/jobright-clone/`，使用原生 HTML/CSS/JS，独立于正式 `web/`；简历工作台已完成 116 个字段与 Web 源码对齐及布局收口，计划与边界见 `Guidance/knowledge/frontend-prototype-plan.md`。正式登录、`.doc`、OCR、全部租户兼容和整表字段级验收仍未完成。
 
 ## 表单覆盖与 AI 边界
 1. 标准 ATS：先 Moka，再北森，后大易；优先打磨通用准确率。
