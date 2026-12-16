@@ -9,6 +9,8 @@ export type ItemSpec = {
   key: string
   /** 页面 label，去掉冒号后精确匹配。 */
   label: string
+  /** 没有可见 label 时使用的稳定页面选择器。 */
+  selector?: string
   kind: ControlKind
   path?: string
   field?: string
@@ -76,7 +78,7 @@ export const sectionItems: Record<string, ItemSpec[]> = {
       { key: 'hasOtherLanguage', label: '是否掌握母语以外的其他语言能力', kind: 'radio', path: 'derived.hasLanguage' },
   ],
   selfAssessment: [
-      { key: 'selfAssessment', label: '自我评价', kind: 'textarea', path: 'selfEvaluation', maxLength: 10000 },
+      { key: 'selfAssessment', label: '自我评价', selector: '#selfAssessment', kind: 'textarea', path: 'selfEvaluation', maxLength: 10000 },
   ],
   account: [
       { key: 'platform', label: '社交平台', kind: 'text', manualReason: 'no_profile_source', maxLength: 100 },

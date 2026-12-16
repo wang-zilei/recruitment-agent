@@ -260,6 +260,47 @@ test('拼多多自我评价编辑态规划文本写入与区块保存', async ()
   }
 })
 
+test('拼多多教育记录按填写、保存、新增下一条顺序推进', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    await target.evaluate(facts => {
+      const value = structuredClone(facts) as Profile
+      value.education = [
+        { ...value.education[0], id: 'EDU_1', school: 'FIXTURE_SCHOOL', level: '博士', studyMode: '统招全日制', isHighestDegree: '是' },
+        { ...value.education[0], id: 'EDU_2', school: '北京大学', level: '博士', studyMode: '统招全日制', isHighestDegree: '否' },
+      ]
+      ;(window as unknown as { __PROFILE__: unknown }).__PROFILE__ = value
+    }, profile())
+    const output = await target.evaluate(async () => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const facts = (window as unknown as { __PROFILE__: Profile }).__PROFILE__
+      const attempted = new Set<string>()
+      const sequence: string[] = []
+      const outcomes: string[] = []
+      for (let guard = 0; guard < 120; guard++) {
+        const plan = site.plan(site.capture(document), facts)
+        const action = plan.actions.find(item => !attempted.has(item.actionId)
+          && (item.fieldId === 'pdd:add:education' || item.fieldId.startsWith('pdd:education:')))
+        if (!action) break
+        attempted.add(action.actionId)
+        sequence.push(`${action.type}:${action.fieldId}`)
+        const result = await site.execute(document, action, new AbortController().signal)
+        outcomes.push(`${result.status}/${result.reason}`)
+      }
+      return { sequence, outcomes }
+    })
+    const firstSave = output.sequence.findIndex(item => item === 'save_record:pdd:education:0:save')
+    const addIndices = output.sequence.flatMap((item, index) => item === 'add_record:pdd:add:education' ? [index] : [])
+    assert.ok(firstSave >= 0)
+    assert.equal(addIndices.length, 2)
+    assert.ok(addIndices[1] > firstSave)
+    assert.equal(output.sequence.filter(item => item.startsWith('save_record:')).length, 2)
+    assert.ok(output.outcomes.every(item => item === 'filled/verified'))
+  } finally {
+    await browser.close()
+  }
+})
+
 test('拼多多记录必填全部可解时才规划保存', () => {
   const facts = profile()
   const field = (key: string, required: boolean, editable = true, occupied = false): FieldSnapshot => fieldSnapshotSchema.parse({

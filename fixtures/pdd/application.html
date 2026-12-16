@@ -191,7 +191,7 @@ function render() {
     <form class="ant-form ant-form-horizontal" style="display:${model.selfAssessment.editing ? 'block' : 'none'}">
       <div class="wrapper-education-experience_title__Qsvyb">自我评价</div>
       <div class="wrapper-education-experience_context__3oLq7"><div class="wrapper-education-experience_context-form__9hImE" style="padding-left:12px">
-        ${antRow('自我评价', textarea('selfAssessment', model.selfAssessment.value, 10000, 'selfAssessment'), false)}
+        <div class="ant-row ant-form-item"><div class="ant-col ant-col-10 ant-form-item-control-wrapper"><div class="ant-form-item-control"><span class="ant-form-item-children">${textarea('selfAssessment', model.selfAssessment.value, 10000, 'selfAssessment')}</span></div></div></div>
       </div>
       <div class="wrapper-education-experience_saveBtn__9fa_D"><span class="wrapper-education-experience_innerBtn___laNo" data-self-cancel="1">取消</span><span class="wrapper-education-experience_innerBtn___laNo wrapper-education-experience_save__0Da6g" data-self-save="1">保存</span></div>
       </div>

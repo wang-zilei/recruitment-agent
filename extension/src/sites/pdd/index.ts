@@ -137,6 +137,10 @@ function saveControl(scope: HTMLElement, section: SectionSpec): HTMLElement | un
 }
 
 function fieldFor(scope: HTMLElement, spec: ItemSpec): { row: HTMLElement; element: HTMLElement } | undefined {
+  if (spec.selector) {
+    const element = scope.querySelector<HTMLElement>(spec.selector)
+    if (element && visible(element)) return { row: element.closest<HTMLElement>('.ant-row.ant-form-item') || element, element }
+  }
   for (const row of rowElements(scope)) {
     if (!same(rowLabel(row), spec.label)) continue
     const element = controlOf(row, spec.kind)
