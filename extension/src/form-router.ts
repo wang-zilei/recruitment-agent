@@ -32,6 +32,13 @@ function isJdResumePage(url: URL): boolean {
   return url.hostname === 'campus.jd.com' && /^#\/resume(?:[/?]|$)/.test(url.hash)
 }
 
+/** Retired owned URLs must stop explicitly instead of falling through to generic AI filling. */
+export function retiredCompanyRoute(value: string | URL): string | undefined {
+  const url = typeof value === 'string' ? new URL(value) : value
+  if (url.hostname === 'careers.pddglobalhr.com' && /^\/campus\/resume-apply\/?$/.test(url.pathname)) return 'site_pdd_apply'
+  return undefined
+}
+
 /** Company registrations match origin and path; query parameters never change which form is owned. */
 export function routeUrl(value: string | URL): string {
   const url = typeof value === 'string' ? new URL(value) : value
@@ -123,6 +130,8 @@ export function routeForm(root: ScanRoot, sites: readonly CompanyRouteEntry[] = 
   try {
     const url = new URL(document.URL)
     if (!['http:', 'https:'].includes(url.protocol)) return rejected('excluded_route')
+    const retiredRoute = retiredCompanyRoute(url)
+    if (retiredRoute) return rejected('retired_company_route', 0, 0, retiredRoute)
     const matchedAts = matchAtsPlatforms(root)
     if (matchedAts.length > 1) return rejected('ats_route_ambiguous')
     const [platform] = matchedAts

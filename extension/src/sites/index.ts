@@ -8,7 +8,6 @@ import { kuaishouSiteAdapter } from './kuaishou'
 import { meituanSiteAdapter } from './meituan'
 import { neteaseSiteAdapter } from './netease'
 import { pddSiteAdapter } from './pdd'
-import { pddApplySiteAdapter } from './pdd-apply'
 import { pinganSiteAdapter } from './pingan'
 import { tencentSiteAdapter } from './tencent'
 import { xiaohongshuSiteAdapter } from './xiaohongshu'
@@ -31,6 +30,5 @@ export const companySiteAdapters: readonly CompanyRouteEntry[] = [
   { url: 'https://campus.game.163.com/app/sendFlow/1', adapter: neteaseSiteAdapter },
   { url: 'https://job.xiaohongshu.com/campus/position/22065/apply', adapter: xiaohongshuSiteAdapter },
   { url: 'https://careers.pddglobalhr.com/campus/personal-center/resume-detail', adapter: pddSiteAdapter },
-  { url: 'https://careers.pddglobalhr.com/campus/resume-apply', adapter: pddApplySiteAdapter },
   { url: 'https://job.ctrip.com/', adapter: ctripSiteAdapter },
 ]

@@ -5,9 +5,16 @@ import test from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { fieldSnapshotSchema, pageSnapshotSchema, profileSchema, type FieldSnapshot, type PageSnapshot, type Profile } from '@recruitment/contracts'
+import { retiredCompanyRoute } from '../src/form-router'
 import { pddSiteAdapter } from '../src/sites/pdd'
 
 const url = 'https://careers.pddglobalhr.com/campus/personal-center/resume-detail'
+
+test('拼多多只保留简历维护页，岗位投递页显式停止且不进入通用兜底', () => {
+  assert.equal(retiredCompanyRoute('https://careers.pddglobalhr.com/campus/resume-apply'), 'site_pdd_apply')
+  assert.equal(retiredCompanyRoute('https://careers.pddglobalhr.com/campus/resume-apply/'), 'site_pdd_apply')
+  assert.equal(retiredCompanyRoute(url), undefined)
+})
 
 function profile(): Profile {
   return profileSchema.parse({
