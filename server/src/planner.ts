@@ -110,9 +110,14 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     if (!field) continue
     if (field.semanticRole === 'record_gate') continue
     const manual = (reason: string) => { manualFields.push({ fieldId: field.fieldId, reason }) }
+    if (snapshot.page.platform === 'generic' && field.evidence?.controlSignals.includes('record_owner_ambiguous')) { manual('record_owner_ambiguous'); continue }
     if (prohibited(field) || !field.editable) { manual('user_only_control'); continue }
     if (field.occupied && !options.overwriteExisting) { manual('existing_value_preserved'); continue }
     const path = mapping.canonicalPath
+    if (snapshot.page.platform === 'generic' && mapping.mappingTier === 'model' && path) {
+      const reason = modelMappingIssue(snapshot, field, path, mapping.confidence)
+      if (reason) { manual(reason); continue }
+    }
 
     if (path?.startsWith('portfolio[].file')) { manual('file_metadata_local_only'); continue }
     const resolved = path ? resolveProfileFact(profile, path, mapping.recordIndex) : undefined
@@ -127,9 +132,13 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
       value = date; type = 'set_date'
     } else if (field.controlType === 'date_range' && path?.endsWith('.start')) {
       const end = fact(profile, path.replace(/\.start$/, '.end'), mapping.recordIndex)
-      const from = projectCalendarDate(String(raw), 'month'), to = projectCalendarDate(String(end ?? ''), 'month')
+      const generic = snapshot.page.platform === 'generic'
+      const signals = field.evidence?.controlSignals || []
+      const precision = !generic || signals.includes('range_month') ? 'month' : signals.includes('range_date') ? 'date' : undefined
+      const project = (part: string) => precision ? projectCalendarDate(part, precision) : part.trim()
+      const from = project(String(raw)), to = project(String(end ?? ''))
       const ongoing = /^至今$|^present$/i.test(String(end ?? '').trim())
-      if (!from || (!to && !ongoing)) { manual('date_range_incomplete'); continue }
+      if (!from || (!to && !ongoing) || (generic && precision && ongoing)) { manual('date_range_incomplete'); continue }
       value = [from, ongoing ? '至今' : to!]; type = 'set_date_range'
       source.inputPaths = [path, path.replace(/\.start$/, '.end')]
     } else if (['cascade', 'popup'].includes(field.controlType) || (field.controlType === 'search_select' && !field.options.length)) {
@@ -145,13 +154,14 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     } else if (Array.isArray(value)) value = value.join(' / ')
     const educationLevel = path && /^education\[\]\.(school|major)$/.test(path) ? formatValue(fact(profile, 'education[].level', mapping.recordIndex)) : ''
     const match = ['select', 'search_select', 'radio', 'checkbox'].includes(field.controlType) ? matchOption(Array.isArray(value) ? value[0] : String(value), field.options) : null
-    actions.push({ actionId: `field:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 0.98, ...(match && isOptionMatch(match) ? { mappingTier: match.tier, matchScore: match.score, matchMargin: match.margin, ...(match.runnerUpLabel ? { runnerUpLabel: match.runnerUpLabel } : {}) } : {}), recordIndex: mapping.recordIndex, ...(educationLevel ? { selectionContext: { educationLevel } } : {}), expected: { text: Array.isArray(value) ? value.join(' / ') : value } })
+    const fromModel = snapshot.page.platform === 'generic' && mapping.mappingTier === 'model'
+    actions.push({ actionId: `field:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: fromModel ? mapping.confidence : 0.98, ...(fromModel ? { mappingTier: 'model' as const } : match && isOptionMatch(match) ? { mappingTier: match.tier, matchScore: match.score, matchMargin: match.margin, ...(match.runnerUpLabel ? { runnerUpLabel: match.runnerUpLabel } : {}) } : {}), recordIndex: mapping.recordIndex, ...(educationLevel ? { selectionContext: { educationLevel } } : {}), expected: { text: Array.isArray(value) ? value.join(' / ') : value } })
   }
   return { status: 'values_ready', actions, manualFields, modelMode: mode, recordTasks: structure.recordTasks }
 }
 
 
-/** Model mappings are no longer filtered by label or sensitivity; only structural limits stay. */
+/** Keep warnings in PageModel for diagnosis. The generic write plan checks them separately. */
 export function safeMapping(snapshot: PageSnapshot, field: FieldSnapshot, path: string): { allowed: boolean; warnings: string[] } {
   if (!allowedPath(path) || prohibited(field) || !field.editable || field.semanticRole === 'record_gate' || path.startsWith('portfolio[].file')) return { allowed: false, warnings: [] }
   const warnings: string[] = []
@@ -163,6 +173,66 @@ export function safeMapping(snapshot: PageSnapshot, field: FieldSnapshot, path: 
   if (fieldCatalog.find(item => item.path === path)?.sensitive) warnings.push('sensitive_path')
   const known = owner === 'basic' || path === 'selfEvaluation' || repeatableKeys.includes(owner as RepeatableKey)
   return { allowed: known, warnings }
+}
+
+function modelMappingIssue(snapshot: PageSnapshot, field: FieldSnapshot, path: string, confidence: number) {
+  const verdict = safeMapping(snapshot, field, path)
+  if (!verdict.allowed || verdict.warnings.length || field.sensitive) return 'mapping_conflict'
+  if (confidence < 0.8) return 'low_confidence'
+}
+
+/** 只复用同次填写中可验证的字段路径。新卡片必须按自己的 recordIndex 重新读取简历。 */
+export function reuseGenericMappings(snapshot: PageSnapshot, rules: PageModel, previous?: PageSnapshot, model?: PageModel): number {
+  if (!previous || !model || previous.page.platform !== 'generic' || snapshot.page.platform !== 'generic' ||
+    snapshot.page.url !== previous.page.url || snapshot.page.title !== previous.page.title) return 0
+  const keyOf = (page: PageSnapshot, field: FieldSnapshot) => {
+    const section = page.sections.find(item => item.sectionId === field.sectionId)
+    const group = page.repeatableGroups.find(item => item.sectionId === field.sectionId)
+    const name = group ? field.name.replace(/\[\d+\]/g, '[]') : field.name
+    return JSON.stringify([field.framePath, field.sectionId, section?.canonicalGroup, section?.label, group?.groupId,
+      group?.canonicalGroup, field.label, field.ariaLabel, field.placeholder, name, field.controlType, field.adapterId, field.semanticRole])
+  }
+  const previousMap = new Map(model.fields.map(mapping => [mapping.fieldId, mapping]))
+  const templates = new Map<string, FieldSnapshot[]>()
+  for (const field of previous.fields) {
+    const key = keyOf(previous, field)
+    if (!templates.has(key)) templates.set(key, [])
+    templates.get(key)!.push(field)
+  }
+  const currentMap = new Map(snapshot.fields.map(field => [field.fieldId, field]))
+  const counts = new Map<string, number>()
+  for (const field of snapshot.fields) {
+    const key = `${field.recordIndex}:${keyOf(snapshot, field)}`
+    counts.set(key, (counts.get(key) || 0) + 1)
+  }
+  let reused = 0
+  for (const next of rules.fields) {
+    if (next.canonicalPath) continue
+    const field = currentMap.get(next.fieldId)
+    if (!field?.label || !field.editable || field.semanticRole) continue
+    const key = keyOf(snapshot, field)
+    const sources = templates.get(key)
+    if (!sources || counts.get(`${field.recordIndex}:${key}`) !== 1) continue
+    const same = sources.find(old => old.fieldId === next.fieldId && old.recordIndex === next.recordIndex && old.name === field.name)
+    if (!same) {
+      const group = previous.repeatableGroups.find(item => item.sectionId === field.sectionId)
+      if (!group || next.recordIndex < group.recordCount || new Set(sources.map(old => old.recordIndex)).size !== sources.length) continue
+    }
+    const source = previousMap.get((same || sources[0]).fieldId)
+    const path = source?.canonicalPath
+    if (!path || source.mappingTier !== 'model' || modelMappingIssue(snapshot, field, path, source.confidence)) continue
+    if (!same && sources.some(old => {
+      const mapping = previousMap.get(old.fieldId)
+      return mapping?.canonicalPath !== path || mapping.mappingTier !== 'model' || modelMappingIssue(previous, old, path, mapping.confidence)
+    })) continue
+    next.canonicalPath = path
+    next.confidence = source.confidence
+    next.mappingTier = 'model'
+    next.reason = same ? 'session_field_mapping' : 'session_record_mapping'
+    next.mappingEvidence = ['constrained_model_alias', next.reason]
+    reused++
+  }
+  return reused
 }
 
 

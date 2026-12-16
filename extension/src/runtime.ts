@@ -1,6 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { calculateFieldCoverage, classifyFailure, fillPlanSchema, pageSnapshotSchema, platformIds, type ClientPlan, type DiagnosticLog, type FieldCoverage, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
-import { PageCapture, genericCaptureAdapter, type CaptureAdapter } from './capture'
+import { PageCapture, genericCaptureAdapter, readBinding, type CaptureAdapter } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
 import { watchDetection, type Detection } from './detector'
 import { ownerWindow, type ScanRoot } from './dom'
@@ -76,6 +76,15 @@ function dayeeStructureSignature(catalog: ReturnType<typeof captureDayeePage>): 
 export function recordTaskCanAdvance(targetCount: number, attempted: FieldResult[]): boolean {
   const executed = attempted.filter(result => result.status !== 'manual')
   return targetCount > 0 && executed.length > 0 && executed.every(result => result.status === 'filled' && result.verified)
+}
+
+/** 仅比较待执行字段的结构，忽略填写动作自身造成的值变化。 */
+function pendingStructure(snapshot: PageSnapshot, processed: Set<string>) {
+  return JSON.stringify([
+    snapshot.repeatableGroups.map(group => [group.groupId, group.recordCount, group.addButtonId]),
+    snapshot.fields.filter(field => field.editable && !processed.has(field.fieldId))
+      .map(field => [field.fieldId, field.occupied, field.options.map(option => [option.value, option.label])]),
+  ])
 }
 
 /** Feishu can add the next record after verified progress; unresolved values remain for user correction. */
@@ -312,6 +321,9 @@ export class RecruitmentRuntime {
       const completeRecords = new Set<string>()
       const blockedGroups = new Set<string>()
       const structureIds = new Set<string>()
+      const generic = route.kind === 'generic'
+      const executed = new Map<string, FillAction>()
+      let preserved = new Map<string, FillAction>()
       if (this.state.connected) {
         try {
           const sessionId = await this.transport.createSession(sessionInput)
@@ -321,13 +333,19 @@ export class RecruitmentRuntime {
       }
       let planCount = 0
       const buildPlan = async (): Promise<FillPlan> => {
-        // 只有首次分析走模型补充；结构变化后的重新规划只用规则，避免每轮再等一次模型超时。
+        // 首次分析走模型。重规划时保留服务端校验过的字段路径，重新按当前记录取值。
         const skipModel = planCount > 0
         planCount += 1
         if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
         this.update({ status: 'analyzing', currentField: undefined })
         this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已只读采集字段、记录和门控依赖', parser: runtime.parser, counts: { fields: snapshot.fields.length } })
-        let next = planOffline(snapshot, resume.profile, '', { overwriteExisting: this.workspace?.overwriteExisting === true })
+        const local = planOffline(snapshot, resume.profile, '', { overwriteExisting: this.workspace?.overwriteExisting === true })
+        let next = local
+        if (generic && !this.workspace?.overwriteExisting && snapshot.fields.some(field => field.occupied && !processed.has(field.fieldId))) {
+          // 只用于在本地比对已填记录，不把这份计划交给执行器。
+          const compare = planOffline(snapshot, resume.profile, '', { overwriteExisting: true })
+          preserved = new Map(compare.actions.filter(action => !action.purpose && action.type !== 'add_record').map(action => [action.fieldId, action]))
+        }
         if (this.state.sessionId && this.state.connected) {
           // A later analysis failure cannot switch answer sources after earlier page mutations.
           const model = await this.transport.analyze(this.state.sessionId, snapshot, { skipModel })
@@ -337,7 +355,7 @@ export class RecruitmentRuntime {
           await this.transport.event(this.state.sessionId, { event: 'started' })
         }
         const mapped = snapshot.fields.filter(field => next.actions.some(action => action.fieldId === field.fieldId && !action.purpose)).length
-        next.recordTasks ??= planOffline(snapshot, resume.profile, '', { overwriteExisting: this.workspace?.overwriteExisting === true }).recordTasks
+        next.recordTasks ??= local.recordTasks
         this.update({ analysis: { fields: snapshot.fields.length, mapped, groups: snapshot.repeatableGroups.length }, mode: next.modelMode })
         const sectionLabels = new Map(snapshot.sections.map(section => [section.sectionId, section.label]))
         this.addDiagnostic({ phase: 'analyze', level: 'info', code: 'page_analyzed', message: '字段映射和记录依赖分析完成', parser: runtime.parser, counts: { fields: snapshot.fields.length, mapped }, details: snapshot.fields.map(field => {
@@ -360,8 +378,8 @@ export class RecruitmentRuntime {
       // 条件字段在前置字段写入后才从只读变成可写，重采集发现新增可写字段时再规划一次。
       let editableIds = new Set(snapshot.fields.filter(field => field.editable).map(field => field.fieldId))
       let refillPasses = 0
-      // 无记录级保存时先一次性增栏，再只分析一次；每条增栏仍然进入本轮结果。
-      const expansion = await this.expandRecordsWithoutSave(plan, executor, signal)
+      // 通用页在下面的同一个循环逐条增栏，避免空组首次增栏失败后被重复点击。
+      const expansion = generic ? [] : await this.expandRecordsWithoutSave(plan, executor, signal)
       for (const result of expansion) {
         structureIds.add(result.actionId)
         append(result)
@@ -371,6 +389,14 @@ export class RecruitmentRuntime {
         snapshot = this.captureEngine.capture()
         plan = await buildPlan()
       }
+      const replan = async (fresh: PageSnapshot) => {
+        snapshot = fresh
+        if (generic) completeRecords.clear()
+        editableIds = new Set(snapshot.fields.filter(field => field.editable).map(field => field.fieldId))
+        plan = await buildPlan()
+      }
+      const maxRefreshes = 6
+      let replanLimit = false
       for (let turn = 0; turn < 1000; turn++) {
         if (signal.aborted || this.disposed) return this.getState()
         if (executor.blocked) break
@@ -387,29 +413,79 @@ export class RecruitmentRuntime {
             if (gate) { batch = [gate]; break }
             const record = group.records?.find(record => record.recordIndex === index)
             if (record?.gateFieldId && record.gateState !== 'yes' && task.targetCount > 0) { blockedGroups.add(task.groupId); break }
+            const occupied = generic ? snapshot.fields.filter(field => field.sectionId === group.sectionId && field.recordIndex === index &&
+              !field.semanticRole && field.occupied && !processed.has(field.fieldId)) : []
+            const matchesExisting = (field: PageSnapshot['fields'][number]) => {
+              const action = preserved.get(field.fieldId)
+              const binding = this.captureEngine.fields.get(field.fieldId)
+              return !!action && !!binding && typeof action.value === 'string' && readBinding(binding).trim() === action.value.trim()
+            }
+            const conflicts = occupied.some(field => {
+              const path = preserved.get(field.fieldId)?.source.path
+              return path && /^(education\[\]\.school|(?:work|internships)\[\]\.organization|projects\[\]\.name)$/.test(path) && !matchesExisting(field)
+            })
             batch = plan.actions.filter(action => action.type !== 'add_record' && !action.purpose && groupFor(action) === task.groupId && (action.recordIndex || 0) === index && !processed.has(action.fieldId))
+            if (conflicts) {
+              // 已填学校或单位与该行简历冲突时，不把另一段经历的细节混入当前记录。
+              for (const action of batch) append({ actionId: action.actionId, fieldId: action.fieldId, label: this.captureEngine.fields.get(action.fieldId)?.field.label, status: 'manual', reason: 'existing_record_preserved', verified: false })
+              batch = []
+              continue
+            }
             if (batch.length) break
             const fieldIds = new Set(snapshot.fields.filter(field => field.sectionId === group.sectionId && field.recordIndex === index && !field.semanticRole).map(field => field.fieldId))
             const attempted = results.filter(result => fieldIds.has(result.fieldId))
-            // Manual fields stay user-filled. Moka createBlock() does not validate the current record, so they must not block the next structural expansion.
-            if (!recordTaskCanAdvance(task.targetCount, attempted)) { blockedGroups.add(task.groupId); break }
+            if (generic) {
+              // 已存在的其他记录可独立填写。只有回读仍成立或原值与本条简历一致时才允许继续增栏。
+              const verified = attempted.some(result => executor.recheck(result).verified && result.status === 'filled')
+              const consistent = occupied.length > 0 && occupied.every(matchesExisting)
+              if (!verified && !consistent) continue
+            } else if (!recordTaskCanAdvance(task.targetCount, attempted)) { blockedGroups.add(task.groupId); break }
             completeRecords.add(key)
           }
           if (batch.length) break
-          if (!blockedGroups.has(task.groupId)) {
-            const add = plan.actions.find(action => action.type === 'add_record' && action.groupId === task.groupId && action.recordIndex === group.recordCount && (action.afterRecordIndex === -1 || completeRecords.has(`${task.groupId}:${action.afterRecordIndex}`)))
+          if (!blockedGroups.has(task.groupId) && (!generic || group.records?.every(record => completeRecords.has(`${task.groupId}:${record.recordIndex}`)))) {
+            const add = plan.actions.find(action => action.type === 'add_record' && (!generic || !executed.has(action.actionId)) && action.groupId === task.groupId && action.recordIndex === group.recordCount && (action.afterRecordIndex === -1 || completeRecords.has(`${task.groupId}:${action.afterRecordIndex}`)))
             if (add) { batch = [add]; break }
           }
         }
-        if (!batch.length) break
+        if (!batch.length) {
+          if (generic) {
+            // 留一次异步联动窗口；覆盖率仍按服务端最后确认的快照计算。
+            await new Promise(resolve => ownerWindow(this.root).setTimeout(resolve, 220))
+            if (signal.aborted || this.disposed) return this.getState()
+            const fresh = this.captureEngine.capture()
+            if (refillPasses < maxRefreshes && pendingStructure(snapshot, processed) !== pendingStructure(fresh, processed)) {
+              refillPasses++
+              await replan(fresh)
+              continue
+            }
+          }
+          break
+        }
         let mutatedStructure = false
         for (const action of batch) {
           if (signal.aborted || this.disposed) return this.getState()
           this.update({ status: action.purpose || action.type === 'add_record' ? 'preparing' : 'filling', currentField: this.captureEngine.fields.get(action.fieldId)?.field.label || '新增经历' })
           if (action.purpose || action.type === 'add_record') structureIds.add(action.actionId)
-          const result = await executor.executeAction(action, signal, completeRecords)
+          executed.set(action.actionId, action)
+          const preserve = generic && !this.workspace?.overwriteExisting && !action.purpose && action.type !== 'add_record' && this.captureEngine.occupiedNow(action.fieldId)
+          const result: FieldResult = preserve
+            ? { fieldId: action.fieldId, actionId: action.actionId, label: this.captureEngine.fields.get(action.fieldId)?.field.label, status: 'manual', reason: 'existing_value_preserved', verified: false }
+            : await executor.executeAction(action, signal, completeRecords)
           append(result)
-          if (!action.purpose && action.type !== 'add_record' && result.status === 'filled' && refillPasses < 2) {
+          if (generic && !action.purpose && action.type !== 'add_record' && !executor.blocked) {
+            const fresh = this.captureEngine.capture()
+            if (pendingStructure(snapshot, processed) !== pendingStructure(fresh, processed)) {
+              if (refillPasses >= maxRefreshes) {
+                replanLimit = true
+                this.addDiagnostic({ phase: 'plan', level: 'warning', code: 'replan_limit', message: '页面结构持续变化，停止执行旧计划', parser: runtime.parser })
+                break
+              }
+              mutatedStructure = true
+              refillPasses++
+              break
+            }
+          } else if (!generic && !action.purpose && action.type !== 'add_record' && result.status === 'filled' && refillPasses < 2) {
             const fresh = this.captureEngine.capture()
             const grew = fresh.fields.some(field => field.editable && !editableIds.has(field.fieldId))
             if (grew) {
@@ -427,28 +503,29 @@ export class RecruitmentRuntime {
           }
           if (executor.blocked) break
         }
-        if (executor.blocked) break
-        if (mutatedStructure) { snapshot = this.captureEngine.capture(); plan = await buildPlan() }
+        if (executor.blocked || replanLimit) break
+        if (mutatedStructure) await replan(this.captureEngine.capture())
       }
       if (signal.aborted || this.disposed) return this.getState()
       const executedActions = new Set(results.map(result => result.actionId))
       for (const action of plan.actions) if (!executedActions.has(action.actionId) && (!processed.has(action.fieldId) || action.type === 'add_record')) {
         if (action.purpose || action.type === 'add_record') structureIds.add(action.actionId)
-        results.push({ actionId: action.actionId, fieldId: action.fieldId, status: 'skipped', verified: false, reason: executor.blocked ? 'page_popup_blocked' : 'record_dependency_unresolved', label: this.captureEngine.fields.get(action.fieldId)?.field.label || '新增经历' })
+        results.push({ actionId: action.actionId, fieldId: action.fieldId, status: 'skipped', verified: false, reason: executor.blocked ? 'page_popup_blocked' : replanLimit ? 'replan_limit' : 'record_dependency_unresolved', label: this.captureEngine.fields.get(action.fieldId)?.field.label || '新增经历' })
       }
       const actionFields = new Set(results.map(result => result.fieldId))
       for (const manual of plan.manualFields) if (!actionFields.has(manual.fieldId)) {
         results.push({ actionId: `manual:${manual.fieldId}`, fieldId: manual.fieldId, status: 'manual', reason: manual.reason, verified: false, label: this.captureEngine.fields.get(manual.fieldId)?.field.label })
         actionFields.add(manual.fieldId)
       }
-      const annotatedResults = results.map(result => this.annotateResult(result))
+      if (generic) this.captureEngine.capture()
+      const annotatedResults = results.map(result => this.annotateResult(generic ? executor.recheck(result) : result))
       results.splice(0, results.length, ...annotatedResults)
       const summary = summarize(results)
       const coverage = calculateFieldCoverage(snapshot.fields, results)
       this.update({ results, summary, coverage, fieldSummary: summarize(results.filter(result => !structureIds.has(result.actionId))), currentField: undefined, reason: executor.blocked ? 'page_popup_blocked' : this.state.reason })
       this.addDiagnostic({ phase: 'readback', level: executor.blocked || summary.failed ? 'warning' : 'info', code: executor.blocked ? 'page_popup_blocked' : summary.failed || summary.manual ? 'field_readback_partial' : 'field_readback_success', message: executor.blocked ? '残留弹层阻塞，已停止后续页面操作' : '已完成本轮回读，未解决字段保留人工处理', parser: runtime.parser, counts: summary, details: results.map(result => {
         const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
-        const action = plan.actions.find(item => item.actionId === result.actionId)
+        const action = executed.get(result.actionId) || plan.actions.find(item => item.actionId === result.actionId)
         const profileFact = result.reason === 'missing_confirmed_fact' || result.reason === 'date_precision_or_format' || result.reason === 'date_range_incomplete' ? 'missing' : action?.source.path ? 'confirmed' : 'unknown'
         return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, failureLayer: result.failureLayer, reasonCode: result.reasonCode, sourcePath: action?.source.path, profileFact, attemptedStrategies: action ? [action.type, action.mappingTier || action.source.type] : undefined, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType, placeholder: field?.placeholder || undefined, name: field?.name || undefined, optionCount: field?.options.length, optionLabels: field?.options.slice(0, 20).map(option => option.label) }
       }) })

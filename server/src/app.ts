@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { calculateFieldCoverage, clientPlanSchema, diagnosticLogSchema, fieldCoverageSchema, fieldResultSchema, fillPlanSchema, optionSchema, pageModelSchema, pageSnapshotSchema, platformIds, profileContextSchema, resumeSchema, summarySchema, type AgentSession, type Workspace } from '@recruitment/contracts'
-import { analyze, chooseOption, fact, plan } from './planner.js'
+import { analyze, chooseOption, fact, plan, reuseGenericMappings } from './planner.js'
 import { ModelGateway, type ModelOptions } from './model.js'
 import { allowedPath, ApiError, auditLabel, cleanUrl, Limiter, newToken, prohibited, sanitizeSnapshot, tokenHash, tokenMatches, validate } from './security.js'
 import { JsonStore, prune, type Database, type SavedSession, type SavedWorkspace } from './store.js'
@@ -29,10 +29,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   const store = new JsonStore(options.dataFile ?? resolve('server/data/state.json'))
   const now = options.now ?? Date.now
   const configuredTimeout = Number(process.env.MODEL_TIMEOUT_MS)
-  const gateway = new ModelGateway(options.model ?? {
+  const modelOptions = options.model ?? {
     baseUrl: process.env.MODEL_BASE_URL, key: process.env.MODEL_KEY ?? process.env.MODEL_API_KEY, name: process.env.MODEL_NAME,
     timeoutMs: Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : undefined,
-  })
+  }
+  const gateway = new ModelGateway(modelOptions)
   const unknownFormFallback = options.unknownFormFallback ?? process.env.UNKNOWN_FORM_FALLBACK !== 'false'
   const origins = new Set([options.webOrigin ?? process.env.WEB_ORIGIN ?? 'http://127.0.0.1:5186', ...(options.extensionOrigins ?? (process.env.EXTENSION_ORIGINS ?? process.env.EXTENSION_ORIGIN ?? 'chrome-extension://bajnnjlmmlkddclpipnmjpempnkmible').split(',').filter(Boolean))])
   for (const origin of origins) {
@@ -184,20 +185,29 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     for (const field of snapshot.fields) if (!prohibited(field)) cacheOptions(db.optionCache, snapshot.page.hostname, field, field.options, now())
     try {
       const rules = analyze(snapshot)
-      const model = pageModelSchema.parse(unknownFormFallback && !skipModel ? await gateway.supplement(snapshot, rules) : rules)
+      const mappedBefore = rules.fields.filter(field => field.canonicalPath).length
+      const reused = unknownFormFallback && skipModel ? reuseGenericMappings(snapshot, rules, saved.snapshot, saved.pageModel) : 0
+      const unknown = new Set(rules.fields.filter(item => !item.canonicalPath).map(item => item.fieldId))
+      const eligible = snapshot.fields.some(field => unknown.has(field.fieldId) && field.editable && !field.semanticRole && !prohibited(field))
+      const skipReason = !unknownFormFallback ? 'disabled' : skipModel ? 'replan' : !eligible ? 'no_eligible_fields' : undefined
+      // 状态仅属于本次请求。跳过模型时不能沿用上一轮（或另一会话）的成功记录。
+      const supplement = gateway.configured && !skipReason ? new ModelGateway(modelOptions) : undefined
+      const model = pageModelSchema.parse(supplement ? await supplement.supplement(snapshot, rules) : rules)
       saved.snapshot = snapshot; saved.pageModel = model
       if (gateway.configured) {
-        const mappedBefore = rules.fields.filter(field => field.canonicalPath).length
         const mappedAfter = model.fields.filter(field => field.canonicalPath).length
+        const status = skipReason || supplement?.lastStatus || 'not_configured'
+        const applied = mappedAfter - mappedBefore - reused
+        const failure = !skipReason && status !== 'success'
         const workspace = db.workspaces.find(item => item.workspaceId === saved.workspaceId)
         if (workspace) workspace.diagnostics = [...workspace.diagnostics, diagnosticLogSchema.parse({
           id: randomUUID(), at: iso(), sessionId: saved.session.sessionId, hostname: saved.session.hostname,
           pageUrl: saved.session.pageUrl, pageTitle: snapshot.page.title, phase: 'analyze',
-          level: gateway.lastStatus === 'success' ? 'info' : 'warning',
-          code: gateway.lastStatus === 'success' ? 'model_supplement_applied' : 'model_supplement_fallback',
-          message: gateway.lastStatus === 'success' ? '模型补充字段映射已应用' : `模型补充失败，已退回规则映射：${gateway.lastStatus}`,
+          level: failure ? 'warning' : 'info',
+          code: skipReason ? 'model_supplement_skipped' : failure ? 'model_supplement_fallback' : applied ? 'model_supplement_applied' : 'model_supplement_no_change',
+          message: skipReason ? `本轮跳过模型，复用 ${reused} 个字段映射` : failure ? `模型补充失败，已退回规则映射（${status}）` : `模型新增 ${applied} 个字段映射`,
           parser: saved.session.parser || 'ark-server-v1', counts: { fields: snapshot.fields.length, mapped: mappedAfter, manual: snapshot.fields.length - mappedAfter },
-          details: [{ field: `mapped_before=${mappedBefore};mapped_after=${mappedAfter}`, status: gateway.lastStatus }],
+          details: [{ field: `mapped_before=${mappedBefore};mapped_after=${mappedAfter};reused=${reused}`, status }],
         })].slice(-500)
       }
       transition(saved.session, 'page_analyzed', iso())
