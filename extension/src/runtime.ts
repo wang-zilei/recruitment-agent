@@ -680,11 +680,12 @@ export class RecruitmentRuntime {
       await this.transport.clientPlan(sessionId, { platform, parser, runtimeVersion, actions, manualFieldIds })
       if (signal.aborted) return
       await this.transport.event(sessionId, { event: 'started' })
-    } catch {
+    } catch (error) {
       if (sessionId) await this.closeSession(sessionId)
       if (!signal.aborted) {
+        const sessionError = error instanceof ClientError ? error.code : 'session_tracking_failed'
         this.update({ sessionId: null, reason: 'offline_cached_plan' })
-        this.addDiagnostic({ phase: 'transport', level: 'warning', code: 'local_session_tracking_failed', message: '任务登记失败，本轮仍使用本地确认资料', parser })
+        this.addDiagnostic({ phase: 'transport', level: 'warning', code: 'local_session_tracking_failed', message: `任务登记失败（${sessionError}），本轮仍使用本地确认资料`, parser })
       }
     }
   }
@@ -1225,6 +1226,31 @@ export class RecruitmentRuntime {
     const blockedGroups = new Set<string>()
     const executedActions = new Map<string, FillAction>()
     let blocked = false
+    const sentActionIds = new Set<string>()
+    const sentManualFieldIds = new Set<string>()
+    let syncedStructure = ''
+    let resyncFailed = false
+    const clientActions = (candidate: FillPlan) => candidate.actions.map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type }))
+    const manualIdsForPlan = (candidate: FillPlan) => [...new Set(candidate.manualFields.map(item => item.fieldId))]
+    const markSessionSynced = () => {
+      for (const action of plan.actions) sentActionIds.add(action.actionId)
+      for (const fieldId of manualIdsForPlan(plan)) sentManualFieldIds.add(fieldId)
+      syncedStructure = companyStructureSignature(snapshot)
+    }
+    const syncSessionIfNeeded = async () => {
+      if (resyncFailed || !this.state.sessionId || !this.state.connected) return
+      const structure = companyStructureSignature(snapshot)
+      const actions = plan.actions.filter(action => !sentActionIds.has(action.actionId)).map(({ actionId, fieldId, type }) => ({ actionId, fieldId, type }))
+      const manualFieldIds = manualIdsForPlan(plan).filter(fieldId => !sentManualFieldIds.has(fieldId))
+      if (structure === syncedStructure && !actions.length && !manualFieldIds.length) return
+      try {
+        await this.syncLocalRun(this.state.sessionId, snapshot, actions, manualFieldIds)
+        markSessionSynced()
+      } catch {
+        resyncFailed = true
+        this.addDiagnostic({ phase: 'transport', level: 'warning', code: 'feishu_session_resync_failed', message: '页面结构变化后未能同步飞书任务记录', parser: 'feishu-atsx-v1' })
+      }
+    }
     this.addDiagnostic({ phase: 'capture', level: 'info', code: 'feishu_snapshot_captured', message: '已采集 Feishu ATSX 表单结构', parser: 'feishu-atsx-v1', counts: { fields: snapshot.fields.length } })
     this.update({
       status: 'analyzing',
@@ -1234,6 +1260,10 @@ export class RecruitmentRuntime {
     })
 
     try {
+      if (!this.state.sessionId) {
+        await this.registerLocalRun({ snapshot, actions: clientActions(plan), manualFieldIds: manualIdsForPlan(plan) }, resume, signal, { skipModel: true })
+        if (this.state.sessionId) markSessionSynced()
+      }
       const groupFor = (action: FillAction) => action.groupId || snapshot.repeatableGroups.find(group => group.sectionId === snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId)?.groupId
       const refreshPlan = () => {
         catalog = captureFeishuPage(this.root)
@@ -1357,7 +1387,10 @@ export class RecruitmentRuntime {
           }
         }
         if (blocked) break
-        if (mutatedStructure) refreshPlan()
+        if (mutatedStructure) {
+          refreshPlan()
+          await syncSessionIfNeeded()
+        }
       }
 
       if (!blocked && !signal.aborted && !this.disposed) {
@@ -1411,34 +1444,13 @@ export class RecruitmentRuntime {
           label: action.type === 'add_record' ? group ? `新增${group.label}` : '新增经历' : catalog.fields.find(field => field.fieldKey === action.fieldId)?.label || action.fieldId,
         })
       }
-      const summary = summarize(results)
-      this.update({
-        status: blocked ? 'blocked' : 'closed',
-        results,
-        summary,
-        fieldSummary: summary,
-        currentField: undefined,
-        progress: { completed: results.length, total: plan.actions.length },
-        reason: blocked ? 'page_popup_blocked' : undefined,
-      })
-      this.addDiagnostic({
-        phase: 'readback',
-        level: blocked || summary.failed ? 'warning' : 'info',
-        code: blocked ? 'page_popup_blocked' : 'feishu_field_readback_complete',
-        message: blocked ? 'Feishu 页面操作受阻，已停止后续页面操作' : 'Feishu 逐字段回读和重绘后校验已完成',
-        parser: 'feishu-atsx-v1',
-        counts: summary,
-        details: results.map(result => {
-          const field = snapshot.fields.find(item => item.fieldId === result.fieldId)
-          return { field: result.label || field?.label || '未识别字段', status: result.status, reason: result.reason, recordIndex: field?.recordIndex, section: field ? snapshot.sections.find(item => item.sectionId === field.sectionId)?.label || field.sectionId : undefined, controlType: field?.controlType }
-        }),
-      })
-      await this.recordLog().catch(() => {})
-      return this.getState()
+      await syncSessionIfNeeded()
+      return await this.finishLocalRun(snapshot, results, blocked ? 'page_popup_blocked' : undefined, signal)
     } catch (error) {
       if (!signal.aborted && !this.disposed) {
         this.addDiagnostic({ phase: 'fill', level: 'error', code: 'feishu_fill_failed', message: error instanceof Error ? error.message.slice(0, 500) : 'Feishu 填写异常', parser: 'feishu-atsx-v1' })
         this.update({ status: 'failed', reason: 'feishu_fill_failed' })
+        if (this.state.sessionId) await this.closeSession(this.state.sessionId)
         await this.recordLog().catch(() => {})
       }
       return this.getState()

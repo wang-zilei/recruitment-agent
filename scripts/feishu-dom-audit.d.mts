@@ -5,6 +5,7 @@ export type FeishuDomAuditRow = {
   error: string | null
   disabled: boolean
   control: string
+  kind?: string
   section?: string
   recordIndex: number
 }

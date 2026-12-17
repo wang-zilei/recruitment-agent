@@ -19,12 +19,21 @@
     .atsx-select-selection { border: 1px solid #ccc; padding: 7px 8px; cursor: pointer; }
     .atsx-select-search { display: none; }
     .atsx-select-combobox .atsx-select-search { display: block; }
+    .atsx-select-open .atsx-select-search { display: block; }
+    .atsx-select[data-kind="city-tree"] .atsx-select-search { display: block; }
     .atsx-select-search__field { border: 0; outline: 0; width: 100%; }
     .atsx-date-picker { display: flex; align-items: center; gap: 8px; cursor: pointer; }
     .atsx-date-picker-period-month-label { min-width: 100px; padding: 6px 8px; border: 1px solid #ccc; }
     .atsx-date-picker-period-line { width: 20px; height: 1px; background: #999; }
     .atsx-date-picker-period-hidden-input { display: none; }
     .atsx-select-dropdown, .atsx-date-picker-dropdown { position: fixed; z-index: 20; background: white; border: 1px solid #ccc; box-shadow: 0 4px 16px #0002; }
+    .atsx-date-picker-panel { padding: 8px 12px; min-width: 280px; }
+    .atsx-date-picker-panel-header { display: flex; justify-content: space-between; align-items: center; }
+    .atsx-date-picker-panel-body { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+    .atsx-date-picker-panel-body-cell-content { min-width: 44px; padding: 6px; text-align: center; cursor: pointer; }
+    .atsx-tree, .atsx-tree-child-tree { list-style: none; margin: 0; padding: 0 0 0 16px; }
+    .atsx-tree-title { cursor: pointer; }
+    .atsx-radio-wrapper-checked { font-weight: 600; }
     .atsx-select-dropdown-menu, .atsx-date-picker-period-month-panel-list { list-style: none; margin: 0; padding: 4px 0; max-height: 240px; overflow: auto; }
     .atsx-select-dropdown-menu-item, .atsx-date-picker-period-month-panel-list-item { padding: 7px 12px; cursor: pointer; }
     .atsx-date-picker-period-month-panel { display: flex; height: 254px; }
@@ -41,12 +50,13 @@
     <form class="atsx-form atsx-form-horizontal" autocomplete="off"></form>
   </div>
   <script>
-    const audit = window.FeishuFixtureAudit = { selects: 0, dateRanges: 0, years: 0, added: 0, removed: 0, uploads: 0, saves: 0, submits: 0 }
+    const audit = window.FeishuFixtureAudit = { selects: 0, dateRanges: 0, years: 0, months: 0, added: 0, removed: 0, uploads: 0, saves: 0, submits: 0 }
     const form = document.querySelector('form.atsx-form')
     const periodValues = new Map()
     const fixtureParams = new URLSearchParams(location.search)
     const failEndDate = fixtureParams.has('failEndDate')
     const dateObstruction = fixtureParams.get('dateObstruction')
+    const legacyYear = fixtureParams.has('legacyYear')
 
     function requiredLabel(label, required) {
       return `<div class="atsx-form-item-label"><label class="${required ? 'atsx-form-item-required' : ''}"><div class="customResumeForm-fieldName">${label}</div></label></div>`
@@ -64,7 +74,7 @@
       const searchable = options.searchable !== false
       return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, options.required)}
         <div class="atsx-form-item-control-wrapper"><div class="atsx-form-item-control"><span class="atsx-form-item-children">
-          <div id="${id}" data-options="${values.join('|')}" class="atsx-select atsx-select-lg ${options.combobox ? 'atsx-select-combobox' : ''}">
+          <div id="${id}" ${options.kind ? `data-kind="${options.kind}"` : `data-options="${values.join('|')}"`} class="atsx-select atsx-select-lg ${options.combobox ? 'atsx-select-combobox' : ''}">
             <div class="atsx-select-selection atsx-select-selection--single" role="combobox" aria-haspopup="true" aria-expanded="false" aria-controls="${id}-listbox">
               <div class="atsx-select-selection__rendered" data-cy="contentRender">
                 <ul data-cy="list"><li class="atsx-select-search">${searchable ? `<input id="${id}" class="atsx-select-search__field">` : ''}</li></ul>
@@ -91,15 +101,29 @@
     function yearField(label, id, options = {}) {
       return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, options.required)}
         <div class="atsx-form-item-control-wrapper"><div class="atsx-form-item-control"><span class="atsx-form-item-children">
-          <div class="atsx-date-picker"><input id="${id}" data-cy="${id}Input" type="text" placeholder="YYYY" class="atsx-input"><span class="atsx-calendar-picker-icon">日历</span></div>
+          <div class="atsx-date-picker"><input id="${id}" data-cy="${id}Input" type="text" placeholder="YYYY" class="atsx-input atsx-input-lg"><i class="anticon atsx-date-picker-icon" data-cy="datePicker"></i></div>
         </span></div></div>
       </div>`
     }
 
-    function radioField(label, id, values, required = false) {
+    function monthField(label, id, options = {}) {
+      return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, options.required)}
+        <div class="atsx-form-item-control-wrapper"><div class="atsx-form-item-control"><span class="atsx-form-item-children">
+          <div class="atsx-date-picker"><input id="${id}" data-cy="${id}Input" type="text" placeholder="YYYY-MM" class="atsx-input atsx-input-lg"><i class="anticon atsx-date-picker-icon" data-cy="datePicker"></i></div>
+        </span></div></div>
+      </div>`
+    }
+
+    function fileField(label, id, options = {}) {
+      return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, options.required)}
+        <div class="atsx-form-item-control-wrapper"><div class="atsx-form-item-control"><span class="atsx-form-item-children"><input type="file" data-cy="${id}Input" accept=".pdf,.docx"></span></div></div>
+      </div>`
+    }
+
+    function radioField(label, id, values, required = false, checkedIndex = -1) {
       return `<div class="atsx-form-item" data-cy="${id}">${requiredLabel(label, required)}
         <div class="atsx-form-item-control-wrapper"><span class="atsx-form-item-children"><div class="atsx-radio-group">
-          ${values.map(value => `<label class="atsx-radio-wrapper"><input type="radio" class="atsx-radio-input" name="${id}"><span>${value}</span></label>`).join('')}
+          ${values.map((value, index) => `<label class="atsx-radio-wrapper ${index === checkedIndex ? 'atsx-radio-wrapper-checked' : ''}"><input type="radio" class="atsx-radio-input" name="${id}" ${index === checkedIndex ? 'checked' : ''}><span>${value}</span></label>`).join('')}
         </div></span></div>
       </div>`
     }
@@ -110,13 +134,14 @@
       let fields = ''
       if (sectionKey === 'education') {
         fields = selectField('学校名称', `education[${index}].school`, ['TEST_SCHOOL_A', 'TEST_SCHOOL_B'], { required: true, combobox: true })
-          + selectField('学历', `education[${index}].degree`, ['博士', '硕士', '本科'], { required: true, searchable: false })
+          + selectField('学历', `education[${index}].degree`, ['博士', 'MBA', '硕士', '本科', '大专', '高中', '专职', '初中', '小学', '其他'], { required: true })
           + textField('专业', `education[${index}].fieldOfStudy`, { required: true })
           + periodField('起止时间', `education[${index}].period`, { required: true })
       } else if (sectionKey === 'work' || sectionKey === 'internships') {
-        fields = textField('公司名称', `${sectionKey}[${index}].company`)
-          + textField('职位名称', `${sectionKey}[${index}].title`)
-          + periodField('起止时间', `${sectionKey}[${index}].period`)
+        const required = sectionKey === 'internships'
+        fields = textField('公司名称', `${sectionKey}[${index}].company`, { required })
+          + textField('职位名称', `${sectionKey}[${index}].title`, { required })
+          + periodField('起止时间', `${sectionKey}[${index}].period`, { required })
           + textField('描述', `${sectionKey}[${index}].desc`, { textarea: true })
       } else if (sectionKey === 'projects') {
         fields = textField('项目名称', `project[${index}].name`, { required: true })
@@ -126,14 +151,15 @@
           + textField('描述', `project[${index}].desc`, { textarea: true })
       } else if (sectionKey === 'portfolio') {
         fields = textField('作品链接', `works[${index}].link`)
+          + fileField('作品附件', `works[${index}].attachment`)
           + textField('描述', `works[${index}].desc`, { textarea: true })
       } else if (sectionKey === 'awards') {
         fields = textField('获奖名称', `award[${index}].title`, { required: true })
           + yearField('获奖时间', `award[${index}].date`)
           + textField('描述', `award[${index}].desc`, { textarea: true })
       } else if (sectionKey === 'languages') {
-        fields = selectField('语言', `language[${index}].language`, ['英语', '日语', '法语'], { required: true, searchable: false })
-          + selectField('精通程度', `language[${index}].proficiency`, ['了解', '熟练', '精通'], { required: true, searchable: false })
+        fields = selectField('语言', `language[${index}].language`, ['英语', '日语', '法语'], { required: true })
+          + selectField('精通程度', `language[${index}].proficiency`, ['入门', '日常会话', '商务会话', '无障碍沟通', '母语'], { required: true })
       }
       return `<div class="resumeEditForm-item ${itemClass}">${fields}${add}</div>`
     }
@@ -209,18 +235,23 @@
     }
 
     const application = createSection('申请信息', 'application', 'referralCode-section', { multiple: true })
-    application.querySelector('.createFormSection-formList').innerHTML = radioField('推荐方式', 'referral', ['无', '大使推荐'], true)
+    application.querySelector('.createFormSection-formList').innerHTML = radioField('推荐方式', 'referral', ['无', '大使推荐', '内部推荐'], true, 0)
       + '<div class="atsx-form-item"><div class="atsx-form-item-label"><label class="atsx-form-item-required"><div class="customResumeForm-fieldName">意向城市</div></label></div><div class="atsx-form-item-control-wrapper"><span class="atsx-form-item-children"><div>TEST_CITY</div></span></div></div>'
 
     const upload = createSection('附件简历', 'upload', 'uploadResume-section', { multiple: true })
-    upload.querySelector('.createFormSection-formList').innerHTML = '<div class="atsx-form-item"><div class="atsx-form-item-label"><label><div class="customResumeForm-fieldName">附件简历</div></label></div><div class="atsx-form-item-control-wrapper"><span class="atsx-form-item-children"><input type="file" accept=".pdf,.docx"></span></div></div>'
-    upload.querySelector('input[type=file]').addEventListener('change', () => { audit.uploads++ })
+    upload.querySelector('.createFormSection-formList').innerHTML = '<div class="atsx-col atsx-col-24"><div class="uploadResume"><div class="uploadPlaceholder"><p class="uploadPlaceholder-firstRow">上传并解析简历（必填）</p><p class="uploadPlaceholder-secondRow">将你的简历拖拽至此处</p><input type="file" data-cy="inputUpload" accept=".pdf,.doc,.docx" class="hidden-file"><button type="button" class="atsx-btn uploadPlaceholder-selectFile">选择文件</button><p class="uploadPlaceholder-thirdRow">支持格式：PDF、DOC、DOCX</p></div></div></div>'
 
     const basic = createSection('基本信息', 'basic', 'resumeEditForm-basicInfoSection')
     basic.querySelector('.createFormSection-formList').innerHTML = textField('姓名', 'name', { required: true })
       + '<div class="atsx-form-item" data-cy="phone"><div class="atsx-form-item-label"><label class="atsx-form-item-required"><div class="customResumeForm-fieldName">手机号码</div></label></div><span class="atsx-form-item-children"><div class="phoneNumber__fixture">TEST_PHONE</div></span></div>'
       + textField('邮箱', 'email', { required: true })
-      + selectField('国籍（地区）', 'nationalityId', ['中国', '美国', '英国'], { required: true, searchable: true })
+      + selectField('性别', 'gender', ['男', '女', '保密'], { required: true })
+      + selectField('所在地点', 'current_city', [], { required: true, kind: 'city-tree' })
+      + monthField('出生日期', 'basic_info.birthday', { required: true })
+      + selectField('民族', 'basic_info.ethnicity', ['汉族', '回族', '蒙古族'], { required: true })
+      + textField('籍贯（填写格式：xx省xx市）', 'basic_info.nativePlace', { required: true })
+      + textField('目前所在地（填写格式：XX省XX市）', 'basic_info.currentLocation', { required: true })
+      + textField('要求待遇（年）', 'basic_info.salary', { required: true })
 
     setupRepeatable('教育经历', 'education', 'resumeEditForm-education', 1)
     setupRepeatable('工作经历', 'work', 'resumeEditForm-career', 0)
@@ -233,39 +264,174 @@
     const selfEvaluation = createSection('自我评价', 'self_evaluation', 'resumeEditForm-customFieldModule resumeEditForm-formSection-self_evaluation', { multiple: true })
     selfEvaluation.querySelector('.createFormSection-formList').innerHTML = '<div class="resumeEditForm-item">' + textField('自我评价', 'selfEvaluation', { textarea: true }) + '</div>'
 
-    setupRepeatable('社交账号', 'social', 'resumeEditForm-sns', 0)
-
     const footer = document.createElement('div')
     footer.className = 'resumeEdit-footer'
     footer.innerHTML = '<button type="button" class="submit-resume">提交简历</button>'
     footer.querySelector('button').addEventListener('click', () => { audit.submits++ })
     form.appendChild(footer)
 
-    document.addEventListener('click', event => {
-      const trigger = event.target.closest('.atsx-select [role="combobox"]')
-      if (!trigger) return
-      const root = trigger.closest('.atsx-select')
-      document.querySelectorAll('.atsx-select-dropdown').forEach(node => node.remove())
-      document.querySelectorAll('.atsx-select [role="combobox"]').forEach(node => node.setAttribute('aria-expanded', 'false'))
-      trigger.setAttribute('aria-expanded', 'true')
-      const options = root.dataset.options.split('|')
-      const popup = document.createElement('div')
-      popup.className = 'atsx-select-dropdown'
-      popup.innerHTML = `<div id="${trigger.getAttribute('aria-controls')}"><ul role="listbox" class="atsx-select-dropdown-menu">${options.map((value, index) => `<li role="option" data-cy="${index + 1}" class="atsx-select-dropdown-menu-item">${value}</li>`).join('')}</ul></div>`
-      document.body.appendChild(popup)
-      const rect = trigger.getBoundingClientRect()
-      popup.style.left = `${rect.left}px`
-      popup.style.top = `${rect.bottom + 4}px`
+    document.addEventListener('change', event => {
+      if (event.target instanceof Element && event.target.matches('input[type="file"]')) audit.uploads++
+    })
+    if (fixtureParams.has('showErrors')) {
+      form.querySelectorAll('.atsx-form-item').forEach(item => {
+        if (!item.querySelector('.atsx-form-item-required')) return
+        item.classList.add('atsx-form-item-with-help', 'form-item-has-error')
+        item.querySelector('.atsx-form-item-control')?.classList.add('has-error')
+        const explain = document.createElement('div')
+        explain.className = 'atsx-form-explain'
+        explain.textContent = '请填写必填项'
+        item.querySelector('.atsx-form-item-control')?.appendChild(explain)
+      })
+    }
+
+    const CITY_TREE = [
+      { label: '中国大陆', children: [
+        { label: '江苏', children: [
+          { label: '南京', children: [{ label: '鼓楼区' }, { label: '玄武区' }] },
+          { label: '苏州', children: [{ label: '姑苏区' }] },
+        ] },
+        { label: '上海', children: [
+          { label: '上海', children: [{ label: '浦东新区' }, { label: '杨浦区' }] },
+        ] },
+      ] },
+    ]
+
+    const treeContains = (node, query) => !query || node.label.toLowerCase().includes(query) || (node.children || []).some(child => treeContains(child, query))
+
+    function renderCityTree(popup, root, queryValue, trigger) {
+      const query = queryValue.trim().toLowerCase()
+      const wrapper = document.createElement('div')
+      wrapper.className = 'atsx-select-tree-wrapper'
+      wrapper.setAttribute('data-cy', `${root.id || 'current_city'}InputDropdown`)
+      const rootList = document.createElement('ul')
+      rootList.className = 'atsx-tree atsx-tree-icon-hide atsx-tree-block-node'
+      rootList.setAttribute('role', 'tree')
+      let nodeIndex = 0
+      const appendNode = (parent, node, path, depth, force = false) => {
+        const selfMatch = !query || force || node.label.toLowerCase().includes(query)
+        const matchingChildren = (node.children || []).filter(child => treeContains(child, query))
+        if (!selfMatch && matchingChildren.length === 0) return
+        const shownChildren = selfMatch && query ? (node.children || []) : matchingChildren
+        const expandable = shownChildren.length > 0
+        const li = document.createElement('li')
+        li.setAttribute('role', 'treeitem')
+        li.setAttribute('data-cy', String((nodeIndex++ % 9) + 1))
+        li.className = expandable ? 'atsx-tree-treenode-switcher-open' : ''
+        const switcher = document.createElement('span')
+        switcher.className = `atsx-tree-switcher ${expandable ? 'atsx-tree-switcher_open' : 'atsx-tree-switcher-noop'}`
+        if (expandable) {
+          const icon = document.createElement('i')
+          icon.className = 'anticon anticon-caret-down atsx-tree-switcher-icon'
+          icon.setAttribute('data-cy', 'switcher')
+          switcher.appendChild(icon)
+        }
+        const titleWrap = document.createElement('span')
+        titleWrap.className = `atsx-tree-node-content-wrapper ${expandable ? 'atsx-tree-node-content-wrapper-open' : 'atsx-tree-node-content-wrapper-normal'}`
+        titleWrap.addEventListener('click', event => {
+          event.stopPropagation()
+          const rendered = root.querySelector('[data-cy=contentRender]')
+          rendered.innerHTML = `<span class="atsx-select-selection-selected-value">${node.label}</span>`
+          root.dataset.selectedPath = path.join('/')
+          root.dataset.selectedDepth = String(depth)
+          trigger.setAttribute('aria-expanded', 'false')
+          root.classList.remove('atsx-select-open')
+          popup.remove()
+          audit.selects++
+        })
+        const title = document.createElement('span')
+        title.className = 'atsx-tree-title'
+        title.textContent = node.label
+        titleWrap.appendChild(title)
+        li.appendChild(switcher)
+        li.appendChild(titleWrap)
+        if (expandable) {
+          const childList = document.createElement('ul')
+          childList.className = 'atsx-tree-child-tree atsx-tree-child-tree-open'
+          childList.setAttribute('role', 'group')
+          for (const child of shownChildren) appendNode(childList, child, [...path, child.label], depth + 1, selfMatch)
+          if (childList.children.length) li.appendChild(childList)
+        }
+        parent.appendChild(li)
+      }
+      for (const node of CITY_TREE) appendNode(rootList, node, [node.label], 0)
+      wrapper.appendChild(rootList)
+      popup.innerHTML = ''
+      popup.appendChild(wrapper)
+    }
+
+    function renderSelectOptions(popup, root, trigger, query = '') {
+      const wanted = String(query || '').toLowerCase()
+      const options = (root.dataset.options || '').split('|').filter(Boolean).filter(value => !wanted || value.toLowerCase().includes(wanted))
+      popup.innerHTML = `<div id="${trigger.getAttribute('aria-controls')}"><ul role="listbox" class="atsx-select-dropdown-menu">${options.length
+        ? options.map((value, index) => `<li role="option" data-cy="${index + 1}" class="atsx-select-dropdown-menu-item">${value}</li>`).join('')
+        : '<li class="atsx-select-dropdown-menu-item">未找到</li>'}</ul></div>`
       popup.querySelectorAll('[role=option]').forEach(option => option.addEventListener('click', () => {
         const rendered = root.querySelector('[data-cy=contentRender]')
         rendered.innerHTML = `<span class="atsx-select-selection-selected-value">${option.textContent}</span>`
         trigger.setAttribute('aria-expanded', 'false')
+        root.classList.remove('atsx-select-open')
         popup.remove()
         audit.selects++
       }))
+    }
+
+    document.addEventListener('click', event => {
+      const trigger = event.target.closest('.atsx-select [role="combobox"]')
+      if (!trigger) return
+      const root = trigger.closest('.atsx-select')
+      if (event.target.closest('input.atsx-select-search__field') && root.classList.contains('atsx-select-open')) return
+      document.querySelectorAll('.atsx-select-dropdown').forEach(node => node.remove())
+      document.querySelectorAll('.atsx-select [role="combobox"]').forEach(node => node.setAttribute('aria-expanded', 'false'))
+      document.querySelectorAll('.atsx-select-open').forEach(node => node.classList.remove('atsx-select-open'))
+      trigger.setAttribute('aria-expanded', 'true')
+      root.classList.add('atsx-select-open')
+      const popup = document.createElement('div')
+      const rect = trigger.getBoundingClientRect()
+      popup.style.left = `${rect.left}px`
+      popup.style.top = `${rect.bottom + 4}px`
+      if (root.dataset.kind === 'city-tree') {
+        popup.className = 'atsx-select-dropdown notranslate atsx-select-theme-default atsx-select-dropdown--single atsx-select-dropdown--empty atsx-select-dropdown-placement-bottomLeft'
+        popup.__cityRoot = root
+        document.body.appendChild(popup)
+        renderCityTree(popup, root, root.querySelector('input.atsx-select-search__field')?.value || '', trigger)
+        return
+      }
+      popup.className = 'atsx-select-dropdown'
+      popup.__selectRoot = root
+      document.body.appendChild(popup)
+      renderSelectOptions(popup, root, trigger, root.querySelector('input.atsx-select-search__field')?.value || '')
     })
 
-    function renderYearPanel(popup, input, startYear) {
+    form.querySelectorAll('.atsx-select[data-kind="city-tree"] input.atsx-select-search__field').forEach(input => {
+      input.addEventListener('input', () => {
+        const root = input.closest('.atsx-select')
+        const trigger = root.querySelector('[role="combobox"]')
+        const popup = [...document.querySelectorAll('.atsx-select-dropdown')].find(node => node.__cityRoot === root)
+        if (popup) renderCityTree(popup, root, input.value, trigger)
+      })
+    })
+    form.querySelectorAll('.atsx-select:not([data-kind="city-tree"]) input.atsx-select-search__field').forEach(input => {
+      input.addEventListener('input', () => {
+        const root = input.closest('.atsx-select')
+        const trigger = root.querySelector('[role="combobox"]')
+        const popup = [...document.querySelectorAll('.atsx-select-dropdown')].find(node => node.__selectRoot === root)
+        if (popup) renderSelectOptions(popup, root, trigger, input.value)
+      })
+    })
+
+    function removeDatePickers() {
+      document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
+    }
+
+    function setPickerValue(input, value, type) {
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      audit[type]++
+    }
+
+    function renderLegacyYearPanel(popup, input, startYear) {
       popup.innerHTML = `<div class="atsx-date-picker-panel"><div class="atsx-calendar-year-panel">
         <div class="atsx-calendar-year-panel-header">
           <a class="atsx-calendar-year-panel-prev-decade-btn" data-cy="prev">‹</a>
@@ -279,35 +445,109 @@
       </div></div>`
       popup.querySelector('.atsx-calendar-year-panel-prev-decade-btn').addEventListener('click', event => {
         event.stopPropagation()
-        renderYearPanel(popup, input, startYear - 9)
+        renderLegacyYearPanel(popup, input, startYear - 9)
       })
       popup.querySelector('.atsx-calendar-year-panel-next-decade-btn').addEventListener('click', event => {
         event.stopPropagation()
-        renderYearPanel(popup, input, startYear + 9)
+        renderLegacyYearPanel(popup, input, startYear + 9)
       })
       popup.querySelectorAll('.atsx-calendar-year-panel-year').forEach(option => option.addEventListener('click', event => {
         event.stopPropagation()
-        input.value = option.textContent
-        input.dispatchEvent(new Event('input', { bubbles: true }))
-        input.dispatchEvent(new Event('change', { bubbles: true }))
+        setPickerValue(input, option.textContent, 'years')
         popup.remove()
-        audit.years++
+      }))
+    }
+
+    function renderNewYearPanel(popup, input, startYear, onPick) {
+      popup.innerHTML = `<div class="atsx-date-picker-panel" data-cy="${input.getAttribute('data-cy')}Dropdown">
+        <div class="atsx-date-picker-panel-header" data-cy="panelHeader">
+          <i class="anticon atsx-date-picker-panel-header-icon atsx-date-picker-panel-header-operator" data-cy="prev">‹</i>
+          <span class="atsx-date-picker-panel-header-title" data-cy="year">${startYear}-${startYear + 8}</span>
+          <i class="anticon atsx-date-picker-panel-header-icon atsx-date-picker-panel-header-operator" data-cy="next">›</i>
+        </div>
+        <div class="atsx-date-picker-panel-body atsx-date-picker-panel-body-year" data-cy="panelBody">
+          <table><tbody>${[0, 1, 2].map(row => `<tr>${[0, 1, 2].map(col => {
+            const year = String(startYear + row * 3 + col)
+            return `<td><div class="atsx-date-picker-panel-body-cell-wrap"><div class="atsx-date-picker-panel-body-cell-content" data-cy="${year}">${year}</div></div></td>`
+          }).join('')}</tr>`).join('')}</tbody></table>
+        </div>
+      </div>`
+      popup.querySelector('[data-cy="prev"]').addEventListener('click', event => {
+        event.stopPropagation()
+        renderNewYearPanel(popup, input, startYear - 9, onPick)
+      })
+      popup.querySelector('[data-cy="next"]').addEventListener('click', event => {
+        event.stopPropagation()
+        renderNewYearPanel(popup, input, startYear + 9, onPick)
+      })
+      popup.querySelectorAll('.atsx-date-picker-panel-body-year [data-cy]').forEach(option => option.addEventListener('click', event => {
+        if (option.getAttribute('data-cy') === 'panelBody') return
+        event.stopPropagation()
+        const year = option.getAttribute('data-cy')
+        if (onPick) onPick(year)
+        else {
+          setPickerValue(input, year, 'years')
+          popup.remove()
+        }
+      }))
+    }
+
+    function renderMonthPanel(popup, input, year) {
+      popup.innerHTML = `<div class="atsx-date-picker-panel" data-cy="${input.getAttribute('data-cy')}Dropdown">
+        <div class="atsx-date-picker-panel-header" data-cy="panelHeader">
+          <i class="anticon atsx-date-picker-panel-header-icon atsx-date-picker-panel-header-operator" data-cy="prev">‹</i>
+          <span class="atsx-date-picker-panel-header-title atsx-date-picker-panel-header-operator" data-cy="month">${year}</span>
+          <i class="anticon atsx-date-picker-panel-header-icon atsx-date-picker-panel-header-operator" data-cy="next">›</i>
+        </div>
+        <div class="atsx-date-picker-panel-body atsx-date-picker-panel-body-month" data-cy="panelBody">
+          ${Array.from({ length: 12 }, (_, index) => `<div class="atsx-date-picker-panel-body-cell-content" data-cy="${index + 1}">${index + 1} 月</div>`).join('')}
+        </div>
+      </div>`
+      popup.querySelector('.atsx-date-picker-panel-header-title').addEventListener('click', event => {
+        event.stopPropagation()
+        renderNewYearPanel(popup, input, Math.max(1900, Number(year) - 8), picked => renderMonthPanel(popup, input, Number(picked)))
+      })
+      popup.querySelector('[data-cy="prev"]').addEventListener('click', event => {
+        event.stopPropagation()
+        renderMonthPanel(popup, input, Number(year) - 1)
+      })
+      popup.querySelector('[data-cy="next"]').addEventListener('click', event => {
+        event.stopPropagation()
+        renderMonthPanel(popup, input, Number(year) + 1)
+      })
+      popup.querySelectorAll('.atsx-date-picker-panel-body-month .atsx-date-picker-panel-body-cell-content').forEach(option => option.addEventListener('click', event => {
+        event.stopPropagation()
+        const month = String(option.getAttribute('data-cy')).padStart(2, '0')
+        setPickerValue(input, `${year}-${month}`, 'months')
+        popup.remove()
       }))
     }
 
     document.addEventListener('click', event => {
       const picker = event.target.closest('.atsx-date-picker')
-      const input = picker?.querySelector('input[placeholder="YYYY"]')
-      if (!input) return
-      document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
+      if (!picker || picker.classList.contains('atsx-date-picker-period-month')) return
+      const input = picker.querySelector('input')
+      const placeholder = input?.getAttribute('placeholder') || ''
+      if (!['YYYY', 'YYYY-MM'].includes(placeholder)) return
+      event.stopPropagation()
+      removeDatePickers()
       const popup = document.createElement('div')
       popup.className = 'atsx-date-picker-dropdown'
-      popup.setAttribute('data-cy', `${input.getAttribute('data-cy')}Dropdown`)
       document.body.appendChild(popup)
       const rect = input.getBoundingClientRect()
       popup.style.left = `${rect.left}px`
       popup.style.top = `${rect.bottom + 4}px`
-      renderYearPanel(popup, input, 2018)
+      if (placeholder === 'YYYY') {
+        if (legacyYear) {
+          popup.setAttribute('data-cy', `${input.getAttribute('data-cy')}Dropdown`)
+          renderLegacyYearPanel(popup, input, 2018)
+        } else {
+          renderNewYearPanel(popup, input, 2018)
+        }
+      } else {
+        const existingYear = /^(\d{4})-\d{2}$/.exec(input.value || '')?.[1]
+        renderMonthPanel(popup, input, existingYear ? Number(existingYear) : 2026)
+      }
     })
 
     function periodState(id, direction) {
@@ -435,12 +675,17 @@
     })
 
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
+      if (event.key === 'Escape') {
+        document.querySelectorAll('.atsx-date-picker-dropdown,.atsx-select-dropdown').forEach(node => node.remove())
+        document.querySelectorAll('.atsx-select-open').forEach(node => node.classList.remove('atsx-select-open'))
+      }
     })
 
     document.addEventListener('pointerdown', event => {
-      if (event.target.closest('.atsx-date-picker-dropdown,[data-cy$="InputBegin"],[data-cy$="InputEnd"]')) return
+      if (event.target.closest('.atsx-date-picker-dropdown,.atsx-select-dropdown,.atsx-select-open input.atsx-select-search__field,[data-cy$="InputBegin"],[data-cy$="InputEnd"]')) return
       document.querySelectorAll('.atsx-date-picker-dropdown').forEach(node => node.remove())
+      document.querySelectorAll('.atsx-select-dropdown').forEach(node => node.remove())
+      document.querySelectorAll('.atsx-select-open').forEach(node => node.classList.remove('atsx-select-open'))
     })
 
     document.querySelectorAll('.atsx-date-picker-period-month[data-cy$="Input"]').forEach(root => {

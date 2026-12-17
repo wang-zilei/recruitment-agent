@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import type { ScanRoot } from '../src/dom'
 import type { PageSnapshot } from '@recruitment/contracts'
 import { fieldSnapshotSchema } from '@recruitment/contracts'
-import { resolveFormMapping } from '@recruitment/profile'
-import { classifyFeishuControl, detectFeishuPage } from '../src/platforms/feishu'
+import { resolveFormMapping, sameRankingBucket } from '@recruitment/profile'
+import { classifyFeishuControl, detectFeishuPage, feishuOptionCandidates, normalizeFeishuCityName, sameFeishuOptionDisplay } from '../src/platforms/feishu'
 import { planFeishu } from '../src/platforms/feishu/planner'
 import { testProfile } from '../../tests/support/profile'
 
@@ -64,6 +64,13 @@ test('Feishu control classification follows observed ATSX structures', () => {
   assert.equal(classifyFeishuControl(fakeItem({ checkbox: true }), '没有工作经历'), 'checkbox')
   assert.equal(classifyFeishuControl(fakeItem({ file: true }), '附件简历'), 'file')
   assert.equal(classifyFeishuControl(fakeItem({ readonly: true }), '意向城市'), 'readonly')
+  const monthPicker = {
+    querySelector: (selector: string) => selector === '.atsx-date-picker'
+      ? { querySelector: () => ({ getAttribute: () => 'YYYY-MM' }) }
+      : null,
+    querySelectorAll: () => [],
+  } as unknown as HTMLElement
+  assert.equal(classifyFeishuControl(monthPicker, '出生日期'), 'month')
 })
 
 test('Feishu platform mappings cover descriptive labels without guessing options', () => {
@@ -163,4 +170,60 @@ test('Feishu planner reduces a confirmed award date to the year-only control', (
   profile.awards[0].date = '2024-10-31'
   const plan = planFeishu(snapshot, profile)
   assert.equal(plan.actions.find(action => action.fieldId === 'award-date')?.value, '2024')
+})
+
+test('Feishu planner maps observed label hints, city tree and section-specific descriptions', () => {
+  const fields = [
+    fieldSnapshotSchema.parse({ fieldId: 'city', sectionId: 'feishu:basic', recordIndex: 0, label: '所在地点', name: 'current_city', controlType: 'select', required: true, adapterId: 'feishu' }),
+    fieldSnapshotSchema.parse({ fieldId: 'native', sectionId: 'feishu:basic', recordIndex: 0, label: '籍贯（填写格式：xx省xx市）', controlType: 'text', required: true, adapterId: 'feishu' }),
+    fieldSnapshotSchema.parse({ fieldId: 'current', sectionId: 'feishu:basic', recordIndex: 0, label: '目前所在地（填写格式：XX省XX市）', controlType: 'text', required: true, adapterId: 'feishu' }),
+    fieldSnapshotSchema.parse({ fieldId: 'salary', sectionId: 'feishu:basic', recordIndex: 0, label: '要求待遇（年）', controlType: 'text', required: true, adapterId: 'feishu' }),
+    fieldSnapshotSchema.parse({ fieldId: 'award-desc', sectionId: 'feishu:awards', recordIndex: 0, label: '描述', controlType: 'textarea', adapterId: 'feishu' }),
+    fieldSnapshotSchema.parse({ fieldId: 'portfolio-desc', sectionId: 'feishu:portfolio', recordIndex: 0, label: '描述', controlType: 'textarea', adapterId: 'feishu' }),
+  ]
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://tenant.jobs.feishu.cn/apply', title: '申请', hostname: 'tenant.jobs.feishu.cn', platform: 'feishu' },
+    sections: [
+      { sectionId: 'feishu:basic', label: '基本信息', canonicalGroup: 'basic' },
+      { sectionId: 'feishu:awards', label: '获奖', canonicalGroup: 'awards' },
+      { sectionId: 'feishu:portfolio', label: '作品', canonicalGroup: 'portfolio' },
+    ],
+    fields,
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.basic.nativePlace = { province: '江苏省', city: '南京市', district: '鼓楼区' }
+  profile.awards[0].description = 'TEST_AWARD_DESCRIPTION'
+  const plan = planFeishu(snapshot, profile)
+  assert.equal(plan.actions.find(action => action.fieldId === 'city')?.value, '上海市')
+  assert.equal(plan.actions.find(action => action.fieldId === 'city')?.source.path, 'basic.currentLocation.city')
+  assert.equal(plan.actions.find(action => action.fieldId === 'native')?.value, '江苏省南京市')
+  assert.equal(plan.actions.find(action => action.fieldId === 'current')?.value, '上海市')
+  assert.equal(plan.actions.some(action => action.fieldId === 'salary'), false)
+  assert.equal(plan.manualFields.find(field => field.fieldId === 'salary')?.reason, 'user_application_answer_required')
+  assert.equal(plan.actions.find(action => action.fieldId === 'award-desc')?.value, 'TEST_AWARD_DESCRIPTION')
+  assert.equal(plan.actions.some(action => action.fieldId === 'portfolio-desc'), false)
+  assert.equal(plan.manualFields.find(field => field.fieldId === 'portfolio-desc')?.reason, 'missing_confirmed_fact')
+
+  const withoutNativePlace = testProfile()
+  const missing = planFeishu(snapshot, withoutNativePlace)
+  assert.equal(missing.manualFields.find(field => field.fieldId === 'native')?.reason, 'missing_confirmed_fact')
+})
+
+test('Feishu select aliases and city normalization stay constrained to proven page semantics', () => {
+  const proficiency = { sectionKey: 'languages' as const, label: '精通程度', controlType: 'select' as const, dataCy: 'language[0].proficiency' }
+  assert.deepEqual(feishuOptionCandidates(proficiency, '熟练'), ['熟练', '商务会话'])
+  assert.deepEqual(feishuOptionCandidates(proficiency, '精通'), ['精通', '无障碍沟通'])
+  assert.deepEqual(feishuOptionCandidates(proficiency, '良好'), ['良好', '日常会话'])
+  assert.deepEqual(feishuOptionCandidates(proficiency, '一般'), ['一般', '入门'])
+  assert.equal(sameFeishuOptionDisplay(proficiency, '熟练', '商务会话', sameRankingBucket), true)
+
+  const city = { sectionKey: 'basic' as const, label: '所在地点', controlType: 'select' as const, dataCy: 'current_city' }
+  assert.deepEqual(feishuOptionCandidates(city, '上海市'), ['上海市', '上海'])
+  assert.equal(normalizeFeishuCityName('上海市'), '上海')
+  assert.equal(normalizeFeishuCityName('南京市'), '南京')
+  assert.equal(sameFeishuOptionDisplay(city, '上海市', '上海', sameRankingBucket), true)
 })

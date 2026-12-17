@@ -1,6 +1,6 @@
-/** Add Feishu month-range and negative work-experience semantics to the shared rules plan. */
-import type { FillPlan, PageSnapshot, Profile } from '@recruitment/contracts'
-import { formatValue, projectCalendarDate } from '@recruitment/profile'
+/** Add Feishu-only field semantics and date rules to the shared rules plan. */
+import type { FillAction, FillPlan, PageSnapshot, Profile } from '@recruitment/contracts'
+import { formatValue, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
 import { planOffline } from '../../planner'
 
 function removeField(plan: FillPlan, fieldId: string): FillPlan {
@@ -11,35 +11,124 @@ function removeField(plan: FillPlan, fieldId: string): FillPlan {
   }
 }
 
-const applicationAnswerLabels = new Set(['推荐方式', '意向城市', '期望工作地点', '意向工作地点'])
-
-function normalizedLabel(label: string): string {
-  return label.replace(/[\s*：:]/g, '')
+function replaceField(plan: FillPlan, fieldId: string, action?: FillAction, manualReason?: string): FillPlan {
+  const next = removeField(plan, fieldId)
+  return {
+    ...next,
+    actions: action ? [...next.actions, action] : next.actions,
+    manualFields: manualReason ? [...next.manualFields, { fieldId, reason: manualReason }] : next.manualFields,
+  }
 }
 
-/** Map only labels whose meaning is fixed by the Feishu section and confirmed profile schema. */
-function mappingSnapshot(snapshot: PageSnapshot): PageSnapshot {
-  return {
-    ...snapshot,
-    fields: snapshot.fields.map(field => {
-      const section = snapshot.sections.find(item => item.sectionId === field.sectionId)
-      if (section?.canonicalGroup === 'awards' && /^描述$/.test(field.label.trim())) return { ...field, label: '获奖情况' }
-      return field
-    }),
+function clean(value: string): string {
+  return value.replace(/\s+/g, ' ').trim()
+}
+
+const KNOWN_STUDY_MODES = new Set(['海外及港澳台', '统招全日制', '统招非全日制', '自考', '其他'])
+const STUDY_MODE_ALIASES: Record<string, string> = {
+  全日制统招: '统招全日制',
+  非全日制统招: '统招非全日制',
+  港澳台及海外: '海外及港澳台',
+}
+
+/** Normalizes only unambiguous Feishu study-mode synonyms; mixed values stay manual. */
+export function normalizeFeishuStudyMode(raw: string): { value?: string; reason?: string } {
+  const value = clean(raw)
+  if (!value) return { reason: 'missing_confirmed_fact' }
+  if (STUDY_MODE_ALIASES[value]) return { value: STUDY_MODE_ALIASES[value] }
+  if (KNOWN_STUDY_MODES.has(value)) return { value }
+  if (value === '全日制' || value === '非全日制') return { reason: 'study_mode_ambiguous' }
+  return { reason: 'option_not_found' }
+}
+
+const fixedApplicationLabels = new Set(['推荐方式', '意向城市', '期望工作地点', '意向工作地点'])
+const applicationQuestionPattern = /招聘信息.*来源|校招志愿.*调配|全球范围.*工作派遣/
+
+function compactLabel(label: string): string {
+  return clean(label).replace(/[\s*：:（）()_\-/.]/g, '')
+}
+
+function isApplicationAnswer(label: string): boolean {
+  const compact = compactLabel(label)
+  return fixedApplicationLabels.has(compact) || applicationQuestionPattern.test(compact)
+}
+
+function provinceCityText(profile: Profile, basePath: 'basic.nativePlace' | 'basic.currentLocation'): string {
+  const province = formatValue(resolveProfileFact(profile, `${basePath}.province`)?.value).trim()
+  const city = formatValue(resolveProfileFact(profile, `${basePath}.city`)?.value).trim()
+  if (!province || !city) return ''
+  return province === city ? province : `${province}${city}`
+}
+
+function locationSource(basePath: 'basic.nativePlace' | 'basic.currentLocation') {
+  return { type: 'derived' as const, path: basePath, inputPaths: [`${basePath}.province`, `${basePath}.city`] }
+}
+
+/** Apply Feishu-only label and DOM capability variants without adding company or hostname branches. */
+function applyFeishuFieldOverrides(plan: FillPlan, snapshot: PageSnapshot, profile: Profile): FillPlan {
+  let next = plan
+  for (const field of snapshot.fields) {
+    // 投递意向、志愿调配和招聘来源是候选人在申请页确认的答案，不能从简历事实推导。
+    if (isApplicationAnswer(field.label)) {
+      next = replaceField(next, field.fieldId, undefined, field.occupied ? 'existing_value_preserved' : 'user_application_answer_required')
+      continue
+    }
+    if (field.occupied || !field.editable) continue
+
+    const compact = compactLabel(field.label)
+    const section = snapshot.sections.find(item => item.sectionId === field.sectionId)
+    const group = section?.canonicalGroup || ''
+    let action: FillAction | undefined
+    let manualReason: string | undefined
+
+    if (field.controlType === 'select' && (field.name === 'current_city' || /^(?:所在地点|现居地|当前城市|所在城市)$/.test(compact))) {
+      const city = resolveProfileFact(profile, 'basic.currentLocation.city', field.recordIndex)
+      const value = formatValue(city?.value).trim()
+      if (city && value) {
+        action = { actionId: `feishu_city:${field.fieldId}`, fieldId: field.fieldId, type: 'select_option', value, source: { type: 'profile', path: 'basic.currentLocation.city' }, confidence: 1, recordIndex: field.recordIndex }
+      } else {
+        manualReason = 'missing_confirmed_fact'
+      }
+    } else if (field.controlType === 'text' && /^籍贯(?:填写格式.*)?$/.test(compact)) {
+      const value = provinceCityText(profile, 'basic.nativePlace')
+      if (value) action = { actionId: `feishu_native_place:${field.fieldId}`, fieldId: field.fieldId, type: 'set_text', value, source: locationSource('basic.nativePlace'), confidence: 1, recordIndex: field.recordIndex }
+      else manualReason = 'missing_confirmed_fact'
+    } else if (field.controlType === 'text' && /^(?:目前所在地|现居住地|现居地)(?:填写格式.*)?$/.test(compact)) {
+      const value = provinceCityText(profile, 'basic.currentLocation')
+      if (value) action = { actionId: `feishu_current_location:${field.fieldId}`, fieldId: field.fieldId, type: 'set_text', value, source: locationSource('basic.currentLocation'), confidence: 1, recordIndex: field.recordIndex }
+      else manualReason = 'missing_confirmed_fact'
+    } else if (field.controlType === 'text' && /(?:要求待遇|期望薪资|期望薪酬|薪资要求|薪酬要求)/.test(compact)) {
+      manualReason = 'user_application_answer_required'
+    } else if (field.controlType === 'select' && group === 'education' && compact === '学历类型') {
+      const fact = resolveProfileFact(profile, 'education[].studyMode', field.recordIndex)
+      const normalized = normalizeFeishuStudyMode(formatValue(fact?.value))
+      if (fact && normalized.value) {
+        action = { actionId: `feishu_study_mode:${field.fieldId}`, fieldId: field.fieldId, type: 'select_option', value: normalized.value, source: fact.source, confidence: 1, recordIndex: field.recordIndex }
+      } else {
+        manualReason = normalized.reason || 'missing_confirmed_fact'
+      }
+    } else if (group === 'awards' && field.controlType === 'textarea' && /^(?:描述|获奖情况|奖项说明|奖励说明|荣誉说明)$/.test(compact)) {
+      const row = profile.awards[field.recordIndex]
+      const value = String(row?.description || '').trim()
+      if (value) {
+        action = { actionId: `feishu_award_description:${field.fieldId}`, fieldId: field.fieldId, type: 'set_text', value, source: { type: 'profile', path: 'awards[].description', ...(row?.id ? { recordIds: [row.id] } : {}) }, confidence: 1, recordIndex: field.recordIndex }
+      } else {
+        manualReason = 'missing_confirmed_fact'
+      }
+    } else if (group === 'portfolio' && field.controlType === 'textarea' && compact === '描述') {
+      manualReason = 'missing_confirmed_fact'
+    }
+
+    if (action || manualReason) next = replaceField(next, field.fieldId, action, manualReason)
   }
+  // 记录门控由 add_record 路径负责解锁，不作为普通字段写入或人工结果统计。
+  for (const field of snapshot.fields.filter(item => item.semanticRole === 'record_gate')) next = removeField(next, field.fieldId)
+  return next
 }
 
 /** Feishu encodes an ongoing end date inside the month range control as "至今". */
 export function planFeishu(snapshot: PageSnapshot, profile: Profile): FillPlan {
-  let plan = planOffline(mappingSnapshot(snapshot), profile)
-
-  // 飞书的投递意向字段不是可自动推导的个人事实；已有选择保留，空白留给候选人在申请页确认。
-  for (const field of snapshot.fields.filter(item => applicationAnswerLabels.has(normalizedLabel(item.label)))) {
-    plan = removeField(plan, field.fieldId)
-    plan.manualFields.push({ fieldId: field.fieldId, reason: field.occupied ? 'existing_value_preserved' : 'user_application_answer_required' })
-  }
-  // 记录门控由 add_record 路径负责解锁，不作为普通字段写入或人工结果统计。
-  for (const field of snapshot.fields.filter(item => item.semanticRole === 'record_gate')) plan = removeField(plan, field.fieldId)
+  let plan = applyFeishuFieldOverrides(planOffline(snapshot, profile), snapshot, profile)
 
   for (const field of snapshot.fields.filter(item => item.controlType === 'date_range')) {
     const section = snapshot.sections.find(item => item.sectionId === field.sectionId)
