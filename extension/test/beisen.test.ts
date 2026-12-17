@@ -36,10 +36,20 @@ function fakeItem(options: {
   multi?: boolean
   date?: boolean
   input?: boolean
+  reactDateType?: 'date' | 'years'
 }): HTMLElement {
   const select = options.select ? {
     matches: (selector: string) => options.multi === true && selector === '.phoenix-select--multi',
     classList: { contains: (className: string) => options.multi === true && className === 'phoenix-select--multi' },
+    ...(options.reactDateType ? {
+      '__reactInternalInstance$fixture': {
+        memoizedProps: {
+          dateTimeType: options.reactDateType,
+          data_format: options.reactDateType === 'date' ? 'yyyy/MM/dd' : 'yyyy/MM',
+        },
+        return: null,
+      },
+    } : {}),
   } : null
   return {
     querySelector: (selector: string) => {
@@ -90,6 +100,9 @@ test('Beisen control types follow the observed Phoenix structures', () => {
   assert.equal(classifyBeisenField(fakeItem({ select: true, multi: true }), '意向工作城市'), 'multi_select')
   assert.equal(classifyBeisenField(fakeItem({ select: true, date: true }), '出生日期'), 'day')
   assert.equal(classifyBeisenField(fakeItem({ select: true, date: true }), '开始时间'), 'month')
+  assert.equal(classifyBeisenField(fakeItem({ select: true, date: true }), '毕业时间'), 'day')
+  assert.equal(classifyBeisenField(fakeItem({ select: true, date: true, reactDateType: 'date' }), '离校日期'), 'day')
+  assert.equal(classifyBeisenField(fakeItem({ select: true, date: true, reactDateType: 'years' }), '毕业时间'), 'month')
   assert.equal(classifyBeisenField(fakeItem({ select: true }), '家庭常驻地址'), 'area')
   assert.equal(classifyBeisenField(fakeItem({ select: true }), '民族'), 'dictionary')
   assert.equal(classifyBeisenField(fakeItem({ input: true }), '姓名'), 'text')
@@ -113,6 +126,7 @@ test('Beisen date shell uses the calendar icon instead of a select arrow', () =>
 test('Beisen section and display text helpers remain stable', () => {
   assert.equal(sectionKeyForLabel('个人信息'), 'basic')
   assert.equal(sectionKeyForLabel('实习经历'), 'internships')
+  assert.equal(sectionKeyForLabel('附加问题'), 'questions')
   assert.equal(sectionKeyForLabel('不存在的区块'), null)
   assert.equal(collapseRepeatedText('北京市北京市北京市'), '北京市')
   assert.equal(collapseRepeatedText('硕士研究生'), '硕士研究生')
@@ -291,4 +305,73 @@ test('Beisen learning-mode aliases are unique and Other stays manual', () => {
   const mapped = planBeisen(snapshot, profile)
   assert.equal(mapped.actions.find(action => action.fieldId === 'study-mode')?.value, '非全日制')
   assert.equal(mapped.manualFields.some(item => item.fieldId === 'study-mode'), false)
+})
+
+test('Beisen area readback accepts one selected node from the confirmed path', () => {
+  const binding = (display: string): BeisenFieldBinding => ({
+    field: field({ label: '籍贯', controlType: 'area' }),
+    item: {} as HTMLElement,
+    element: {
+      querySelector: (selector: string) => selector === '.phoenix-select__content'
+        ? { textContent: display, getAttribute: () => null }
+        : null,
+      querySelectorAll: () => [],
+    } as unknown as HTMLElement,
+  })
+  assert.equal(beisenValueMatches(binding('鼓楼区'), '江苏省 / 南京市 / 鼓楼区'), true)
+  assert.equal(beisenValueMatches(binding('江苏省'), '江苏省 / 南京市 / 鼓楼区'), true)
+  assert.equal(beisenValueMatches(binding('西湖区'), '江苏省 / 南京市 / 鼓楼区'), false)
+})
+
+test('Beisen campus variant derives confirmed fields and keeps application answers manual', () => {
+  const parse = (fieldId: string, label: string, controlType: 'text' | 'select' | 'radio' | 'textarea', sectionId = 'beisen:basic', extra: Record<string, unknown> = {}) =>
+    fieldSnapshotSchema.parse({ fieldId, sectionId, recordIndex: 0, label, controlType, required: true, editable: true, ...extra })
+  const question = '请仔细阅读岗位介绍，列出本人与岗位相关的课程、或实习实践经历、或科研经历等其中一项即可（字数不限）'
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://example.invalid/form', title: '申请', hostname: 'example.invalid', platform: 'beisen' },
+    sections: [
+      { sectionId: 'beisen:basic', label: '个人信息', canonicalGroup: 'basic' },
+      { sectionId: 'beisen:questions', label: '附加问题', canonicalGroup: 'basic' },
+    ],
+    fields: [
+      parse('study', '学习形式', 'select'),
+      parse('language', '外语语种', 'text'),
+      parse('language-level', '外语等级水平', 'text'),
+      parse('english-score', '英语等级成绩', 'text'),
+      parse('abroad', '海外留学经历', 'radio', 'beisen:basic', { options: [{ id: 'yes', label: '有', value: '有' }, { id: 'no', label: '无', value: '无' }] }),
+      parse('address', '通讯地址', 'text'),
+      parse('adjust', '是否接受调剂', 'radio', 'beisen:basic', { options: [{ id: 'yes', label: '是', value: '是' }, { id: 'no', label: '否', value: '否' }] }),
+      parse('relocate', '是否接受海外调派', 'radio', 'beisen:basic', { options: [{ id: 'yes', label: '是', value: '是' }, { id: 'no', label: '否', value: '否' }] }),
+      parse('fail', '是否挂科，并说明', 'text'),
+      parse('hukou', '籍贯（户口所在地）', 'text', 'beisen:basic', { required: false }),
+      parse('question', question, 'textarea', 'beisen:questions'),
+    ],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.education = [{ ...profile.education[0], id: 'edu-highest', level: '博士', isHighestDegree: '是', studyMode: '全日制统招' }]
+  profile.languages = [
+    { ...profile.languages[0], id: 'lang-en', name: '英语', certificate: 'CET-6', score: '586' },
+    { ...profile.languages[0], id: 'lang-ja', name: '日语', certificate: 'JLPT N2', score: '148' },
+    { ...profile.languages[0], id: 'lang-fr', name: '法语', certificate: 'DELF B1', score: '76' },
+  ]
+  const plan = planBeisen(snapshot, profile)
+  const action = (fieldId: string) => plan.actions.find(item => item.fieldId === fieldId)
+  const manual = (fieldId: string) => plan.manualFields.find(item => item.fieldId === fieldId)?.reason
+  assert.equal(action('study')?.value, '全日制')
+  assert.equal(action('study')?.source.path, 'education[].studyMode')
+  assert.equal(action('language')?.value, '英语、日语、法语')
+  assert.equal(action('language-level')?.value, 'CET-6、JLPT N2、DELF B1')
+  assert.equal(action('english-score')?.value, '586')
+  assert.equal(manual('abroad'), 'missing_confirmed_fact')
+  assert.equal(manual('address'), 'missing_confirmed_fact')
+  assert.equal(manual('adjust'), 'user_application_answer_required')
+  assert.equal(manual('relocate'), 'user_application_answer_required')
+  assert.equal(manual('fail'), 'missing_confirmed_fact')
+  assert.equal(manual('hukou'), 'missing_confirmed_fact')
+  assert.equal(manual('question'), 'user_application_answer_required')
+  assert.equal(action('question'), undefined)
 })

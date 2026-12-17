@@ -12,6 +12,7 @@ export const BEISEN_SECTION_LABELS = {
   awards: '获奖情况',
   certificates: '证书',
   additional: '附加信息',
+  questions: '附加问题',
   resume_attachment: '简历附件',
   attachments: '附件',
 } as const
@@ -91,7 +92,7 @@ const labelToSection = new Map<string, BeisenSectionKey>(
   Object.entries(BEISEN_SECTION_LABELS).map(([key, label]) => [label, key as BeisenSectionKey]),
 )
 
-const dayLabels = new Set(['出生日期', '预计报到时间', '获奖时间'])
+const dayLabels = new Set(['出生日期', '毕业时间', '预计报到时间', '获奖时间'])
 const areaLabels = new Set(['家庭常驻地址', '籍贯'])
 const sensitivePattern = /姓名|性别|出生|邮箱|手机|证件|地址|民族|籍贯|电话|身份证/
 
@@ -180,6 +181,32 @@ export function isBeisenDateShell(item: HTMLElement): boolean {
   return !!item.querySelector('use[href*="date_time_picker"], path[id*="date_time_picker"], [id*="date_time_picker"]')
 }
 
+type RuntimeFiber = {
+  memoizedProps?: Record<string, unknown>
+  pendingProps?: Record<string, unknown>
+  return?: RuntimeFiber
+}
+
+/** 读取已渲染日期控件的运行时配置；拿不到时再由标签兜底，避免同一日期壳靠公司或租户特判。 */
+function runtimeDatePrecision(item: HTMLElement): 'day' | 'month' | undefined {
+  const shell = item.querySelector<HTMLElement>('.phoenix-select')
+  if (!shell) return undefined
+  const record = shell as unknown as Record<string, unknown>
+  const key = Object.getOwnPropertyNames(record)
+    .find(name => name.startsWith('__reactInternalInstance$') || name.startsWith('__reactFiber$'))
+  if (!key) return undefined
+  let fiber = record[key] as RuntimeFiber | undefined
+  for (let depth = 0; fiber && depth < 30; depth++, fiber = fiber.return) {
+    const props = fiber.memoizedProps || fiber.pendingProps
+    if (!props) continue
+    const type = typeof props.dateTimeType === 'string' ? props.dateTimeType.toLowerCase() : ''
+    const format = typeof props.data_format === 'string' ? props.data_format.toLowerCase() : ''
+    if (type === 'date' || type === 'datetime' || format.includes('dd')) return 'day'
+    if (type === 'month' || type === 'years' || type === 'year' || /y{4}\/m{2}$/.test(format)) return 'month'
+  }
+  return undefined
+}
+
 /** 根据已确认的真实 DOM 结构分类控件，不依赖 styled-components 哈希类名。 */
 export function classifyBeisenField(item: HTMLElement, label = fieldLabel(item)): BeisenControlType {
   if (item.querySelector('input[type="file"]') || item.querySelector('.file-uploader__wrapper')) return 'file'
@@ -191,7 +218,7 @@ export function classifyBeisenField(item: HTMLElement, label = fieldLabel(item))
     if (areaLabels.has(label)) return 'area'
     if (label === '民族') return 'dictionary'
     if (select.matches('.phoenix-select--multi') || select.classList.contains('phoenix-select--multi')) return 'multi_select'
-    if (isBeisenDateShell(item)) return dayLabels.has(label) ? 'day' : 'month'
+    if (isBeisenDateShell(item)) return runtimeDatePrecision(item) || (dayLabels.has(label) ? 'day' : 'month')
     return 'select'
   }
   if (item.querySelector('.phoenix-input')) return 'text'

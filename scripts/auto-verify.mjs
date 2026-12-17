@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { auditBeisenDom } from './beisen-dom-audit.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const extensionPath = path.join(root, 'extension/dist')
@@ -218,8 +219,11 @@ while (Date.now() < deadline) {
   if (after?.status === 'filling' && after?.currentField === '等待进入下一步') break
 }
 
-// Ant Design 4 renders `.ant-form-item` without `.ant-row`; keep the audit read-only and shared by both report paths.
-const readDom = () => page.evaluate(() => {
+// 北森使用独立行结构；先跑专用只读审计，非北森页面继续走原有 Ant Design / Rocket 审计。
+const readDom = async () => {
+  const beisen = await page.evaluate(auditBeisenDom)
+  if (beisen.length) return beisen
+  return page.evaluate(() => {
   const clean = value => (value || '').replace(/\s+/g, ' ').trim()
   const ctripForm = document.querySelector('.editCVContainer form#basicInfo')
   if (ctripForm) {
@@ -348,7 +352,8 @@ const readDom = () => page.evaluate(() => {
     const disabled = row.classList.contains('ant-form-item-disabled') || (roots.length > 0 && roots.every(isDisabled)) || !!control?.disabled
     return { label, required: !!row.querySelector('.ant-form-item-required, .rocket-form-field-item-required, [aria-required="true"]'), value, error: clean(row.querySelector('.ant-form-item-explain-error, .ant-form-explain')?.textContent) || null, disabled, control: control ? `${control.tagName.toLowerCase()}${control.id ? '#' + control.id : ''}` : null, rowHTML: row.outerHTML.slice(0, 400) }
   }).filter(row => row.label)
-})
+  })
+}
 
 const dom = await readDom()
 

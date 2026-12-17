@@ -156,9 +156,19 @@ async function clickElement(element: Element): Promise<void> {
 async function openLayer(trigger: HTMLElement, selector?: string): Promise<HTMLElement> {
   assertEditable(trigger)
   await clickElement(trigger)
-  const layer = await waitFor(() => selector ? layerContaining(trigger, selector) : layerNear(trigger), trigger, 2500)
-  if (!layer) throw new Error('popup_not_opened')
-  return layer
+  const opened = await waitFor(() => layerNear(trigger), trigger, 2500)
+  if (!opened) throw new Error('popup_not_opened')
+  if (!selector) return opened
+  const matched = await waitFor(
+    () => visibleLayers(trigger).filter(layer => !!layer.querySelector(selector)).at(-1),
+    trigger,
+    1200,
+  )
+  if (!matched) {
+    await discardActiveLayers(trigger)
+    throw new Error('popup_type_mismatch')
+  }
+  return matched
 }
 
 async function waitLayerClosed(layer: HTMLElement, trigger: HTMLElement): Promise<void> {
@@ -186,6 +196,17 @@ async function discardLayer(layer: HTMLElement | undefined, trigger: HTMLElement
   if (!layer || !visible(layer)) return
   dispatchOutsidePointer(layer)
   await waitFor(() => !visible(layer) || !layer.isConnected, trigger, 900)
+}
+
+async function discardActiveLayers(trigger: HTMLElement): Promise<void> {
+  for (const layer of visibleLayers(trigger)) await discardLayer(layer, trigger)
+}
+
+async function cleanupLayer(trigger: HTMLElement | undefined, layer: HTMLElement | undefined): Promise<HTMLElement | undefined> {
+  if (!trigger) return layer && visible(layer) ? layer : undefined
+  await discardLayer(layer, trigger)
+  await discardActiveLayers(trigger)
+  return visibleLayers(trigger)[0]
 }
 
 async function positionTrigger(trigger: HTMLElement, targetY: number): Promise<void> {
@@ -351,8 +372,8 @@ export async function chooseBeisenSelect(binding: BeisenFieldBinding, value: str
       ? { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier }
       : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
   } catch (error) {
-    if (trigger) await discardLayer(layer, trigger)
-    return beisenActionResultFromError(error, layer)
+    const residual = await cleanupLayer(trigger, layer)
+    return beisenActionResultFromError(error, residual)
   }
 }
 
@@ -388,8 +409,8 @@ export async function chooseBeisenMultiSelect(binding: BeisenFieldBinding, value
       ? { status: 'filled', reason: 'multi_select_readback_matched', verified: true }
       : { status: 'failed', reason: 'multi_select_readback_mismatch', verified: false }
   } catch (error) {
-    if (trigger) await discardLayer(layer, trigger)
-    return beisenActionResultFromError(error, layer)
+    const residual = await cleanupLayer(trigger, layer)
+    return beisenActionResultFromError(error, residual)
   }
 }
 
@@ -425,16 +446,35 @@ export async function chooseBeisenDictionary(binding: BeisenFieldBinding, value:
       ? { status: 'filled', reason: 'dictionary_readback_matched', verified: true }
       : { status: 'failed', reason: 'dictionary_readback_mismatch', verified: false }
   } catch (error) {
-    if (trigger) await discardLayer(layer, trigger)
-    return beisenActionResultFromError(error, layer)
+    const residual = await cleanupLayer(trigger, layer)
+    return beisenActionResultFromError(error, residual)
   }
 }
 
-function provinceOnly(value: string): string {
-  return clean(value.split(/[/>]/)[0])
+function areaSegments(value: string): string[] {
+  return clean(value).split(/\s*(?:\/|>|、|,|，)\s*/).map(clean).filter(Boolean)
 }
 
-/** 当前万兴租户的地区字典是省级单选；搜索后点击地区单选 SVG，再确认。 */
+function areaValueMatches(actual: string, expected: string): boolean {
+  const actualText = normalize(actual)
+  if (!actualText) return false
+  if (normalize(expected) === actualText) return true
+  return areaSegments(expected).map(normalize).includes(actualText)
+}
+
+function areaRow(layer: HTMLElement, target: string): HTMLElement | undefined {
+  const wanted = normalize(target)
+  return Array.from(layer.querySelectorAll<HTMLElement>('.area-item-container')).find(row => {
+    const label = normalize(clean(row.querySelector('.area-text-label')?.textContent || row.textContent))
+    return label === wanted && visible(row)
+  })
+}
+
+function hasAreaChildren(row: HTMLElement): boolean {
+  return Array.from(row.querySelectorAll<HTMLElement>('[class*="area-icon-right"]')).some(visible)
+}
+
+/** 地区选择按当前 DOM 能力逐级下钻；无子级时停在已确认的最深一级，不按租户硬编码层级。 */
 export async function chooseBeisenArea(binding: BeisenFieldBinding, value: string): Promise<BeisenActionResult> {
   let layer: HTMLElement | undefined
   let trigger: HTMLElement | undefined
@@ -442,62 +482,41 @@ export async function chooseBeisenArea(binding: BeisenFieldBinding, value: strin
     trigger = binding.item.querySelector<HTMLElement>('input.phoenix-select__input') || binding.element
     await positionTrigger(trigger, Math.min(600, viewOf(trigger).innerHeight - 180))
     layer = await openLayer(trigger, '.area-selector-container')
-    const target = provinceOnly(value)
-    if (target) {
-      const search = layer.querySelector<HTMLInputElement>('.area-search-input input')
-      if (search) {
-        setNativeValue(search, target)
-        await sleep(layer, 220)
-      }
-      const row = await waitFor(
-        () => Array.from(layer!.querySelectorAll<HTMLElement>('.area-item-container'))
-          .find(element => textOf(element) === target),
-        layer,
-        1500,
-      )
-      const icon = row?.querySelector<SVGElement>('svg')
-      if (!icon) throw new Error('option_not_found')
-      await clickElement(icon)
-    } else {
+    const segments = areaSegments(value)
+    if (!segments.length) {
       const clear = layer.querySelector<HTMLElement>('.clear-select-data')
       if (!clear) throw new Error('area_clear_not_found')
       await clickElement(clear)
+    } else {
+      let selected = false
+      for (const [index, target] of segments.entries()) {
+        const row = await waitFor(() => areaRow(layer!, target), layer, 1300)
+        if (!row) throw new Error('option_not_found')
+        if (index < segments.length - 1 && hasAreaChildren(row)) {
+          const label = row.querySelector<HTMLElement>('.area-text-label') || row
+          await clickElement(label)
+          await sleep(layer, 180)
+          continue
+        }
+        const icon = row.querySelector<SVGElement>('.icon-container svg') || row.querySelector<SVGElement>('svg')
+        if (!icon) throw new Error('option_not_found')
+        await clickElement(icon)
+        selected = true
+        break
+      }
+      if (!selected) throw new Error('option_not_found')
     }
     const confirm = layer.querySelector<HTMLElement>('.area-footer-button .phoenix-button__wraper--primary')
     if (!confirm) throw new Error('area_confirm_not_found')
     await clickElement(confirm)
     await waitLayerClosed(layer, trigger)
-    return sameValue(binding, target)
+    const verified = segments.length ? areaValueMatches(readBeisenField(binding), value) : !clean(readBeisenField(binding))
+    return verified
       ? { status: 'filled', reason: 'area_readback_matched', verified: true }
       : { status: 'failed', reason: 'area_readback_mismatch', verified: false }
   } catch (error) {
-    if (trigger) await discardLayer(layer, trigger)
-    return beisenActionResultFromError(error, layer)
-  }
-}
-
-/** 日期字段复用 phoenix-select 外壳；可编辑的 phoenix-calendar-input 接受 YYYY-MM-DD。 */
-export async function setBeisenDay(binding: BeisenFieldBinding, value: string): Promise<BeisenActionResult> {
-  let layer: HTMLElement | undefined
-  let trigger: HTMLElement | undefined
-  try {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('invalid_day_value')
-    trigger = binding.item.querySelector<HTMLElement>('input.phoenix-select__input') || binding.element
-    layer = await openLayer(trigger, '.phoenix-date-picker')
-    const input = await waitFor(() => {
-      const candidate = layer!.querySelector<HTMLInputElement>('.phoenix-calendar-input')
-      return candidate && candidate.getBoundingClientRect().height > 0 ? candidate : undefined
-    }, layer, 1200)
-    if (!input) throw new Error('day_input_not_found')
-    setNativeValue(input, value)
-    pressEnter(input)
-    await waitLayerClosed(layer, trigger)
-    return sameValue(binding, value)
-      ? { status: 'filled', reason: 'day_readback_matched', verified: true }
-      : { status: 'failed', reason: 'day_readback_mismatch', verified: false }
-  } catch (error) {
-    if (trigger) await discardLayer(layer, trigger)
-    return beisenActionResultFromError(error, layer)
+    const residual = await cleanupLayer(trigger, layer)
+    return beisenActionResultFromError(error, residual)
   }
 }
 
@@ -525,18 +544,43 @@ async function ensureYearVisible(layer: HTMLElement, year: string): Promise<HTML
   throw new Error('year_not_found')
 }
 
-/** 年月字段使用 month panel：年面板选年，月面板选月，回读为 YYYY-MM。 */
-export async function setBeisenMonth(binding: BeisenFieldBinding, value: string): Promise<BeisenActionResult> {
+/** 日期执行器先打开控件再按真实日历面板分流，避免把日选择器误当日月控件并遗留弹层。 */
+export async function setBeisenDate(
+  binding: BeisenFieldBinding,
+  value: string,
+  expected?: 'day' | 'month',
+): Promise<BeisenActionResult> {
   let layer: HTMLElement | undefined
   let trigger: HTMLElement | undefined
-  const match = value.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/)
   try {
+    const triggerElement = binding.item.querySelector<HTMLElement>('input.phoenix-select__input') || binding.element
+    trigger = triggerElement
+    layer = await openLayer(triggerElement, '.phoenix-calendar')
+    const actual = layer.querySelector('.phoenix-calendar-month-calendar')
+      ? 'month'
+      : layer.querySelector('.phoenix-calendar-date-panel, .phoenix-calendar-input')
+        ? 'day'
+        : undefined
+    if (!actual) throw new Error('date_panel_unknown')
+    if (expected && expected !== actual) throw new Error(`date_type_mismatch:${expected}_to_${actual}`)
+    if (actual === 'day') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('invalid_day_value')
+      const input = await waitFor(() => {
+        const candidate = layer!.querySelector<HTMLInputElement>('.phoenix-calendar-input')
+        return candidate && candidate.getBoundingClientRect().height > 0 ? candidate : undefined
+      }, layer, 1200)
+      if (!input) throw new Error('day_input_not_found')
+      setNativeValue(input, value)
+      pressEnter(input)
+      await waitLayerClosed(layer, trigger)
+      return sameValue(binding, value)
+        ? { status: 'filled', reason: 'day_readback_matched', verified: true }
+        : { status: 'failed', reason: 'day_readback_mismatch', verified: false }
+    }
+    const match = value.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/)
     if (!match) throw new Error('invalid_month_value')
     const year = match[1]
     const month = String(Number(match[2]))
-    const triggerElement = binding.item.querySelector<HTMLElement>('input.phoenix-select__input') || binding.element
-    trigger = triggerElement
-    layer = await openLayer(triggerElement, '.phoenix-calendar-month-calendar')
     const yearSelect = await waitFor(() => {
       const candidate = layer!.querySelector<HTMLElement>('.phoenix-calendar-month-panel-year-select')
       return candidate && candidate.getBoundingClientRect().height > 0 ? candidate : undefined
@@ -564,9 +608,19 @@ export async function setBeisenMonth(binding: BeisenFieldBinding, value: string)
       ? { status: 'filled', reason: 'month_readback_matched', verified: true }
       : { status: 'failed', reason: 'month_readback_mismatch', verified: false }
   } catch (error) {
-    if (trigger) await discardLayer(layer, trigger)
-    return beisenActionResultFromError(error, layer)
+    const residual = await cleanupLayer(trigger, layer)
+    return beisenActionResultFromError(error, residual)
   }
+}
+
+/** 保留既有单日入口，委托给按真实面板分流的执行器。 */
+export async function setBeisenDay(binding: BeisenFieldBinding, value: string): Promise<BeisenActionResult> {
+  return setBeisenDate(binding, value, 'day')
+}
+
+/** 保留既有一月入口，委托给按真实面板分流的执行器。 */
+export async function setBeisenMonth(binding: BeisenFieldBinding, value: string): Promise<BeisenActionResult> {
+  return setBeisenDate(binding, value, 'month')
 }
 
 /** 学校名称使用远端学校字典；逐字符触发输入，再只接受完整同名候选项。 */
@@ -616,9 +670,9 @@ export async function chooseBeisenAutocomplete(binding: BeisenFieldBinding, valu
     await discardLayer(layer, input)
     throw new Error(layer ? 'option_not_found' : 'suggestions_unavailable')
   } catch (error) {
-    if (trigger) await discardLayer(layer, trigger)
-    if (layer && visible(layer) && layer.isConnected) return { status: 'blocked', reason: 'popup_not_closed', verified: false }
-    return beisenActionResultFromError(error, layer)
+    const residual = await cleanupLayer(trigger, layer)
+    if (residual) return { status: 'blocked', reason: 'popup_not_closed', verified: false }
+    return beisenActionResultFromError(error)
   }
 }
 
@@ -650,6 +704,7 @@ export function beisenValueMatches(binding: BeisenFieldBinding, value: FieldValu
     return arraysEqual(actual, value)
   }
   if (typeof value === 'boolean') return false
+  if (binding.field.controlType === 'area') return areaValueMatches(readBeisenField(binding), String(value))
   if (['text', 'textarea', 'autocomplete'].includes(binding.field.controlType)) {
     const actual = readBeisenField(binding)
     if (binding.field.controlType === 'textarea') return sameConfirmedLines(actual, String(value))
@@ -708,9 +763,8 @@ export async function fillBeisenField(binding: BeisenFieldBinding, value: FieldV
     case 'autocomplete':
       return chooseBeisenAutocomplete(binding, value)
     case 'day':
-      return setBeisenDay(binding, value)
     case 'month':
-      return setBeisenMonth(binding, value)
+      return setBeisenDate(binding, value)
     case 'multi_select':
       return chooseBeisenMultiSelect(binding, [value])
     case 'file':

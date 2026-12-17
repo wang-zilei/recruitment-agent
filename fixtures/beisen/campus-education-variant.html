@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>北森校招教育模板变体脱敏 Fixture</title>
+  <style>
+    body { font: 14px/1.5 sans-serif; margin: 24px; }
+    .form-root { max-width: 1120px; }
+    section { border-bottom: 1px solid #ddd; padding: 14px 0; }
+    .form-item { display: flex; gap: 12px; margin: 8px 0; }
+    .form-item__title { width: 230px; flex: 0 0 230px; }
+    .form-item__control { min-width: 340px; }
+    .form-item__required { color: #c00; margin-right: 4px; }
+    .form-item__error { color: #c00; margin-top: 4px; }
+    .phoenix-input__input, .phoenix-textarea__realTextarea { width: 320px; min-height: 28px; display: block; }
+    .phoenix-textarea__realTextarea { min-height: 70px; }
+    .phoenix-select { position: relative; width: 320px; min-height: 32px; border: 1px solid #aaa; padding: 2px 6px; box-sizing: border-box; }
+    .phoenix-select__content { list-style: none; margin: 0; padding: 0; min-height: 24px; }
+    .phoenix-select__input { width: 290px; min-height: 24px; border: 0; outline: none; }
+    .phoenix-select__placeHolder { color: #888; }
+    .phoenix-select__placeHolder--show { display: block; }
+    .phoenix-select__switchArrow, .phoenix-select__switchArrow svg { width: 16px; height: 16px; display: inline-block; }
+    .phoenix-radio-group { display: flex; gap: 18px; min-height: 28px; }
+    .phoenix-radio { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .phoenix-radio__circle-wrapper { width: 14px; height: 14px; border: 1px solid #666; border-radius: 50%; display: inline-block; position: relative; }
+    .phoenix-radio--checked .phoenix-radio__circle-wrapper { border-color: #08f; }
+    .phoenix-radio--checked .phoenix-radio__circle-wrapper::after { content: ''; position: absolute; inset: 3px; background: #08f; border-radius: 50%; }
+    .file-uploader__wrapper { min-height: 30px; }
+    .mobile-type-button { display: inline-block; border: 1px solid #aaa; padding: 3px 8px; margin-right: 4px; }
+    .common-unmodeled-layer__layerContent { position: fixed; z-index: 100; background: #fff; border: 1px solid #999; padding: 10px; min-width: 280px; max-width: 600px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+    .phoenix-selectList { min-width: 280px; }
+    .phoenix-selectList__searchWrapper input { width: 260px; min-height: 26px; margin-bottom: 8px; }
+    .phoenix-selectList__listItem, .list-item-container { padding: 6px 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .phoenix-selectList__listItem:hover, .list-item-container:hover { background: #eef6ff; }
+    .phoenix-selectList__listItem { display: block; }
+    .constant-main-selector-container { width: 560px; min-height: 260px; }
+    .constant-main-selector-container .content-search input { width: 260px; min-height: 26px; margin-bottom: 8px; }
+    .constant-main-selector-container .list-item-container svg { width: 14px; height: 14px; display: inline-block; border: 1px solid #777; border-radius: 50%; }
+    .selector-footer-button, .area-footer-button { margin-top: 10px; display: flex; gap: 8px; }
+    .phoenix-button__wraper { border: 1px solid #aaa; padding: 4px 10px; cursor: pointer; display: inline-block; }
+    .phoenix-button__wraper--primary { background: #08f; color: #fff; border-color: #08f; }
+    .area-selector-container { width: 580px; min-height: 300px; display: grid; grid-template-columns: 1fr 220px; gap: 10px; }
+    .area-search-input input { width: 280px; min-height: 26px; }
+    .area-data-container { max-height: 220px; overflow: auto; border: 1px solid #eee; }
+    .area-item-container { padding: 5px 6px; cursor: pointer; }
+    .area-item-name { display: flex; align-items: center; gap: 8px; }
+    .area-item-name .icon-container svg, .area-icon-right { width: 14px; height: 14px; display: inline-block; }
+    .area-item-name .area-icon-right { width: 10px; height: 10px; margin-left: auto; }
+    .area-text-label { flex: 1; }
+    .select-data-header { font-weight: 600; }
+    .phoenix-date-picker { width: 300px; min-height: 100px; }
+    .phoenix-calendar { width: 280px; min-height: 80px; }
+    .phoenix-calendar-input-wrap input { width: 240px; min-height: 26px; margin-top: 8px; }
+    .phoenix-calendar-month-panel-year-select, .phoenix-calendar-year-panel-year, .phoenix-calendar-month-panel-month, .phoenix-calendar-year-panel-prev-decade-btn, .phoenix-calendar-year-panel-next-decade-btn { display: inline-block; padding: 4px 6px; cursor: pointer; }
+    .phoenix-calendar-year-panel, .phoenix-calendar-month-panel { min-height: 60px; }
+    .phoenix-calendar-year-panel-cell, .phoenix-calendar-month-panel-cell { display: inline-block; min-width: 56px; }
+  </style>
+</head>
+<body>
+  <div class="form-root" id="fixture-form-root"></div>
+  <script>
+    const root = document.querySelector('#fixture-form-root')
+    const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim()
+    const selectOptions = {
+      '最高学历': ['小学', '初中', '高中', '中技（中专/技校/职高）', '高技', '大专', '本科', '硕士研究生', 'MBA', '博士研究生'],
+      '政治面貌': ['群众', '中共党员', '中共预备党员', '入党积极分子', '共青团员', '民革党员', '民盟盟员', '民建会员', '民进会员', '农工党党员'],
+      '学习形式': ['全国普通高等院校全日制', '统招专升本', '海外留学生', '全国普通高等院校非全日制', '非统招专升本', '成人高等教育', '网络教育', '自学考试', '开放教育', '义务教育'],
+      '学历': ['小学', '初中', '高中', '中技（中专/技校/职高）', '高技', '大专', '本科', '硕士研究生', 'MBA', '博士研究生'],
+      '专业排名': ['前5%', '前10%', '前20%', '前30%', '前50%', '其他'],
+    }
+    const nations = ['汉族', '回族', '畲族', '塔塔尔族', '阿昌族', '哈萨克族', '土家族', '景颇族', '哈尼族', '土族']
+    const schools = ['测试大学', '示例大学', '样例大学', '示例理工大学', '测试科技大学']
+    const areaTree = {
+      '江苏省': { '南京市': ['鼓楼区', '玄武区'], '苏州市': ['姑苏区'] },
+      '浙江省': { '杭州市': ['西湖区'], '宁波市': ['海曙区'] },
+      '广东省': { '广州市': ['天河区'], '深圳市': ['南山区'] },
+    }
+    const audit = window.BeisenCampusFixtureAudit = { added: 0, errors: 0 }
+    let activePopup = null
+
+    function el(tag, className = '', text = '') {
+      const node = document.createElement(tag)
+      if (className) node.className = className
+      if (text) node.textContent = text
+      return node
+    }
+
+    function selectShell(label, options = {}) {
+      const shell = el('div', 'phoenix-select')
+      shell.dataset.kind = options.kind || 'select'
+      const placeholder = el('div', 'phoenix-select__placeHolder phoenix-select__placeHolder--show', '请选择')
+      const content = el('ul', 'phoenix-select__content')
+      const item = el('li')
+      const input = el('input', 'phoenix-select__input')
+      input.placeholder = ''
+      item.append(input)
+      content.append(item)
+      shell.append(placeholder, content)
+      const arrow = el('div', 'phoenix-select__switchArrow')
+      if (options.date) {
+        arrow.innerHTML = '<svg viewBox="0 0 18 18"><defs><path id="fixture_date_time_picker"></path></defs><use href="#fixture_date_time_picker"></use></svg>'
+      } else {
+        arrow.textContent = '▾'
+      }
+      shell.append(arrow)
+      if (options.value) setSelectValue(shell, options.value)
+      return shell
+    }
+
+    function radioGroup(options) {
+      const group = el('div', 'phoenix-radio-group')
+      for (const option of options) {
+        const item = el('div', 'phoenix-radio-group__radioItem')
+        const radio = el('div', 'phoenix-radio')
+        const wrapper = el('div', 'phoenix-radio__wrapper')
+        const circle = el('div', 'phoenix-radio__circle-wrapper')
+        const text = el('span', 'phoenix-radio__radio-text', option)
+        wrapper.append(circle, text)
+        radio.append(wrapper)
+        item.append(radio)
+        group.append(item)
+      }
+      return group
+    }
+
+    function field(label, options = {}) {
+      const item = el('div', 'form-item form-item--phoenix')
+      const title = el('div', 'form-item__title')
+      if (options.required) title.append(el('a', 'form-item__required', '*'))
+      title.append(el('label', 'form-item__text', label))
+      const control = el('div', 'form-item__control')
+      if (options.kind === 'radio') {
+        control.append(radioGroup(options.options || []))
+      } else if (options.kind === 'textarea') {
+        const wrap = el('div', 'phoenix-textarea')
+        const input = el('textarea', 'phoenix-textarea__realTextarea')
+        input.placeholder = '请输入'
+        wrap.append(input)
+        control.append(wrap)
+      } else if (options.kind === 'select' || options.kind === 'area' || options.kind === 'dictionary' || options.kind === 'date') {
+        control.append(selectShell(label, { kind: options.kind, date: options.kind === 'date', value: options.value }))
+      } else if (options.kind === 'autocomplete') {
+        const wrap = el('div', 'phoenix-auto-complete-container')
+        const inputWrap = el('div', 'phoenix-input')
+        const input = el('input', 'phoenix-input__input')
+        input.placeholder = '请输入'
+        inputWrap.append(input)
+        wrap.append(inputWrap)
+        control.append(wrap)
+      } else if (options.kind === 'file') {
+        const wrap = el('div', 'file-uploader__wrapper')
+        const input = el('input')
+        input.type = 'file'
+        wrap.append(input)
+        control.append(wrap)
+      } else {
+        if (options.kind === 'phone') control.append(el('div', 'mobile-type-button', '中国大陆'))
+        const wrap = el('div', 'phoenix-input')
+        const input = el('input', 'phoenix-input__input')
+        input.type = 'text'
+        input.placeholder = options.placeholder || '请输入'
+        if (options.value) input.value = options.value
+        wrap.append(input)
+        control.append(wrap)
+      }
+      item.append(title, control)
+      return item
+    }
+
+    function section(title, fields, options = {}) {
+      const node = el('section')
+      node.append(el('div', '', title))
+      const standard = el('div', 'ux-standard-form')
+      const form = el('div', 'form')
+      form.id = `fixture_${options.key || 'section'}_form`
+      for (const item of fields) form.append(item)
+      standard.append(form)
+      node.append(standard)
+      if (options.addButton) {
+        const button = el('div', '', '添加教育经历')
+        button.id = 'fixture_education_addButton'
+        node.append(button)
+      }
+      return node
+    }
+
+    const personalFields = [
+      field('姓名', { required: true }),
+      field('性别', { required: true, kind: 'radio', options: ['男', '女', '保密'] }),
+      field('出生日期', { required: true, kind: 'date' }),
+      field('籍贯', { required: true, kind: 'area' }),
+      field('民族', { required: true, kind: 'dictionary' }),
+      field('海外留学经历', { required: true, kind: 'radio', options: ['有', '无'] }),
+      field('最高学历', { required: true, kind: 'select' }),
+      field('外语语种', { required: true }),
+      field('外语等级水平', { required: true }),
+      field('英语等级成绩', { required: true }),
+      field('政治面貌', { required: true, kind: 'select' }),
+      field('手机号码', { required: true, kind: 'phone', value: '13900000000', placeholder: '请输入11位手机号' }),
+      field('邮箱', { required: true }),
+      field('通讯地址', { required: true }),
+      field('证件照', { required: true, kind: 'file' }),
+      field('是否接受调剂', { required: true, kind: 'radio', options: ['是', '否'] }),
+      field('意向工作地点（精确到省）', { required: true }),
+      field('是否接受海外调派', { required: true, kind: 'radio', options: ['是', '否'] }),
+      field('毕业时间', { required: true, kind: 'date' }),
+      field('学习形式', { required: true, kind: 'select' }),
+      field('是否挂科，并说明', { required: true }),
+      field('籍贯（户口所在地）'),
+    ]
+    const educationFields = [
+      field('学历', { required: true, kind: 'select' }),
+      field('开始时间', { required: true, kind: 'date' }),
+      field('结束时间', { required: true, kind: 'date' }),
+      field('学校名称', { required: true, kind: 'autocomplete' }),
+      field('专业名称', { required: true }),
+      field('成绩(GPA)', { required: true }),
+      field('专业排名', { required: true, kind: 'select' }),
+      field('专业课程', { kind: 'textarea' }),
+    ]
+    root.append(
+      section('个人信息', personalFields, { key: 'basic' }),
+      section('教育经历', educationFields, { key: 'education', addButton: true }),
+      section('简历附件', [field('简历附件（重要：请上传简历附件）', { required: true, kind: 'file' })], { key: 'resume_attachment' }),
+      section('附加问题', [field('请仔细阅读岗位介绍，列出本人与岗位相关的课程、或实习实践经历、或科研经历等其中一项即可（字数不限）', { required: true, kind: 'textarea' })], { key: 'questions' }),
+    )
+
+    function setSelectValue(shell, value) {
+      const content = shell.querySelector('.phoenix-select__content')
+      const placeholder = shell.querySelector('.phoenix-select__placeHolder')
+      const input = shell.querySelector('input.phoenix-select__input')
+      content.setAttribute('label', value)
+      if (input) input.value = value
+      if (placeholder) {
+        placeholder.textContent = value || '请选择'
+        placeholder.classList.toggle('phoenix-select__placeHolder--show', !value)
+      }
+    }
+
+    function clearSelectValue(shell) {
+      const content = shell.querySelector('.phoenix-select__content')
+      content.removeAttribute('label')
+      content.removeAttribute('title')
+      const placeholder = shell.querySelector('.phoenix-select__placeHolder')
+      const input = shell.querySelector('input.phoenix-select__input')
+      if (input) input.value = ''
+      if (placeholder) {
+        placeholder.textContent = '请选择'
+        placeholder.classList.add('phoenix-select__placeHolder--show')
+      }
+    }
+
+    function closePopup() {
+      if (activePopup?.wrapper?.isConnected) activePopup.wrapper.remove()
+      activePopup = null
+    }
+
+    function openPopup(trigger, content, kind, context = {}) {
+      closePopup()
+      const wrapper = el('div', 'common-unmodeled-layer')
+      const layer = el('div', 'common-unmodeled-layer__layerContent')
+      layer.append(content)
+      wrapper.append(layer)
+      document.body.append(wrapper)
+      const rect = trigger.getBoundingClientRect()
+      const box = layer.getBoundingClientRect()
+      const left = Math.max(8, Math.min(window.innerWidth - box.width - 8, rect.left))
+      const top = rect.bottom + box.height + 12 <= window.innerHeight
+        ? rect.bottom + 4
+        : Math.max(8, rect.top - box.height - 4)
+      layer.style.left = `${left}px`
+      layer.style.top = `${top}px`
+      activePopup = { wrapper, layer, content, trigger, kind, ...context }
+      return layer
+    }
+
+    function renderSelectItems(layer, item, query = '') {
+      const label = clean(item.querySelector('.form-item__text')?.textContent)
+      const list = layer.querySelector('.phoenix-selectList__list')
+      list.replaceChildren()
+      const values = (selectOptions[label] || []).filter(value => !query || value.includes(query))
+      for (const value of values) {
+        const option = el('div', 'phoenix-selectList__listItem', value)
+        option.dataset.value = value
+        list.append(option)
+      }
+    }
+
+    function openSelect(trigger, item) {
+      const shell = item.querySelector('.phoenix-select')
+      const kind = shell.dataset.kind
+      if (kind === 'area') return openArea(trigger, item)
+      if (kind === 'dictionary') return openDictionary(trigger, item)
+      if (kind === 'date') return openDate(trigger, item)
+      const layer = el('div', 'phoenix-selectList phoenix-selectList--search')
+      const searchWrap = el('div', 'phoenix-selectList__searchWrapper')
+      const search = el('input')
+      search.placeholder = '搜索'
+      searchWrap.append(search)
+      const list = el('div', 'phoenix-selectList__list')
+      layer.append(searchWrap, list)
+      openPopup(trigger, layer, 'select', { item, shell })
+      renderSelectItems(layer, item)
+    }
+
+    function openDictionary(trigger, item) {
+      const layer = el('div', 'constant-main-selector-container')
+      const searchWrap = el('div', 'content-search')
+      const search = el('input')
+      search.placeholder = '搜索'
+      searchWrap.append(search)
+      const list = el('div', 'constant-list')
+      const render = (query = '') => {
+        list.replaceChildren()
+        for (const value of nations.filter(name => !query || name.includes(query))) {
+          const row = el('div', 'list-item-container')
+          const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          icon.dataset.value = value
+          row.append(icon, el('span', '', value))
+          list.append(row)
+        }
+      }
+      render()
+      const footer = el('div', 'selector-footer-button')
+      const confirm = el('div', 'phoenix-button__wraper phoenix-button__wraper--primary')
+      confirm.append(el('div', 'phoenix-button__content', '确定'))
+      footer.append(confirm)
+      layer.append(searchWrap, list, footer)
+      openPopup(trigger, layer, 'dictionary', { item, shell: item.querySelector('.phoenix-select'), render, selected: '' })
+    }
+
+    function areaChildren(path) {
+      let node = areaTree
+      for (const part of path) {
+        node = node?.[part]
+        if (!node) return undefined
+      }
+      return node
+    }
+
+    function renderAreaRows(layer, path = []) {
+      const data = path.length ? areaChildren(path) : areaTree
+      const container = layer.querySelector('.area-data-container')
+      container.replaceChildren()
+      if (!data) return
+      if (Array.isArray(data)) {
+        for (const name of data) {
+          const row = el('div', 'area-item-container')
+          row.dataset.path = [...path, name].join('/')
+          const line = el('div', 'area-item-name')
+          const iconText = el('span', 'icon-container visible')
+          iconText.innerHTML = '<svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor"></circle></svg>'
+          line.append(iconText, el('span', 'area-text-label', name))
+          row.append(line)
+          container.append(row)
+        }
+        return
+      }
+      for (const name of Object.keys(data)) {
+        const row = el('div', 'area-item-container')
+        row.dataset.path = [...path, name].join('/')
+        const line = el('div', 'area-item-name')
+        const iconText = el('span', 'icon-container visible')
+        iconText.innerHTML = '<svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor"></circle></svg>'
+        const label = el('span', 'area-text-label', name)
+        line.append(iconText, label)
+        const hasChildren = Array.isArray(data[name]) ? data[name].length > 0 : !!data[name] && Object.keys(data[name]).length > 0
+        if (hasChildren) line.append(el('svg', 'area-icon-right visible', '›'))
+        row.append(line)
+        container.append(row)
+      }
+    }
+
+    function openArea(trigger, item) {
+      const layer = el('div', 'area-selector-container')
+      const searchWrap = el('div', 'area-search-input')
+      const search = el('input')
+      search.placeholder = '搜索'
+      searchWrap.append(search)
+      const data = el('div', 'area-data-container')
+      const right = el('div')
+      const header = el('div', 'select-data-header', '已选地区0/1清空已选')
+      const selected = el('div', 'select-data-container')
+      const footer = el('div', 'area-footer-button')
+      const cancel = el('div', 'phoenix-button__wraper phoenix-button__wraper--normal')
+      cancel.append(el('div', 'phoenix-button__content', '取消'))
+      const confirm = el('div', 'phoenix-button__wraper phoenix-button__wraper--primary')
+      confirm.append(el('div', 'phoenix-button__content', '确定'))
+      footer.append(cancel, confirm)
+      right.append(header, selected, footer)
+      layer.append(searchWrap, data, right)
+      openPopup(trigger, layer, 'area', { item, shell: item.querySelector('.phoenix-select'), selected: '' })
+      renderAreaRows(layer, [])
+    }
+
+    function openDate(trigger, item) {
+      const label = clean(item.querySelector('.form-item__text')?.textContent)
+      const day = label === '出生日期' || label === '毕业时间'
+      const shell = item.querySelector('.phoenix-select')
+      const picker = el('div', 'phoenix-date-picker')
+      const calendar = el('div', day ? 'phoenix-calendar' : 'phoenix-calendar phoenix-calendar-month-calendar')
+      if (day) {
+        calendar.append(el('div', 'phoenix-calendar-date-panel', '选择日期'))
+        const wrap = el('div', 'phoenix-calendar-input-wrap')
+        const input = el('input', 'phoenix-calendar-input')
+        input.placeholder = '请输入'
+        wrap.append(input)
+        calendar.append(wrap)
+      } else {
+        const host = el('div', 'month-panel-host')
+        host.append(el('div', 'phoenix-calendar-month-panel-year-select', '2026年'))
+        calendar.append(host)
+      }
+      picker.append(calendar)
+      openPopup(trigger, picker, day ? 'date-day' : 'date-month', { item, shell, decadeStart: 2020, selectedYear: 2026 })
+    }
+
+    function renderYearPanel(host, start) {
+      const panel = el('div', 'phoenix-calendar-year-panel')
+      const head = el('div', 'phoenix-calendar-year-panel-header')
+      const prev = el('span', 'phoenix-calendar-year-panel-prev-decade-btn', '‹')
+      const range = el('span', 'phoenix-calendar-year-panel-decade-select', `${start}-${start + 9}`)
+      const next = el('span', 'phoenix-calendar-year-panel-next-decade-btn', '›')
+      head.append(prev, range, next)
+      const body = el('div', 'phoenix-calendar-year-panel-body')
+      for (let year = start; year < start + 10; year++) {
+        const cell = el('div', 'phoenix-calendar-year-panel-cell')
+        cell.append(el('span', 'phoenix-calendar-year-panel-year', String(year)))
+        body.append(cell)
+      }
+      panel.append(head, body)
+      host.replaceChildren(panel)
+    }
+
+    function renderMonthPanel(host, year) {
+      const panel = el('div', 'phoenix-calendar-month-panel')
+      const head = el('div', 'phoenix-calendar-month-panel-header')
+      head.append(el('span', 'phoenix-calendar-month-panel-year-select', `${year}年`))
+      const body = el('div', 'phoenix-calendar-month-panel-body')
+      for (let month = 1; month <= 12; month++) {
+        const cell = el('span', 'phoenix-calendar-month-panel-cell')
+        cell.append(el('span', 'phoenix-calendar-month-panel-month', `${month}月`))
+        body.append(cell)
+      }
+      panel.append(head, body)
+      host.replaceChildren(panel)
+    }
+
+    function autocompleteList(input, values) {
+      const existing = activePopup?.kind === 'autocomplete' ? activePopup.content : undefined
+      const layer = existing || el('div', 'phoenix-selectList')
+      const list = layer.querySelector('.phoenix-selectList__list') || el('div', 'phoenix-selectList__list')
+      list.replaceChildren()
+      for (const value of values) {
+        const option = el('div', 'phoenix-selectList__listItem', value)
+        option.dataset.value = value
+        list.append(option)
+      }
+      if (!existing) {
+        layer.append(list)
+        openPopup(input, layer, 'autocomplete')
+      }
+    }
+
+    function setError(item, message) {
+      let node = item.querySelector('.form-item__error')
+      if (!message) {
+        node?.remove()
+        item.querySelector('.phoenix-input--statusError')?.classList.remove('phoenix-input--statusError')
+        return
+      }
+      if (!node) {
+        node = el('div', 'form-item__error')
+        item.querySelector('.form-item__control')?.append(node)
+      }
+      node.textContent = message
+      const input = item.querySelector('input.phoenix-input__input')
+      input?.classList.add('phoenix-input--statusError')
+      audit.errors += 1
+    }
+
+    document.addEventListener('mousedown', event => {
+      if (!activePopup) return
+      if (activePopup.wrapper.contains(event.target) || activePopup.trigger.contains(event.target)) return
+      closePopup()
+    })
+
+    document.addEventListener('input', event => {
+      const target = event.target
+      if (!(target instanceof HTMLInputElement)) return
+      if (target.closest('.phoenix-selectList__searchWrapper')) {
+        if (activePopup?.kind === 'select') renderSelectItems(activePopup.content, activePopup.item, target.value)
+        return
+      }
+      if (target.closest('.phoenix-auto-complete-container')) {
+        const query = target.value.trim()
+        if (!query) return closePopup()
+        autocompleteList(target, schools.filter(name => name.includes(query)))
+      }
+    })
+
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || !activePopup || activePopup.kind !== 'date-day') return
+      const target = event.target
+      if (!(target instanceof HTMLInputElement) || !target.matches('.phoenix-calendar-input')) return
+      const value = target.value.trim()
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return
+      setSelectValue(activePopup.shell, value)
+      closePopup()
+    })
+
+    document.addEventListener('focusout', event => {
+      const target = event.target
+      if (!(target instanceof HTMLElement)) return
+      if (!target.matches('input.phoenix-input__input, textarea.phoenix-textarea__realTextarea')) return
+      const item = target.closest('.form-item--phoenix')
+      if (!item) return
+      const required = !!item.querySelector('.form-item__required')
+      setError(item, required && !clean(target.value) ? '必填' : '')
+    })
+
+    document.addEventListener('click', event => {
+      const target = event.target instanceof Element ? event.target : null
+      if (!target) return
+
+      const addButton = target.closest('[id$="_addButton"]')
+      if (addButton) {
+        const sectionNode = addButton.closest('section')
+        const form = sectionNode?.querySelector('.ux-standard-form > .form')
+        if (!form) return
+        const clone = form.cloneNode(true)
+        for (const shell of clone.querySelectorAll('.phoenix-select')) clearSelectValue(shell)
+        for (const input of clone.querySelectorAll('input.phoenix-input__input, textarea')) input.value = ''
+        for (const radio of clone.querySelectorAll('.phoenix-radio--checked')) radio.classList.remove('phoenix-radio--checked')
+        for (const error of clone.querySelectorAll('.form-item__error')) error.remove()
+        form.parentElement.append(clone)
+        audit.added += 1
+        return
+      }
+
+      const radio = target.closest('.phoenix-radio')
+      if (radio) {
+        const group = radio.closest('.phoenix-radio-group')
+        for (const candidate of group?.querySelectorAll('.phoenix-radio') || []) candidate.classList.remove('phoenix-radio--checked')
+        radio.classList.add('phoenix-radio--checked')
+        return
+      }
+
+      if (activePopup?.kind === 'select' && target.closest('.phoenix-selectList__listItem')) {
+        const option = target.closest('.phoenix-selectList__listItem')
+        setSelectValue(activePopup.shell, option.dataset.value || clean(option.textContent))
+        closePopup()
+        return
+      }
+      if (activePopup?.kind === 'autocomplete' && target.closest('.phoenix-selectList__listItem')) {
+        const option = target.closest('.phoenix-selectList__listItem')
+        const input = activePopup.trigger
+        input.value = option.dataset.value || clean(option.textContent)
+        input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+        closePopup()
+        return
+      }
+
+      const areaLabel = target.closest('.area-text-label')
+      if (activePopup?.kind === 'area' && areaLabel) {
+        const row = areaLabel.closest('.area-item-container')
+        const path = row?.dataset.path?.split('/') || []
+        const children = areaChildren(path)
+        if (children) renderAreaRows(activePopup.content, path)
+        return
+      }
+      if (activePopup?.kind === 'area' && target.closest('.area-item-container .icon-container svg')) {
+        const row = target.closest('.area-item-container')
+        const path = row?.dataset.path?.split('/') || []
+        const name = path[path.length - 1] || ''
+        activePopup.selected = name
+        activePopup.content.querySelector('.select-data-header').textContent = '已选地区1/1清空已选'
+        activePopup.content.querySelector('.select-data-container').textContent = name
+        return
+      }
+      if (activePopup?.kind === 'area' && target.closest('.area-footer-button .phoenix-button__wraper--primary')) {
+        if (!activePopup.selected) return
+        setSelectValue(activePopup.shell, activePopup.selected)
+        closePopup()
+        return
+      }
+
+      if (activePopup?.kind === 'dictionary' && target.closest('.list-item-container svg')) {
+        const row = target.closest('.list-item-container')
+        activePopup.selected = clean(row?.textContent)
+        for (const candidate of activePopup.content.querySelectorAll('.list-item-container')) candidate.style.background = ''
+        if (row) row.style.background = '#dbeafe'
+        return
+      }
+      if (activePopup?.kind === 'dictionary' && target.closest('.selector-footer-button .phoenix-button__wraper--primary')) {
+        if (!activePopup.selected) return
+        setSelectValue(activePopup.shell, activePopup.selected)
+        closePopup()
+        return
+      }
+
+      if (activePopup?.kind === 'date-month' && target.closest('.phoenix-calendar-month-panel-year-select')) {
+        const host = activePopup.content.querySelector('.month-panel-host')
+        if (host) renderYearPanel(host, activePopup.decadeStart)
+        return
+      }
+      if (activePopup?.kind === 'date-month' && target.closest('.phoenix-calendar-year-panel-prev-decade-btn')) {
+        activePopup.decadeStart -= 10
+        const host = activePopup.content.querySelector('.month-panel-host')
+        if (host) renderYearPanel(host, activePopup.decadeStart)
+        return
+      }
+      if (activePopup?.kind === 'date-month' && target.closest('.phoenix-calendar-year-panel-next-decade-btn')) {
+        activePopup.decadeStart += 10
+        const host = activePopup.content.querySelector('.month-panel-host')
+        if (host) renderYearPanel(host, activePopup.decadeStart)
+        return
+      }
+      if (activePopup?.kind === 'date-month' && target.closest('.phoenix-calendar-year-panel-year')) {
+        const year = Number(clean(target.closest('.phoenix-calendar-year-panel-year')?.textContent))
+        activePopup.selectedYear = year
+        const host = activePopup.content.querySelector('.month-panel-host')
+        if (host) renderMonthPanel(host, year)
+        return
+      }
+      if (activePopup?.kind === 'date-month' && target.closest('.phoenix-calendar-month-panel-month')) {
+        const month = Number(clean(target.closest('.phoenix-calendar-month-panel-month')?.textContent).replace('月', ''))
+        const value = `${activePopup.selectedYear}-${String(month).padStart(2, '0')}`
+        setSelectValue(activePopup.shell, value)
+        closePopup()
+        return
+      }
+
+      const trigger = target.closest('.phoenix-select__input')
+      if (trigger && !trigger.closest('.common-unmodeled-layer__layerContent')) {
+        const item = trigger.closest('.form-item--phoenix')
+        if (item?.querySelector('.phoenix-select')) openSelect(trigger, item)
+      }
+    })
+  </script>
+</body>
+</html>

@@ -35,6 +35,7 @@ export {
   fillBeisenField,
   fillBeisenText,
   readBeisenDisplay,
+  setBeisenDate,
   setBeisenDay,
   setBeisenMonth,
   setBeisenUntilNow,
