@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Moka Sugar Design 租户表单脱敏回归夹具</title>
+  <style>
+    body { font: 13px sans-serif; margin: 24px; }
+    .apply-field-fixture { margin: 8px 0; }
+    .sd-Dropdown-dropdown-fixture { position: relative; border: 1px solid #999; width: 150px; max-height: 220px; overflow: auto; background: #fff; }
+    .sd-Menu-container-fixture { padding: 4px 6px; cursor: pointer; }
+    .required-asterisk-fixture::after { content: "*"; color: #e93130; margin-left: 3px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Synthetic structure only; no company tenant, user data, uploads, save or submit controls. -->
+  <main class="apply-form-fixture">
+    <section data-nav-id="block-educationInfo" class="apply-block-fixture">
+      <div class="blockTitle-fixture"><span>教育背景</span><button type="button" data-add="education">添加</button></div>
+      <div class="records-fixture" data-records="education">
+        <div class="apply-fields-fixture multi-fixture" data-record-index="0">
+          <div class="ctrl-fixture apply-field-fixture string_info-fixture"><div class="title-fixture">学校名称<span class="required-asterisk-fixture"></span></div><input class="sd-Input-input-fixture" placeholder="请输入就读学校"></div>
+          <div class="ctrl-fixture apply-field-fixture string_info-fixture"><div class="title-fixture">所属学院<span class="required-asterisk-fixture"></span></div><input class="sd-Input-input-fixture" placeholder="所属学院"></div>
+          <div class="ctrl-fixture apply-field-fixture select_info-fixture"><div class="title-fixture">学习类型<span class="required-asterisk-fixture"></span></div></div>
+          <div class="ctrl-fixture apply-field-fixture date_info-fixture"><div class="title-fixture">就读时间<span class="required-asterisk-fixture"></span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-nav-id="block-practiceInfo" class="apply-block-fixture">
+      <div class="blockTitle-fixture"><span>实习经历</span><button type="button" data-add="practice">添加</button></div>
+      <div class="records-fixture" data-records="practice">
+        <div class="apply-fields-fixture multi-fixture" data-record-index="0">
+          <div class="ctrl-fixture apply-field-fixture date_info-fixture"><div class="title-fixture">起止时间</div></div>
+          <div class="ctrl-fixture apply-field-fixture string_info-fixture"><div class="title-fixture">公司名称</div><input class="sd-Input-input-fixture" placeholder="公司名称"></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-nav-id="block-languageInfo" class="apply-block-fixture">
+      <div class="blockTitle-fixture"><span>语言能力</span><button type="button" data-add="language">添加</button></div>
+      <div class="records-fixture" data-records="language">
+        <div class="apply-fields-fixture multi-fixture" data-record-index="0">
+          <div class="ctrl-fixture apply-field-fixture select_info-fixture" data-field-slot="language"><div class="title-fixture">外语能力类型<span class="required-asterisk-fixture"></span></div></div>
+          <div class="ctrl-fixture apply-field-fixture select_info-fixture" data-field-slot="interview"><div class="title-fixture">是否接受外语面试<span class="required-asterisk-fixture"></span></div></div>
+          <div class="ctrl-fixture apply-field-fixture select_info-fixture linked-row-fixture" data-link="英语" hidden><div class="title-fixture">英语能力等级<span class="required-asterisk-fixture"></span></div></div>
+          <div class="ctrl-fixture apply-field-fixture select_info-fixture linked-row-fixture" data-link="日语" hidden><div class="title-fixture">日语能力等级<span class="required-asterisk-fixture"></span></div></div>
+          <div class="ctrl-fixture apply-field-fixture select_info-fixture linked-row-fixture" data-link="朝鲜语" hidden><div class="title-fixture">朝鲜语能力等级<span class="required-asterisk-fixture"></span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-nav-id="block-awardInfo" class="apply-block-fixture">
+      <div class="blockTitle-fixture"><span>获奖经历</span><button type="button" data-add="award">添加</button></div>
+      <div class="records-fixture" data-records="award">
+        <div class="apply-fields-fixture multi-fixture" data-record-index="0">
+          <div class="ctrl-fixture apply-field-fixture date_info-fixture"><div class="title-fixture">获奖时间</div></div>
+          <div class="ctrl-fixture apply-field-fixture string_info-fixture"><div class="title-fixture">奖项名称</div><input class="sd-Input-input-fixture" placeholder="奖项名称"></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-nav-id="block-54177" class="apply-block-fixture">
+      <div class="blockTitle-fixture">声明</div>
+      <div class="apply-fields-fixture">
+        <div class="ctrl-fixture apply-field-fixture confirm_info-fixture"><div class="title-fixture">隐私声明<span class="required-asterisk-fixture"></span></div><input type="checkbox" class="sd-Checkbox-input-fixture"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const years = [];
+    for (let year = new Date().getFullYear() + 5; year >= 1970; year--) years.push(String(year));
+    const months = Array.from({ length: 12 }, (_, index) => String(index + 1));
+
+    function bindDropdown(row) {
+      const input = row.querySelector('input');
+      const trigger = row.querySelector('label');
+      const menu = row.querySelector('.sd-Dropdown-dropdown-fixture');
+      const display = row.querySelector('.sd-Input-display-value-fixture');
+      const noResult = row.querySelector('.sd-Select-no-result-fixture');
+      trigger.addEventListener('click', event => {
+        event.preventDefault();
+        menu.hidden = !menu.hidden;
+      });
+      input.addEventListener('input', () => {
+        let shown = 0;
+        for (const option of menu.querySelectorAll('.sd-Menu-container-fixture')) {
+          option.hidden = !option.textContent.toLowerCase().includes(input.value.trim().toLowerCase());
+          if (!option.hidden) shown++;
+        }
+        noResult.hidden = shown > 0;
+      });
+      menu.addEventListener('click', event => {
+        const option = event.target.closest('.sd-Menu-container-fixture');
+        if (!option) return;
+        display.textContent = option.textContent.trim();
+        input.value = '';
+        input.removeAttribute('placeholder');
+        for (const item of menu.querySelectorAll('.sd-Menu-container-fixture')) item.hidden = false;
+        noResult.hidden = true;
+        menu.hidden = true;
+        row.dataset.selected = display.textContent;
+        row.dispatchEvent(new CustomEvent('moka-select', { bubbles: true, detail: { value: display.textContent } }));
+      });
+    }
+
+    function sugarSelect(label, options, placeholder = '请选择') {
+      const row = document.createElement('div');
+      row.className = 'sd-Dropdown-container-fixture';
+      row.innerHTML = `<label class="sd-Input-container-fixture sd-Select-container-fixture"><span class="sd-Input-display-value-fixture"></span><input class="sd-Input-input-fixture" placeholder="${placeholder}" autocomplete="nope"></label><div class="sd-Dropdown-dropdown-fixture" hidden><div class="sd-Select-menu-fixture"><div class="sd-Select-scrollable-fixture">${options.map(value => `<div class="sd-Menu-container-fixture"><div class="sd-Menu-content-fixture"><div class="sd-Menu-content-item-fixture"><span data-key="sugar.select.label">${value}</span></div></div></div>`).join('')}<div class="sd-Select-no-result-fixture" hidden>暂无选项</div></div></div></div>`;
+      row.querySelector('input').setAttribute('aria-label', label);
+      bindDropdown(row);
+      return row;
+    }
+
+    function dateSelects(row, options) {
+      for (const [placeholder, values] of options) row.append(sugarSelect(placeholder, values, placeholder));
+    }
+
+    function fillSlots() {
+      for (const row of document.querySelectorAll('[data-field-slot="language"]')) if (!row.querySelector('[class*="sd-Dropdown-container"]')) row.append(sugarSelect('外语能力类型', ['英语', '日语', '朝鲜语', '越南语', '其他或无']));
+      for (const row of document.querySelectorAll('[data-field-slot="interview"]')) if (!row.querySelector('[class*="sd-Dropdown-container"]')) row.append(sugarSelect('是否接受外语面试', ['是', '否']));
+      for (const row of document.querySelectorAll('.select_info-fixture')) {
+        if (row.querySelector('[class*="sd-Dropdown-container"]')) continue;
+        const title = row.querySelector('[class*="title-"]')?.textContent || '';
+        if (title.includes('学习类型')) row.append(sugarSelect('学习类型', ['全日制', '非全日制']));
+        if (title.includes('英语能力等级')) row.append(sugarSelect('英语能力等级', ['CET-4', 'CET-6', 'TEM-4', 'TEM-8', 'IELTS/TOEFL']));
+        if (title.includes('日语能力等级')) row.append(sugarSelect('日语能力等级', ['JLPT-N2', 'JLPT-N1', 'TEM-8']));
+        if (title.includes('朝鲜语能力等级')) row.append(sugarSelect('朝鲜语能力等级', ['TOPIC-3', 'TOPIC-4', 'TOPIC-5', 'TOPIC-6']));
+      }
+      for (const row of document.querySelectorAll('.date_info-fixture')) {
+        if (row.querySelector('[class*="sd-Dropdown-container"]')) continue;
+        const label = row.querySelector('.title-fixture')?.textContent || '';
+        if (label.includes('获奖时间')) dateSelects(row, [['年', years], ['月', months]]);
+        else dateSelects(row, [['年', years], ['月', months], ['年', years], ['月', months]]);
+        if (label.includes('起止时间')) {
+          const check = document.createElement('label');
+          check.innerHTML = '<input type="checkbox"> 至今';
+          row.append(check);
+        }
+      }
+    }
+
+    // Populate the first copy after all sections exist.
+    fillSlots();
+
+    document.addEventListener('moka-select', event => {
+      const record = event.target.closest('.apply-fields-fixture');
+      if (!record) return;
+      if (event.target.querySelector('input')?.getAttribute('aria-label') === '年') {
+        const month = event.target.nextElementSibling?.matches('.sd-Dropdown-container-fixture') ? event.target.nextElementSibling : null;
+        const monthDisplay = month?.querySelector('.sd-Input-display-value-fixture');
+        if (month && monthDisplay && !monthDisplay.textContent) {
+          monthDisplay.textContent = '1';
+          month.dataset.selected = '1';
+          month.querySelector('input')?.removeAttribute('placeholder');
+        }
+      }
+      const language = record.querySelector('[data-field-slot="language"] .sd-Dropdown-container-fixture')?.dataset.selected || '';
+      if (!language) return;
+      for (const linked of record.querySelectorAll('.linked-row-fixture')) linked.hidden = linked.dataset.link !== language;
+    });
+
+    document.addEventListener('click', event => {
+      const add = event.target.closest('[data-add]');
+      if (!add) return;
+      const kind = add.dataset.add;
+      const list = document.querySelector(`[data-records="${kind}"]`);
+      const source = list.querySelector('.apply-fields-fixture');
+      const clone = source.cloneNode(true);
+      clone.dataset.recordIndex = String(list.querySelectorAll('.apply-fields-fixture').length);
+      for (const input of clone.querySelectorAll('input')) {
+        if (input.matches('input[type="checkbox"],input[type="radio"]')) input.checked = false;
+        else input.value = '';
+      }
+      for (const display of clone.querySelectorAll('.sd-Input-display-value-fixture')) display.textContent = '';
+      for (const row of clone.querySelectorAll('.sd-Dropdown-container-fixture')) delete row.dataset.selected;
+      for (const menu of clone.querySelectorAll('.sd-Dropdown-dropdown-fixture')) menu.hidden = true;
+      for (const option of clone.querySelectorAll('.sd-Menu-container-fixture')) option.hidden = false;
+      for (const linked of clone.querySelectorAll('.linked-row-fixture')) linked.hidden = true;
+      // DOM cloning does not copy listeners; reattach only the fixture's synthetic Sugar behavior.
+      for (const dropdown of clone.querySelectorAll('.sd-Dropdown-container-fixture')) bindDropdown(dropdown);
+      list.append(clone);
+      fillSlots();
+    });
+  </script>
+</body>
+</html>

@@ -41,6 +41,14 @@ const navGroups: Array<[RegExp, RepeatableKey]> = [
   [/award|scholarship|honou?r/i, 'awards'],
 ]
 
+/** Moka labels that describe the same confirmed profile fact with tenant-specific wording. */
+const mappingAliases: Array<[RegExp, string]> = [
+  [/^学习类型$/, '受教育类型'],
+  [/^所属学院$/, '学院'],
+  [/^外语能力类型$/, '语言'],
+  [/^(?:英语|日语|朝鲜语|韩语|越南语)能力等级$/, '考试名称'],
+]
+
 export function detectMokaPage(root: ScanRoot): boolean {
   const document = root.nodeType === 9 ? root as Document : root.ownerDocument || root
   return !!document.querySelector('[data-nav-id^="block-"]')
@@ -81,6 +89,16 @@ function mokaControlType(element: HTMLElement, _label: string): FieldSnapshot['c
     if (/(?:select_info|bool_info|Select-)/.test(row.className)) return 'search_select'
   }
   return null
+}
+
+/** Keep the page label visible while exposing one exact profile alias to the shared matcher. */
+function mokaLabelAlias(_element: HTMLElement, label: string): string | undefined {
+  return mappingAliases.find(([pattern]) => pattern.test(label))?.[1]
+}
+
+/** Sugar Design marks required rows with an asterisk element instead of native required attributes. */
+function mokaRequired(element: HTMLElement): boolean {
+  return !!element.closest('[class*="apply-field-"]')?.querySelector('[class*="required-asterisk-"]')
 }
 
 function mokaLabel(element: HTMLElement, label: string): string {
@@ -139,6 +157,8 @@ export const mokaCaptureAdapter: CaptureAdapter = {
   dateGroup: mokaDateGroup,
   controlType: mokaControlType,
   label: mokaLabel,
+  labelAlias: mokaLabelAlias,
+  required: mokaRequired,
   adapterId: element => mokaDateGroupKind(element.closest<HTMLElement>('[class*="apply-field-"]')?.className || '') ? 'sd-date' : undefined,
   dictionary: () => false,
 }

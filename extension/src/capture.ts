@@ -24,6 +24,8 @@ export type CaptureAdapter = {
   dateGroup?(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement; fullDate?: boolean } | null
   controlType?(element: HTMLElement, label: string): FieldSnapshot['controlType'] | null
   label?(element: HTMLElement, label: string): string
+  labelAlias?(element: HTMLElement, label: string): string | undefined
+  required?(element: HTMLElement, label: string): boolean
   adapterId?(element: HTMLElement, type: FieldSnapshot['controlType'], label: string): FieldSnapshot['adapterId']
   dictionary?(element: HTMLElement, label: string, type: FieldSnapshot['controlType']): boolean
 }
@@ -276,7 +278,7 @@ function dateRangeText(members: HTMLElement[], selectShellSelector = genericCapt
 
 /** Records occupancy as a boolean so existing page values are never exported. */
 function controlOccupied(type: FieldSnapshot['controlType'], element: HTMLElement, members: HTMLElement[], adapter: CaptureAdapter = genericCaptureAdapter): boolean {
-  if (type === 'radio' || type === 'checkbox') return members.some(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true')
+  if (type === 'radio' || type === 'checkbox' || type === 'consent') return members.some(member => member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true')
   if (type === 'select') {
     const select = element as HTMLSelectElement
     const option = select.selectedIndex >= 0 ? select.options[select.selectedIndex] : undefined
@@ -423,7 +425,10 @@ export class PageCapture {
         const occurrence = occurrences.get(signature) || 0
         occurrences.set(signature, occurrence + 1)
         const fieldId = stableId('f', `${signature}/${occurrence}`)
-        const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel: element.getAttribute('aria-label') || '', required: element.hasAttribute('required') || element.getAttribute('aria-required') === 'true', currentValue: '', occupied: controlOccupied(type, element, members, adapter), options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
+        const nativeRequired = element.hasAttribute('required') || element.getAttribute('aria-required') === 'true' || members.some(member => member.hasAttribute('required') || member.getAttribute('aria-required') === 'true')
+        const required = adapter.required?.(element, label) || nativeRequired
+        const ariaLabel = element.getAttribute('aria-label') || adapter.labelAlias?.(element, label) || ''
+        const field: FieldSnapshot = { fieldId, sectionId, recordIndex, label, controlType: type, placeholder: element.getAttribute('placeholder') || '', name: element.getAttribute('name') || '', ariaLabel, required, currentValue: '', occupied: controlOccupied(type, element, members, adapter), options: [], editable: !['file', 'captcha', 'consent', 'readonly'].includes(type), framePath, sensitive: /电话|手机|邮箱|身份证|性别|出生|phone|email|gender|birth|national.?id/i.test(label) }
         if (dictionary) field.adapterId = adapter.adapterId?.(element, type, label)
         if (platform === 'generic') {
           const unowned = ownerIndex < 0 && !isRecordGateLabel(label)
