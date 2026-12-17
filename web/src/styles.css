@@ -1558,6 +1558,8 @@ select:focus {
   min-height: 34px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   padding: 6px 9px;
   border: 0;
   border-radius: 8px;
@@ -1565,6 +1567,45 @@ select:focus {
   color: var(--ink);
   text-align: left;
   font-size: 13px;
+}
+
+.ui-select-option > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-select-option-evidence {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  font-size: 11px;
+}
+
+.field-match-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid rgba(15, 107, 79, .16);
+  border-radius: 9px;
+  background: rgba(15, 107, 79, .05);
+  color: var(--green);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.field-match-note.is-unmatched {
+  border-color: rgba(180, 109, 20, .22);
+  background: rgba(180, 109, 20, .06);
+  color: #735022;
+}
+
+.field-match-note > span {
+  min-width: 0;
 }
 
 .ui-select-option:hover,

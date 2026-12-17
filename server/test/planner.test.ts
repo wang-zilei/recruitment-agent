@@ -37,6 +37,32 @@ test('Moka 排名超过最高档只在页面显式提供其他时落到 fallback
   assert.deepEqual(without.manualFields.map(item => item.reason), ['option_not_found'])
 })
 
+test('排名超过最高档时只有下拉框可以兜底其他，单选必须转人工', () => {
+  const page = mokaRankingSnapshot([{ label: 'TOP10%' }, { label: '其他' }])
+  page.fields[0].controlType = 'radio'
+  const profile = testProfile()
+  profile.education[0].majorRanking = '前60%'
+  const result = plan(page, analyze(page), profile, '', 'rules')
+  assert.equal(result.actions.some(item => item.fieldId === 'rank'), false)
+  assert.equal(result.manualFields.find(item => item.fieldId === 'rank')?.reason, 'option_not_found')
+})
+
+test('非严格路径的模糊命中保留层级、实际得分和冠亚差', () => {
+  const page = snapshot([field('industry', '行业', {
+    sectionId: 'work', recordIndex: 0, controlType: 'select',
+    options: [{ id: 'swe', label: '软件工程', value: 'swe' }, { id: 'net', label: '网络工程', value: 'net' }],
+  })])
+  page.page.platform = 'moka'
+  page.sections.push({ sectionId: 'work', label: '工作经历', canonicalGroup: 'work' })
+  const profile = testProfile()
+  profile.work[0].industry = '软件工程学'
+  const action = plan(page, analyze(page), profile, '', 'rules').actions.find(item => item.fieldId === 'industry')
+  assert.equal(action?.value, 'swe')
+  assert.equal(action?.mappingTier, 'fuzzy')
+  assert.equal(action?.matchScore, 0.9)
+  assert.equal(action?.matchMargin, 0.9)
+})
+
 test('非通用下拉的 mappingTier 来自原始确认值，不被改写后的页面值覆盖成 exact', () => {
   const page = snapshot([field('politics', '政治面貌', {
     controlType: 'radio',

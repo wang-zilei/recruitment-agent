@@ -1,7 +1,7 @@
 /** 文件作用：网页端测试，使用测试占位值验证解析、存储、备份和连接。 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { extractResumeText, normalizeDate, parseResumeText } from '../src/lib/parser'
+import { extractResumeText, normalizeDate, parseResumeText, parseResumeTextWithEvidence } from '../src/lib/parser'
 
 test('synthetic labelled resume preserves two educational records and the repeated collections', async () => {
   const text = '姓名：测试\n教育经历\n学校：TEST_SCHOOL_A\n学校：TEST_SCHOOL_B\n工作经历\n公司名称：TEST_COMPANY\n实习经历\n实习公司：TEST_ORGANIZATION\n项目经历\n项目名称：TEST_PROJECT\n语言能力\n语言：英语'
@@ -292,4 +292,42 @@ test('unlabelled school cities do not become current location or native place', 
   assert.deepEqual(profile.basic.nativePlace, { province: '', city: '', district: '' })
   assert.deepEqual(profile.basic.currentLocation, { province: '', city: '', district: '' })
   assert.equal(profile.basic.fullName, '测试用户')
+})
+
+test('resume import canonicalizes non-exact dropdown values and records candidate evidence', () => {
+  const parsed = parseResumeTextWithEvidence([
+    '姓名：测试用户',
+    '性别：女性',
+    '政治面貌：中国共产党党员',
+    '教育经历',
+    '学校：TEST_SCHOOL',
+    '学历：硕士研究生',
+    '学位：硕士',
+    '学习形式：全日制统分统招',
+    '专业类别：计算机类专业',
+  ].join('\n'))
+  assert.equal(parsed.profile.basic.gender, '女')
+  assert.equal(parsed.profile.basic.politicalStatus, '中共党员')
+  assert.equal(parsed.profile.education[0].level, '硕士')
+  assert.equal(parsed.profile.education[0].academicDegree, '硕士学位')
+  assert.equal(parsed.profile.education[0].studyMode, '全日制统招')
+  assert.equal(parsed.profile.education[0].majorCategory, '计算机类')
+
+  const byPath = new Map(parsed.choiceEvidence.map(item => [item.path, item]))
+  assert.equal(byPath.get('basic.gender')?.tier, 'normalized')
+  assert.equal(byPath.get('education[].level')?.score, 0.98)
+  assert.equal(byPath.get('education[].majorCategory')?.tier, 'fuzzy')
+  assert.equal(byPath.get('education[].majorCategory')?.score, 0.825)
+  assert.deepEqual(byPath.get('education[].majorCategory')?.candidates, [{ label: '计算机类', score: 0.825 }])
+})
+
+test('non-full-time is not misread as full-time and ambiguous study mode never gets invented', () => {
+  const nonFullTime = parseResumeTextWithEvidence('教育经历\n学校：TEST_SCHOOL\n学历：本科\n学习形式：非全日制')
+  assert.equal(nonFullTime.profile.education[0].studyMode, '非全日制')
+
+  const ambiguous = parseResumeTextWithEvidence('教育经历\n学校：TEST_SCHOOL\n学历：本科\n学习形式：全日制')
+  assert.equal(ambiguous.profile.education[0].studyMode, '全日制')
+  const mode = ambiguous.choiceEvidence.find(item => item.path === 'education[].studyMode')
+  assert.equal(mode?.tier, undefined)
+  assert.equal(mode?.reason, 'option_not_found')
 })

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { educationSchema, pageSnapshotSchema } from '@recruitment/contracts'
-import { emptyProfile } from '@recruitment/profile'
+import { emptyProfile, emptyRecord } from '@recruitment/profile'
 import { detectPlatform } from '../src/platforms'
 import { dictionaryCandidate } from '../src/popups'
 import { localOption, regionOption } from '../src/executor'
@@ -59,7 +59,8 @@ test('shared executor and offline planner keep conservative ranking tiers for AT
     { id: '3', label: '其他', value: '其他' },
   ]
   assert.equal(localOption(options, '前15%')?.label, 'TOP20%')
-  assert.equal(localOption(options, '前60%')?.label, '其他')
+  assert.equal(localOption(options, '前60%', 'select')?.label, '其他')
+  assert.equal(localOption(options, '前60%', 'radio'), undefined)
   assert.equal(localOption(options, '前10名'), undefined)
 
   const profile = emptyProfile()
@@ -77,6 +78,43 @@ test('shared executor and offline planner keep conservative ranking tiers for AT
   const action = planOffline(snapshot, profile).actions.find(item => item.fieldId === 'feishu:education:0:rank')
   assert.equal(action?.value, '前15%')
   assert.equal(action?.mappingTier, 'normalized')
+})
+
+test('offline planner keeps fuzzy match evidence and restricts 其他 fallback to dropdown controls', () => {
+  const profile = emptyProfile()
+  profile.work = [{ ...emptyRecord('work'), id: 'W1', industry: '软件工程学' }] as typeof profile.work
+  profile.education = [educationSchema.parse({ id: 'E1', majorRanking: '前60%', schoolLocation: {} })]
+  const snapshot = pageSnapshotSchema.parse({
+    snapshotVersion: 1, capturedAt: '2026-12-17', page: { platform: 'moka', url: 'https://example.invalid/apply', hostname: 'example.invalid', title: '' },
+    sections: [
+      { sectionId: 'work', label: '工作经历', canonicalGroup: 'work' },
+      { sectionId: 'education', label: '教育经历', canonicalGroup: 'education' },
+    ],
+    repeatableGroups: [],
+    fields: [
+      {
+        fieldId: 'moka:work:0:industry', sectionId: 'work', recordIndex: 0, label: '行业', controlType: 'select',
+        placeholder: '', name: '', ariaLabel: '', required: false, currentValue: '', occupied: false,
+        options: [{ id: 'swe', label: '软件工程', value: 'swe' }, { id: 'net', label: '网络工程', value: 'net' }],
+        editable: true, framePath: [], sensitive: false,
+        evidence: { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: '行业' }], controlSignals: [], confidence: 1 },
+      },
+      {
+        fieldId: 'moka:education:0:rank', sectionId: 'education', recordIndex: 0, label: '专业成绩排名', controlType: 'radio',
+        placeholder: '', name: '', ariaLabel: '', required: false, currentValue: '', occupied: false,
+        options: [{ id: 'top10', label: 'TOP10%', value: 'TOP10%' }, { id: 'other', label: '其他', value: '其他' }],
+        editable: true, framePath: [], sensitive: false,
+        evidence: { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: '专业成绩排名' }], controlSignals: [], confidence: 1 },
+      },
+    ],
+  })
+  const result = planOffline(snapshot, profile)
+  const industry = result.actions.find(item => item.fieldId === 'moka:work:0:industry')
+  assert.equal(industry?.mappingTier, 'fuzzy')
+  assert.equal(industry?.matchScore, 0.9)
+  assert.equal(industry?.matchMargin, 0.9)
+  assert.equal(result.actions.some(item => item.fieldId === 'moka:education:0:rank'), false)
+  assert.equal(result.manualFields.find(item => item.fieldId === 'moka:education:0:rank')?.reason, 'option_not_found')
 })
 
 test('planned non-exact mapping tiers survive a later exact page-value readback', () => {

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Search } from 'lucide-react'
+import { searchSelectOptions } from '../lib/profileOptionMatch'
 
 export type SelectOption = string | { value: string; label: string }
 type SelectVariant = 'default' | 'compact' | 'bare'
@@ -68,9 +69,7 @@ export function SelectField({
   const selected = normalized.find(option => option.value === value)
   const supportsSearch = searchable || normalized.length > 12
   const normalizedQuery = query.trim().toLocaleLowerCase('zh-CN').replace(/\s+/g, '')
-  const filtered = normalizedQuery
-    ? normalized.filter(option => `${option.label}${option.value}`.toLocaleLowerCase('zh-CN').replace(/\s+/g, '').includes(normalizedQuery))
-    : normalized
+  const filtered = searchSelectOptions(normalized, query).map(hit => ({ option: { value: hit.value, label: hit.label }, hit }))
 
   const close = useCallback((restoreFocus = false) => {
     setOpen(false)
@@ -184,9 +183,9 @@ export function SelectField({
         else if (event.key === 'ArrowUp') { event.preventDefault(); moveFocus(onSearch ? 'last' : -1) }
         else if (!onSearch && event.key === 'Home') { event.preventDefault(); moveFocus('first') }
         else if (!onSearch && event.key === 'End') { event.preventDefault(); moveFocus('last') }
-        else if (event.key === 'Enter' && onSearch && filtered[0]) {
-          event.preventDefault()
-          choose(filtered[0].value)
+        else if (event.key === 'Enter' && onSearch) {
+          const target = normalizedQuery ? filtered.find(item => item.hit.autoSelectable) : filtered[0]
+          if (target) { event.preventDefault(); choose(target.option.value) }
         }
         else if (event.key === 'Escape') { event.preventDefault(); close(true) }
         else if (event.key === 'Tab') close()
@@ -205,15 +204,21 @@ export function SelectField({
       /></div> : null}
       <div id={menuId} className="ui-select-list" role="listbox" aria-label={ariaLabel}>
         {allowEmpty && !normalizedQuery ? <button type="button" role="option" aria-selected={!value} className={`ui-select-option ${!value ? 'active' : ''}`} data-option-value="" onClick={() => choose('')}>{placeholder}</button> : null}
-        {filtered.map(option => <button
+        {filtered.map(({ option, hit }) => <button
           type="button"
           role="option"
           key={option.value}
+          aria-label={option.label}
           aria-selected={option.value === value}
           className={`ui-select-option ${option.value === value ? 'active' : ''}`}
           data-option-value={option.value}
+          data-match-tier={hit.tier}
+          data-match-score={hit.score}
+          data-match-margin={hit.margin}
+          data-auto-selectable={hit.autoSelectable ? 'true' : 'false'}
+          title={hit.fuzzy ? `${hit.tier === 'candidate' ? '候选匹配' : hit.tier === 'fuzzy' ? '受控模糊匹配' : '受控规范化匹配'} ${Math.round(hit.score * 100)}%` : undefined}
           onClick={() => choose(option.value)}
-        >{option.label}</button>)}
+        ><span>{option.label}</span>{hit.fuzzy ? <span className="ui-select-option-evidence">{hit.tier === 'candidate' ? '候选' : '模糊'} {Math.round(hit.score * 100)}%</span> : null}</button>)}
         {!filtered.length ? <div className="ui-select-empty">没有匹配选项</div> : null}
       </div>
     </div>,

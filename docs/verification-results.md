@@ -1,5 +1,16 @@
 # Demo 验收记录
 
+## 2026-12-17 Web 下拉与简历解析受控匹配（扩展 0.2.45）
+
+本轮收口 Web 下拉搜索、简历导入解析和共享选项计划；结果来自脱敏文本、单元/Fixture 回归与 Web 专项 Chromium 页面，不等同于招聘页真实字段级验收。
+
+1. 全量校验：`npm run check` 通过；类型检查、Guidance 检查（status 49/50 行、overview 80/80 行、13 个公司适配器、15 条路由）、403/403 项测试、三端构建和仓库 JSON 校验通过。扩展版本 `0.2.45`，`manifest.json`、`package.json`、`package-lock.json`、`client.ts` 和 `extension/dist/manifest.json` 一致。
+2. Web 下拉：查询先做精确、别名归一、前缀和子串匹配；无直接命中时才进入共享 `matchOption`，只有满足 0.76 置信度和 0.08 冠亚差才允许 Enter 自动选择。子串多命中或模糊候选未过阈值时只展示候选项，不自动选中；候选 DOM 记录 `data-match-tier`、`data-match-score`、`data-match-margin` 和 `data-auto-selectable`。
+3. 简历解析：Web 下拉和解析共用 `profileOptionDomains`；非一一对应值走 `resolveProfileOption` 归一，返回 `choiceEvidence`（路径、层级、得分、冠亚差、候选）。已导入的非标准值只显示可采用建议，不静默改写。回归覆盖“硕士研究生 → 硕士”“中国共产党党员 → 中共党员”“计算机类专业 → 计算机类（fuzzy 0.825）”“非全日制不误判为全日制”“全日制不猜成全日制统招”。
+4. 共享计划与执行：服务端计划、离线计划和执行器统一使用 `resolveGenericChoice` / `summarizeChoiceEvidence`，记录 `mappingTier`、`matchScore`、`matchMargin`、`runnerUpLabel`。`fallback_other` 只允许 `select` / `search_select`；排名超过最高档的 `radio` / `checkbox` 即使页面有「其他」也保持人工。
+5. Web 专项 Chromium 验收：在临时匿名工作区和测试占位文本中验证模糊查询“计算机类专业”仅返回“计算机类”（fuzzy 0.825，Enter 可选）；“经济”直接命中多项时不自动选中；导入文本显示标准选项匹配证据，生成草稿后学历、学习形式、专业类别分别为“硕士”“全日制统招”“计算机类”。
+6. 边界：本轮没有新的授权招聘页目标地址，未运行 `node scripts/auto-verify.mjs <目标网址>` 的真实招聘页字段级验收；已有站点真实页证据不因本轮自动升级。仓库原有的 `npm run test:web` 全量冒烟在字段顺序断言处因既有 `basic.targetLocations` 基线过期而中止，本轮未改动该无关断言；Web 专项验收使用独立 Chromium 脚本完成。
+
 ## 2026-12-17 跨平台范式全盘回归（扩展 0.2.44）
 
 按 Guidance 的近期范式回查共享计划、北森、飞书、大易、Moka、13 个公司适配器和通用层，修复单平台已经处理、其他入口仍缺失的能力；本轮证据为脱敏 Fixture 与单元回归，不等同真实招聘页字段级验收。

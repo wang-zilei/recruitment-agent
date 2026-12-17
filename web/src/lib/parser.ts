@@ -1,5 +1,5 @@
 /** 文件作用：在浏览器本地提取 PDF、DOCX、TXT 文本，并调用迁移后的小填填 parser。 */
-import { parseResumeText as parseLegacyResumeText, normalizeDate } from './legacyResumeParser'
+import { parseResumeText as parseLegacyResumeText, parseResumeTextWithEvidence as parseLegacyResumeTextWithEvidence, normalizeDate } from './legacyResumeParser'
 import { layoutPdfText, type PdfTextItem } from './pdfText'
 
 const MAX_BYTES = 5 * 1024 * 1024
@@ -73,4 +73,10 @@ export async function extractResumeText(file: File): Promise<string> {
 export function parseResumeText(text: string) {
   if (text.length > MAX_TEXT) throw new Error('文本超过 12 万字，请减少内容。')
   return parseLegacyResumeText(text)
+}
+
+/** Parses resume text and returns the draft plus non-sensitive candidate evidence for dropdown mappings. */
+export function parseResumeTextWithEvidence(text: string) {
+  if (text.length > MAX_TEXT) throw new Error('文本超过 12 万字，请减少内容。')
+  return parseLegacyResumeTextWithEvidence(text)
 }

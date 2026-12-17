@@ -4,9 +4,24 @@
  * 副作用：无。
  */
 import { profileSchema, type CampusActivity, type Certificate, type Education, type Experience, type Paper, type Patent, type Profile, type Project, type RegionValue } from '@recruitment/contracts'
-import { emptyProfile, emptyRecord, matchProfileField, parseCalendarDate } from '@recruitment/profile'
+import { emptyProfile, emptyRecord, matchProfileField, normalizeOptionText, parseCalendarDate } from '@recruitment/profile'
 import { formatDutyText } from './formatDutyText'
 import { divisionTree, provinces } from './regions'
+import {
+  academicDegreeOptions,
+  authorOrderOptions,
+  awardLevelOptions,
+  educationLevelOptions,
+  genderOptions,
+  inventorOrderOptions,
+  languageNameOptions,
+  politicalStatusOptions,
+  profileOptionDomains,
+  proficiencyOptions,
+  rankingOptions,
+  studyModeOptions,
+} from './profileOptions'
+import { resolveProfileOption, type ProfileOptionEvidence, type ProfileOptionResolution } from './profileOptionMatch'
 
 type SectionKey = 'education' | 'work' | 'intern' | 'project' | 'campus' | 'paper' | 'patent' | 'certificate' | 'award' | 'language' | 'portfolio' | 'self' | 'other'
 type LabeledRecord = Record<string, unknown>
@@ -46,9 +61,16 @@ export function normalizeDate(value: string): string {
   return parts ? [parts.year, parts.month, parts.day].filter(Boolean).join('-') : value.trim()
 }
 
+export type ParsedResume = { profile: Profile; choiceEvidence: ProfileOptionEvidence[] }
 
 export function parseResumeText(text: string): Profile {
+  return parseResumeTextWithEvidence(text).profile
+}
+
+/** Parses resume facts and keeps candidate evidence for non-exact dropdown mappings. */
+export function parseResumeTextWithEvidence(text: string): ParsedResume {
   const profile = emptyProfile()
+  const choiceEvidence: ProfileOptionEvidence[] = []
   const normalized = text.replace(/\r/g, '').replace(/\u00a0/g, ' ')
   const lines = normalized.split('\n').map(line => line.trim()).filter(Boolean)
   const joined = lines.join('\n')
@@ -56,9 +78,7 @@ export function parseResumeText(text: string): Profile {
   profile.basic.email = matchOne(joined, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i) ?? ''
   profile.basic.phone = normalizePhone(matchOne(joined, /(?:\+?86[-\s]?)?1[3-9]\d{9}/) ?? '')
   profile.basic.idNumber = matchOne(joined, /\b[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]\b/) ?? ''
-  profile.basic.gender = pickOption(joined, ['男', '女'])
   profile.basic.ethnicity = matchOne(joined, /[\u4e00-\u9fff]{1,4}族/) ?? ''
-  profile.basic.politicalStatus = pickOption(joined, ['中共党员', '中共预备党员', '共青团员', '民主党派', '群众'])
   profile.basic.birthDate = parseBirthDate(joined)
   profile.basic.fullName = parseName(lines, profile.basic.email)
   profile.basic.nativePlace = parseRegion(joined, /籍贯|祖籍/)
@@ -72,23 +92,26 @@ export function parseResumeText(text: string): Profile {
       if (path) setBasicPath(profile, path, pair[2].trim().slice(0, 12000))
     }
   }
+  if (!profile.basic.gender) profile.basic.gender = pickOptionFromLines(lines, genderOptions, 'basic.gender', choiceEvidence)
+  if (!profile.basic.politicalStatus) profile.basic.politicalStatus = pickOptionFromLines(lines, politicalStatusOptions, 'basic.politicalStatus', choiceEvidence)
 
   const sections = splitSections(lines)
-  profile.education = parseEducation(sections.education)
+  profile.education = parseEducation(sections.education, choiceEvidence)
   const experiences = parseExperiences(sections.work, sections.intern)
   profile.work = experiences.work
   profile.internships = experiences.internships
   profile.projects = parseProjects(sections.project)
   profile.campusActivities = parseCampusActivities(sections.campus)
-  profile.papers = parsePapers(sections.paper)
-  profile.patents = parsePatents(sections.patent)
+  profile.papers = parsePapers(sections.paper, choiceEvidence)
+  profile.patents = parsePatents(sections.patent, choiceEvidence)
   profile.certificates = parseCertificates(sections.certificate)
-  profile.awards = mergeAwards(parseAwards(sections.award), parseInlineAwards(lines.filter(line => !sections.award.includes(line))))
-  profile.languages = parseLanguages(sections.language, joined)
+  profile.awards = mergeAwards(parseAwards(sections.award, choiceEvidence), parseInlineAwards(lines.filter(line => !sections.award.includes(line)), choiceEvidence))
+  profile.languages = parseLanguages(sections.language, joined, choiceEvidence)
   profile.portfolio = parsePortfolio(sections.portfolio)
   profile.selfEvaluation = formatDutyText(sections.self.join('\n'))
+  normalizeProfileOptionValues(profile, choiceEvidence)
 
-  return profileSchema.parse(profile)
+  return { profile: profileSchema.parse(profile), choiceEvidence }
 }
 
 const BASIC_LABELS: Record<string, string> = {
@@ -129,8 +152,97 @@ function normalizeMeasurement(value: string, units: string): string {
   return match?.[1] ?? value.trim()
 }
 
-function pickOption(text: string, options: string[]): string {
-  return options.find(option => text.includes(option)) ?? ''
+function evidenceKey(item: ProfileOptionEvidence): string {
+  return [item.path, item.recordIndex ?? 0, item.tier || item.reason || '', item.selectedValue || '', item.candidates[0]?.label || ''].join('|')
+}
+
+function recordOptionEvidence(target: ProfileOptionEvidence[], item: ProfileOptionEvidence, recordIndex?: number) {
+  const next = recordIndex === undefined ? item : { ...item, recordIndex }
+  if (!target.some(existing => evidenceKey(existing) === evidenceKey(next))) target.push(next)
+}
+
+function shouldRecordEvidence(resolution: ProfileOptionResolution, source: string): boolean {
+  return resolution.matched && (resolution.value !== source.trim() || resolution.evidence.tier !== 'exact')
+}
+
+/** Controlled extraction: exact tokens first, then shared normalized/fuzzy matching on short values. */
+function pickOption(text: string, options: readonly string[], path: string, evidence?: ProfileOptionEvidence[], recordIndex?: number): string {
+  const trimmed = text.trim()
+  if (!trimmed) return ''
+  if (trimmed.length <= 32) {
+    const compact = resolveProfileOption(path, trimmed, options)
+    if (compact.matched) {
+      if (evidence && shouldRecordEvidence(compact, trimmed)) recordOptionEvidence(evidence, compact.evidence, recordIndex)
+      return compact.value
+    }
+  }
+  const normalizedText = normalizeOptionText(trimmed)
+  const direct = options.map((option, index) => {
+    const key = normalizeOptionText(option)
+    const start = key ? normalizedText.indexOf(key) : -1
+    return start >= 0 ? { option, key, start, end: start + key.length, index } : undefined
+  }).filter((entry): entry is { option: string; key: string; start: number; end: number; index: number } => !!entry)
+  const visible = direct.filter(entry => !direct.some(other => other !== entry && other.key.length > entry.key.length && other.start <= entry.start && other.end >= entry.end))
+  const directValues = [...new Set(visible.map(entry => entry.option))]
+  if (directValues.length === 1) return directValues[0]
+  if (directValues.length > 1) return ''
+  const segments = trimmed.split(/[\s|｜,，、;；:：/()（）\[\]【】]+/).map(segment => segment.trim()).filter(segment => segment.length >= 2 && segment.length <= 24)
+  const resolved = segments.map(segment => ({ segment, resolution: resolveProfileOption(path, segment, options) }))
+    .filter((item): item is { segment: string; resolution: Extract<ProfileOptionResolution, { matched: true }> } => item.resolution.matched)
+  const values = [...new Set(resolved.map(item => item.resolution.value))]
+  if (values.length !== 1) return ''
+  const winner = resolved.find(item => item.resolution.value === values[0])!
+  if (evidence && shouldRecordEvidence(winner.resolution, winner.segment)) recordOptionEvidence(evidence, winner.resolution.evidence, recordIndex)
+  return values[0]
+}
+
+function pickOptionFromLines(lines: string[], options: readonly string[], path: string, evidence?: ProfileOptionEvidence[]): string {
+  const values = new Map<string, ProfileOptionEvidence>()
+  for (const line of lines) {
+    for (const segment of line.split(/[\s|｜,，、;；:：/()（）]+/)) {
+      const text = segment.trim()
+      if (!text || text.length > 32) continue
+      const resolution = resolveProfileOption(path, text, options)
+      if (resolution.matched && !values.has(resolution.value)) values.set(resolution.value, resolution.evidence)
+    }
+  }
+  if (values.size !== 1) return ''
+  const [value, item] = [...values.entries()][0]
+  if (evidence && item.tier !== 'exact') recordOptionEvidence(evidence, item)
+  return value
+}
+
+/** Canonicalizes labelled values after parsing and records both successful and rejected matches. */
+function normalizeProfileOptionValues(profile: Profile, evidence: ProfileOptionEvidence[]) {
+  const apply = (path: string, get: () => unknown, set: (value: string) => void, recordIndex?: number) => {
+    const options = profileOptionDomains[path]
+    const raw = get()
+    if (!options || typeof raw !== 'string' || !raw.trim()) return
+    const resolution = resolveProfileOption(path, raw, options)
+    if (resolution.matched) {
+      if (resolution.value !== raw.trim()) set(resolution.value)
+      if (resolution.value !== raw.trim() || resolution.evidence.tier !== 'exact') recordOptionEvidence(evidence, resolution.evidence, recordIndex)
+    } else {
+      recordOptionEvidence(evidence, resolution.evidence, recordIndex)
+    }
+  }
+  const basic = profile.basic as unknown as Record<string, unknown>
+  for (const path of Object.keys(profileOptionDomains)) {
+    if (!path.startsWith('basic.')) continue
+    const key = path.slice('basic.'.length)
+    apply(path, () => basic[key], value => { basic[key] = value })
+  }
+  for (const group of ['education', 'papers', 'patents', 'certificates', 'languages', 'awards'] as const) {
+    for (const [recordIndex, record] of profile[group].entries()) {
+      const fields = record as unknown as Record<string, unknown>
+      for (const path of Object.keys(profileOptionDomains)) {
+        const prefix = `${group}[].`
+        if (!path.startsWith(prefix)) continue
+        const key = path.slice(prefix.length)
+        apply(path, () => fields[key], value => { fields[key] = value }, recordIndex)
+      }
+    }
+  }
 }
 
 function parseBirthDate(text: string): string {
@@ -138,8 +250,8 @@ function parseBirthDate(text: string): string {
   return value ? normalizeDate(value) : ''
 }
 
-function pickRanking(text: string): string {
-  return pickOption(text, ['前1%', '前3%', '前5%', '前10%', '前15%', '前20%', '前30%', '前50%', '其他'])
+function pickRanking(text: string, path: string, evidence: ProfileOptionEvidence[], recordIndex: number): string {
+  return pickOption(text, rankingOptions, path, evidence, recordIndex)
 }
 
 function parseName(lines: string[], email: string): string {
@@ -207,12 +319,12 @@ function classifyHeading(line: string): SectionKey | null {
   return null
 }
 
-function parseEducation(lines: string[]): Education[] {
+function parseEducation(lines: string[], evidence: ProfileOptionEvidence[]): Education[] {
   return chunkRecords(
     lines,
     [/(?:^|[:：])(?:学校名称|学校|毕业院校|就读院校|院校)(?:[:：]|$)|(?:大学|学校)$/],
     [/(?:本科|硕士|博士|专科|大专|高中|中专)/, YEAR],
-  ).map(chunk => {
+  ).map((chunk, recordIndex) => {
     const facts = chunk.filter(line => !isEducationHighlightLine(line))
     const text = facts.join(' ')
     const content = stripPeriod(text)
@@ -224,17 +336,17 @@ function parseEducation(lines: string[]): Education[] {
     item.tutorName = textOf(fields.tutorName)
     item.labLevel = textOf(fields.labLevel)
     item.laboratory = textOf(fields.laboratory)
-    item.level = textOf(fields.level) || pickOption(content, ['博士', '硕士', '本科', '专科', '大专', '高中', '中专'])
-    item.academicDegree = textOf(fields.academicDegree) || parseAcademicDegree(content)
+    item.level = textOf(fields.level) || pickOption(content, educationLevelOptions, 'education[].level', evidence, recordIndex)
+    item.academicDegree = textOf(fields.academicDegree) || parseAcademicDegree(content, evidence, recordIndex)
     item.major = textOf(fields.major) || parseUnlabelledMajor(content, item.school, item.college, item.level, item.academicDegree)
     const period = parsePeriod(text)
     item.start = period.start
     item.end = period.end
     item.gpa = textOf(fields.gpa) || content.match(/(?:GPA|绩点|成绩)[:：]?\s*([0-9.]+(?:\s*\/\s*[0-9.]+)?)/i)?.[1] || ''
-    item.classRanking = textOf(fields.classRanking) || (content.includes('班级排名') ? pickRanking(content) : '')
-    item.majorRanking = textOf(fields.majorRanking) || (content.includes('专业排名') ? pickRanking(content) : '')
+    item.classRanking = textOf(fields.classRanking) || (content.includes('班级排名') ? pickRanking(content, 'education[].classRanking', evidence, recordIndex) : '')
+    item.majorRanking = textOf(fields.majorRanking) || (content.includes('专业排名') ? pickRanking(content, 'education[].majorRanking', evidence, recordIndex) : '')
     item.isHighestDegree = textOf(fields.isHighestDegree)
-    item.studyMode = textOf(fields.studyMode) || pickOption(text, ['全日制', '非全日制'])
+    item.studyMode = textOf(fields.studyMode) || pickOption(text, studyModeOptions, 'education[].studyMode', evidence, recordIndex)
     item.studyLength = textOf(fields.studyLength)
     item.schoolType = textOf(fields.schoolType) || parseSchoolType(content)
     item.courses = textOf(fields.courses)
@@ -415,14 +527,14 @@ function parseCampusActivities(lines: string[]): CampusActivity[] {
   }).filter(item => item.name)
 }
 
-function parsePapers(lines: string[]): Paper[] {
+function parsePapers(lines: string[], evidence: ProfileOptionEvidence[]): Paper[] {
   return chunkRecords(lines, [/(?:论文标题|论文名称|文章标题|论文)[:：]/], [YEAR]).map(chunk => {
     const text = chunk.join(' ')
     const fields = labeledFields(chunk, 'papers')
     const item = newPaper()
     item.title = textOf(fields.title) || chunk[0] || ''
     item.details = textOf(fields.details) || chunk.slice(1).join('\n')
-    item.authorOrder = textOf(fields.authorOrder) || pickOption(text, ['第一作者', '共同第一作者', '通讯作者', '第二作者'])
+    item.authorOrder = textOf(fields.authorOrder) || pickOption(text, authorOrderOptions, 'papers[].authorOrder', evidence)
     item.venue = textOf(fields.venue)
     item.submissionChannel = textOf(fields.submissionChannel)
     item.influenceFactor = textOf(fields.influenceFactor)
@@ -431,7 +543,7 @@ function parsePapers(lines: string[]): Paper[] {
   }).filter(item => item.title)
 }
 
-function parsePatents(lines: string[]): Patent[] {
+function parsePatents(lines: string[], evidence: ProfileOptionEvidence[]): Patent[] {
   return chunkRecords(
     lines,
     [/(?:成果名称|专利名称|软著名称|软件著作权名称)[:：]/],
@@ -445,7 +557,7 @@ function parsePatents(lines: string[]): Patent[] {
     item.name = textOf(fields.name) || stripPatentMetadata(chunk[0] || '')
     item.registrationNumber = textOf(fields.registrationNumber) || text.match(/(?:CN\s*[\dA-Z.]+|(?:软著登字第)?\d{6,}(?:\.\d+)?号?)/i)?.[0] || ''
     item.registrationDate = textOf(fields.registrationDate) || parseSingleDate(text)
-    item.inventorOrder = textOf(fields.inventorOrder) || pickOption(text, ['第一发明人', '共同第一发明人', '第二发明人', '第三发明人', '第四发明人', '第五发明人'])
+    item.inventorOrder = textOf(fields.inventorOrder) || pickOption(text, inventorOrderOptions, 'patents[].inventorOrder', evidence)
     item.summary = textOf(fields.summary)
     return item
   }).filter(item => item.name)
@@ -503,7 +615,7 @@ function stripCertificateMetadata(text: string): string {
     .trim()
 }
 
-function parseAwards(lines: string[]): Profile['awards'] {
+function parseAwards(lines: string[], evidence: ProfileOptionEvidence[]): Profile['awards'] {
   return chunkRecords(lines, [/(?:奖项名称|奖励名称|竞赛名称|奖学金名称|荣誉称号名称|荣誉名称)[:：]/], [YEAR]).map(chunk => {
     const text = chunk.join(' ')
     const fields = labeledFields(chunk, 'awards')
@@ -511,7 +623,7 @@ function parseAwards(lines: string[]): Profile['awards'] {
     item.name = textOf(fields.name) || chunk[0] || ''
     item.type = textOf(fields.type) || inferAwardType(`${item.name} ${text}`)
     item.date = textOf(fields.date) || parseAwardDate(text)
-    item.level = textOf(fields.level) || pickOption(text, ['国家级', '省级', '市级', '校级', '其他'])
+    item.level = textOf(fields.level) || pickOption(text, awardLevelOptions, 'awards[].level', evidence)
     item.description = textOf(fields.description)
     return item
   }).filter(item => item.name)
@@ -531,7 +643,7 @@ function parseAwardDate(text: string): string {
   return value ? normalizeDate(value) : ''
 }
 
-function parseInlineAwards(lines: string[]): Profile['awards'] {
+function parseInlineAwards(lines: string[], evidence: ProfileOptionEvidence[]): Profile['awards'] {
   const items: Profile['awards'] = []
   for (const line of lines) {
     for (const fragment of line.split(/[、,，;；]/)) {
@@ -541,7 +653,7 @@ function parseInlineAwards(lines: string[]): Profile['awards'] {
       item.name = name
       item.type = inferAwardType(name)
       item.date = parseAwardDate(name)
-      item.level = pickOption(name, ['国家级', '省级', '市级', '校级', '其他'])
+      item.level = pickOption(name, awardLevelOptions, 'awards[].level', evidence)
       items.push(item)
     }
   }
@@ -558,12 +670,12 @@ function mergeAwards(...groups: Profile['awards'][]): Profile['awards'] {
   })
 }
 
-function parseLanguages(section: string[], joined: string): Profile['languages'] {
+function parseLanguages(section: string[], joined: string, evidence: ProfileOptionEvidence[]): Profile['languages'] {
   const source = (section.length ? section : joined.split('\n')).flatMap(line => line.split(/[、,，;；]/))
   const items: Profile['languages'] = []
-  for (const line of source) {
+  for (const [recordIndex, line] of source.entries()) {
     const fields = labeledFields([line], 'languages')
-    const name = textOf(fields.name) || pickOption(line, ['英语', '日语', '韩语', '法语', '德语', '西班牙语', '俄语', '中文'])
+    const name = textOf(fields.name) || pickOption(line, languageNameOptions, 'languages[].name', evidence, recordIndex)
     const chineseCertificate = line.match(/英语(?:四级|六级|专业四级|专业八级)/)?.[0] || ''
     const normalizedChineseCertificate = ({
       英语四级: 'CET-4',
@@ -573,13 +685,13 @@ function parseLanguages(section: string[], joined: string): Profile['languages']
     } as Record<string, string>)[chineseCertificate] || ''
     const businessEnglish = line.match(/剑桥商务英语(?:初级|中级|高级)?/)?.[0] || ''
     const certificate = textOf(fields.certificate)
-      || pickOption(line, ['CET-6', 'CET-4', 'TEM-8', 'TEM-4', 'IELTS', 'TOEFL', 'JLPT N1', 'JLPT N2'])
+      || pickOption(line, ['CET-6', 'CET-4', 'TEM-8', 'TEM-4', 'IELTS', 'TOEFL', 'JLPT N1', 'JLPT N2'], 'languages[].certificate')
       || normalizedChineseCertificate
       || businessEnglish
     if (!name && !certificate) continue
     const item = newLanguage()
     item.name = name || (/CET|IELTS|TOEFL|TEM|剑桥商务英语/.test(certificate) ? '英语' : '')
-    item.proficiency = textOf(fields.proficiency) || pickOption(line, ['母语', '精通', '熟练', '良好', '一般'])
+    item.proficiency = textOf(fields.proficiency) || pickOption(line, proficiencyOptions, 'languages[].proficiency', evidence, recordIndex)
     item.certificate = certificate
     item.score = textOf(fields.score) || line.match(/(?:CET-?[46]|英语[四六]级|IELTS|TOEFL|TEM-?[48]|JLPT\s*N[1-5])[:：]?\s*([0-9.]+)/i)?.[1] || ''
     items.push(item)
@@ -638,12 +750,18 @@ function parseSchoolType(text: string): string {
   return text.match(SCHOOL_TYPE_MARKER)?.[1] || ''
 }
 
-function parseAcademicDegree(text: string): string {
-  return pickOption(text, ['学士学位', '硕士学位', '博士学位', '无学位']) || ({
-    博士: '博士学位',
-    硕士: '硕士学位',
-    本科: '学士学位',
-  } as Record<string, string>)[pickOption(text, ['博士', '硕士', '本科'])] || ''
+function parseAcademicDegree(text: string, evidence: ProfileOptionEvidence[], recordIndex: number): string {
+  const direct = pickOption(text, academicDegreeOptions, 'education[].academicDegree', evidence, recordIndex)
+  if (direct) return direct
+  const derived = ({ 本科: '学士学位', 硕士: '硕士学位', 博士: '博士学位' } as Record<string, string>)[
+    ['博士', '硕士', '本科'].find(level => text.includes(level)) || ''
+  ]
+  if (!derived) return ''
+  recordOptionEvidence(evidence, {
+    path: 'education[].academicDegree', selectedValue: derived, tier: 'normalized', score: 0.98, margin: 0.98,
+    runnerUpLabel: null, candidates: [{ label: derived, score: 0.98 }],
+  }, recordIndex)
+  return derived
 }
 
 function parseUnlabelledMajor(text: string, school: string, college: string, level: string, degree: string): string {

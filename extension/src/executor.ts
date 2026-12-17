@@ -1,6 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import type { FillAction, FillPlan, FieldResult, PageOption } from '@recruitment/contracts'
-import { educationKind, genericChoiceTier, genericOption, matchRankingBucket, normalizeOptionText, pendingEducationKind, sameConfirmedLines, strictGenericChoice, yearOnlyField } from '@recruitment/profile'
+import { educationKind, isDropdownOptionControl, matchRankingBucket, normalizeOptionText, pendingEducationKind, resolveGenericChoice, sameConfirmedLines, strictGenericChoice, summarizeChoiceEvidence, yearOnlyField, type OptionControlType, type ResolvedChoiceEvidence, type ResolvedGenericChoice } from '@recruitment/profile'
 import { pickerConfirmation, pickerLayer, readonlyPicker } from './genericInteraction'
 import { genericAddButton } from './genericSections'
 import { addressChoice, regionSegments, sameRegion } from './genericAddress'
@@ -74,7 +74,7 @@ async function waitFor<T>(node: Node, read: () => T | undefined | false, timeout
 }
 
 
-export function localOption(options: PageOption[], value: string): PageOption | undefined {
+export function localOption(options: PageOption[], value: string, controlType?: OptionControlType): PageOption | undefined {
   const aliases = equivalents.find(group => group.map(normalized).includes(normalized(value))) || [value]
   const found = options.filter(option => aliases.some(alias => normalized(option.label) === normalized(alias) || normalized(option.value) === normalized(alias) || option.id === value))
   if (found.length === 1) return found[0]
@@ -82,6 +82,7 @@ export function localOption(options: PageOption[], value: string): PageOption | 
   // Moka 等共享执行器路径在运行期才看到页面候选，连续排名在这里按真实档位保守归并。
   const bucket = matchRankingBucket(value, options.map(option => option.label))
   if (!bucket) return undefined
+  if (bucket.tier === 'fallback_other' && !isDropdownOptionControl(controlType)) return undefined
   const ranked = options.filter(option => normalizeOptionText(option.label) === normalizeOptionText(bucket.value))
   return ranked.length === 1 ? ranked[0] : undefined
 }
@@ -268,8 +269,17 @@ export class FormExecutor {
         ...(action.matchMargin !== undefined ? { matchMargin: action.matchMargin } : {}),
         ...(action.runnerUpLabel ? { runnerUpLabel: action.runnerUpLabel } : {}),
       } : undefined
-    const recordMappingTier = (tier: FillAction['mappingTier'] | undefined) => {
-      if (!mappingEvidence && tier) mappingEvidence = { mappingTier: tier }
+    const recordEvidence = (evidence: FillAction['mappingTier'] | ResolvedChoiceEvidence | ResolvedGenericChoice | undefined) => {
+      if (mappingEvidence || !evidence) return
+      if (typeof evidence === 'string') { mappingEvidence = { mappingTier: evidence }; return }
+      if ('option' in evidence && !evidence.option) return
+      if (!evidence.mappingTier) return
+      mappingEvidence = {
+        mappingTier: evidence.mappingTier,
+        ...(evidence.matchScore !== undefined ? { matchScore: evidence.matchScore } : {}),
+        ...(evidence.matchMargin !== undefined ? { matchMargin: evidence.matchMargin } : {}),
+        ...(evidence.runnerUpLabel ? { runnerUpLabel: evidence.runnerUpLabel } : {}),
+      }
     }
     const result = (status: FieldResult['status'], reason: string, verified = false): FieldResult => {
       const trace = this.traces.get(action.actionId)
@@ -328,6 +338,7 @@ export class FormExecutor {
     }
     let binding = this.capture.resolve(action.fieldId)
     if (!binding) return result('failed', 'binding_not_found')
+    const fieldControlType = binding.field.controlType
     if (generic && this.capture.activeEditor && !this.capture.activeEditor.element.contains(binding.element)) return result('manual', 'record_save_required')
     if (!actionAllowed(action, binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding!.field.label)) || !visible(binding.element)) return result('manual', 'unsafe_or_unavailable_control')
     if (controlDisabled(binding.element) || binding.element.hasAttribute('readonly') && !(generic && readonlyPicker(binding.element) && ['search_select', 'popup', 'cascade'].includes(binding.field.controlType))) return result('manual', 'not_editable')
@@ -337,13 +348,12 @@ export class FormExecutor {
     const searchBefore = binding.element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector) ? binding.element.querySelector<HTMLInputElement>('input:not([readonly]):not([type="password"]):not([type="file"])') : null
     const queryBefore = searchBefore?.value
     let expected = joined(action.value)
-    const selectStatic = (options: PageOption[], value: string) => {
-      if (!generic) return localOption(options, value)
-      const selection = genericOption(options, value, action.source.path, action.selectionContext?.educationLevel)
+    const selectStatic = (options: PageOption[], value: string): { option?: PageOption; selection?: ResolvedGenericChoice } => {
+      if (!generic) return { option: localOption(options, value, fieldControlType) }
+      const selection = resolveGenericChoice(options, value, { path: action.source.path, level: action.selectionContext?.educationLevel, controlType: fieldControlType })
       this.step(action, selection.strategy, options.length)
       if (selection.strategy === 'ambiguous') throw new Error('ambiguous_option')
-      recordMappingTier(genericChoiceTier(selection.strategy))
-      return selection.option
+      return { option: selection.option, selection }
     }
     const membersBefore = binding.members.map(member => ({ value: ['INPUT', 'SELECT', 'TEXTAREA'].includes(member.tagName) ? (member as HTMLInputElement).value : '', checked: member.getAttribute('type') === 'checkbox' || member.getAttribute('type') === 'radio' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true' }))
     let changed = false
@@ -377,7 +387,9 @@ export class FormExecutor {
           }
         }
       } else if (action.type === 'select_option' && binding.field.controlType === 'select') {
-        const option = selectStatic(binding.field.options, joined(action.value))
+        const selected = selectStatic(binding.field.options, joined(action.value))
+        const option = selected.option
+        recordEvidence(selected.selection)
         if (!option || !(binding.options.get(option.id) as HTMLOptionElement | undefined) || (binding.options.get(option.id) as HTMLOptionElement).disabled) throw new Error('option_not_found')
         write(binding.element, '')
         binding = this.capture.resolve(action.fieldId)!
@@ -386,16 +398,18 @@ export class FormExecutor {
         expected = option.value
       } else if (action.type === 'choose_radio' || action.type === 'choose_checkbox') {
         const wanted = Array.isArray(action.value) ? action.value : [action.value]
-        const selected = wanted.map(value => selectStatic(binding!.field.options, value))
+        const selections = wanted.map(value => selectStatic(binding!.field.options, value))
+        const selected = selections.map(item => item.option)
         if (selected.some(option => !option)) throw new Error('option_not_found')
+        recordEvidence(summarizeChoiceEvidence(selections.map(item => item.selection).filter((item): item is ResolvedGenericChoice => !!item)))
         expected = selected.map(option => option!.value || option!.label).join(' / ')
         if (action.type === 'choose_radio') {
           selectedLabels = selected.map(option => option!.label)
           if (selectedLabels.length === 1) expected = selectedLabels[0]
           if (!mappingEvidence && selectedLabels.length) {
             const exact = normalizeOptionText(joined(action.value)) === normalizeOptionText(selectedLabels.join(' / '))
-            const bucket = !exact && selectedLabels.length === 1 ? matchRankingBucket(joined(action.value), selectedLabels) : undefined
-            recordMappingTier(exact ? 'exact' : bucket?.tier === 'fallback_other' ? 'fallback_other' : 'normalized')
+            const bucket = !exact && selectedLabels.length === 1 && isDropdownOptionControl(binding.field.controlType) ? matchRankingBucket(joined(action.value), selectedLabels) : undefined
+            recordEvidence(exact ? 'exact' : bucket?.tier === 'fallback_other' ? 'fallback_other' : 'normalized')
           }
         }
         if (binding.field.controlType === 'checkbox' && binding.members.length === 1) {
@@ -427,9 +441,15 @@ export class FormExecutor {
         selectedLabels = await this.selectCustom(binding, action.value, signal, localOption, action)
         if (selectedLabels.length === 1) expected = selectedLabels[0]
         if (!mappingEvidence && selectedLabels.length) {
+          if (generic) {
+            const selectedOptions = selectedLabels.map(label => ({ id: label, label, value: label }))
+            recordEvidence(resolveGenericChoice(selectedOptions, joined(action.value), { path: action.source.path, level: action.selectionContext?.educationLevel, controlType: binding.field.controlType }))
+          }
+        }
+        if (!mappingEvidence && selectedLabels.length) {
           const exact = normalizeOptionText(joined(action.value)) === normalizeOptionText(selectedLabels.join(' / '))
-          const bucket = !exact && selectedLabels.length === 1 ? matchRankingBucket(joined(action.value), selectedLabels) : undefined
-          recordMappingTier(exact ? 'exact' : bucket?.tier === 'fallback_other' ? 'fallback_other' : 'normalized')
+          const bucket = !exact && selectedLabels.length === 1 && isDropdownOptionControl(binding.field.controlType) ? matchRankingBucket(joined(action.value), selectedLabels) : undefined
+          recordEvidence(exact ? 'exact' : bucket?.tier === 'fallback_other' ? 'fallback_other' : 'normalized')
         }
         checkCancelled(signal)
       } else throw new Error('unsupported_action')
@@ -928,7 +948,7 @@ export class FormExecutor {
         else if (kind !== path) return false
         path = kind
       }
-      const match = genericOption(options, wanted, path, action?.selectionContext?.educationLevel)
+      const match = resolveGenericChoice(options, wanted, { path: path || '', level: action?.selectionContext?.educationLevel, controlType: binding.field.controlType })
       ambiguous = match.strategy === 'ambiguous'
       if (!match.option || Date.now() - stableSince < 160) return false
       if (byKind && path) this.step(action, path === 'education[].level' ? 'education_level_options' : 'study_mode_options')
@@ -1248,7 +1268,7 @@ export class FormExecutor {
           return all.length ? all : false
         }, 1000, signal)
         checkCancelled(signal)
-        let choice = choices?.length ? matcher(choices, part) : undefined
+        let choice = choices?.length ? (candidate === localOption ? localOption(choices, part, binding.field.controlType) : matcher(choices, part)) : undefined
         if (!choice && choices && this.capture.adapter.platform === 'generic' && choices.filter(option => localOption([option], part)).length > 1) {
           throw new Error('ambiguous_option')
         }

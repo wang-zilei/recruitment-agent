@@ -13,7 +13,7 @@ import { createMokaCapture, mokaControlAdapter } from './platforms/moka'
 import { actionAllowed, safePageUrl } from './safety'
 import { popupOpen } from './popups'
 import { settleForm } from './genericInteraction'
-import { genericOption, resolveFormMapping } from '@recruitment/profile'
+import { resolveFormMapping, resolveGenericChoice } from '@recruitment/profile'
 import { routeForm, type FormRoute } from './form-router'
 import { legacyResults } from './legacy'
 import { companySiteAdapters, type CompanyRouteEntry } from './sites'
@@ -508,7 +508,7 @@ export class RecruitmentRuntime {
               if (current === action.value.trim()) return true
               if (!current || !['select', 'radio', 'search_select', 'popup'].includes(field.controlType)) return false
               const options = field.options.length ? field.options : [{ id: 'current', label: current, value: current }]
-              const choice = genericOption(options, action.value, action.source.path, action.selectionContext?.educationLevel)
+              const choice = resolveGenericChoice(options, action.value, { path: action.source.path, level: action.selectionContext?.educationLevel, controlType: field.controlType })
               return !!choice.option && choice.strategy !== 'ranking_bucket' && [choice.option.label, choice.option.value].includes(current)
             }
             const conflicts = occupied.some(field => {

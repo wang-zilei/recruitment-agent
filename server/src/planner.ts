@@ -1,5 +1,5 @@
 /** 文件作用：服务端模块，负责请求校验、任务编排和受限业务结果。 */
-import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, genericChoiceTier, genericChoiceValue, genericOption, isOptionMatch, matchOption, pendingEducationKind, resolveFormMapping, resolveProfileFact, planRecordStructure, projectCalendarDate, strictGenericChoice, yearOnlyField } from '@recruitment/profile'
+import { applicationAnswerRequired, categoricalOptionReason, fieldCatalog, derivedFields, groupLabels, formatValue, genericChoiceValue, isOptionMatch, matchOption, pendingEducationKind, resolveFormMapping, resolveGenericChoice, resolveProfileFact, planRecordStructure, projectCalendarDate, strictGenericChoice, summarizeChoiceEvidence, yearOnlyField } from '@recruitment/profile'
 import { pageModelSchema, repeatableKeys, type FillAction, type FillPlan, type FieldSnapshot, type PageModel, type PageOption, type PageSnapshot, type Profile, type RepeatableKey } from '@recruitment/contracts'
 import { allowedPath, prohibited } from './security.js'
 
@@ -163,33 +163,18 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
       if (categoryReason) { manual(categoryReason); continue }
       const requested = field.controlType === 'checkbox' ? Array.isArray(value) ? value : value.split(/\s*[/、]\s*/) : [Array.isArray(value) ? value.join(' / ') : value]
       // 所有 ATS 共用精确、别名、排名档位和受限模糊规则；页面专属语义仍由专用适配器先行映射。
-      const choices = requested.map(part => genericOption(field.options, part, path || '', educationLevel))
+      const choices = requested.map(part => resolveGenericChoice(field.options, part, { path: path || '', level: educationLevel, controlType: field.controlType, allowFuzzy: !yearOnly }))
       if (choices.some(choice => choice.strategy === 'ambiguous')) { manual('ambiguous_option'); continue }
-      const selected = choices.map(choice => choice.option)
-      const tiers: Array<FillAction['mappingTier'] | undefined> = choices.map(choice => genericChoiceTier(choice.strategy))
       if (!yearOnly && !strictGenericChoice(path || '')) {
         for (const [index, part] of requested.entries()) {
-          if (selected[index]) continue
-          const fallback = matchOption(part, field.options)
-          if (isOptionMatch(fallback)) {
-            selected[index] = fallback.option
-            tiers[index] = fallback.tier
-            if (requested.length === 1) choiceEvidence = { mappingTier: fallback.tier, matchScore: fallback.score, matchMargin: fallback.margin, ...(fallback.runnerUpLabel ? { runnerUpLabel: fallback.runnerUpLabel } : {}) }
-            continue
-          }
+          if (choices[index]?.option) continue
           const synonym = chooseOption(field.options, part)
-          if (synonym) {
-            selected[index] = synonym
-            tiers[index] = 'normalized'
-          }
+          if (synonym) choices[index] = { option: synonym, strategy: 'alias', mappingTier: 'normalized', matchScore: 0.98, matchMargin: 0.98, candidates: [{ label: synonym.label, score: 0.98 }] }
         }
       }
-      if (!requested.length || selected.some(option => !option)) { manual('option_not_found'); continue }
-      if (!choiceEvidence) {
-        choiceEvidence = tiers.every(tier => tier === 'exact')
-          ? { mappingTier: 'exact', matchScore: 1, matchMargin: 1 }
-          : tiers.every(tier => tier === 'fallback_other') ? { mappingTier: 'fallback_other' } : { mappingTier: 'normalized' }
-      }
+      if (!requested.length || choices.some(choice => !choice.option)) { manual(choices.some(choice => choice.strategy === 'ambiguous') ? 'ambiguous_option' : 'option_not_found'); continue }
+      const selected = choices.map(choice => choice.option!)
+      choiceEvidence = summarizeChoiceEvidence(choices) || { mappingTier: 'normalized' }
       value = field.controlType === 'checkbox' ? selected.map(option => option!.value || option!.label) : selected[0]!.value || selected[0]!.label
       type = field.controlType === 'radio' ? 'choose_radio' : field.controlType === 'checkbox' ? 'choose_checkbox' : 'select_option'
     } else if (Array.isArray(value)) value = value.join(' / ')

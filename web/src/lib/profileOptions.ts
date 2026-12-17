@@ -100,6 +100,23 @@ export const awardTypeOptions = [
   '其他',
 ]
 
+export const genderOptions = ['男', '女', '其他', '不愿透露']
+export const ethnicityOptions = ['汉族', '蒙古族', '回族', '藏族', '维吾尔族', '苗族', '彝族', '壮族', '满族', '其他']
+export const politicalStatusOptions = ['中共党员', '中共预备党员', '共青团员', '民主党派', '群众', '不愿透露']
+export const healthStatusOptions = ['无病史', '有病史', '其他']
+export const yesNoOptions = ['是', '否']
+export const educationLevelOptions = ['小学', '初中', '高中', '中专', '专科', '本科', '硕士', '博士', '其他']
+export const academicDegreeOptions = ['学士学位', '硕士学位', '博士学位', '无学位', '其他']
+export const schoolTypeOptions = ['985', '211', '双一流', '普通本科', '海外院校', '其他']
+export const awardLevelOptions = ['国际级', '国家级', '省级', '市级', '校级', '其他']
+export const authorOrderOptions = ['第一作者', '共同第一作者', '通讯作者', '第二作者', '其他']
+export const languageNameOptions = ['英语', '日语', '韩语', '法语', '德语', '西班牙语', '俄语', '中文', '其他']
+export const proficiencyOptions = ['母语', '精通', '熟练', '良好', '一般']
+export const offlineStudyDurationOptions = ['1-6个月', '7-12个月', '一年以上']
+export const translationExperienceOptions = ['1年以下该语言相关的笔译经验', '1-3年该语言相关的笔译经验', '3年以上该语言相关的笔译经验', '无该语言相关的笔译经验']
+export const interpretationExperienceOptions = ['1年以下该语言相关的口译经验', '1-3年该语言相关的口译经验', '3年以上该语言相关的口译经验', '无该语言相关的口译经验']
+export const overseasExperienceOptions = ['10年及以上该语言相关国家或地区的留学/生活经历', '1年以下该语言相关国家或地区的留学/生活经历', '无该语言相关国家或地区的留学/生活经历']
+
 export const skillOptions = [
   '需求分析', '用户研究', '竞品分析', '产品规划', '项目管理', '数据分析', '原型设计', '业务流程设计',
   'Axure', 'Figma', 'Sketch', 'Visio', 'XMind', 'Jira', 'Confluence', '飞书多维表格', 'Notion',
@@ -153,3 +170,62 @@ export const nationalityOptions = [
   ...nationalityNames.filter(name => name !== '中国'),
   '其他',
 ]
+
+export const languageCertificateOptions: Record<string, string[]> = {
+  英语: ['CET-4', 'CET-6', 'TEM-4', 'TEM-8', 'IELTS', 'TOEFL', '剑桥英语', 'BEC', 'PTE', '其他'],
+  日语: ['JLPT N1', 'JLPT N2', 'JLPT N3', 'JLPT N4', 'JLPT N5', 'J.TEST', 'NAT-TEST', 'BJT', '其他'],
+  韩语: ['TOPIK 1', 'TOPIK 2', 'TOPIK 3', 'TOPIK 4', 'TOPIK 5', 'TOPIK 6', 'KLAT', '其他'],
+  法语: ['DELF A1', 'DELF A2', 'DELF B1', 'DELF B2', 'DALF C1', 'DALF C2', 'TCF', 'TEF', '其他'],
+  德语: ['Goethe A1', 'Goethe A2', 'Goethe B1', 'Goethe B2', 'Goethe C1', 'Goethe C2', 'TestDaF', 'DSH', 'telc Deutsch', '其他'],
+  西班牙语: ['DELE A1', 'DELE A2', 'DELE B1', 'DELE B2', 'DELE C1', 'DELE C2', 'SIELE', '其他'],
+  俄语: ['TORFL A1', 'TORFL A2', 'TORFL B1', 'TORFL B2', 'TORFL C1', 'TORFL C2', '其他'],
+  中文: ['HSK 1', 'HSK 2', 'HSK 3', 'HSK 4', 'HSK 5', 'HSK 6', 'HSKK', '其他'],
+  其他: ['其他'],
+}
+
+export function certificateOptionsForLanguage(language: string): string[] {
+  return languageCertificateOptions[language] || ['其他']
+}
+
+/** 网页端下拉与简历解析共用同一套字段值域，避免导入值只靠子串猜选项。 */
+export const profileOptionDomains: Record<string, string[]> = {
+  'basic.gender': genderOptions,
+  'basic.ethnicity': ethnicityOptions,
+  'basic.politicalStatus': politicalStatusOptions,
+  'basic.healthStatus': healthStatusOptions,
+  'basic.idType': idTypeOptions,
+  'basic.nationality': nationalityOptions,
+  'basic.maritalStatus': maritalStatusOptions,
+  'basic.emergencyRelationship': emergencyRelationshipOptions,
+  'education[].level': educationLevelOptions,
+  'education[].academicDegree': academicDegreeOptions,
+  'education[].studyMode': studyModeOptions,
+  'education[].labLevel': labLevelOptions,
+  'education[].schoolType': schoolTypeOptions,
+  'education[].studyLength': studyLengthOptions,
+  'education[].classRanking': rankingOptions,
+  'education[].majorRanking': rankingOptions,
+  'education[].majorCategory': majorCategoryOptions,
+  'education[].isHighestDegree': yesNoOptions,
+  'education[].postgraduateRecommendation': yesNoOptions,
+  'education[].priorAssociateDegree': yesNoOptions,
+  'education[].overseasDeparture': yesNoOptions,
+  'education[].offlineStudy': yesNoOptions,
+  'education[].offlineStudyDuration': offlineStudyDurationOptions,
+  'papers[].isCoreJournal': yesNoOptions,
+  'papers[].authorOrder': authorOrderOptions,
+  'patents[].type': patentTypeOptions,
+  'patents[].inventorOrder': inventorOrderOptions,
+  'certificates[].type': certificateTypeOptions,
+  'languages[].name': languageNameOptions,
+  'languages[].proficiency': proficiencyOptions,
+  'languages[].translationExperience': translationExperienceOptions,
+  'languages[].interpretationExperience': interpretationExperienceOptions,
+  'languages[].overseasExperience': overseasExperienceOptions,
+  'awards[].type': awardTypeOptions,
+  'awards[].level': awardLevelOptions,
+}
+
+export function profileOptionsForPath(path?: string): string[] | undefined {
+  return path ? profileOptionDomains[path] : undefined
+}
