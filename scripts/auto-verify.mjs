@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { auditFeishuDom } from './feishu-dom-audit.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const extensionPath = path.join(root, 'extension/dist')
@@ -125,23 +126,84 @@ async function seedResume(web) {
   await web.waitForTimeout(2000)
 }
 
+/** Establish the same Web-to-extension bridge connection a user gets from the connection view. */
+async function connectExtension(web) {
+  const credentials = await web.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem('recruitment.web.v1.anonymous') || 'null') } catch { return null }
+  }).catch(() => null)
+  if (!credentials?.token || !credentials?.workspaceId) return false
+  try {
+    await web.evaluate(({ token, workspaceId }) => new Promise((resolve, reject) => {
+      const requestId = crypto.randomUUID()
+      const timeout = setTimeout(() => { window.removeEventListener('message', onMessage); reject(new Error('extension_connect_timeout')) }, 5000)
+      function onMessage(event) {
+        if (event.source !== window || event.origin !== location.origin) return
+        const data = event.data
+        if (data?.source !== 'recruitment-extension' || data.requestId !== requestId) return
+        clearTimeout(timeout)
+        window.removeEventListener('message', onMessage)
+        if (data.type === 'CONNECTED' || data.type === 'STATUS') resolve(data.payload)
+        else reject(new Error(data.payload?.error || 'extension_connect_failed'))
+      }
+      window.addEventListener('message', onMessage)
+      window.postMessage({ source: 'recruitment-web', type: 'CONNECT', requestId, payload: { serverUrl: 'http://127.0.0.1:4318', token, workspaceId } }, location.origin)
+    }), { token: credentials.token, workspaceId: credentials.workspaceId })
+    return true
+  } catch {
+    return false
+  }
+}
+
 const serviceWorker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker', { timeout: 20000 })
 const extensionId = new URL(serviceWorker.url()).host
+let workspaceToken = ''
 
 if (openWeb) {
   const web = await context.newPage()
   await web.goto(webUrl).catch(() => {})
   await web.waitForTimeout(2500)
   if (seedPath) await seedResume(web)
+  await connectExtension(web)
+  const credentials = await web.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem('recruitment.web.v1.anonymous') || 'null') } catch { return null }
+  }).catch(() => null)
+  if (credentials?.token) workspaceToken = credentials.token
   await web.close()
 }
 
-const page = await context.newPage()
+let page = null
+let reusedFormTab = false
+// 岗位列表入口通常需要用户先进入具体岗位的申请表。附着常驻浏览器时，优先使用同源中已打开的可填写 ATSX 表单标签页。
+if (attachedToServed && !loginOnly) {
+  const wanted = new URL(target)
+  const candidates = []
+  for (const candidate of context.pages()) {
+    try {
+      const url = new URL(candidate.url())
+      if (url.origin !== wanted.origin || url.pathname === wanted.pathname) continue
+      const hasForm = await candidate.evaluate(() => !!document.querySelector('form.atsx-form')).catch(() => false)
+      if (!hasForm) continue
+      const active = await candidate.evaluate(() => document.visibilityState === 'visible').catch(() => false)
+      const nested = url.pathname.startsWith(`${wanted.pathname.replace(/\/$/, '')}/`)
+      candidates.push({ candidate, active, nested, depth: url.pathname.split('/').length })
+    } catch { /* Skip tabs that are navigating or have an unsupported URL. */ }
+  }
+  candidates.sort((left, right) => Number(right.active) - Number(left.active) || Number(right.nested) - Number(left.nested) || right.depth - left.depth)
+  if (candidates.length) {
+    page = candidates[0].candidate
+    reusedFormTab = true
+    await page.bringToFront().catch(() => {})
+    await page.waitForTimeout(500)
+  }
+}
+if (!page) page = await context.newPage()
 // 附着模式下 context 级弹窗监听对已有浏览器不生效，必须在具体 page 上再注册一次。
 page.on('dialog', dialog => dialog.accept().catch(() => {}))
-await page.goto(target, { waitUntil: 'domcontentloaded' })
-await page.bringToFront()
-await page.waitForTimeout(2500)
+if (!reusedFormTab) {
+  await page.goto(target, { waitUntil: 'domcontentloaded' })
+  await page.bringToFront()
+  await page.waitForTimeout(2500)
+}
 
 if (loginOnly) {
   console.log('已打开目标页，请在浏览器里完成登录。')
@@ -150,7 +212,8 @@ if (loginOnly) {
   await new Promise(() => {})
 }
 
-// 目标标签页按 host + pathname 精确匹配，避免误注入到 Web 端标签页
+// 目标标签页按实际表单页的 host + pathname 精确匹配，避免误注入到 Web 端标签页。
+const resolvedTarget = page.url()
 const tabId = await serviceWorker.evaluate(async ([files, targetUrl]) => {
   const wanted = new URL(targetUrl)
   const tabs = await chrome.tabs.query({})
@@ -160,7 +223,7 @@ const tabId = await serviceWorker.evaluate(async ([files, targetUrl]) => {
   if (!tab) return null
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files })
   return tab.id
-}, [CONTENT_FILES, target])
+}, [CONTENT_FILES, resolvedTarget])
 
 if (!tabId) {
   console.error('未找到目标标签页，请确认页面已打开')
@@ -175,7 +238,7 @@ const readRuntime = () => serviceWorker.evaluate(async (id) => {
       const content = globalThis.__recruitmentContent
       if (!content) return { mounted: false }
       const state = content.runtime.getState()
-      return { mounted: true, version: content.version, status: state.status, reason: state.reason, eligible: state.eligible, detection: state.detection?.reason, summary: state.summary, coverage: state.coverage, results: state.results, currentField: state.currentField }
+      return { mounted: true, version: content.version, status: state.status, reason: state.reason, eligible: state.eligible, connected: state.connected, offline: state.offline, sessionId: state.sessionId, detection: state.detection?.reason, summary: state.summary, coverage: state.coverage, results: state.results, currentField: state.currentField }
     },
   })
   return result[0]?.result
@@ -350,13 +413,37 @@ const readDom = () => page.evaluate(() => {
   }).filter(row => row.label)
 })
 
-const dom = await readDom()
+const isFeishuForm = await page.evaluate(() => !!document.querySelector('form.atsx-form')).catch(() => false)
+const dom = isFeishuForm ? await page.evaluate(auditFeishuDom) : await readDom()
 
 const results = after?.results || []
 const unfilled = dom.filter(row => row.required && !row.value && !row.disabled)
 const withError = dom.filter(row => row.error)
+let serverSession = null
+if (after?.sessionId && workspaceToken) {
+  const apiBase = webUrl.replace(/\/$/, '').replace(':5186', ':4318')
+  try {
+    const response = await fetch(`${apiBase}/v1/sessions/${encodeURIComponent(after.sessionId)}`, { headers: { Authorization: `Bearer ${workspaceToken}` } })
+    if (response.ok) {
+      const saved = await response.json()
+      serverSession = {
+        sessionId: saved.sessionId,
+        status: saved.status,
+        platform: saved.platform,
+        parser: saved.parser,
+        extensionVersion: saved.extensionVersion,
+        runtimeVersion: saved.runtimeVersion,
+        summary: saved.summary,
+        resultCount: saved.results?.length || 0,
+        analysisRounds: (saved.events || []).filter(event => event.status === 'page_analyzed').length,
+        closed: (saved.events || []).some(event => event.status === 'closed'),
+      }
+    }
+  } catch { /* Report remains honest when the session lookup is unavailable. */ }
+}
 const report = {
-  target, extensionVersion: before.version, detection: before.detection, status: after?.status, reason: after?.reason,
+  target, resolvedTarget, reusedFormTab, extensionVersion: before.version, detection: before.detection, status: after?.status, reason: after?.reason,
+  sessionId: after?.sessionId || null, connected: after?.connected === true, offline: after?.offline === true, session: serverSession,
   summary: after?.summary, coverage: after?.coverage,
   fields: { total: dom.length, required: dom.filter(row => row.required).length, unfilledRequired: unfilled.length, withPageError: withError.length },
   unfilledRequired: unfilled, pageErrors: withError,
@@ -396,6 +483,8 @@ const readStep = () => page.evaluate(() => {
 })
 
 console.log(`插件版本 ${report.extensionVersion}｜识别 ${report.detection}｜状态 ${report.status}${report.reason ? `（${report.reason}）` : ''}`)
+console.log(`页面 ${report.resolvedTarget}${report.reusedFormTab ? '（复用已打开的申请表标签页）' : ''}`)
+console.log(`在线会话 ${report.session?.status || '未登记'}`)
 console.log(`字段 ${report.fields.total}｜必填 ${report.fields.required}`)
 printReport('当前步骤', after, dom)
 console.log(`\n报告：${reportPath}`)

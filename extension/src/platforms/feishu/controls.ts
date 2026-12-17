@@ -7,6 +7,7 @@ import {
   type FeishuFieldBinding,
   type FeishuSectionKey,
 } from './capture'
+import { feishuOptionCandidates, isFeishuCityField, normalizeFeishuCityName, sameFeishuOptionDisplay } from './options'
 
 export type FeishuActionResult = {
   status: 'filled' | 'failed' | 'blocked'
@@ -193,7 +194,10 @@ function selectDisplay(binding: FeishuFieldBinding): string {
     return clean(input?.value)
   }
   const rendered = root.querySelector<HTMLElement>('[data-cy="contentRender"]')
-  return clean(rendered?.getAttribute('label') || rendered?.getAttribute('title') || rendered?.textContent)
+  const renderedText = clean(rendered?.getAttribute('label') || rendered?.getAttribute('title') || rendered?.textContent)
+  if (renderedText) return renderedText
+  if (!root.classList.contains('atsx-select-open')) return clean(root.querySelector<HTMLInputElement>('input.atsx-select-search__field')?.value)
+  return ''
 }
 
 function selectPopup(binding: FeishuFieldBinding): HTMLElement | undefined {
@@ -253,6 +257,73 @@ function resultFromError(error: unknown, blocked = false): FeishuActionResult {
   const message = error instanceof Error ? error.message : String(error)
   if (blocked) return { status: 'blocked', reason: message, verified: false }
   return { status: 'failed', reason: message, verified: false }
+}
+
+type TreeChoice = { label: string; tier: NonNullable<FillAction['mappingTier']> }
+
+/** Select the deepest matching non-leaf node from an ATSX searchable TreeSelect (for example current city). */
+async function chooseFeishuTreeOption(binding: FeishuFieldBinding, popup: HTMLElement, value: string): Promise<TreeChoice> {
+  const root = selectRoot(binding)
+  const search = root.querySelector<HTMLInputElement>('input.atsx-select-search__field')
+  const originalSearch = search?.value || ''
+  const restoreSearch = () => {
+    if (search?.isConnected && !search.disabled && !search.readOnly) {
+      try { setNativeValue(search, originalSearch) } catch { /* Preserve the original action error. */ }
+    }
+  }
+  const query = isFeishuCityField(binding.field) ? normalizeFeishuCityName(value) : value
+  try {
+    if (search) {
+      await positionForPopover(root)
+      await clickElement(search, 'tree_search')
+      setNativeValue(search, '')
+      for (let index = 1; index <= query.length; index++) {
+        setNativeValue(search, query.slice(0, index))
+        await sleep(search, 35)
+      }
+      popup = await waitFor(() => selectPopup(binding), selectTrigger(binding), 1200) || popup
+      await waitFor(() => popup.querySelectorAll<HTMLElement>('li[role="treeitem"]').length > 0, popup, 5000)
+      await sleep(popup, 120)
+    }
+    const nodeInfo = (node: HTMLElement) => {
+      const titleSelector = ':scope > .atsx-tree-node-content-wrapper .atsx-tree-title, :scope > .atsx-tree-node-wrapper .atsx-tree-title'
+      const titleElement = node.querySelector<HTMLElement>(titleSelector) || node.querySelector<HTMLElement>('.atsx-tree-title')
+      const label = clean(titleElement?.textContent)
+      const path: string[] = []
+      let current: HTMLElement | null = node
+      while (current && current !== popup) {
+        const ownTitle = current.querySelector<HTMLElement>(titleSelector) || current.querySelector<HTMLElement>('.atsx-tree-title')
+        const own = clean(ownTitle?.textContent)
+        if (own) path.unshift(own)
+        current = current.parentElement?.closest<HTMLElement>('li[role="treeitem"]') || null
+      }
+      const hasChildren = !!node.querySelector(':scope > .atsx-tree-child-tree, :scope > ul[role="group"]')
+        || !!node.querySelector(':scope > .atsx-tree-switcher:not(.atsx-tree-switcher-noop)')
+      return { node, titleElement, label, path, depth: Math.max(0, path.length - 1), hasChildren }
+    }
+    const matches = Array.from(popup.querySelectorAll<HTMLElement>('li[role="treeitem"]'))
+      .filter(visible)
+      .map(nodeInfo)
+      .filter(item => !!item.label && (isFeishuCityField(binding.field)
+        ? normalizeFeishuCityName(item.label) === normalizeFeishuCityName(value)
+        : normalize(item.label) === normalize(value)))
+    if (!matches.length) throw new Error('option_not_found')
+    const branching = matches.filter(item => item.hasChildren)
+    const pool = branching.length ? branching : matches
+    pool.sort((left, right) => Number(right.hasChildren) - Number(left.hasChildren) || right.depth - left.depth)
+    const choice = pool[0]
+    await clickElement(choice.titleElement || choice.node, 'tree_option')
+    const verified = await waitFor(
+      () => sameFeishuOptionDisplay(binding.field, value, selectDisplay(binding), sameRankingBucket),
+      root,
+      1600,
+    )
+    if (!verified) throw new Error('select_readback_mismatch')
+    if (popup.isConnected && visible(popup) && !await closeSelectPopup(binding, popup)) throw new Error('popup_not_closed')
+    return { label: selectDisplay(binding), tier: normalize(selectDisplay(binding)) === normalize(value) ? 'exact' : 'normalized' }
+  } finally {
+    if (!selectDisplay(binding)) restoreSearch()
+  }
 }
 
 /** ATSX text inputs commit through the native value setter and input/change events. */
@@ -336,37 +407,63 @@ export async function chooseFeishuSelect(binding: FeishuFieldBinding, value: str
       await clickElement(trigger)
       popup = await waitFor(() => selectPopup(binding), trigger, 1200)
     }
-    if (binding.field.controlType !== 'autocomplete' && search && visible(search)) {
-      setNativeValue(search, '')
-      for (let index = 1; index <= value.length; index++) {
-        setNativeValue(search, value.slice(0, index))
-        await sleep(search, 35)
-      }
-      popup ||= await waitFor(() => selectPopup(binding), trigger, 4000)
+    if (popup?.querySelector('.atsx-select-tree-wrapper,[role="tree"]')) {
+      const choice = await chooseFeishuTreeOption(binding, popup, value)
+      return { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier: choice.tier }
     }
     if (!popup) {
       if (await commitCustom()) return { status: 'filled', reason: 'select_readback_matched', verified: true }
       throw new Error('popup_unavailable')
     }
-    let option = exactOption(popup, value)
-    if (!option) option = await waitFor(() => exactOption(popup!, value), popup, 4000)
-    let mappingTier: FillAction['mappingTier'] | undefined
-    if (!option) {
-      const bucket = matchRankingBucket(value, optionElements(popup).map(optionLabel))
+    const currentPopup = () => popup && popup.isConnected && visible(popup) ? popup : selectPopup(binding)
+    const resolveOption = async (): Promise<{ option: HTMLElement; mappingTier?: FillAction['mappingTier'] } | undefined> => {
+      const active = currentPopup()
+      if (!active) return undefined
+      let option = exactOption(active, value)
+      if (!option) option = await waitFor(() => exactOption(active, value), active, binding.field.controlType === 'autocomplete' ? 2200 : 450)
+      if (option) return { option, mappingTier: normalize(optionLabel(option)) === normalize(value) ? 'exact' : 'normalized' }
+      const bucket = matchRankingBucket(value, optionElements(active).map(optionLabel))
       if (bucket) {
-        const matches = optionElements(popup).filter(item => normalizeOptionText(optionLabel(item)) === normalizeOptionText(bucket.value))
-        if (matches.length === 1) { option = matches[0]; mappingTier = bucket.tier }
+        const matches = optionElements(active).filter(item => normalizeOptionText(optionLabel(item)) === normalizeOptionText(bucket.value))
+        if (matches.length === 1) return { option: matches[0], mappingTier: bucket.tier }
+      }
+      for (const candidate of feishuOptionCandidates(binding.field, value)) {
+        const matches = optionElements(active).filter(item => normalize(optionLabel(item)) === normalize(candidate))
+        if (matches.length === 1) {
+          return { option: matches[0], mappingTier: normalize(optionLabel(matches[0])) === normalize(value) ? 'exact' : 'normalized' }
+        }
+      }
+      return undefined
+    }
+    let resolved = await resolveOption()
+    // Standard ATSX selects expose a visible search box; only use it after the displayed options miss.
+    if (!resolved && binding.field.controlType !== 'autocomplete' && search && visible(search)) {
+      for (const candidate of feishuOptionCandidates(binding.field, value)) {
+        await positionForPopover(root)
+        await clickElement(search, 'select_search').catch(() => {})
+        setNativeValue(search, '')
+        for (let index = 1; index <= candidate.length; index++) {
+          setNativeValue(search, candidate.slice(0, index))
+          await sleep(search, 35)
+        }
+        popup = await waitFor(() => selectPopup(binding), trigger, 2500) || popup
+        resolved = await resolveOption()
+        if (resolved) break
       }
     }
-    if (option) {
-      mappingTier ??= normalizeOptionText(optionLabel(option)) === normalizeOptionText(value) ? 'exact' : 'normalized'
-      await clickElement(option)
-      if (!await closeSelectPopup(binding, popup)) throw new Error('popup_not_closed')
-      const verified = normalize(selectDisplay(binding)) === normalize(value)
+    if (resolved) {
+      let mappingTier = resolved.mappingTier
+      await clickElement(resolved.option)
+      const remaining = selectPopup(binding)
+      if (remaining && !await closeSelectPopup(binding, remaining)) throw new Error('popup_not_closed')
+      const actual = selectDisplay(binding)
+      const verified = sameFeishuOptionDisplay(binding.field, value, actual, sameRankingBucket)
+      if (normalize(actual) === normalize(value)) mappingTier = 'exact'
       return verified
         ? { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier }
         : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
     }
+    restoreSearch()
     if (await commitCustom()) return { status: 'filled', reason: 'select_readback_matched', verified: true }
     throw new Error('option_not_found')
   } catch (error) {
@@ -672,14 +769,19 @@ function yearPanel(binding: FeishuFieldBinding): HTMLElement | undefined {
     : Array.from(binding.item.ownerDocument.querySelectorAll<HTMLElement>('.atsx-date-picker-dropdown,.atsx-calendar-picker-container'))
   for (const root of roots) {
     if (!root.isConnected || !visible(root)) continue
-    const panel = root.matches('.atsx-calendar-year-panel') ? root : root.querySelector<HTMLElement>('.atsx-calendar-year-panel')
-    if (panel && visible(panel)) return panel
+    if (root.matches('.atsx-calendar-year-panel')) return root
+    const legacy = root.querySelector<HTMLElement>('.atsx-calendar-year-panel')
+    if (legacy && visible(legacy)) return legacy
+    const datePanel = root.matches('.atsx-date-picker-panel') ? root : root.querySelector<HTMLElement>('.atsx-date-picker-panel')
+    if (datePanel && visible(datePanel) && datePanel.querySelector('.atsx-date-picker-panel-body-year')) return datePanel
   }
   return undefined
 }
 
 function yearOptions(panel: HTMLElement): HTMLElement[] {
-  return Array.from(panel.querySelectorAll<HTMLElement>('.atsx-calendar-year-panel-year')).filter(visible)
+  const legacy = Array.from(panel.querySelectorAll<HTMLElement>('.atsx-calendar-year-panel-year')).filter(visible)
+  if (legacy.length) return legacy
+  return Array.from(panel.querySelectorAll<HTMLElement>('.atsx-date-picker-panel-body-year .atsx-date-picker-panel-body-cell-content')).filter(visible)
 }
 
 function exactYearOption(panel: HTMLElement, year: string): HTMLElement | undefined {
@@ -711,13 +813,13 @@ async function chooseYear(binding: FeishuFieldBinding, year: string): Promise<vo
     const years = yearOptions(panel).map(item => Number(clean(item.textContent))).filter(Number.isFinite)
     if (!years.length) throw new Error('year_options_unavailable')
     const target = Number(year)
-    const navigationClass = target < Math.min(...years)
-      ? '.atsx-calendar-year-panel-prev-decade-btn'
-      : '.atsx-calendar-year-panel-next-decade-btn'
-    const navigation = panel.querySelector<HTMLElement>(navigationClass)
+    const prev = target < Math.min(...years)
+    const navigation = panel.querySelector<HTMLElement>(prev
+      ? '.atsx-calendar-year-panel-prev-decade-btn,[data-cy="prev"].atsx-date-picker-panel-header-icon'
+      : '.atsx-calendar-year-panel-next-decade-btn,[data-cy="next"].atsx-date-picker-panel-header-icon')
     if (!navigation) throw new Error(`year_not_found:${year}`)
     const before = years.join(',')
-    await clickElement(navigation, target < Math.min(...years) ? 'year_prev' : 'year_next')
+    await clickElement(navigation, prev ? 'year_prev' : 'year_next')
     await waitFor(() => yearOptions(yearPanel(binding) || panel).map(item => clean(item.textContent)).join(',') !== before, panel, 1000)
   }
   throw new Error(`year_not_found:${year}`)
@@ -767,6 +869,122 @@ export async function fillFeishuYear(binding: FeishuFieldBinding, value: string)
   }
 }
 
+function monthRoot(binding: FeishuFieldBinding): HTMLElement {
+  return binding.item.querySelector<HTMLElement>('.atsx-date-picker') || binding.element
+}
+
+function monthInput(binding: FeishuFieldBinding): HTMLInputElement | null {
+  return binding.item.querySelector<HTMLInputElement>('.atsx-date-picker input.atsx-input,input.atsx-input[placeholder="YYYY-MM"]')
+}
+
+function monthPanel(binding: FeishuFieldBinding): HTMLElement | undefined {
+  const input = monthInput(binding)
+  const dataCy = input?.getAttribute('data-cy')
+  const specific = dataCy
+    ? binding.item.ownerDocument.querySelector<HTMLElement>(`[data-cy="${attrValue(dataCy)}Dropdown"]`)
+    : null
+  const roots = specific
+    ? [specific]
+    : Array.from(binding.item.ownerDocument.querySelectorAll<HTMLElement>('.atsx-date-picker-dropdown,.atsx-calendar-picker-container'))
+  for (const root of roots) {
+    if (!root.isConnected || !visible(root)) continue
+    const panel = root.matches('.atsx-date-picker-panel') ? root : root.querySelector<HTMLElement>('.atsx-date-picker-panel')
+    if (panel && visible(panel) && panel.querySelector('.atsx-date-picker-panel-body-month')) return panel
+  }
+  return undefined
+}
+
+function monthHeaderYear(panel: HTMLElement): string {
+  const text = clean(panel.querySelector<HTMLElement>('.atsx-date-picker-panel-header-title')?.textContent)
+  return /^\d{4}$/.test(text) ? text : ''
+}
+
+function monthOption(panel: HTMLElement, month: string): HTMLElement | undefined {
+  const wanted = String(Number(month))
+  const matches = Array.from(panel.querySelectorAll<HTMLElement>('.atsx-date-picker-panel-body-month .atsx-date-picker-panel-body-cell-content'))
+    .filter(visible)
+    .filter(option => {
+      const code = option.getAttribute('data-cy') || ''
+      return code === wanted || code === month || clean(option.textContent).replace(/\s+/g, '') === `${wanted}月`
+    })
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+async function openMonthPanel(binding: FeishuFieldBinding): Promise<HTMLElement> {
+  let panel = await waitFor(() => monthPanel(binding), binding.item, 180)
+  if (panel) return panel
+  const input = monthInput(binding)
+  if (!input) throw new Error('month_input_not_found')
+  await positionForPopover(monthRoot(binding))
+  await clickElement(input, 'month_trigger')
+  panel = await waitFor(() => monthPanel(binding), binding.item, 2200)
+  if (!panel) throw new Error('month_popup_unavailable')
+  return panel
+}
+
+async function chooseMonthValue(binding: FeishuFieldBinding, value: string): Promise<void> {
+  const match = value.match(/^(\d{4})-(\d{2})$/)
+  if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) throw new Error('invalid_month_value')
+  const targetYear = match[1]
+  const targetMonth = match[2]
+  let panel = await openMonthPanel(binding)
+  if (monthHeaderYear(panel) !== targetYear) {
+    const title = panel.querySelector<HTMLElement>('.atsx-date-picker-panel-header-title')
+    if (!title) throw new Error('month_header_not_found')
+    await clickElement(title, 'month_year_toggle')
+    const yearView = await waitFor(() => yearPanel(binding), binding.item, 1800)
+    if (!yearView) throw new Error('year_popup_unavailable')
+    await chooseYear(binding, targetYear)
+    panel = await waitFor(() => monthPanel(binding), binding.item, 1800) || panel
+  }
+  const option = await waitFor(() => monthOption(panel, targetMonth), panel, 900)
+  if (!option) throw new Error(`month_option_not_found:${targetMonth}`)
+  await clickElement(option, 'month_option')
+}
+
+async function restoreMonth(binding: FeishuFieldBinding, before: string): Promise<boolean> {
+  const input = monthInput(binding)
+  if (!input) return false
+  if (input.value === before) return true
+  await closePeriodLayers(monthRoot(binding)).catch(() => false)
+  if (/^\d{4}-\d{2}$/.test(before)) {
+    await chooseMonthValue(binding, before)
+  } else {
+    setNativeValue(input, '')
+  }
+  await closePeriodLayers(monthRoot(binding)).catch(() => false)
+  return monthInput(binding)?.value === before
+}
+
+/** Month precision pickers show a decade grid first and then a twelve-month grid for the chosen year. */
+export async function fillFeishuMonth(binding: FeishuFieldBinding, value: string): Promise<FeishuActionResult> {
+  const match = value.match(/^(\d{4})-(\d{2})$/)
+  if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) return { status: 'failed', reason: 'invalid_month_value', verified: false }
+  const input = monthInput(binding)
+  if (!input) return { status: 'failed', reason: 'month_input_not_found', verified: false }
+  if (input.disabled || monthRoot(binding).classList.contains('atsx-date-picker-disabled')) {
+    return { status: 'failed', reason: 'control_not_editable', verified: false }
+  }
+  const before = input.value
+  if (before === value) {
+    if (!await closePeriodLayers(monthRoot(binding))) return { status: 'blocked', reason: 'popup_not_closed', verified: false }
+    return { status: 'filled', reason: 'month_already_matched', verified: true }
+  }
+  try {
+    await chooseMonthValue(binding, value)
+    const matched = await waitFor(() => monthInput(binding)?.value === value, binding.item, 1400)
+    if (!matched) throw new Error('month_readback_mismatch')
+    if (!await closePeriodLayers(monthRoot(binding))) throw new Error('popup_not_closed')
+    return { status: 'filled', reason: 'month_readback_matched', verified: true }
+  } catch (error) {
+    const closed = await closePeriodLayers(monthRoot(binding)).catch(() => false)
+    const restored = await restoreMonth(binding, before).catch(() => false)
+    const message = error instanceof Error ? error.message : String(error)
+    if (!restored) return { status: 'blocked', reason: `${message}:rollback_unverified`, verified: false }
+    return resultFromError(error, !closed)
+  }
+}
+
 export function readFeishuField(binding: FeishuFieldBinding): string {
   const { field, item, element } = binding
   if (field.controlType === 'text' || field.controlType === 'textarea' || field.controlType === 'month' || field.controlType === 'year' || field.controlType === 'date') {
@@ -785,8 +1003,10 @@ export function readFeishuField(binding: FeishuFieldBinding): string {
   }
   if (field.controlType === 'file') {
     const input = element instanceof HTMLInputElement ? element : element.querySelector<HTMLInputElement>('input[type="file"]')
-    return String(input?.files?.length || 0)
+    const uploaded = [element, item].some(host => clean(host.querySelector('.resumeUploaded-main,.resumeUploaded-content,[class*="uploaded"]')?.textContent))
+    return String((input?.files?.length || 0) > 0 || uploaded ? 1 : 0)
   }
+  if (field.controlType === 'readonly') return clean(item.querySelector('.atsx-form-item-children')?.textContent)
   return ''
 }
 
@@ -796,7 +1016,7 @@ export function feishuValueMatches(binding: FeishuFieldBinding, value: FieldValu
   if (typeof value === 'boolean') return actual === String(value)
   if (binding.field.controlType === 'textarea') return sameConfirmedLines(actual, value)
   if (binding.field.controlType === 'text' || binding.field.controlType === 'month' || binding.field.controlType === 'year' || binding.field.controlType === 'date') return actual === value
-  if (['select', 'autocomplete'].includes(binding.field.controlType)) return sameRankingBucket(value, actual)
+  if (['select', 'autocomplete'].includes(binding.field.controlType)) return sameFeishuOptionDisplay(binding.field, value, actual, sameRankingBucket)
   return normalize(actual) === normalize(value)
 }
 
@@ -829,9 +1049,10 @@ export async function fillFeishuField(binding: FeishuFieldBinding, value: FieldV
   switch (binding.field.controlType) {
     case 'text':
     case 'textarea':
-    case 'month':
     case 'date':
       return fillFeishuText(binding, value)
+    case 'month':
+      return fillFeishuMonth(binding, value)
     case 'year':
       return fillFeishuYear(binding, value)
     case 'select':

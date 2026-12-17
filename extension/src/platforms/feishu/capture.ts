@@ -88,7 +88,7 @@ const titleToKey = new Map<string, FeishuSectionKey>(
   Object.entries(FEISHU_SECTION_LABELS).map(([key, label]) => [label, key as FeishuSectionKey]),
 )
 const repeatableKeys = new Set<FeishuSectionKey>(['education', 'work', 'internships', 'projects', 'portfolio', 'awards', 'languages'])
-const sensitivePattern = /姓名|手机|电话|邮箱|国籍|地区|证件|出生|性别|地址|微信|emergency|email|phone|name|national/i
+const sensitivePattern = /姓名|手机|电话|邮箱|国籍|地区|证件|出生|性别|地址|微信|民族|籍贯|所在地|待遇|婚|emergency|email|phone|name|national/i
 
 function clean(value: string | null | undefined): string {
   return String(value ?? '').replace(/\s+/g, ' ').trim()
@@ -112,6 +112,21 @@ function isVisible(element: Element): boolean {
 function formRoot(root: ScanRoot): HTMLFormElement | null {
   if (isElement(root) && root.matches('form.atsx-form')) return root as HTMLFormElement
   return root.querySelector<HTMLFormElement>('form.atsx-form')
+}
+
+/** Feishu embeds the tenant-owned form schema; read only the attachment group's required bit. */
+function attachmentRequiredFromWebsiteInfo(document: Document): boolean | undefined {
+  try {
+    const encoded = document.getElementById('js-websiteInfo')?.textContent
+    if (!encoded) return undefined
+    const info = JSON.parse(encoded) as {
+      website_info?: { resume_form_schema?: { object_list?: Array<{ attributes?: { field_type?: { name?: string }; required?: boolean } }> } }
+    }
+    const group = info.website_info?.resume_form_schema?.object_list?.find(item => item?.attributes?.field_type?.name === 'attachment_resume_list')
+    return typeof group?.attributes?.required === 'boolean' ? group.attributes.required : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Feishu recognition requires the ATSX form, Feishu career shell and section/field structure together. */
@@ -268,6 +283,29 @@ function collectFields(section: ScannedSection): FeishuFieldCapture[] {
       })
     }
   }
+  if (section.key === 'resume_upload' && fields.length === 0) {
+    const uploadHost = section.section.querySelector<HTMLElement>('.uploadResume,.uploadPlaceholder,[class*="uploadResume"]')
+    if (uploadHost && isVisible(uploadHost)) {
+      const label = section.label || '附件简历'
+      const hint = clean(section.section.textContent)
+      const fileInput = section.section.querySelector<HTMLElement>('input[type="file"]')
+      const schemaRequired = attachmentRequiredFromWebsiteInfo(section.section.ownerDocument)
+      fields.push({
+        fieldKey: fieldKey(section.key, 0, 0, label),
+        sectionKey: section.key,
+        sectionLabel: section.label,
+        recordIndex: 0,
+        label,
+        occurrence: 0,
+        controlType: 'file',
+        required: schemaRequired ?? (/必填|required/i.test(hint) || !!section.section.querySelector('.atsx-form-item-required')),
+        placeholder: '',
+        options: [],
+        sensitive: false,
+        dataCy: fileInput?.getAttribute('data-cy') || 'resume_attachment',
+      })
+    }
+  }
   return fields
 }
 
@@ -300,6 +338,11 @@ export function resolveFeishuField(root: ScanRoot, locator: FeishuFieldLocator):
   if (!section) return null
   const field = collectFields(section).find(item => item.fieldKey === locator.fieldKey)
   if (!field) return null
+  if (field.sectionKey === 'resume_upload') {
+    const upload = section.section.querySelector<HTMLElement>('input[type="file"]')
+      || section.section.querySelector<HTMLElement>('.uploadResume,.uploadPlaceholder,[class*="uploadResume"]')
+    return upload ? { field, item: section.section, element: upload } : null
+  }
   if (field.label === '没有工作经历') {
     const checkbox = section.section.querySelector<HTMLElement>('.noExperience-container input[type="checkbox"]')
     return checkbox ? { field, item: checkbox.closest<HTMLElement>('.noExperience-container') || checkbox, element: checkbox } : null

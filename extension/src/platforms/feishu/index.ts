@@ -24,6 +24,7 @@ export {
   chooseFeishuSelect,
   feishuValueMatches,
   fillFeishuField,
+  fillFeishuMonth,
   fillFeishuText,
   fillFeishuYear,
   readFeishuDisplay,
@@ -31,3 +32,4 @@ export {
   setFeishuMonthRange,
   type FeishuActionResult,
 } from './controls'
+export { feishuOptionCandidates, isFeishuCityField, normalizeFeishuCityName, sameFeishuOptionDisplay } from './options'
