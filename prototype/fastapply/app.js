@@ -3,6 +3,16 @@
 const icon = (name, className = "") =>
   `<svg class="${className}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 
+const companyLogos = {
+  sany: "./assets/logos/sany-mark.png",
+  arcvideo: "./assets/logos/arcvideo-mark.png",
+  mengniu: "./assets/logos/mengniu-mark.png",
+  svolt: "./assets/logos/svolt-mark.png",
+};
+const logoImg = (job) => companyLogos[job.logoClass]
+  ? `<img src="${companyLogos[job.logoClass]}" alt="" />`
+  : `<span>${escapeHTML(job.logo)}</span>`;
+
 const jobs = [
   {
     id: "sany-ai-evaluator",
@@ -11,7 +21,7 @@ const jobs = [
     companyType: "民营",
     industry: "工程机械",
     companyDesc: "工程机械与智能制造",
-    logo: "../../assets/company-logos/by-company/sany.svg",
+    logo: "三一",
     logoClass: "sany",
     posted: "2026-12-01 发布",
     postedHours: 168,
@@ -50,7 +60,7 @@ const jobs = [
     companyType: "民营",
     industry: "工程机械",
     companyDesc: "工程机械与智能制造",
-    logo: "../../assets/company-logos/by-company/sany.svg",
+    logo: "三一",
     logoClass: "sany",
     posted: "2026-12-01 发布",
     postedHours: 168,
@@ -234,6 +244,7 @@ const state = {
   sort: "match",
   openFilter: null,
   selectedJobId: "sany-ai-evaluator",
+  dossierTab: "job",
   connected: true,
   hiddenIds: new Set(),
   savedIds: new Set(["sany-ai-evaluator"]),
@@ -322,6 +333,32 @@ function renderFilterChip(key) {
   </span>`;
 }
 
+function renderFilterActions() {
+  return `${renderFilterChip("city")}
+        ${renderFilterChip("type")}
+        ${renderFilterChip("role")}
+        ${renderFilterChip("date")}
+        <button class="browser-tool-button" type="button" data-action="all-filters" aria-label="全部筛选" title="全部筛选">${icon("sliders")}</button>
+        <button class="browser-tool-button ${state.tab === "saved" ? "active" : ""}" type="button" data-action="toggle-saved-view" aria-label="${state.tab === "saved" ? "显示全部岗位" : "只看已收藏"}" aria-pressed="${state.tab === "saved"}" title="${state.tab === "saved" ? "显示全部岗位" : "只看已收藏"}">${icon("bookmark")}<span class="saved-count">${state.savedIds.size}</span></button>
+        <button class="browser-tool-button" type="button" data-action="reset-filters" aria-label="清除筛选" title="清除筛选">${icon("x")}</button>`;
+}
+
+function refreshFilterbar() {
+  const host = $(".job-filter-actions");
+  if (host) host.innerHTML = renderFilterActions();
+  else renderAppOnly();
+}
+
+function closeFilterMenu() {
+  const menu = $(".filter-menu");
+  const prev = state.openFilter;
+  state.openFilter = null;
+  if (!menu || !prev) return refreshFilterbar();
+  $(`[data-filter="${prev}"]`)?.classList.remove("active");
+  menu.classList.add("closing");
+  setTimeout(refreshFilterbar, 150);
+}
+
 function currentJobs() {
   let list = jobs.filter((job) => !state.hiddenIds.has(job.id));
 
@@ -354,15 +391,16 @@ function shortPosted(value) {
   return match ? `${Number(match[1])}月${Number(match[2])}日发布` : value;
 }
 
-function renderJobListCard(job) {
+function renderJobListCard(job, index = 0) {
   const selected = state.selectedJobId === job.id;
   const saved = state.savedIds.has(job.id);
-  return `<article class="job-list-card ${selected ? "selected" : ""}" data-job="${job.id}" tabindex="0" role="button" aria-labelledby="title-${job.id}">
-    ${renderCompanyLogo(job)}
+  return `<article class="job-list-card ${selected ? "selected" : ""}" data-job="${job.id}" tabindex="0" role="button" aria-labelledby="title-${job.id}" style="--i:${index}">
+    <div class="job-card-logo" aria-hidden="true">${logoImg(job)}</div>
     <div class="job-list-copy">
       <h2 class="job-list-title" id="title-${job.id}">${escapeHTML(job.title)}</h2>
       <div class="job-list-company">
         <span>${escapeHTML(job.company)}</span>
+        <i></i><span>${escapeHTML(job.companyType || "")}</span>
         <i></i><span>${escapeHTML(job.industry || "")}</span>
         <i></i><span class="job-list-location">${escapeHTML(job.location || "")}</span>
       </div>
@@ -372,64 +410,111 @@ function renderJobListCard(job) {
   </article>`;
 }
 
+const companyIntros = {
+  三一集团: "三一集团始创于 1989 年，是全球领先的装备制造企业，主营混凝土机械、挖掘机械、起重机械等全系列产品。近年来持续投入工业互联网与人工智能，人工智能研究院聚焦大模型在研发、制造与服务场景中的落地。",
+  当虹科技: "当虹科技是一家专注于视频技术的上市企业，提供超高清编码、智能视频分析和云端媒体处理方案，服务广电、互联网与安防客户。公司正将多模态大模型能力融入视频生产与分发全链路。",
+  蒙牛: "蒙牛是中国领先的乳制品企业之一，产品覆盖液态奶、低温酸奶、奶粉与冰品。集团推进全链路数智化转型，「数智化未来星」项目面向应届生培养 AI 与数据方向的复合型人才。",
+  蜂巢能源: "蜂巢能源是一家新能源科技公司，专注动力电池与储能系统的研发制造，在叠片工艺和短刀电池领域具有领先优势。大数据与算法团队支撑电池全生命周期的质量预测与生产优化。",
+};
+
+function postedAgo(hours) {
+  if (hours < 24) return `${hours} 小时前`;
+  if (hours < 24 * 30) return `${Math.round(hours / 24)} 天前`;
+  return `${Math.round(hours / 24 / 30)} 个月前`;
+}
+
+function matchBreakdown(job) {
+  const clamp = (v) => Math.max(10, Math.min(99, v));
+  return [
+    ["经验匹配", clamp(job.score - 3)],
+    ["技能匹配", clamp(job.score - 11)],
+    ["学历匹配", clamp(job.score + 2)],
+  ];
+}
+
+function matchGrade(score) {
+  if (score >= 90) return "高度匹配";
+  if (score >= 80) return "较好匹配";
+  if (score >= 60) return "一般匹配";
+  return "匹配较低";
+}
+
 function renderJobPreview(job) {
   if (!job) {
     return `<div class="job-preview-empty">${icon("search")}<strong>选择一个岗位</strong><span>从左侧列表打开岗位和公司信息。</span></div>`;
   }
 
   const saved = state.savedIds.has(job.id);
-  return `<article class="embedded-job-dialog" aria-label="${escapeHTML(job.company)} · ${escapeHTML(job.title)}">
-    <div class="embedded-job-dialog-body">
-      <div class="job-detail-stack">
-        <section class="job-detail-card job-overview-card">
-                    <div class="job-overview-head">
-            <div class="job-preview-company">
-              ${renderCompanyLogo(job)}
-              <div><strong>${escapeHTML(job.company)}</strong><span>${escapeHTML(job.companyDesc || job.industry || "")}</span></div>
-            </div>
-            <span class="embedded-posted">${escapeHTML(shortPosted(job.posted))}</span>
-          </div>
-          <h2 class="job-detail-title embedded-job-title">${escapeHTML(job.title)}</h2>
-                    <div class="detail-tags">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
-          <div class="match-summary" style="--score:${job.score}" aria-label="岗位匹配度 ${job.score}%，公司信用分 ${job.credit}">
-            <div class="mini-score-ring"><span>${job.score}</span></div>
-            <div class="match-summary-copy"><span>匹配度</span><strong>${escapeHTML(job.scoreLabel)} · ${escapeHTML(job.stage)}</strong></div>
-            <div class="company-credit-chip"><span>公司信用分</span><strong>${job.credit}</strong></div>
-          </div>
-          <div class="detail-meta-grid">
-            <div>${icon("map-pin")} ${escapeHTML(job.location || "")}</div>
-            <div>${icon("clock")} ${escapeHTML(job.recruitment || "")} · ${escapeHTML(job.type || "")}</div>
-            <div>${icon("wallet")} ${escapeHTML(job.salary || "")}</div>
-            <div>${icon("building")} ${escapeHTML(job.experience || "")}</div>
-          </div>
-        </section>
-
-        <section class="job-detail-card job-jd-card">
-          <h3 class="detail-card-title">岗位 JD</h3>
-          <div class="detail-section"><h4>岗位简介</h4><p>${escapeHTML(job.summary)}</p></div>
-          <div class="detail-section"><h4>你会负责</h4><ul>${job.responsibilities.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></div>
-          <div class="detail-section"><h4>岗位要求</h4><ul>${job.requirements.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul></div>
-        </section>
-
-        <section class="job-detail-card company-intro-card">
-          <h3 class="detail-card-title">公司介绍</h3>
-          <p class="company-intro-copy">${escapeHTML(job.companyDesc || job.industry || "")}企业，当前岗位来自${escapeHTML(job.source)}。</p>
-          <div class="company-facts">
-            <div><span>公司性质</span><strong>${escapeHTML(job.companyType || "")}</strong></div>
-            <div><span>所属行业</span><strong>${escapeHTML(job.industry || "")}</strong></div>
-            <div><span>工作城市</span><strong>${escapeHTML(job.location || "")}</strong></div>
-            <div><span>信息来源</span><strong>${escapeHTML(job.source)}</strong></div>
-          </div>
-        </section>
-
+  const attrs = [
+    ["map-pin", job.location],
+    ["clock", job.type],
+    ["building", job.workMode],
+    ["briefcase-2", job.recruitment],
+    ["wallet", job.salary],
+    ["grad", job.experience],
+  ];
+  const tabs = [["job", "岗位详情"], ["company", "公司介绍"], ["match", "匹配分析"]];
+  const tab = tabs.some(([id]) => id === state.dossierTab) ? state.dossierTab : "job";
+  return `<article class="embedded-job-dialog dossier" aria-label="${escapeHTML(job.company)} · ${escapeHTML(job.title)}">
+    <header class="dossier-head jd2-reveal" style="--d:0">
+      <div class="jd2-company">
+        <span class="jd2-logo" aria-hidden="true">${logoImg(job)}</span>
+        <span class="jd2-company-name">${escapeHTML(job.company)}</span>
+        <span class="jd2-dot">·</span>
+        <span class="jd2-ago">${escapeHTML(postedAgo(job.postedHours))}</span>
+        <span class="dossier-score" title="匹配度"><b data-count="${job.score}">${job.score}</b><small>%</small> ${matchGrade(job.score)}</span>
       </div>
-    </div>
+      <h2 class="jd2-title">${escapeHTML(job.title)}</h2>
+      <nav class="dossier-tabs" role="tablist" aria-label="资料分类">
+        ${tabs.map(([id, label]) => `<button type="button" role="tab" class="${id === tab ? "active" : ""}" aria-selected="${id === tab}" data-dossier-tab="${id}">${label}</button>`).join("")}
+      </nav>
+    </header>
+    <div class="embedded-job-dialog-body jd2" data-tab-body="${tab}">${renderDossierTab(job, tab, attrs)}</div>
 
     <footer class="embedded-job-dialog-footer">
-      <button class="secondary-button embedded-bookmark ${saved ? "saved" : ""}" type="button" data-bookmark="${job.id}" aria-pressed="${saved}">${icon("bookmark")} ${saved ? "已收藏" : "收藏"}</button>
+      <button class="secondary-button embedded-bookmark ${saved ? "saved" : ""}" type="button" data-bookmark="${job.id}" aria-pressed="${saved}">${icon("bookmark")} <span class="bm-label">${saved ? "已收藏" : "收藏"}</span></button>
       <a class="primary-button" href="${escapeHTML(job.detailUrl)}" target="_blank" rel="noreferrer">${icon("external-link")} 打开官网职位</a>
     </footer>
   </article>`;
+}
+
+function renderDossierTab(job, tab, attrs) {
+  if (tab === "company") {
+    return `<section class="jd2-section jd2-reveal" style="--d:1">
+      <p class="jd2-p dossier-lead">${escapeHTML(companyIntros[job.company] || job.companyDesc || "")}</p>
+      <dl class="dossier-facts">
+        <div><dt>公司性质</dt><dd>${escapeHTML(job.companyType || "—")}</dd></div>
+        <div><dt>所属行业</dt><dd>${escapeHTML(job.industry || "—")}</dd></div>
+        <div><dt>业务方向</dt><dd>${escapeHTML(job.companyDesc || "—")}</dd></div>
+      </dl>
+    </section>`;
+  }
+  if (tab === "match") {
+    return `<section class="jd2-section jd2-reveal" style="--d:1">
+      <div class="dossier-match">
+        <div class="dossier-match-total"><b data-count="${job.score}">${job.score}</b><small>%</small><span>${matchGrade(job.score)}</span></div>
+        <ul class="dossier-match-rows">
+          ${matchBreakdown(job).map(([k, v]) => `<li><span>${k}</span><i><em style="width:${v}%"></em></i><strong>${v}%</strong></li>`).join("")}
+        </ul>
+      </div>
+      <h4 class="jd2-sub">岗位关键技能</h4>
+      <div class="jd2-chips jd2-skills">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
+    </section>`;
+  }
+  return `<section class="jd2-section jd2-reveal" style="--d:1">
+      <ul class="jd2-attrs dossier-attrs">
+        ${attrs.map(([ic, text]) => `<li>${icon(ic)}<span>${escapeHTML(text || "")}</span></li>`).join("")}
+      </ul>
+    </section>
+    <section class="jd2-section jd2-reveal" style="--d:2">
+      <h3 class="jd2-h">工作描述</h3>
+      <p class="jd2-p">${escapeHTML(job.summary)}</p>
+      <h4 class="jd2-sub">你会负责</h4>
+      <ul class="jd2-list">${job.responsibilities.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
+      <h4 class="jd2-sub">岗位要求</h4>
+      <ul class="jd2-list">${job.requirements.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
+      <div class="jd2-chips jd2-skills">${job.skills.map((skill) => `<span>${escapeHTML(skill)}</span>`).join("")}</div>
+    </section>`;
 }
 
 function renderRightRail() {
@@ -483,13 +568,7 @@ function renderJobs() {
   $("#app").innerHTML = `<div class="jobs-browser-page">
     <section class="job-filterbar" aria-label="岗位筛选">
       <div class="job-filter-actions">
-        ${renderFilterChip("city")}
-        ${renderFilterChip("type")}
-        ${renderFilterChip("role")}
-        ${renderFilterChip("date")}
-        <button class="browser-tool-button" type="button" data-action="all-filters" aria-label="全部筛选" title="全部筛选">${icon("sliders")}</button>
-        <button class="browser-tool-button ${state.tab === "saved" ? "active" : ""}" type="button" data-action="toggle-saved-view" aria-label="${state.tab === "saved" ? "显示全部岗位" : "只看已收藏"}" aria-pressed="${state.tab === "saved"}" title="${state.tab === "saved" ? "显示全部岗位" : "只看已收藏"}">${icon("bookmark")}<span>${state.savedIds.size}</span></button>
-        <button class="browser-tool-button" type="button" data-action="reset-filters" aria-label="清除筛选" title="清除筛选">${icon("x")}</button>
+        ${renderFilterActions()}
       </div>
       <label class="job-searchbox">
         ${icon("search")}
@@ -505,7 +584,7 @@ function renderJobs() {
           <button class="job-sort-button" type="button" data-sort>${state.sort === "match" ? "匹配优先" : "最新发布"}${icon("chevron-down")}</button>
         </header>
         <div class="job-list-scroll" id="job-list-scroll">
-          ${list.length ? list.map(renderJobListCard).join("") : `<div class="job-list-empty">${icon("search")}<strong>没有符合条件的岗位</strong><span>调整筛选条件后再试。</span></div>`}
+          ${list.length ? list.map((job, i) => renderJobListCard(job, i)).join("") : `<div class="job-list-empty">${icon("search")}<strong>没有符合条件的岗位</strong><span>调整筛选条件后再试。</span></div>`}
         </div>
       </aside>
       <section class="job-preview" id="job-preview" aria-live="polite">${renderJobPreview(selected)}</section>
@@ -521,9 +600,61 @@ function refreshJobResults() {
   }
   $("#job-result-count").textContent = String(list.length);
   $("#job-list-scroll").innerHTML = list.length
-    ? list.map(renderJobListCard).join("")
+    ? list.map((job, i) => renderJobListCard(job, i)).join("")
     : `<div class="job-list-empty">${icon("search")}<strong>没有符合条件的岗位</strong><span>调整筛选条件后再试。</span></div>`;
   $("#job-preview").innerHTML = renderJobPreview(jobById(state.selectedJobId));
+}
+
+/* 卡片切换：只切换 class，不重绘列表（避免整列闪动），右侧详情交叉淡入 */
+function selectJobCard(card) {
+  const id = card.dataset.job;
+  if (id === state.selectedJobId) {
+    card.classList.remove("is-pressed"); void card.offsetWidth; card.classList.add("is-pressed");
+    return;
+  }
+  state.selectedJobId = id;
+  $$(".job-list-card.selected").forEach((el) => el.classList.remove("selected"));
+  card.classList.add("selected");
+  card.classList.remove("is-pressed"); void card.offsetWidth; card.classList.add("is-pressed");
+  const preview = $("#job-preview");
+  if (!preview) return;
+  const old = preview.querySelector(".embedded-job-dialog-body");
+  if (old) old.classList.add("leaving");
+  clearTimeout(selectJobCard.t);
+  selectJobCard.t = setTimeout(() => {
+    preview.innerHTML = renderJobPreview(jobById(id));
+    countUpScores(preview);
+  }, old ? 120 : 0);
+}
+
+/* #063 风格数字滚动：匹配度从 0 计到目标值 */
+function countUpScores(root) {
+  root.querySelectorAll("[data-count]").forEach((el) => {
+    const target = Number(el.dataset.count);
+    const t0 = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / 700);
+      el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+function applyBookmarkState(id, saved) {
+  $$(`[data-bookmark="${id}"]`).forEach((btn) => {
+    btn.classList.toggle("saved", saved);
+    btn.setAttribute("aria-pressed", String(saved));
+    const label = btn.querySelector(".bm-label");
+    if (label) label.textContent = saved ? "已收藏" : "收藏";
+    if (btn.classList.contains("job-list-bookmark")) btn.setAttribute("aria-label", saved ? "取消收藏" : "收藏岗位");
+    btn.classList.remove("pop"); void btn.offsetWidth; if (saved) btn.classList.add("pop");
+  });
+  const count = $(".saved-count");
+  if (count) {
+    count.textContent = String(state.savedIds.size);
+    count.classList.remove("bump"); void count.offsetWidth; count.classList.add("bump");
+  }
 }
 
 function revealJobPreviewOnSmallScreen() {
@@ -846,16 +977,27 @@ document.addEventListener("click", (event) => {
 
   const filter = event.target.closest("[data-filter]");
   if (filter) {
-    state.openFilter = state.openFilter === filter.dataset.filter ? null : filter.dataset.filter;
-    renderAppOnly();
+    if (state.openFilter === filter.dataset.filter) closeFilterMenu();
+    else {
+      state.openFilter = filter.dataset.filter;
+      refreshFilterbar();
+    }
     return;
   }
 
   const filterOption = event.target.closest("[data-filter-option]");
   if (filterOption) {
     state.filters[filterOption.dataset.filterOption] = filterOption.dataset.value;
-    state.openFilter = null;
-    renderAppOnly();
+    closeFilterMenu();
+    refreshJobResults();
+    return;
+  }
+
+  const dossierTab = event.target.closest("[data-dossier-tab]");
+  if (dossierTab) {
+    state.dossierTab = dossierTab.dataset.dossierTab;
+    const preview = $("#job-preview");
+    if (preview) { preview.innerHTML = renderJobPreview(jobById(state.selectedJobId)); countUpScores(preview); }
     return;
   }
 
@@ -869,21 +1011,18 @@ document.addEventListener("click", (event) => {
   const bookmark = event.target.closest("[data-bookmark]");
   if (bookmark) {
     const id = bookmark.dataset.bookmark;
-    if (state.savedIds.has(id)) {
-      state.savedIds.delete(id);
-      showToast("已取消收藏");
-    } else {
-      state.savedIds.add(id);
-      showToast("已收藏岗位");
-    }
-    renderAppOnly();
+    const nowSaved = !state.savedIds.has(id);
+    if (nowSaved) state.savedIds.add(id);
+    else state.savedIds.delete(id);
+    showToast(nowSaved ? "已收藏岗位" : "已取消收藏");
+    if (state.tab === "saved") { renderAppOnly(); return; }
+    applyBookmarkState(id, nowSaved);
     return;
   }
 
   const job = event.target.closest("[data-job]");
   if (job) {
-    state.selectedJobId = job.dataset.job;
-    refreshJobResults();
+    selectJobCard(job);
     revealJobPreviewOnSmallScreen();
     return;
   }
@@ -929,13 +1068,8 @@ document.addEventListener("click", (event) => {
   }
 
   const action = event.target.closest("[data-action]");
-  if (!action) {
-    if (state.openFilter) {
-      state.openFilter = null;
-      renderAppOnly();
-    }
-    return;
-  }
+  if (state.openFilter && !event.target.closest(".filter-popover-anchor")) closeFilterMenu();
+  if (!action) return;
 
   switch (action.dataset.action) {
     case "upgrade":
@@ -1069,18 +1203,14 @@ document.addEventListener("keydown", (event) => {
   const jobCard = event.target.closest(".job-list-card[data-job]");
   if (jobCard && (event.key === "Enter" || event.key === " ")) {
     event.preventDefault();
-    state.selectedJobId = jobCard.dataset.job;
-    refreshJobResults();
+    selectJobCard(jobCard);
     revealJobPreviewOnSmallScreen();
     return;
   }
 
   if (event.key === "Escape") {
     if ($("#overlay-root").children.length) closeOverlay();
-    else if (state.openFilter) {
-      state.openFilter = null;
-      renderAppOnly();
-    }
+    else if (state.openFilter) closeFilterMenu();
   }
 });
 
@@ -1094,6 +1224,15 @@ window.addEventListener("hashchange", () => {
 });
 
 window.addEventListener("resize", updateSidebarIndicator);
+
+/* #154 聚光灯悬停（浅色版）：光标坐标写入 CSS 变量 */
+document.addEventListener("pointermove", (event) => {
+  const card = event.target.closest?.(".job-list-card");
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--mx", `${event.clientX - r.left}px`);
+  card.style.setProperty("--my", `${event.clientY - r.top}px`);
+});
 
 window.addEventListener("message", (event) => {
   if (event.data?.type !== "resume-demo-count") return;

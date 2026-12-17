@@ -1,0 +1,330 @@
+/*
+ * 秒投 · v5 视觉层：「悬浮物件 · 索引卡 → 档案夹」
+ * - 底：统一白画布 + 极淡点阵，不再用纸色/白色做明度对比。
+ * - 层次靠"悬浮"：侧栏、筛选条、资料库都是浮在画布上的白色物件（描边 + 底唇 + 柔投影）。
+ * - 岗位库 = 一叠索引卡，直接摆在画布上；选中的卡向右"抽出"，与右侧资料库连成一体，成为档案夹的标签。
+ * - 资料库 = 档案夹：顶部是档案抬头 + 三个夹页标签（岗位详情 / 公司介绍 / 匹配分析）。
+ */
+
+:root {
+  --canvas: #FFFFFF;
+  --paper: #FFFFFF;
+  --tint: #F5F5F7;
+  --tint-2: #EEEEF1;
+  --ink: #15171C;
+  --ink-soft: #444852;
+  --muted: #7A7D86;
+  --muted-2: #A4A6AD;
+  --line: #E6E6EB;
+  --line-soft: #F0F0F3;
+  --line-strong: #D5D6DB;
+  --accent: #2B59FF;
+  --accent-soft: #EDF1FF;
+  --surface-soft: #F5F5F7;
+  --surface-sunken: #EEEEF1;
+  --dots: radial-gradient(rgb(20 22 28 / 7%) 1px, transparent 1.3px) 0 0 / 18px 18px;
+  --lift-1: 0 0 0 1px var(--line), 0 2px 0 0 #E4E4E9, 0 4px 10px -6px rgb(20 22 28 / 12%);
+  --lift-2: 0 0 0 1px var(--line-strong), 0 3px 0 0 #DCDCE2, 0 16px 30px -16px rgb(20 22 28 / 26%);
+  --float: 0 0 0 1px var(--line), 0 2px 0 0 #E8E8ED, 0 24px 48px -28px rgb(20 22 28 / 22%);
+  --sunken: inset 0 1px 2px rgb(20 22 28 / 7%), inset 0 0 0 1px var(--line);
+  --sidebar: 80px;
+}
+
+body { background: var(--dots), var(--canvas); background-attachment: fixed; }
+.page, .resume-module-host, .resume-module-frame { background: transparent; }
+
+/* ───────── 侧栏：悬浮 ───────── */
+@media (min-width: 681px) {
+  .app-shell { grid-template-columns: calc(var(--sidebar) + 12px) minmax(0, 1fr); }
+  .sidebar {
+    top: 10px;
+    width: var(--sidebar);
+    height: calc(100vh - 20px);
+    margin: 10px 0 10px 12px;
+    padding: 14px 8px 12px;
+    background: var(--paper);
+    border: 0;
+    border-radius: 20px;
+    box-shadow: var(--float);
+    backdrop-filter: none;
+  }
+}
+.brand-lockup { margin: 0 auto 16px; padding: 6px 0 0; border-bottom: 0; gap: 8px; }
+.brand-icon { box-shadow: 0 2px 0 0 #000, 0 6px 14px -8px rgb(21 23 28 / 55%); }
+.side-item { min-height: 60px; color: var(--muted); border-radius: 13px; font-size: 11px; }
+.side-item:hover { color: var(--ink); background: var(--tint); }
+.side-nav > .side-item.active { color: var(--ink); background: transparent; }
+.side-active-pill {
+  background: var(--tint);
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: transform 420ms var(--ease), height 420ms var(--ease), opacity 200ms ease;
+}
+.side-bottom .side-item.active { background: var(--tint); box-shadow: inset 0 0 0 1px var(--line); }
+.nav-badge { background: var(--ink); border-color: var(--paper); }
+
+/* ───────── 页面骨架 ───────── */
+@media (min-width: 681px) {
+  .jobs-browser-page {
+    height: 100vh;
+    min-height: 600px;
+    margin: 0;
+    padding: 10px 12px 12px 12px;
+    gap: 12px;
+    overflow: hidden;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .plugin-page, .settings-page { min-height: calc(100vh - 20px); margin: 10px 12px 10px 12px; background: var(--paper); border-radius: 20px; box-shadow: var(--float); }
+  .settings-page { width: auto; align-content: start; padding: 28px 32px 40px; }
+  .resume-module-host { padding: 0; }
+  .resume-module-frame { border-radius: 0; box-shadow: none; background: transparent; }
+}
+
+/* 筛选条：悬浮长条 */
+.job-filterbar {
+  padding: 8px 8px 8px 12px;
+  background: var(--paper);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: var(--float);
+}
+.job-filter-actions { padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; gap: 2px; }
+.browser-filter-chip,
+.filter-chip.browser-filter-chip { height: 36px; padding: 0 10px 0 12px; background: transparent; border-radius: 10px; }
+.browser-filter-chip:hover,
+.browser-tool-button:hover { background: var(--tint); border-color: transparent; }
+.browser-filter-chip.active { background: var(--tint); border-color: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.browser-tool-button { width: 36px; height: 36px; background: transparent; border-radius: 10px; }
+.job-filter-actions > .browser-tool-button:first-of-type { margin-left: 10px; }
+.job-filter-actions > .browser-tool-button:first-of-type::before { left: -7px; top: 10px; bottom: 10px; background: var(--line); }
+.browser-tool-button span { border-color: var(--paper); }
+.filter-menu { border: 0; box-shadow: var(--lift-2); }
+.filter-menu button.selected { background: var(--tint); }
+
+.job-searchbox {
+  height: 38px;
+  background: var(--paper);
+  border: 0;
+  border-radius: 11px;
+  box-shadow: var(--sunken);
+  backdrop-filter: none;
+}
+.job-searchbox:hover { background: var(--paper); box-shadow: inset 0 1px 2px rgb(20 22 28 / 8%), inset 0 0 0 1px var(--line-strong); }
+.job-searchbox:focus-within { box-shadow: inset 0 0 0 1px var(--ink), 0 0 0 4px rgb(21 23 28 / 6%); }
+.job-searchbox::after { border-color: var(--line-strong); background: var(--paper); }
+
+/* ───────── 岗位库：画布上的一叠索引卡 ───────── */
+.job-browser { gap: 0; grid-template-columns: minmax(360px, 0.86fr) minmax(0, 1.14fr); overflow: visible; }
+.job-list-pane {
+  position: relative;
+  z-index: 2;
+  margin: 0 -1px 0 0;           /* 盖住资料库左描边 1px，让抽出的卡与档案夹无缝相接 */
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.job-list-header { flex-basis: 40px; padding: 0 30px 0 6px; background: transparent; border-bottom: 0; }
+.job-list-header > span { color: var(--muted); }
+.job-list-header strong { font-family: var(--mono); font-weight: 500; }
+.job-sort-button:hover { background: var(--tint); }
+.job-list-scroll {
+  gap: 12px;
+  padding: 4px 0 18px 4px;
+  scrollbar-width: none;
+}
+.job-list-scroll::-webkit-scrollbar { display: none; }
+
+.job-list-card {
+  margin-right: 22px;
+  background: var(--paper);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: var(--lift-1);
+  transition: margin 380ms var(--ease), border-radius 380ms var(--ease), transform 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+.job-list-card:hover { background: var(--paper); border-color: transparent; transform: translateY(-2px); box-shadow: var(--lift-2); }
+.job-list-card:hover::before { opacity: .6; }
+.job-list-card::before { background: radial-gradient(220px circle at var(--mx) var(--my), rgb(20 22 28 / 3%), transparent 70%); }
+
+/* 抽出：卡片右缘伸到档案夹边上，右侧去圆角、去描边，成为档案夹的标签 */
+.job-list-card.selected {
+  margin-right: 0;
+  border-radius: 14px 0 0 14px;
+  transform: none;
+  background: var(--paper);
+  box-shadow:
+    -1px 0 0 0 var(--line-strong),
+    0 -1px 0 0 var(--line-strong),
+    0 1px 0 0 var(--line-strong),
+    -10px 12px 24px -18px rgb(20 22 28 / 28%);
+}
+.job-list-card.selected:hover { transform: none; }
+.job-list-card.selected .job-list-title { color: var(--ink); }
+.job-list-card.selected::after {
+  display: block !important;
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 0;
+  width: 3px;
+  background: var(--ink);
+  border-radius: 0 3px 3px 0;
+  content: "";
+}
+.job-list-card.is-pressed { animation: none; }
+.job-list-score b { font-family: var(--mono); color: var(--ink); }
+.job-list-score i { background: var(--line); }
+
+/* ───────── 资料库：档案夹 ───────── */
+.job-preview {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  background: var(--paper);
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--line-strong), 0 2px 0 0 #E8E8ED, 0 28px 56px -30px rgb(20 22 28 / 26%);
+}
+.embedded-job-dialog.dossier { width: 100%; max-width: none; }
+
+.dossier-head {
+  flex: 0 0 auto;
+  padding: 22px 32px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dossier-head .jd2-company { font-size: 14px; }
+.dossier-head .jd2-company-name { font-size: 14px; }
+.dossier-head .jd2-logo { width: 32px; height: 32px; border-color: var(--line); box-shadow: none; }
+.dossier-head .jd2-ago { color: var(--muted); font-size: 13px; }
+.dossier-head .jd2-title { margin: 12px 0 0; font-size: 24px; }
+.dossier-score { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.dossier-score b { color: var(--ink); font-family: var(--mono); font-size: 18px; font-weight: 500; }
+.dossier-score small { margin-right: 6px; color: var(--ink); font-family: var(--mono); }
+
+.dossier-tabs { display: flex; gap: 4px; margin: 20px 0 -1px; }
+.dossier-tabs button {
+  position: relative;
+  height: 36px;
+  padding: 0 16px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+.dossier-tabs button:hover { color: var(--ink); background: var(--tint); }
+.dossier-tabs button.active {
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line), 0 1px 0 0 var(--paper);
+  font-weight: 600;
+}
+.dossier-tabs button.active::after {
+  position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--paper); content: "";
+}
+
+.jd2 { padding: 4px 32px 20px; }
+.jd2-section { padding-top: 24px; }
+.jd2-section + .jd2-section { margin-top: 0; border-top: 0; }
+.jd2-h { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 15px; }
+.jd2-h::before { width: 6px; height: 6px; background: var(--ink); border-radius: 2px; content: ""; }
+.jd2-sub { color: var(--ink); }
+.jd2-p, .jd2-list li { color: var(--ink-soft); }
+.jd2-list li::before { background: var(--muted-2); }
+.jd2-chips span { background: var(--paper); border: 1px solid var(--line); color: var(--ink-soft); }
+
+.dossier-attrs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: var(--sunken);
+  overflow: hidden;
+}
+.dossier-attrs li { min-height: 46px; padding: 0 14px; font-size: 13px; }
+.dossier-attrs li:nth-child(n+4) { border-top: 1px solid var(--line-soft); }
+.dossier-attrs li:not(:nth-child(3n+1)) { border-left: 1px solid var(--line-soft); }
+
+.dossier-lead { font-size: 14px; line-height: 1.9; }
+.dossier-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; }
+.dossier-facts div { padding: 14px 16px; background: var(--paper); border-radius: 12px; box-shadow: var(--lift-1); }
+.dossier-facts dt { color: var(--muted); font-size: 12px; }
+.dossier-facts dd { margin: 6px 0 0; color: var(--ink); font-size: 14px; font-weight: 600; }
+
+.dossier-match {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  padding: 22px 24px;
+  margin-bottom: 26px;
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: var(--lift-1);
+}
+.dossier-match-total { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 2px; }
+.dossier-match-total b { font-family: var(--mono); font-size: 52px; font-weight: 400; letter-spacing: -.05em; line-height: 1; }
+.dossier-match-total small { font-family: var(--mono); font-size: 18px; color: var(--muted); }
+.dossier-match-total span { grid-column: 1 / -1; margin-top: 8px; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.dossier-match-rows { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.dossier-match-rows li { display: grid; grid-template-columns: 64px minmax(0, 1fr) 44px; align-items: center; gap: 14px; font-size: 13px; color: var(--ink-soft); }
+.dossier-match-rows i { height: 6px; background: var(--tint-2); border-radius: 6px; overflow: hidden; box-shadow: inset 0 1px 1px rgb(20 22 28 / 6%); }
+.dossier-match-rows em { display: block; height: 100%; background: var(--ink); border-radius: inherit; animation: dossier-bar 700ms var(--ease) both; transform-origin: left; }
+.dossier-match-rows strong { color: var(--ink); font-family: var(--mono); font-weight: 500; text-align: right; }
+@keyframes dossier-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* 底部操作 */
+.embedded-job-dialog-footer {
+  padding: 12px 32px 18px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0%), #fff 14px);
+  border-top: 0;
+  backdrop-filter: none;
+}
+.embedded-job-dialog-footer .secondary-button { background: var(--paper); border-color: transparent; box-shadow: var(--lift-1); }
+.embedded-job-dialog-footer .secondary-button:hover { box-shadow: var(--lift-2); }
+.embedded-bookmark.saved { color: var(--accent); background: var(--accent-soft) !important; box-shadow: 0 0 0 1px #D3DDFF, 0 2px 0 0 #C6D3FF !important; }
+.primary-button {
+  background: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 14%) inset, 0 3px 0 0 #000, 0 10px 20px -10px rgb(21 23 28 / 60%);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 160ms ease;
+}
+.primary-button:hover { background: #262932; }
+.primary-button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(255 255 255 / 14%) inset, 0 1px 0 0 #000; }
+
+/* 通用 */
+.secondary-button { border-color: transparent; box-shadow: var(--lift-1); background: var(--paper); }
+.secondary-button:active { transform: translateY(1px); }
+.plugin-card, .settings-card { border: 0; background: var(--paper); box-shadow: var(--lift-1); }
+.settings-intro { padding: 4px 4px 8px; background: transparent; border: 0; border-radius: 0; }
+.settings-intro h2 { font-size: 20px; letter-spacing: -0.01em; }
+.settings-intro p { font-size: 12.5px; }
+.settings-grid { align-items: start; }
+.settings-card { border-radius: 14px; }
+.setting-row + .setting-row { border-top: 1px solid var(--line-soft); }
+.settings-note { background: var(--paper); box-shadow: var(--sunken); }
+
+@media (max-width: 1180px) {
+  .dossier-attrs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dossier-attrs li:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
+  .dossier-attrs li:not(:nth-child(3n+1)) { border-left: 0; }
+  .dossier-attrs li:nth-child(2n) { border-left: 1px solid var(--line-soft); }
+  .dossier-facts { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .job-list-pane { margin: 0; }
+  .job-list-card, .job-list-card.selected { margin-right: 0; border-radius: 14px; box-shadow: var(--lift-1); }
+  .job-list-card.selected { box-shadow: 0 0 0 1.5px var(--ink), 0 3px 0 0 var(--ink); }
+  .job-preview { border-radius: 18px; }
+  .dossier-match { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  .sidebar { background: var(--paper); border-right: 0; box-shadow: 0 -1px 0 var(--line); }
+}

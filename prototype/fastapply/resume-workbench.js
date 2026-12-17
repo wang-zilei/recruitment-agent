@@ -1019,8 +1019,46 @@ function renderModule(group) {
   </section>`;
 }
 
+function regionLabel(region) {
+  if (!region || typeof region !== "object") return String(region || "");
+  return [region.province, region.city, region.district].filter((part) => part && part !== "市辖区" && part !== "县").join(" · ");
+}
+
+// 纸质简历抬头：只读汇总基本信息里已存在的字段，不新增字段。
+function renderMasthead() {
+  const resume = activeResume();
+  const b = resume.profile.basic || {};
+  const name = b.fullName || "未填写姓名";
+  const initial = (b.fullName || "简").trim().slice(-2);
+  const intent = [b.targetPosition, b.targetLocations].filter(Boolean).join("  ·  ");
+  const contacts = [
+    b.phone && { icon: "i-info", text: b.phone, label: "手机" },
+    b.email && { text: b.email, label: "邮箱" },
+    b.wechat && { text: b.wechat, label: "微信" },
+    regionLabel(b.currentLocation) && { text: regionLabel(b.currentLocation), label: "现居" },
+  ].filter(Boolean);
+  const edu = (resume.profile.education || [])[0];
+  const facts = [
+    b.gender, b.birthDate ? `${String(b.birthDate).slice(0, 4)} 年生` : "", b.politicalStatus, edu ? [edu.school, edu.level].filter(Boolean).join(" ") : "",
+  ].filter(Boolean);
+  const progress = resumeCompletion(resume);
+  return `<div class="resume-masthead" id="resume-masthead" data-status="${resume.status}">
+    <div class="masthead-portrait" aria-hidden="true"><span>${escapeHTML(initial)}</span></div>
+    <div class="masthead-main">
+      <div class="masthead-eyebrow"><span>RÉSUMÉ</span><i></i><span>${escapeHTML(resume.name)}</span></div>
+      <h2 class="masthead-name">${escapeHTML(name)}</h2>
+      ${intent ? `<p class="masthead-intent">求职意向 <b>${escapeHTML(intent)}</b></p>` : ""}
+      ${facts.length ? `<p class="masthead-facts">${facts.map((f) => `<span>${escapeHTML(f)}</span>`).join("")}</p>` : ""}
+      ${contacts.length ? `<dl class="masthead-contacts">${contacts.map((c) => `<div><dt>${c.label}</dt><dd>${escapeHTML(c.text)}</dd></div>`).join("")}</dl>` : ""}
+    </div>
+    <div class="masthead-side">
+      <span class="masthead-stamp ${resume.status}">${STATUS_LABELS[resume.status]}</span>
+    </div>
+  </div>`;
+}
+
 function renderAllModules() {
-  return GROUPS.map((group) => renderModule(group)).join("");
+  return renderMasthead() + GROUPS.map((group) => renderModule(group)).join("");
 }
 
 function syncParentCount() {
@@ -1038,8 +1076,10 @@ function renderApp() {
       </div>
       ${renderSaveBar()}
     </main>
+    <aside class="advisor" id="advisor" aria-label="简历优化">${renderAdvisor()}</aside>
   </div>`;
   initModuleObservers();
+  applyNoteMarkers();
   syncParentCount();
 }
 
@@ -1048,6 +1088,148 @@ function updateChrome() {
   const bar = $("#save-bar");
   if (header) header.outerHTML = renderWorkspaceHeader();
   if (bar) bar.outerHTML = renderSaveBar();
+  const masthead = $("#resume-masthead");
+  if (masthead) masthead.outerHTML = renderMasthead();
+  const advisor = $("#advisor");
+  if (advisor) {
+    const top = advisor.querySelector(".advisor-scroll")?.scrollTop || 0;
+    advisor.innerHTML = renderAdvisor();
+    const next = advisor.querySelector(".advisor-scroll");
+    if (next) next.scrollTop = top;
+  }
+  applyNoteMarkers();
+}
+
+/* ───────── 简历优化：完整度体检 · 本章建议 · 页边批注 ───────── */
+const CHAPTER_TIPS = {
+  basic: ["意向岗位和意向地点会参与岗位匹配，建议与投递方向保持一致。", "联系方式请确认可正常接通，邮箱避免使用临时地址。"],
+  education: ["最高学历放在第一条，招聘方通常先看这一段。", "绩点和排名有优势时再填写，否则可以留空。"],
+  work: ["按时间倒序排列，最近的经历放在最前。", "每段经历用「做了什么 + 怎么做 + 结果」来写，结果尽量带数据。"],
+  internships: ["实习内容优先写与意向岗位相关的部分。", "用动词开头，例如「设计」「推动」「上线」，并补充可量化的结果。"],
+  projects: ["项目描述交代背景和目标，本人职责只写你负责的部分。", "有可访问的链接或演示时附上，可信度更高。"],
+  campusActivities: ["突出组织、协调和带团队的经历。", "写清规模，例如活动场次、参与人数。"],
+  papers: ["按发表时间倒序，标注作者排序。", "与岗位方向相关的论文放在前面。"],
+  patents: ["写清你在成果中的贡献和排名。", "核心简介控制在两三句，说明解决了什么问题。"],
+  certificates: ["只保留与岗位相关或含金量高的证书。", "有效期内的证书写上到期时间。"],
+  languages: ["有成绩的证书一并填写分数。", "听说读写能力分开写，更贴近招聘表单。"],
+  portfolio: ["链接确认可以公开访问。", "文件名使用「姓名_作品集」便于识别。"],
+  awards: ["按级别从高到低排列。", "获奖情况写清你的角色和贡献。"],
+  selfEvaluation: ["三到四句即可，避免与经历段落重复。", "用一两个具体事实支撑你的特点。"],
+};
+
+const NOTE_TEXT_FIELDS = { work: ["description"], internships: ["description"], projects: ["description", "responsibilities"], campusActivities: ["description"] };
+
+function computeNotes(resume) {
+  const notes = [];
+  const dismissed = state.dismissedNotes || new Set();
+  const push = (note) => { if (!dismissed.has(note.id)) notes.push(note); };
+  const b = resume.profile.basic || {};
+  [["targetPosition", "意向岗位"], ["phone", "手机号"], ["email", "邮箱"]].forEach(([key, label]) => {
+    if (!hasValue(b[key])) push({ id: `basic::${key}`, group: "basic", key, index: 0, where: label, text: `${label}未填写，投递时会被要求必填。` });
+  });
+  Object.entries(NOTE_TEXT_FIELDS).forEach(([group, keys]) => {
+    (resume.profile[group] || []).forEach((record, index) => {
+      keys.forEach((key) => {
+        const raw = String(record[key] || "").trim();
+        if (!raw) return;
+        const plain = raw.replace(/^\s*\d+[.、)]\s*/gm, "");
+        const label = FIELDS[group].find((f) => f.key === key)?.label || "";
+        const where = `${recordCopy(group, record).title} · ${label}`;
+        if (!/\d/.test(plain)) push({ id: `${group}:${record.id}:${key}`, group, key, index, recordId: record.id, where, text: "没有量化结果，可以补充数据，例如效率提升、覆盖用户数。" });
+        else if (plain.length < 24) push({ id: `${group}:${record.id}:${key}`, group, key, index, recordId: record.id, where, text: "描述偏短，可按「做了什么 + 怎么做 + 结果」展开。" });
+      });
+    });
+  });
+  const self = String(resume.profile.selfEvaluation || "").trim();
+  if (self && self.length < 50) push({ id: "selfEvaluation::selfEvaluation", group: "selfEvaluation", key: "selfEvaluation", index: 0, where: "自我评价", text: "内容偏短，可以补充一两个具体事实。" });
+  return notes.map((note, i) => ({ ...note, n: i + 1 }));
+}
+
+function renderAdvisor() {
+  const resume = activeResume();
+  const progress = resumeCompletion(resume);
+  const previousGroup = state.activeGroup;
+  const gaps = GROUPS.map((group) => {
+    const c = groupCompletion(group.id);
+    const count = group.repeatable ? (resume.profile[group.id]?.length || 0) : 1;
+    return { group, filled: c.filled, total: c.total, empty: group.repeatable ? count === 0 : c.filled === 0 };
+  }).filter((g) => g.empty || g.filled < g.total);
+  state.activeGroup = previousGroup;
+  const notes = computeNotes(resume);
+  const chapter = GROUPS.find((g) => g.id === state.activeGroup) || GROUPS[0];
+  return `<header class="advisor-head"><span>简历优化</span></header>
+  <div class="advisor-scroll">
+    <section class="adv-block adv-score">
+      <div class="adv-score-num"><b>${progress.percent}</b><small>%</small></div>
+      <div class="adv-score-copy"><strong>资料完整度</strong><span>${progress.filled} / ${progress.total} 项</span></div>
+      <i class="adv-score-bar"><em style="width:${progress.percent}%"></em></i>
+    </section>
+    ${gaps.length ? `<section class="adv-block">
+      <h3>待补充</h3>
+      <ul class="adv-gaps">${gaps.map((g) => `<li><button type="button" data-adv-jump="${g.group.id}"><span>${g.group.label}</span><em>${g.empty ? "未填写" : `差 ${g.total - g.filled} 项`}</em></button></li>`).join("")}</ul>
+    </section>` : ""}
+    <section class="adv-block" id="adv-tips">${renderAdvisorTips(chapter)}</section>
+    <section class="adv-block">
+      <h3>页边批注 <span class="adv-count">${notes.length}</span></h3>
+      ${notes.length ? `<ol class="adv-notes">${notes.map((note) => `<li class="adv-note" data-note-id="${escapeHTML(note.id)}">
+        <span class="adv-note-n">${note.n}</span>
+        <div><strong>${escapeHTML(note.where)}</strong><p>${escapeHTML(note.text)}</p>
+          <div class="adv-note-actions"><button type="button" data-note-go="${escapeHTML(note.id)}">定位</button><button type="button" data-note-dismiss="${escapeHTML(note.id)}">忽略</button></div>
+        </div>
+      </li>`).join("")}</ol>` : `<p class="adv-empty">暂无批注</p>`}
+    </section>
+  </div>`;
+}
+
+function renderAdvisorTips(chapter) {
+  const tips = CHAPTER_TIPS[chapter.id] || [];
+  return `<h3>本章建议 <span class="adv-chapter">${chapter.label}</span></h3>
+    <ul class="adv-tips">${tips.map((tip) => `<li>${escapeHTML(tip)}</li>`).join("")}</ul>`;
+}
+
+function noteFieldEl(note) {
+  const input = $(`[data-field-group="${note.group}"][data-field-key="${note.key}"][data-record-index="${note.index}"]`);
+  return input?.closest(".form-field, .self-eval-card") || null;
+}
+
+function applyNoteMarkers() {
+  $$(".note-pin").forEach((pin) => pin.remove());
+  if (!$("#advisor")) return;
+  computeNotes(activeResume()).forEach((note) => {
+    const pin = () => { const el = document.createElement("button"); el.type = "button"; el.className = "note-pin"; el.dataset.notePin = note.id; el.textContent = note.n; el.setAttribute("aria-label", `批注 ${note.n}`); return el; };
+    if (note.recordId) {
+      const head = $(`[data-record-card="${note.recordId}"] .record-head`);
+      if (head && !head.querySelector(".note-pin")) head.appendChild(pin());
+      if (state.expanded.has(note.recordId)) noteFieldEl(note)?.appendChild(pin());
+    } else {
+      noteFieldEl(note)?.appendChild(pin());
+    }
+  });
+}
+
+function focusNote(id) {
+  const note = computeNotes(activeResume()).find((n) => n.id === id);
+  if (!note) return;
+  jumpToModule(note.group);
+  if (note.recordId && !state.expanded.has(note.recordId)) {
+    state.expanded.add(note.recordId);
+    refreshModule(note.group, true);
+  }
+  const scroll = $("#module-scroll");
+  const field = noteFieldEl(note);
+  if (scroll && field) {
+    const delta = field.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 120;
+    scroll.scrollTop += delta;
+    field.classList.remove("note-flash"); void field.offsetWidth; field.classList.add("note-flash");
+  }
+  highlightAdvisorNote(id);
+}
+
+function highlightAdvisorNote(id) {
+  $$(".adv-note").forEach((el) => el.classList.toggle("active", el.dataset.noteId === id));
+  const el = $(`.adv-note[data-note-id="${CSS.escape(id)}"]`);
+  const box = $(".advisor-scroll");
+  if (el && box) box.scrollTop = el.offsetTop - box.clientHeight / 3;
 }
 
 function refreshModule(groupId, preserveScroll = true) {
@@ -1071,7 +1253,13 @@ function refreshModule(groupId, preserveScroll = true) {
 function setActiveGroup(groupId, force = false) {
   if (!GROUPS.some((group) => group.id === groupId)) return;
   if (!force && Date.now() < activeNavLockUntil) return;
+  const changed = state.activeGroup !== groupId;
   state.activeGroup = groupId;
+  const tips = $("#adv-tips");
+  if (tips && changed) {
+    tips.innerHTML = renderAdvisorTips(GROUPS.find((g) => g.id === groupId));
+    tips.classList.remove("is-swap"); void tips.offsetWidth; tips.classList.add("is-swap");
+  }
   $$(".field-nav-item").forEach((button) => {
     const active = button.dataset.groupId === groupId;
     button.classList.toggle("active", active);
@@ -1491,6 +1679,20 @@ document.addEventListener("click", (event) => {
     refreshRail();
   }
 
+  const advJump = target.closest("[data-adv-jump]");
+  if (advJump) { jumpToModule(advJump.dataset.advJump); return; }
+  const noteGo = target.closest("[data-note-go]");
+  if (noteGo) { focusNote(noteGo.dataset.noteGo); return; }
+  const notePin = target.closest("[data-note-pin]");
+  if (notePin) { highlightAdvisorNote(notePin.dataset.notePin); return; }
+  const noteDismiss = target.closest("[data-note-dismiss]");
+  if (noteDismiss) {
+    state.dismissedNotes = state.dismissedNotes || new Set();
+    state.dismissedNotes.add(noteDismiss.dataset.noteDismiss);
+    updateChrome();
+    return;
+  }
+
   const groupButton = target.closest("[data-group-id]");
   if (groupButton) {
     state.resumeMenuOpen = false;
@@ -1604,6 +1806,7 @@ document.addEventListener("click", (event) => {
       body.setAttribute("aria-hidden", String(!next));
       body.inert = !next;
     }
+    applyNoteMarkers();
     return;
   }
   if (action === "add-record") {
