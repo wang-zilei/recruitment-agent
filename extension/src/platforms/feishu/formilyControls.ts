@@ -1,0 +1,776 @@
+/** Execute Feishu UD Formily controls and verify fresh DOM readback after every mutation. */
+import type { FillAction } from '@recruitment/contracts'
+import { matchRankingBucket, normalizeOptionText, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
+import type { FeishuFieldBinding, FeishuSectionKey } from './capture'
+import {
+  countFormilyRecords,
+  findFormilyModule,
+  resolveFormilyFeishuAddButton,
+  resolveFormilyFeishuField,
+} from './formilyCapture'
+
+type FieldValue = string | string[] | boolean
+type FormilyActionResult = {
+  status: 'filled' | 'failed' | 'blocked'
+  reason: string
+  verified: boolean
+  mappingTier?: FillAction['mappingTier']
+}
+
+function clean(value: string | null | undefined): string {
+  return String(value ?? '').replace(/\s+/g, ' ').trim()
+}
+
+function normalize(value: string): string {
+  return normalizeOptionText(clean(value))
+}
+
+function viewOf(element: Element): Window & typeof globalThis {
+  const view = element.ownerDocument.defaultView
+  if (!view) throw new Error('window_unavailable')
+  return view
+}
+
+function sleep(element: Element, milliseconds: number): Promise<void> {
+  return new Promise(resolve => viewOf(element).setTimeout(resolve, milliseconds))
+}
+
+async function waitFor<T>(read: () => T | undefined | false | null, element: Element, timeout = 1800): Promise<T | undefined> {
+  const started = Date.now()
+  while (Date.now() - started < timeout) {
+    const result = read()
+    if (result !== undefined && result !== false && result !== null) return result
+    await sleep(element, 40)
+  }
+  return undefined
+}
+
+function visible(element: Element | null | undefined): boolean {
+  if (!element || !element.isConnected) return false
+  const view = viewOf(element)
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const style = view.getComputedStyle(node)
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false
+  }
+  const rect = element.getBoundingClientRect()
+  return rect.width > 0 && rect.height > 0
+}
+
+function assertEditable(element: HTMLElement): void {
+  if (element.hasAttribute('disabled') || element.hasAttribute('readonly') || element.getAttribute('aria-disabled') === 'true') throw new Error('control_not_editable')
+}
+
+function popupSurface(element: Element | null): Element | null {
+  return element?.closest('.throne-biz-date-range-picker-panel,.ud__picker-dropdown,.ud__select__dropdown,.atsx-select-dropdown,.ud__dropdown') || null
+}
+
+function sharesPopupSurface(target: Element, hit: Element): boolean {
+  const surface = popupSurface(target)
+  return !!surface && surface === popupSurface(hit)
+}
+
+function popupAnimating(element: Element): boolean {
+  const portals = [popupSurface(element), element.closest('.ud__dropdown,.ud__picker-dropdown,.ud__select__dropdown,.atsx-select-dropdown')]
+    .filter((item, index, all): item is Element => !!item && all.indexOf(item) === index)
+  for (const portal of portals) {
+    const className = typeof portal.className === 'string' ? portal.className : ''
+    if (/(?:^|\s)ud-[a-z-]+-(?:appear|enter)(?:-|\s|$)|(?:^|\s)(?:ant|atsx)-[a-z-]+-(?:appear|enter)(?:-|\s|$)/.test(className)) return true
+    const animation = viewOf(portal).getComputedStyle(portal).animationName
+    if (animation && animation !== 'none') return true
+  }
+  return false
+}
+
+function pointInRect(rect: DOMRect, ratio: number): { x: number; y: number } {
+  return {
+    x: rect.left + Math.max(1, Math.min(rect.width - 1, rect.width * ratio)),
+    y: rect.top + rect.height / 2,
+  }
+}
+
+async function clickElement(element: HTMLElement, context = 'control'): Promise<void> {
+  if (!visible(element)) throw new Error(`control_not_visible:${context}`)
+  const view = viewOf(element)
+  const insidePopup = !!popupSurface(element)
+  const scroller = (() => {
+    for (let node = element.parentElement; node && node !== view.document.body; node = node.parentElement) {
+      const style = view.getComputedStyle(node)
+      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight) return node
+    }
+    return null
+  })()
+  if (scroller && !insidePopup) {
+    const rect = element.getBoundingClientRect()
+    const container = scroller.getBoundingClientRect()
+    if (rect.top < container.top || rect.bottom > container.bottom) {
+      scroller.scrollTop += rect.top - container.top - Math.max(0, (scroller.clientHeight - rect.height) / 2)
+      await sleep(element, 50)
+    }
+  }
+  let rect = element.getBoundingClientRect()
+  if (!insidePopup && (rect.left < 0 || rect.top < 0 || rect.right > view.innerWidth || rect.bottom > view.innerHeight)) {
+    element.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+    await sleep(element, 50)
+    rect = element.getBoundingClientRect()
+  }
+  if (insidePopup && (rect.top < 0 || rect.bottom > view.innerHeight || rect.left < 0 || rect.right > view.innerWidth)) {
+    throw new Error(`popup_out_of_viewport:${context}`)
+  }
+  const sample = () => {
+    for (const ratio of [0.5, 0.25, 0.75]) {
+      const point = pointInRect(element.getBoundingClientRect(), ratio)
+      const hit = view.document.elementFromPoint(point.x, point.y)
+      if (!hit || hit === element || element.contains(hit) || hit.contains(element) || sharesPopupSurface(element, hit)) return { hit, point }
+    }
+    const point = pointInRect(element.getBoundingClientRect(), 0.5)
+    return { hit: view.document.elementFromPoint(point.x, point.y), point }
+  }
+  const ready = insidePopup
+    ? await waitFor(() => {
+      if (popupAnimating(element)) return null
+      const candidate = sample()
+      const obstructed = candidate.hit && candidate.hit !== element && !element.contains(candidate.hit) && !candidate.hit.contains(element) && !sharesPopupSurface(element, candidate.hit)
+      return obstructed ? null : candidate
+    }, element, 1400)
+    : undefined
+  let { hit, point } = ready || sample()
+  if (hit && hit !== element && !element.contains(hit) && !hit.contains(element) && !sharesPopupSurface(element, hit)) {
+    if (!insidePopup) {
+      element.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+      await sleep(element, 80)
+    }
+    const retried = sample()
+    hit = retried.hit
+    point = retried.point
+  }
+  if (hit && hit !== element && !element.contains(hit) && !hit.contains(element) && !sharesPopupSurface(element, hit)) {
+    throw new Error(`control_obstructed:${hit.tagName.toLowerCase()}:${context}`)
+  }
+  element.focus({ preventScroll: true })
+  const init = { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: point.x, clientY: point.y }
+  element.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerdown', init) : new view.MouseEvent('mousedown', init))
+  element.dispatchEvent(new view.MouseEvent('mousedown', init))
+  element.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerup', init) : new view.MouseEvent('mouseup', init))
+  element.dispatchEvent(new view.MouseEvent('mouseup', init))
+  element.click()
+}
+
+function nearestPageScroller(element: HTMLElement): HTMLElement | null {
+  const view = viewOf(element)
+  for (let node = element.parentElement; node && node !== view.document.body; node = node.parentElement) {
+    const style = view.getComputedStyle(node)
+    if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight && node.clientHeight > 240) return node
+  }
+  return null
+}
+
+/** Put the anchor near the top of its real page scroller so dropdowns never open under fixed footers. */
+async function positionForPopover(element: HTMLElement): Promise<void> {
+  const scroller = nearestPageScroller(element)
+  if (scroller) {
+    const rect = element.getBoundingClientRect()
+    const container = scroller.getBoundingClientRect()
+    const targetY = Math.min(180, container.height * 0.25)
+    const delta = rect.top - container.top - targetY
+    if (Math.abs(delta) > 24) {
+      scroller.scrollTop += delta
+      await sleep(element, 100)
+    }
+    return
+  }
+  const view = viewOf(element)
+  const rect = element.getBoundingClientRect()
+  const targetY = Math.min(180, view.innerHeight * 0.25)
+  if (Math.abs(rect.top - targetY) > 24) {
+    view.scrollBy(0, rect.top - targetY)
+    await sleep(element, 100)
+  }
+}
+
+function forceClick(element: HTMLElement): void {
+  const view = viewOf(element)
+  const rect = element.getBoundingClientRect()
+  const init = { bubbles: true, cancelable: true, composed: true, button: 0, clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }
+  element.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerdown', init) : new view.MouseEvent('mousedown', init))
+  element.dispatchEvent(new view.MouseEvent('mousedown', init))
+  element.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerup', init) : new view.MouseEvent('mouseup', init))
+  element.dispatchEvent(new view.MouseEvent('mouseup', init))
+  element.click()
+}
+
+function setNativeValue(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  const view = viewOf(element)
+  const prototype = element.tagName === 'TEXTAREA' ? view.HTMLTextAreaElement.prototype : view.HTMLInputElement.prototype
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set
+  if (!setter) throw new Error('native_setter_unavailable')
+  element.focus()
+  setter.call(element, value)
+  element.dispatchEvent(new (view.InputEvent || view.Event)('input', { bubbles: true, composed: true }))
+  element.dispatchEvent(new view.Event('change', { bubbles: true, composed: true }))
+}
+
+function dispatchOutsidePointer(anchor: Element): void {
+  const view = viewOf(anchor)
+  const body = view.document.body
+  const init = { bubbles: true, cancelable: true, composed: true, clientX: 8, clientY: 120 }
+  body.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerdown', init) : new view.MouseEvent('mousedown', init))
+  body.dispatchEvent(new view.MouseEvent('mousedown', init))
+  body.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerup', init) : new view.MouseEvent('mouseup', init))
+  body.dispatchEvent(new view.MouseEvent('mouseup', init))
+  body.dispatchEvent(new view.MouseEvent('click', init))
+}
+
+function blurActive(anchor: Element): void {
+  const active = viewOf(anchor).document.activeElement
+  if (active instanceof HTMLElement) active.blur()
+}
+
+async function closePopup(anchor: Element, popup: HTMLElement | null | undefined): Promise<boolean> {
+  if (!popup || !popup.isConnected || !visible(popup)) return true
+  const view = viewOf(anchor)
+  blurActive(anchor)
+  const keyInit = { key: 'Escape', code: 'Escape', bubbles: true, composed: true }
+  ;(view.document.activeElement || anchor).dispatchEvent(new view.KeyboardEvent('keydown', keyInit))
+  view.document.dispatchEvent(new view.KeyboardEvent('keydown', keyInit))
+  await sleep(anchor, 100)
+  if (popup.isConnected && visible(popup)) {
+    dispatchOutsidePointer(anchor)
+  }
+  return !!await waitFor(() => !popup.isConnected || !visible(popup), popup, 900)
+}
+
+function visiblePopups(selector: string, anchor: Element): HTMLElement[] {
+  return Array.from(viewOf(anchor).document.querySelectorAll<HTMLElement>(selector)).filter(visible)
+}
+
+function actionFailure(error: unknown, blocked = false): FormilyActionResult {
+  const message = error instanceof Error ? error.message : String(error)
+  return { status: blocked ? 'blocked' : 'failed', reason: message, verified: false }
+}
+
+function selectRoot(binding: FeishuFieldBinding): HTMLElement | null {
+  return binding.item.querySelector<HTMLElement>('.ud__select')
+}
+
+function selectDisplay(binding: FeishuFieldBinding): string {
+  const root = selectRoot(binding)
+  if (!root) return ''
+  return clean(root.querySelector('.ud__select__selector__selectItem')?.textContent)
+}
+
+function selectTrigger(binding: FeishuFieldBinding): HTMLElement | null {
+  const root = selectRoot(binding)
+  if (!root) return null
+  return root.querySelector<HTMLElement>('.ud__select__selector__content') || root.querySelector<HTMLElement>('.ud__select__selector__search') || root.querySelector<HTMLElement>('.ud__select__selector') || root
+}
+
+function udOptionLabels(popup: HTMLElement): string[] {
+  return Array.from(popup.querySelectorAll<HTMLElement>('.ud__select__list__item')).filter(visible).map(option => clean(option.textContent))
+}
+
+function udOption(popup: HTMLElement, label: string): HTMLElement | undefined {
+  const matches = Array.from(popup.querySelectorAll<HTMLElement>('.ud__select__list__item')).filter(visible)
+    .filter(option => normalize(clean(option.textContent)) === normalize(label))
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+function schoolInput(binding: FeishuFieldBinding): HTMLInputElement | null {
+  return binding.item.querySelector<HTMLInputElement>('.ud__select input.ud__native-input:not([readonly]),input.ud__native-input')
+}
+
+function pickerInput(binding: FeishuFieldBinding): HTMLInputElement | null {
+  return binding.item.querySelector<HTMLInputElement>('input.ud__picker-input')
+}
+
+function rangeInputs(binding: FeishuFieldBinding): HTMLInputElement[] {
+  return Array.from(binding.item.querySelectorAll<HTMLInputElement>('.throne-biz-date-range-picker-input input')).slice(0, 2)
+}
+
+function rangeStateValue(inputs: HTMLInputElement[]): string {
+  const values = inputs.map(input => clean(input.value))
+  if (!values.some(Boolean)) return ''
+  return [values[0], values[1]].filter(Boolean).join(' / ')
+}
+
+function fieldRadioLabel(wrapper: Element): string {
+  return clean(wrapper.querySelector('.ud__radio__label-content')?.textContent || wrapper.textContent)
+}
+
+/** Read current Formily display without exporting real values to logs or snapshots. */
+export function readFormilyField(binding: FeishuFieldBinding): string {
+  const { field, item } = binding
+  if (field.controlType === 'month_range') return rangeStateValue(rangeInputs(binding))
+  if (field.controlType === 'year' || field.controlType === 'month' || field.controlType === 'date') return clean(pickerInput(binding)?.value)
+  if (field.controlType === 'select') {
+    if (field.multiple || item.querySelector('.atsx-select')) {
+      return Array.from(item.querySelectorAll<HTMLElement>('.atsx-select-selection__choice__content,.atsx-select-selection-selected-value'))
+        .map(node => clean(node.textContent)).filter(Boolean).join('、')
+    }
+    return selectDisplay(binding)
+  }
+  if (field.controlType === 'autocomplete') return clean(schoolInput(binding)?.value)
+  if (field.controlType === 'radio') return clean(item.querySelector('.ud__radio__wrapper--checked .ud__radio__label-content')?.textContent)
+  if (field.controlType === 'checkbox') {
+    const input = item.querySelector<HTMLInputElement>('input[type="checkbox"]')
+    return input?.checked ? 'true' : 'false'
+  }
+  if (field.controlType === 'textarea') return item.querySelector<HTMLTextAreaElement>('textarea')?.value || ''
+  if (field.controlType === 'text') return clean(item.querySelector<HTMLInputElement>('input.ud__native-input:not(.ud__picker-input)')?.value)
+  if (field.controlType === 'file') return String(item.querySelector<HTMLInputElement>('input[type="file"]')?.files?.length || 0)
+  if (field.controlType === 'readonly') return clean(item.querySelector('.ud-formily-item-control-content-component')?.textContent)
+  return ''
+}
+
+export function formilyValueMatches(binding: FeishuFieldBinding, value: FieldValue): boolean {
+  const actual = readFormilyField(binding)
+  if (Array.isArray(value)) return normalize(actual) === normalize(value.join(' / '))
+  if (typeof value === 'boolean') return actual === String(value)
+  if (binding.field.controlType === 'textarea') return sameConfirmedLines(actual, value)
+  if (binding.field.controlType === 'select' || binding.field.controlType === 'radio') {
+    if (binding.field.multiple) {
+      const wanted = value.split(/\s*[、,，/]\s*/).map(clean).filter(Boolean)
+      const selected = actual.split('、').map(clean).filter(Boolean)
+      return wanted.length === selected.length && wanted.every(part => selected.some(item => normalize(item) === normalize(part) || sameRankingBucket(part, item)))
+    }
+    return sameRankingBucket(value, actual) || normalize(actual) === normalize(value)
+  }
+  return clean(actual) === clean(value)
+}
+
+function formilyInput(binding: FeishuFieldBinding): HTMLInputElement | HTMLTextAreaElement | null {
+  return binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('textarea, input.ud__native-input:not([readonly]):not([type="search"]):not([type="file"]):not([type="radio"]):not([type="checkbox"])')
+}
+
+async function expandSelfEvaluation(binding: FeishuFieldBinding): Promise<HTMLElement | null> {
+  const document = binding.item.ownerDocument
+  const module = findFormilyModule(document, binding.field.sectionKey)
+  if (!module) return null
+  const existing = module.querySelector<HTMLElement>('textarea')
+  if (existing) return existing
+  const add = resolveFormilyFeishuAddButton(document, binding.field.sectionKey)
+  if (!add) return null
+  await clickElement(add, 'self_evaluation_add')
+  return await waitFor(() => module.querySelector<HTMLElement>('textarea'), module, 1800) || null
+}
+
+/** Native setter + input/change, then fresh readback; textarea keeps confirmed line breaks. */
+export async function fillFormilyText(binding: FeishuFieldBinding, value: string): Promise<FormilyActionResult> {
+  let active = binding
+  if (binding.field.expandable && !binding.item.querySelector('textarea')) {
+    try {
+      const textarea = await expandSelfEvaluation(binding)
+      if (!textarea) return { status: 'failed', reason: 'self_evaluation_add_failed', verified: false }
+      const fresh = resolveFormilyFeishuField(textarea.ownerDocument, {
+        fieldKey: binding.field.fieldKey, sectionKey: binding.field.sectionKey, recordIndex: 0, label: binding.field.label, occurrence: 0,
+      })
+      if (fresh) active = fresh
+    } catch (error) {
+      return actionFailure(error)
+    }
+  }
+  const input = formilyInput(active)
+  if (!input) return { status: 'failed', reason: 'text_control_not_found', verified: false }
+  const before = input.value
+  try {
+    assertEditable(input)
+    setNativeValue(input, value)
+    input.blur()
+    await sleep(input, 180)
+    const verified = input.isConnected && (active.field.controlType === 'textarea' ? sameConfirmedLines(input.value, value) : input.value === value)
+    if (!verified) setNativeValue(input, before)
+    return verified
+      ? { status: 'filled', reason: 'value_readback_matched', verified: true }
+      : { status: 'failed', reason: 'value_readback_mismatch', verified: false }
+  } catch (error) {
+    try { setNativeValue(input, before) } catch { /* Preserve the original action error. */ }
+    return actionFailure(error)
+  }
+}
+
+function exactSchoolOption(popup: HTMLElement, value: string): HTMLElement | undefined {
+  return udOption(popup, value)
+}
+
+/** School fields are remote-suggestion inputs: click a unique exact option, else require stable free text. */
+export async function chooseFormilyAutocomplete(binding: FeishuFieldBinding, value: string): Promise<FormilyActionResult> {
+  const input = schoolInput(binding)
+  if (!input) return { status: 'failed', reason: 'autocomplete_control_not_found', verified: false }
+  const before = input.value
+  try {
+    assertEditable(input)
+    if (normalize(before) === normalize(value)) return { status: 'filled', reason: 'select_already_matched', verified: true }
+    await positionForPopover(input)
+    await clickElement(input, 'school_input')
+    setNativeValue(input, '')
+    setNativeValue(input, value)
+    let popup = await waitFor(() => visiblePopups('.ud__select__dropdown', input).at(-1), input, 2400)
+    let option = popup ? await waitFor(() => exactSchoolOption(popup!, value), input, 1200) : undefined
+    if (!option) {
+      popup = visiblePopups('.ud__select__dropdown', input).at(-1)
+      if (popup) {
+        const closed = await closePopup(input, popup)
+        if (!closed) return { status: 'blocked', reason: 'popup_not_closed', verified: false }
+      } else {
+        dispatchOutsidePointer(input)
+        await sleep(input, 140)
+      }
+      input.blur()
+      await sleep(input, 140)
+      const first = clean(input.value)
+      await sleep(input, 100)
+      const second = clean(input.value)
+      if (input.isConnected && first === clean(value) && second === clean(value)) {
+        return { status: 'filled', reason: 'autocomplete_readback_matched', verified: true, mappingTier: 'exact' }
+      }
+      setNativeValue(input, before)
+      return { status: 'failed', reason: 'autocomplete_readback_mismatch', verified: false }
+    }
+    await clickElement(option, 'school_option')
+    if (popup && !await closePopup(input, popup)) return { status: 'blocked', reason: 'popup_not_closed', verified: false }
+    await sleep(input, 140)
+    const actual = clean(input.value)
+    if (normalize(actual) !== normalize(value)) {
+      setNativeValue(input, before)
+      return { status: 'failed', reason: 'autocomplete_readback_mismatch', verified: false }
+    }
+    return { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier: normalize(actual) === normalize(value) ? 'exact' : 'normalized' }
+  } catch (error) {
+    const popup = visiblePopups('.ud__select__dropdown', input).at(-1)
+    const closed = await closePopup(input, popup).catch(() => false)
+    try { if (input.value !== before) setNativeValue(input, before) } catch { /* Preserve the original error. */ }
+    return actionFailure(error, !closed)
+  }
+}
+
+function clearUdSelect(binding: FeishuFieldBinding): boolean {
+  const root = selectRoot(binding)
+  const clear = root?.querySelector<HTMLElement>('.ud__select__selector__clear')
+  if (!clear) return false
+  forceClick(clear)
+  return !selectDisplay(binding)
+}
+
+/** Strict UD Select: choose a unique exact option (or conservative ranking bucket), never the hovered item. */
+export async function chooseFormilySelect(binding: FeishuFieldBinding, value: string): Promise<FormilyActionResult> {
+  if (binding.field.multiple) return { status: 'failed', reason: 'multiselect_manual', verified: false }
+  const root = selectRoot(binding)
+  const trigger = selectTrigger(binding)
+  if (!root || !trigger) return { status: 'failed', reason: 'select_control_not_found', verified: false }
+  const before = selectDisplay(binding)
+  let popup: HTMLElement | undefined
+  try {
+    if (before && normalize(before) === normalize(value)) return { status: 'filled', reason: 'select_already_matched', verified: true }
+    if (before) return { status: 'failed', reason: 'existing_value_mismatch', verified: false }
+    await positionForPopover(root)
+    await clickElement(trigger, 'select_trigger')
+    popup = await waitFor(() => visiblePopups('.ud__select__dropdown', root).at(-1), root, 1400)
+    if (!popup) throw new Error('popup_unavailable')
+    const exact = udOption(popup, value)
+    let option = exact
+    let mappingTier: FillAction['mappingTier'] | undefined
+    if (option) {
+      mappingTier = clean(option.textContent) === clean(value) ? 'exact' : 'normalized'
+    } else {
+      const bucket = matchRankingBucket(value, udOptionLabels(popup))
+      if (bucket) {
+        const matches = Array.from(popup.querySelectorAll<HTMLElement>('.ud__select__list__item')).filter(visible)
+          .filter(item => normalize(clean(item.textContent)) === normalize(bucket.value))
+        if (matches.length === 1) { option = matches[0]; mappingTier = bucket.tier }
+      }
+    }
+    if (!option) {
+      const closed = await closePopup(root, popup)
+      return actionFailure(new Error('option_not_found'), !closed)
+    }
+    const expectedLabel = clean(option.textContent)
+    await clickElement(option, 'select_option')
+    if (!await closePopup(root, popup)) throw new Error('popup_not_closed')
+    const matched = await waitFor(() => {
+      const actual = selectDisplay(binding)
+      return actual && (normalize(actual) === normalize(expectedLabel) || sameRankingBucket(value, actual)) ? actual : undefined
+    }, root, 1200)
+    if (!matched) {
+      const restored = before ? false : clearUdSelect(binding)
+      return actionFailure(new Error('select_readback_mismatch'), !restored)
+    }
+    return { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier }
+  } catch (error) {
+    const closed = await closePopup(root, popup).catch(() => false)
+    const restored = before ? normalize(selectDisplay(binding)) === normalize(before) : clearUdSelect(binding)
+    return actionFailure(error, !closed || !restored)
+  }
+}
+
+/** UD Radio group selected state is exposed through the checked wrapper, not input.value. */
+export async function chooseFormilyRadio(binding: FeishuFieldBinding, value: string): Promise<FormilyActionResult> {
+  const group = binding.item.querySelector<HTMLElement>('.ud__radio-group')
+  if (!group) return { status: 'failed', reason: 'radio_group_not_found', verified: false }
+  const choices = Array.from(group.querySelectorAll<HTMLElement>('.ud__radio__wrapper')).filter(wrapper => fieldRadioLabel(wrapper) === clean(value))
+  if (choices.length !== 1) return { status: 'failed', reason: 'option_not_found', verified: false }
+  try {
+    await clickElement(choices[0], 'radio_option')
+    const verified = await waitFor(() => {
+      const checked = group.querySelector<HTMLElement>('.ud__radio__wrapper--checked')
+      return !!checked && fieldRadioLabel(checked) === clean(value)
+    }, group, 1200)
+    return verified
+      ? { status: 'filled', reason: 'radio_readback_matched', verified: true }
+      : { status: 'failed', reason: 'radio_readback_mismatch', verified: false }
+  } catch (error) {
+    return actionFailure(error)
+  }
+}
+
+export async function chooseFormilyCheckbox(binding: FeishuFieldBinding, value: FieldValue): Promise<FormilyActionResult> {
+  const input = binding.item.querySelector<HTMLInputElement>('input[type="checkbox"]')
+  if (!input) return { status: 'failed', reason: 'checkbox_not_found', verified: false }
+  const expected = value === true || value === 'true'
+  try {
+    if (input.checked === expected) return { status: 'filled', reason: 'checkbox_already_matched', verified: true }
+    const wrapper = input.closest<HTMLElement>('label') || binding.item
+    if (visible(wrapper)) await clickElement(wrapper, 'checkbox')
+    else input.click()
+    if (input.checked !== expected) input.click()
+    const verified = await waitFor(() => input.checked === expected, input, 1000)
+    return verified
+      ? { status: 'filled', reason: 'checkbox_readback_matched', verified: true }
+      : { status: 'failed', reason: 'checkbox_readback_mismatch', verified: false }
+  } catch (error) {
+    return actionFailure(error)
+  }
+}
+
+function panelVisible(anchor: Element): HTMLElement | undefined {
+  return visiblePopups('.throne-biz-date-range-picker-panel', anchor).at(-1)
+}
+
+function panelCells(panel: HTMLElement): HTMLElement[] {
+  return Array.from(panel.querySelectorAll<HTMLElement>('.ud__picker__cell-interactive-area')).filter(visible)
+}
+
+function panelYearRange(panel: HTMLElement): { min: number; max: number } | undefined {
+  const years = panelCells(panel).map(cell => Number(clean(cell.textContent))).filter(value => Number.isInteger(value) && value >= 1900 && value <= 2200)
+  if (!years.length) return undefined
+  return { min: Math.min(...years), max: Math.max(...years) }
+}
+
+async function openRangePanel(input: HTMLInputElement): Promise<HTMLElement> {
+  const existing = panelVisible(input)
+  if (existing) { await closePopup(input, existing); await sleep(input, 80) }
+  await positionForPopover(input)
+  await clickElement(input, 'date_range_input')
+  const panel = await waitFor(() => panelVisible(input), input, 1800)
+  if (!panel) throw new Error('date_panel_unavailable')
+  return panel
+}
+
+async function chooseMonthInPanel(input: HTMLInputElement, year: string, month: string): Promise<void> {
+  const targetYear = Number(year)
+  if (!Number.isInteger(targetYear) || targetYear < 1900 || targetYear > 2100) throw new Error(`period_option_not_found:${year}`)
+  let panel = panelVisible(input)
+  if (!panel) panel = await openRangePanel(input)
+  const headerButton = panel.querySelector<HTMLElement>('.ud__picker-panel-header-btn')
+  if (!headerButton) throw new Error('date_panel_header_unavailable')
+  const currentCells = panelCells(panel)
+  if (!currentCells.some(cell => clean(cell.textContent).endsWith('年') || /^\d{4}$/.test(clean(cell.textContent)))) await clickElement(headerButton, 'date_year_toggle')
+  for (let attempt = 0; attempt < 16; attempt++) {
+    panel = panelVisible(input) || panel
+    const range = panelYearRange(panel)
+    if (!range) throw new Error('date_year_panel_unavailable')
+    if (targetYear >= range.min && targetYear <= range.max) {
+      const yearOption = panelCells(panel).filter(cell => clean(cell.textContent) === year)
+      if (yearOption.length !== 1) throw new Error(`period_option_not_found:${year}`)
+      await clickElement(yearOption[0], 'date_year_option')
+      const monthPanel = await waitFor(() => panelVisible(input), input, 1200)
+      if (!monthPanel) throw new Error('date_month_panel_unavailable')
+      const monthOption = panelCells(monthPanel).filter(cell => normalize(clean(cell.textContent)) === normalize(`${month}月`) || clean(cell.textContent) === month)
+      if (monthOption.length !== 1) throw new Error(`period_option_not_found:${year}-${month}`)
+      await clickElement(monthOption[0], 'date_month_option')
+      await waitFor(() => clean(input.value) === `${year}-${month}`, input, 1400)
+      if (clean(input.value) !== `${year}-${month}`) throw new Error('date_range_readback_mismatch')
+      if (!await closePopup(input, panelVisible(input))) throw new Error('popup_not_closed')
+      return
+    }
+    const navigations = Array.from(panel.querySelectorAll<HTMLElement>('.ud__picker-panel-header-icon')).filter(button => visible(button) && !button.classList.contains('ud__picker-panel-header-collapse'))
+    const direction = targetYear < range.min ? 0 : navigations.length - 1
+    const navigation = navigations[direction]
+    if (!navigation) throw new Error(`period_option_not_found:${year}`)
+    const beforeText = clean(panel.textContent)
+    await clickElement(navigation, 'date_year_navigation')
+    await waitFor(() => {
+      const next = panelVisible(input) || panel!
+      return clean(next.textContent) !== beforeText && !!panelYearRange(next)
+    }, input, 1200)
+  }
+  throw new Error(`period_option_not_found:${year}`)
+}
+
+async function chooseUntilNow(input: HTMLInputElement): Promise<void> {
+  let panel = panelVisible(input) || await openRangePanel(input)
+  let until = Array.from(panel.querySelectorAll<HTMLElement>('.throne-biz-date-range-picker-cell')).filter(visible).find(cell => clean(cell.textContent) === '至今')
+  if (!until) until = await waitFor(() => {
+    const current = panelVisible(input) || panel
+    return Array.from(current.querySelectorAll<HTMLElement>('.throne-biz-date-range-picker-cell')).filter(visible).find(cell => clean(cell.textContent) === '至今')
+  }, input, 1200)
+  if (!until) throw new Error('until_now_not_found')
+  await clickElement(until, 'until_now')
+  await waitFor(() => clean(input.value) === '至今', input, 1400)
+  if (clean(input.value) !== '至今') throw new Error('date_range_readback_mismatch')
+  if (!await closePopup(input, panelVisible(input))) throw new Error('popup_not_closed')
+}
+
+async function clearDateInput(input: HTMLInputElement): Promise<boolean> {
+  const wrapper = input.closest<HTMLElement>('.throne-biz-date-range-picker-input')
+  const clear = wrapper?.querySelector<HTMLElement>('.ud__input__clear-icon')
+  if (!clear) return false
+  if (clean(input.value)) forceClick(clear)
+  await sleep(input, 80)
+  if (clean(input.value)) return false
+  const panel = panelVisible(input)
+  if (panel && !await closePopup(input, panel)) return false
+  return clean(input.value) === '' && !panelVisible(input)
+}
+
+/** UD date-range picker uses month mode, decade navigation and an end-only 至今 footer. */
+export async function setFormilyMonthRange(binding: FeishuFieldBinding, value: string | string[]): Promise<FormilyActionResult> {
+  const inputs = rangeInputs(binding)
+  if (inputs.length < 2) return { status: 'failed', reason: 'date_range_control_not_found', verified: false }
+  const parts = Array.isArray(value) ? value : value.split(/\s*\/\s*/)
+  if (parts.length !== 2 || parts.some(part => !part)) return { status: 'failed', reason: 'invalid_date_range', verified: false }
+  const [start, end] = parts
+  if (!/^\d{4}-\d{2}$/.test(start) || (!/^\d{4}-\d{2}$/.test(end) && end !== '至今')) return { status: 'failed', reason: 'invalid_date_range', verified: false }
+  if (end !== '至今' && start > end) return { status: 'failed', reason: 'invalid_date_range_order', verified: false }
+  const before = inputs.map(input => clean(input.value))
+  if (normalize(before.join(' / ')) === normalize([start, end].join(' / '))) return { status: 'filled', reason: 'date_range_already_matched', verified: true }
+  if (before.some(Boolean)) return { status: 'failed', reason: 'existing_value_mismatch', verified: false }
+  try {
+    await chooseMonthInPanel(inputs[0], start.slice(0, 4), start.slice(5, 7))
+    if (end === '至今') await chooseUntilNow(inputs[1])
+    else await chooseMonthInPanel(inputs[1], end.slice(0, 4), end.slice(5, 7))
+    await sleep(inputs[0], 120)
+    if (!inputs.every((input, index) => clean(input.value) === parts[index])) throw new Error('date_range_readback_mismatch')
+    if (panelVisible(inputs[0])) throw new Error('popup_not_closed')
+    return { status: 'filled', reason: 'date_range_readback_matched', verified: true }
+  } catch (error) {
+    const panel = panelVisible(inputs[0])
+    const closed = await closePopup(inputs[0], panel).catch(() => false)
+    let restored = false
+    if (!before.some(Boolean)) {
+      let cleared = true
+      for (const input of inputs) if (!await clearDateInput(input)) cleared = false
+      await sleep(inputs[0], 160)
+      restored = cleared && inputs.every(input => clean(input.value) === '') && !panelVisible(inputs[0])
+    }
+    if (!restored) return { status: 'blocked', reason: `${error instanceof Error ? error.message : String(error)}:rollback_unverified`, verified: false }
+    return actionFailure(error, !closed)
+  }
+}
+
+/** Year picker opens a decade grid and writes YYYY to its input. */
+export async function fillFormilyYear(binding: FeishuFieldBinding, value: string): Promise<FormilyActionResult> {
+  const year = value.match(/^(\d{4})/)?.[1]
+  const input = pickerInput(binding)
+  if (!year) return { status: 'failed', reason: 'invalid_year_value', verified: false }
+  if (!input) return { status: 'failed', reason: 'year_input_not_found', verified: false }
+  try {
+    assertEditable(input)
+    const before = clean(input.value)
+    if (before === year) return { status: 'filled', reason: 'year_already_matched', verified: true }
+    if (before) return { status: 'failed', reason: 'existing_value_mismatch', verified: false }
+    await positionForPopover(input)
+    await clickElement(input, 'year_picker_input')
+    let popup = await waitFor(() => visiblePopups('.ud__picker-dropdown', input).at(-1), input, 1600)
+    if (!popup) throw new Error('year_popup_unavailable')
+    const target = Number(year)
+    for (let attempt = 0; attempt < 16; attempt++) {
+      popup = visiblePopups('.ud__picker-dropdown', input).at(-1) || popup
+      const range = panelYearRange(popup)
+      if (!range) throw new Error('year_options_unavailable')
+      if (target >= range.min && target <= range.max) {
+        const matches = Array.from(popup.querySelectorAll<HTMLElement>('.ud__picker__cell-interactive-area')).filter(visible).filter(cell => clean(cell.textContent) === year)
+        if (matches.length !== 1) throw new Error(`year_not_found:${year}`)
+        await clickElement(matches[0], 'year_option')
+        await waitFor(() => clean(input.value) === year, input, 1200)
+        if (clean(input.value) !== year) throw new Error('year_readback_mismatch')
+        if (!await closePopup(input, visiblePopups('.ud__picker-dropdown', input).at(-1))) throw new Error('popup_not_closed')
+        return { status: 'filled', reason: 'year_readback_matched', verified: true }
+      }
+      const buttons = Array.from(popup.querySelectorAll<HTMLElement>('.ud__picker-panel-header-icon')).filter(visible)
+      const navigation = target < range.min ? buttons[0] : buttons[1] || buttons.at(-1)
+      if (!navigation) throw new Error(`year_not_found:${year}`)
+      const beforeText = clean(popup.textContent)
+      await clickElement(navigation, 'year_navigation')
+      await waitFor(() => {
+        const next = visiblePopups('.ud__picker-dropdown', input).at(-1)
+        return !!next && clean(next.textContent) !== beforeText && !!panelYearRange(next)
+      }, input, 1200)
+    }
+    throw new Error(`year_not_found:${year}`)
+  } catch (error) {
+    const popup = visiblePopups('.ud__picker-dropdown', input).at(-1)
+    const closed = await closePopup(input, popup).catch(() => false)
+    let restored = clean(input.value) === ''
+    if (!restored) {
+      const clear = binding.item.querySelector<HTMLElement>('.ud__picker-inputWrapper-clear')
+      if (clear) { forceClick(clear); restored = clean(input.value) === '' }
+    }
+    if (!restored) return { status: 'blocked', reason: `${error instanceof Error ? error.message : String(error)}:rollback_unverified`, verified: false }
+    return actionFailure(error, !closed)
+  }
+}
+
+/** Add one UD Formily record; the first work record is revealed by clearing its no-experience gate. */
+export async function addFormilyRecord(root: Document | HTMLElement, sectionKeyValue: FeishuSectionKey, beforeCount: number): Promise<FormilyActionResult> {
+  const module = findFormilyModule(root, sectionKeyValue)
+  if (!module) return { status: 'failed', reason: 'section_not_found', verified: false }
+  const target = resolveFormilyFeishuAddButton(root, sectionKeyValue)
+  if (!target) return { status: 'failed', reason: 'add_button_not_found', verified: false }
+  try {
+    const gate = sectionKeyValue === 'work' ? target.matches('label,.applyFormModuleWrapper-no-experience') ? target : null : null
+    if (gate) {
+      const checkbox = gate.querySelector<HTMLInputElement>('input[type="checkbox"]')
+      if (!checkbox || !checkbox.checked) return { status: 'failed', reason: 'work_gate_not_checked', verified: false }
+      await clickElement(gate, 'work_no_experience_gate')
+      if (checkbox.checked) checkbox.click()
+      const opened = await waitFor(() => countFormilyRecords(root, sectionKeyValue) === beforeCount + 1, gate, 2200)
+      if (!opened || checkbox.checked) return { status: 'failed', reason: 'record_count_unchanged', verified: false }
+      return { status: 'filled', reason: 'record_count_increased', verified: true }
+    }
+    await clickElement(target, 'add_record')
+    const increased = await waitFor(() => countFormilyRecords(root, sectionKeyValue) === beforeCount + 1, target, 2600)
+    return increased
+      ? { status: 'filled', reason: 'record_count_increased', verified: true }
+      : { status: 'failed', reason: 'record_count_unchanged', verified: false }
+  } catch (error) {
+    return actionFailure(error)
+  }
+}
+
+/** Feishu UD Formily action dispatcher; every mutation returns fresh readback evidence. */
+export async function fillFormilyField(binding: FeishuFieldBinding, value: FieldValue): Promise<FormilyActionResult> {
+  if (Array.isArray(value)) return setFormilyMonthRange(binding, value)
+  if (typeof value === 'boolean') return chooseFormilyCheckbox(binding, value)
+  switch (binding.field.controlType) {
+    case 'text':
+    case 'textarea':
+    case 'month':
+    case 'date':
+      return fillFormilyText(binding, value)
+    case 'year':
+      return fillFormilyYear(binding, value)
+    case 'autocomplete':
+      return chooseFormilyAutocomplete(binding, value)
+    case 'select':
+      return chooseFormilySelect(binding, value)
+    case 'month_range':
+      return setFormilyMonthRange(binding, value)
+    case 'radio':
+      return chooseFormilyRadio(binding, value)
+    case 'checkbox':
+      return chooseFormilyCheckbox(binding, value)
+    case 'file':
+      return { status: 'failed', reason: 'file_upload_not_supported', verified: false }
+    default:
+      return { status: 'failed', reason: 'unsupported_control', verified: false }
+  }
+}

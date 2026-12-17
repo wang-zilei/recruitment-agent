@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { auditFeishuDom } from './feishu-dom-audit.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const extensionPath = path.join(root, 'extension/dist')
@@ -25,6 +26,7 @@ const usage = `用法:
   --serve            启动带远程调试端口的浏览器并常驻；之后的验收命令会附着到它，不再重新启动
   --port <端口>      常驻浏览器的调试端口，默认 9333
 
+附着常驻浏览器时，如果已打开飞书 ATSX 的具体岗位申请表，会优先复用该标签页而不是重新打开岗位列表。
 脚本只读取页面，不点击保存、提交、投递、上传或删除。首次使用需要在打开的浏览器里手动登录目标网站。`
 
 const args = process.argv.slice(2)
@@ -123,6 +125,20 @@ async function seedResume(web) {
   }
   await web.reload().catch(() => {})
   await web.waitForTimeout(2000)
+  await web.goto(`${webUrl.replace(/\/$/, '')}/#connection`, { waitUntil: 'domcontentloaded' }).catch(() => {})
+  await web.waitForTimeout(1200)
+  const connect = web.getByRole('button', { name: /连接当前工作区/ }).first()
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (await connect.count() && await connect.isEnabled().catch(() => false)) break
+    await web.waitForTimeout(250)
+  }
+  if (await connect.count() && await connect.isEnabled().catch(() => false)) {
+    await connect.click().catch(() => {})
+    await web.waitForFunction(() => /插件已连接/.test(document.body.innerText), undefined, { timeout: 8000 }).catch(() => {})
+    console.log('已连接扩展工作区')
+  } else {
+    console.error('未能自动连接扩展工作区，请确认 Web 端在线')
+  }
 }
 
 const serviceWorker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker', { timeout: 20000 })
@@ -136,12 +152,37 @@ if (openWeb) {
   await web.close()
 }
 
-const page = await context.newPage()
-// 附着模式下 context 级弹窗监听对已有浏览器不生效，必须在具体 page 上再注册一次。
-page.on('dialog', dialog => dialog.accept().catch(() => {}))
-await page.goto(target, { waitUntil: 'domcontentloaded' })
-await page.bringToFront()
-await page.waitForTimeout(2500)
+/** 常驻浏览器里可能存在用户从岗位列表进入的申请表标签页；按 DOM 结构复用，不按公司域名。 */
+async function isOpenFeishuForm(candidate) {
+  try {
+    const wanted = new URL(target)
+    const current = new URL(candidate.url())
+    if (current.host !== wanted.host) return false
+    return await candidate.evaluate(() => !!document.querySelector('form.atsx-form, .resumeEditForm-wrapper .ud-formily-item[data-form-field-id], .applyFormModuleWrapper [data-form-field-id]'))
+  } catch {
+    return false
+  }
+}
+
+let page = null
+if (attachedToServed && !loginOnly) {
+  for (const candidate of [...context.pages()].reverse()) {
+    if (await isOpenFeishuForm(candidate)) { page = candidate; break }
+  }
+}
+if (page) {
+  console.log(`复用已打开的飞书 ATSX 申请表标签页：${new URL(page.url()).origin}${new URL(page.url()).pathname}`)
+  page.on('dialog', dialog => dialog.accept().catch(() => {}))
+  await page.bringToFront()
+  await page.waitForTimeout(800)
+} else {
+  page = await context.newPage()
+  // 附着模式下 context 级弹窗监听对已有浏览器不生效，必须在具体 page 上再注册一次。
+  page.on('dialog', dialog => dialog.accept().catch(() => {}))
+  await page.goto(target, { waitUntil: 'domcontentloaded' })
+  await page.bringToFront()
+  await page.waitForTimeout(2500)
+}
 
 if (loginOnly) {
   console.log('已打开目标页，请在浏览器里完成登录。')
@@ -150,17 +191,19 @@ if (loginOnly) {
   await new Promise(() => {})
 }
 
-// 目标标签页按 host + pathname 精确匹配，避免误注入到 Web 端标签页
+const verifiedUrl = page.url()
+// 目标标签页按实际验收页面的 host + pathname 精确匹配，避免误注入到 Web 端标签页
 const tabId = await serviceWorker.evaluate(async ([files, targetUrl]) => {
   const wanted = new URL(targetUrl)
   const tabs = await chrome.tabs.query({})
-  const tab = tabs.find(item => {
+  const matches = tabs.filter(item => {
     try { const url = new URL(item.url || ''); return url.host === wanted.host && url.pathname === wanted.pathname } catch { return false }
   })
+  const tab = matches.find(item => item.active) || matches[0]
   if (!tab) return null
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files })
   return tab.id
-}, [CONTENT_FILES, target])
+}, [CONTENT_FILES, verifiedUrl])
 
 if (!tabId) {
   console.error('未找到目标标签页，请确认页面已打开')
@@ -198,10 +241,35 @@ if (!before.eligible) {
     console.error('（如果已启动常驻浏览器，直接在那个窗口里登录即可，然后重跑本命令。）')
   } else {
     console.error(`页面未被识别为可填写表单：${before.detection}`)
+    console.error('请确认浏览器当前标签页是从岗位列表进入的具体岗位 ATSX 申请表，而不是岗位列表或登录页。')
   }
   if (!attachedToServed) await context.close()
   process.exit(1)
 }
+
+await page.evaluate(() => {
+  const audit = { fileUploads: 0, uploadTriggers: 0, saveClicks: 0, submitClicks: 0, formSubmits: 0, consentToggles: 0 }
+  const targetWindow = window
+  targetWindow.__autoVerifySafety = audit
+  const labelOf = element => String(element?.innerText || element?.textContent || element?.getAttribute?.('aria-label') || '').replace(/\s+/g, ' ').trim()
+  const isPrivacy = element => !!element?.closest?.('.resumeEdit-privacyArea,.resumeEdit-privacyArea-formItem')
+  document.addEventListener('change', event => {
+    const control = event.target
+    if (!(control instanceof HTMLInputElement)) return
+    if (control.type === 'file') audit.fileUploads++
+    if (control.type === 'checkbox' && isPrivacy(control)) audit.consentToggles++
+  }, true)
+  document.addEventListener('click', event => {
+    const element = event.target?.closest?.('button,a,[role="button"],[role="checkbox"]')
+    if (!element) return
+    const text = labelOf(element)
+    if (/保存|save/i.test(text)) audit.saveClicks++
+    if (/提交|投递|申请|submit|apply/i.test(text)) audit.submitClicks++
+    if (/上传|选择文件|upload/i.test(text)) audit.uploadTriggers++
+    if (/同意|隐私政策|条款|consent|agree|terms/i.test(text)) audit.consentToggles++
+  }, true)
+  document.addEventListener('submit', () => { audit.formSubmits++ }, true)
+})
 
 await serviceWorker.evaluate(async (id) => {
   await chrome.scripting.executeScript({ target: { tabId: id }, func: () => { void globalThis.__recruitmentContent?.runtime.startFill() } })
@@ -350,13 +418,23 @@ const readDom = () => page.evaluate(() => {
   }).filter(row => row.label)
 })
 
-const dom = await readDom()
+const readFeishuAudit = () => page.evaluate(auditFeishuDom)
+const readCurrentDom = async () => {
+  const feishu = await readFeishuAudit()
+  return { mode: feishu.mode, rows: feishu.mode ? feishu.rows : await readDom() }
+}
+
+const domAudit = await readCurrentDom()
+const dom = domAudit.rows
+const safetyAudit = await page.evaluate(() => window.__autoVerifySafety || null)
+const safeVerifiedUrl = (() => { try { const url = new URL(verifiedUrl); return `${url.origin}${url.pathname}` } catch { return '' } })()
 
 const results = after?.results || []
 const unfilled = dom.filter(row => row.required && !row.value && !row.disabled)
 const withError = dom.filter(row => row.error)
 const report = {
-  target, extensionVersion: before.version, detection: before.detection, status: after?.status, reason: after?.reason,
+  target, verifiedUrl: safeVerifiedUrl, extensionVersion: before.version, detection: before.detection, status: after?.status, reason: after?.reason,
+  domAudit: domAudit.mode || 'antd-or-rocket', safetyAudit,
   summary: after?.summary, coverage: after?.coverage,
   fields: { total: dom.length, required: dom.filter(row => row.required).length, unfilledRequired: unfilled.length, withPageError: withError.length },
   unfilledRequired: unfilled, pageErrors: withError,
@@ -372,6 +450,10 @@ const report = {
 await mkdir(path.dirname(reportPath), { recursive: true })
 await writeFile(reportPath, JSON.stringify(report, null, 2))
 
+const rowLabel = row => row.section
+  ? `${row.section}${row.recordIndex !== undefined ? ` #${row.recordIndex + 1}` : ''} · ${row.label}`
+  : row.label
+
 const printReport = (label, runtime, dom) => {
   const list = runtime?.results || []
   const empty = dom.filter(row => row.required && !row.value && !row.disabled)
@@ -380,8 +462,8 @@ const printReport = (label, runtime, dom) => {
   const manual = list.filter(item => item.status === 'manual')
   console.log(`\n=== ${label} ===`)
   console.log(`必填未填 ${empty.length}｜页面报错 ${errors.length}｜filled ${runtime?.summary?.filled ?? 0} / failed ${runtime?.summary?.failed ?? 0} / manual ${runtime?.summary?.manual ?? 0}`)
-  if (empty.length) { console.log('必填未填:'); for (const row of empty) console.log(`  - ${row.label}`) }
-  if (errors.length) { console.log('页面报错:'); for (const row of errors) console.log(`  - ${row.label}：${row.error}`) }
+  if (empty.length) { console.log('必填未填:'); for (const row of empty) console.log(`  - ${rowLabel(row)}`) }
+  if (errors.length) { console.log('页面报错:'); for (const row of errors) console.log(`  - ${rowLabel(row)}：${row.error}`) }
   if (failed.length) { console.log('写入失败:'); for (const item of failed) console.log(`  - ${item.label || item.fieldId}：${item.reason}`) }
   if (manual.length) { console.log('人工字段:'); for (const item of manual) console.log(`  - ${item.label || item.fieldId}：${item.reason}`) }
 }
@@ -396,7 +478,8 @@ const readStep = () => page.evaluate(() => {
 })
 
 console.log(`插件版本 ${report.extensionVersion}｜识别 ${report.detection}｜状态 ${report.status}${report.reason ? `（${report.reason}）` : ''}`)
-console.log(`字段 ${report.fields.total}｜必填 ${report.fields.required}`)
+console.log(`字段 ${report.fields.total}｜必填 ${report.fields.required}｜DOM 审计 ${report.domAudit}`)
+if (safetyAudit) console.log(`安全审计：上传 ${safetyAudit.fileUploads + safetyAudit.uploadTriggers}｜保存 ${safetyAudit.saveClicks}｜提交 ${safetyAudit.submitClicks + safetyAudit.formSubmits}｜条款 ${safetyAudit.consentToggles}`)
 printReport('当前步骤', after, dom)
 console.log(`\n报告：${reportPath}`)
 
@@ -425,7 +508,8 @@ if (watchSteps) {
       if (next?.status && settled.has(next.status)) break
       if (next?.status === 'filling' && next?.currentField === '等待进入下一步') break
     }
-    printReport(`第 ${round} 轮 · ${step.split('|')[0]}`, next, await readDom())
+    const nextDom = await readCurrentDom()
+    printReport(`第 ${round} 轮 · ${step.split('|')[0]}`, next, nextDom.rows)
   }
 }
 
