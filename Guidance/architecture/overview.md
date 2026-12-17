@@ -77,4 +77,4 @@ recruitment-agent/
 - 执行成功必须有回读证据；字段覆盖率只统计唯一页面字段，结构按钮成功不计入字段成功数。
 - 宿主自动保存的站点每次运行都需明确确认；平安仅允许当前记录表单的 `save_record`，最终提交、上传和条款仍禁止。
 - 通用 ATS、500 强自研站及存量公司适配均先读真实源码、全状态 DOM 和失败作用域，再补诊断与 Fixture；专用路径失败不降级。
-- 岗位检索引擎已实现 `OfficialSource -> JobPosting -> JobVersion -> SourceObservation -> SearchDocument`、66 个候选来源和 Feishu/Hotjob/北森/Tupu360 采集器；5 个启用来源两次刷新稳定，下一步优先补 Tupu360 归属并继续扩北森租户。
+- 岗位检索引擎已实现 `OfficialSource -> JobPosting -> JobVersion -> SourceObservation -> SearchDocument`、107 条来源和 Feishu/Hotjob/北森/Moka/Tupu360 采集器；33 条来源已启用，50 家目标池完成 29,507 条岗位对账；下一步补大易/Moka 缺失 JD、剩余候选归属和查询 API。

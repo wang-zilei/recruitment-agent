@@ -1,8 +1,8 @@
 {
   "schema_version": "sources-candidates.v1",
-  "generated_at": "2026-12-08T13:07:00.000+08:00",
-  "count": 66,
-  "enabled_count": 5,
+  "generated_at": "2026-12-17T10:31:07.085Z",
+  "count": 107,
+  "enabled_count": 33,
   "sources": [
     {
       "source_id": "src_03e879812806e8d0a4055c5349b886cb0c566c6cfbea424a8cd5ecb405a09dc6",
@@ -345,22 +345,35 @@
       "company_name": "海天味业",
       "adapter": "hotjob_dayee",
       "entry_url": "https://wecruit.hotjob.cn/SU6322dfb70dcad46a862da4c5/pb/school.html",
-      "enabled": false,
+      "enabled": true,
       "adapter_config": {
         "suite_key": "SU6322dfb70dcad46a862da4c5",
         "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU6322dfb70dcad46a862da4c5?iSaJAx=isAjax&request_locale=zh_CN"
       },
       "scope": {
         "recruitment_types": [
-          "unknown"
+          "campus",
+          "social"
         ],
         "batches": [],
-        "description": "候选租户；招聘类型和个人页面范围待核验。"
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
       },
       "evidence": {
         "probe": "list_api_success",
         "http_status": 200,
-        "sample_jobs": 3
+        "sample_jobs": 3,
+        "target_50": "2026-12-17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.haday.com/join.html",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 40,
+        "unique_count": 40,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 40,
+        "request_count": 2
       }
     },
     {
@@ -460,22 +473,35 @@
       "company_name": "立讯精密",
       "adapter": "hotjob_dayee",
       "entry_url": "https://wecruit.hotjob.cn/SU601778b25d83dc072073230a/pb/school.html",
-      "enabled": false,
+      "enabled": true,
       "adapter_config": {
         "suite_key": "SU601778b25d83dc072073230a",
         "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU601778b25d83dc072073230a?iSaJAx=isAjax&request_locale=zh_CN"
       },
       "scope": {
         "recruitment_types": [
-          "unknown"
+          "campus",
+          "social"
         ],
         "batches": [],
-        "description": "候选租户；招聘类型和个人页面范围待核验。"
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
       },
       "evidence": {
         "probe": "list_api_success",
         "http_status": 200,
-        "sample_jobs": 12
+        "sample_jobs": 12,
+        "target_50": "2026-12-17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.luxshare-ict.com/careers.html",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 34,
+        "unique_count": 34,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 34,
+        "request_count": 2
       }
     },
     {
@@ -1170,23 +1196,35 @@
       "company_name": "惠州市德赛西威汽车电子股份有限公司",
       "adapter": "feishu_atsx",
       "entry_url": "https://yesv-desaysv.jobs.feishu.cn/campus",
-      "enabled": false,
+      "enabled": true,
       "adapter_config": {
         "portal_type": 6,
         "list_endpoint": "https://yesv-desaysv.jobs.feishu.cn/api/v1/search/job/posts"
       },
       "scope": {
         "recruitment_types": [
-          "unknown"
+          "social"
         ],
         "batches": [],
-        "description": "候选租户；招聘类型和个人页面范围待核验。"
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
       },
       "evidence": {
         "probe": "list_api_success",
         "http_status": 200,
         "source_total": 489,
-        "sample_jobs": 3
+        "sample_jobs": 3,
+        "target_50": "2026-12-17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.desaysv.com/",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 504,
+        "unique_count": 504,
+        "duplicate_count": 0,
+        "jd_complete": 492,
+        "jd_partial": 7,
+        "jd_missing": 5,
+        "request_count": 2
       }
     },
     {
@@ -1338,23 +1376,36 @@
       "company_name": "蓝色光标",
       "adapter": "feishu_atsx",
       "entry_url": "https://bluefocus.jobs.feishu.cn/066083/position/list",
-      "enabled": false,
+      "enabled": true,
       "adapter_config": {
         "portal_type": 6,
         "list_endpoint": "https://bluefocus.jobs.feishu.cn/api/v1/search/job/posts"
       },
       "scope": {
         "recruitment_types": [
-          "unknown"
+          "social",
+          "internship"
         ],
         "batches": [],
-        "description": "候选租户；招聘类型和个人页面范围待核验。"
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
       },
       "evidence": {
         "probe": "list_api_success",
         "http_status": 200,
         "source_total": 153,
-        "sample_jobs": 3
+        "sample_jobs": 3,
+        "target_50": "2026-12-17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.bluefocusgroup.com/",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 149,
+        "unique_count": 149,
+        "duplicate_count": 0,
+        "jd_complete": 111,
+        "jd_partial": 38,
+        "jd_missing": 0,
+        "request_count": 1
       }
     },
     {
@@ -1397,13 +1448,24 @@
           "internship"
         ],
         "batches": [],
-        "description": "飞书租户公开社招/全职及少量实习岗位索引；当前未验证校招批次覆盖。"
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
       },
       "evidence": {
         "probe": "full_refresh",
         "http_status": 200,
         "source_total": 424,
-        "attribution": "verified_authorized_ats"
+        "attribution": "verified_backlink",
+        "target_50": "2026-12-17",
+        "evidence_url": "https://www.jtexpress.com/",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 452,
+        "unique_count": 452,
+        "duplicate_count": 0,
+        "jd_complete": 447,
+        "jd_partial": 0,
+        "jd_missing": 5,
+        "request_count": 1
       }
     },
     {
@@ -1422,7 +1484,7 @@
           "campus"
         ],
         "batches": [],
-        "description": "三一集团官网人才发展页直接链接的北森校招门户。"
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
       },
       "evidence": {
         "probe": "official_backlink_and_full_refresh",
@@ -1430,7 +1492,18 @@
         "source_total": 166,
         "sample_jobs": 166,
         "attribution_url": "https://www.sanygroup.com/join/",
-        "attribution": "verified_authorized_ats"
+        "attribution": "verified_backlink",
+        "target_50": "2026-12-17",
+        "evidence_url": "https://www.sanygroup.com/join/",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 167,
+        "unique_count": 167,
+        "duplicate_count": 0,
+        "jd_complete": 167,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 2
       }
     },
     {
@@ -1449,7 +1522,7 @@
           "campus"
         ],
         "batches": [],
-        "description": "蒙牛官网招聘页直接链接的北森校招门户。"
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
       },
       "evidence": {
         "probe": "official_backlink_and_full_refresh",
@@ -1457,7 +1530,18 @@
         "source_total": 147,
         "sample_jobs": 147,
         "attribution_url": "https://www.mengniu.com.cn/join.html",
-        "attribution": "verified_authorized_ats"
+        "attribution": "verified_backlink",
+        "target_50": "2026-12-17",
+        "evidence_url": "https://www.mengniu.com.cn/join.html",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 152,
+        "unique_count": 152,
+        "duplicate_count": 0,
+        "jd_complete": 152,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 2
       }
     },
     {
@@ -1476,7 +1560,7 @@
           "campus"
         ],
         "batches": [],
-        "description": "当虹科技官网直接链接的北森校招门户。"
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
       },
       "evidence": {
         "probe": "official_backlink_and_full_refresh",
@@ -1484,7 +1568,18 @@
         "source_total": 47,
         "sample_jobs": 47,
         "attribution_url": "https://www.arcvideo.cn/",
-        "attribution": "verified_authorized_ats"
+        "attribution": "verified_backlink",
+        "target_50": "2026-12-17",
+        "evidence_url": "https://www.arcvideo.cn/",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 50,
+        "unique_count": 50,
+        "duplicate_count": 0,
+        "jd_complete": 50,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 1
       }
     },
     {
@@ -1503,7 +1598,7 @@
           "campus"
         ],
         "batches": [],
-        "description": "蜂巢能源官网直接链接的北森招聘门户。"
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
       },
       "evidence": {
         "probe": "official_backlink_and_full_refresh",
@@ -1511,7 +1606,18 @@
         "source_total": 278,
         "sample_jobs": 278,
         "attribution_url": "https://www.svolt.cn/",
-        "attribution": "verified_authorized_ats"
+        "attribution": "verified_backlink",
+        "target_50": "2026-12-17",
+        "evidence_url": "https://www.svolt.cn/",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 267,
+        "unique_count": 267,
+        "duplicate_count": 0,
+        "jd_complete": 267,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 3
       }
     },
     {
@@ -1589,6 +1695,1408 @@
         "sample_jobs": 22,
         "jd_complete": 21,
         "attribution": "unverified"
+      }
+    },
+    {
+      "source_id": "src_f8662ffa485f33378796c283bfbbfa5bcab368683e938aae80271d8c55dddcf3",
+      "company_name": "海亮集团有限公司",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://hailiang.jobs.feishu.cn/420069/position/list",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://hailiang.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属tenant_brand_only，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "tenant_brand_only",
+        "evidence_url": "https://hailiang.jobs.feishu.cn/420069/position/list",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 112,
+        "unique_count": 112,
+        "duplicate_count": 0,
+        "jd_complete": 112,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 1
+      }
+    },
+    {
+      "source_id": "src_825121d3f6dbf41d748900a830bc0efcee70550ef87dc9ca3b225ae087c7ee4d",
+      "company_name": "蔚来集团",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://nio.jobs.feishu.cn/campus",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://nio.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属blocked，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "blocked",
+        "evidence_url": "https://www.nio.cn/careers",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 1406,
+        "unique_count": 1406,
+        "duplicate_count": 0,
+        "jd_complete": 1406,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 3
+      }
+    },
+    {
+      "source_id": "src_9959b06cb91a5124fccbf1960021927edd72d589543c35a3e08c0468d9be1ff7",
+      "company_name": "小鹏集团",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://xiaopeng.jobs.feishu.cn/campus",
+      "enabled": true,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://xiaopeng.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.xiaopeng.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 1023,
+        "unique_count": 1023,
+        "duplicate_count": 0,
+        "jd_complete": 813,
+        "jd_partial": 210,
+        "jd_missing": 0,
+        "request_count": 3
+      }
+    },
+    {
+      "source_id": "src_05ff2ed8db311e80a8c0e19cdafa51e8c8710baf3be54ecb6d848a80d47d84d1",
+      "company_name": "玖龙纸业（控股）有限公司",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://ninedragonspaper.jobs.feishu.cn/502309/position",
+      "enabled": true,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://ninedragonspaper.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.ndpaper.com/en/global/home.php",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 661,
+        "unique_count": 661,
+        "duplicate_count": 0,
+        "jd_complete": 661,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 2
+      }
+    },
+    {
+      "source_id": "src_43dbdf347233fe705e7e6bae4ba24500b35c302a0b9be519c0240a561eec617c",
+      "company_name": "深圳市天行云供应链有限公司",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://xingyun.jobs.feishu.cn/index",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://xingyun.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属tenant_brand_only，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "tenant_brand_only",
+        "evidence_url": "https://xingyun.jobs.feishu.cn/index",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 23,
+        "unique_count": 23,
+        "duplicate_count": 0,
+        "jd_complete": 12,
+        "jd_partial": 0,
+        "jd_missing": 11,
+        "request_count": 1
+      }
+    },
+    {
+      "source_id": "src_2b36854b62d9043dc2d1446f47b4e5f891a9dd4462c86538e02fd39d5624935c",
+      "company_name": "中际旭创股份有限公司",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://zj-innolight.jobs.feishu.cn/300308",
+      "enabled": false,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://zj-innolight.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属blocked，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "blocked",
+        "evidence_url": "https://www.innolight.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 177,
+        "unique_count": 177,
+        "duplicate_count": 0,
+        "jd_complete": 169,
+        "jd_partial": 5,
+        "jd_missing": 3,
+        "request_count": 1
+      }
+    },
+    {
+      "source_id": "src_a8b41fb79b7bd32f12bffb4062d6480a91a89140b97bdd162c7d9669b74dc2c4",
+      "company_name": "安克创新科技股份有限公司",
+      "adapter": "feishu_atsx",
+      "entry_url": "https://anker-in.jobs.feishu.cn/campushirecn",
+      "enabled": true,
+      "adapter_config": {
+        "portal_type": 6,
+        "list_endpoint": "https://anker-in.jobs.feishu.cn/api/v1/search/job/posts"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://career.anker-in.com/universities/recruitment",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 883,
+        "unique_count": 883,
+        "duplicate_count": 0,
+        "jd_complete": 725,
+        "jd_partial": 68,
+        "jd_missing": 90,
+        "request_count": 2
+      }
+    },
+    {
+      "source_id": "src_3654691252f51591cced36efbe93f3bda6c5a42d2db139caf2a734e8ed06edf2",
+      "company_name": "新奥天然气股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://enn.zhiye.com/campus/jobs",
+      "enabled": false,
+      "adapter_config": {
+        "list_endpoint": "https://enn.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://www.enn-ng.com/zh/join/recruit-externally.html",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 354,
+        "unique_count": 354,
+        "duplicate_count": 0,
+        "jd_complete": 354,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 4
+      }
+    },
+    {
+      "source_id": "src_2d2bf7a6dca8dbe597c5fca7dcf62a3e93b3f214c1cebfe7daee8b7f7028eb13",
+      "company_name": "深圳市中金岭南有色金属股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://nonfemet.zhiye.com/",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://nonfemet.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.nonfemet.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 94,
+        "unique_count": 94,
+        "duplicate_count": 0,
+        "jd_complete": 94,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 1
+      }
+    },
+    {
+      "source_id": "src_5d40b3df8703a2df7fe86f93d4973d7e5ce92117e064dfaba0d0f8e1792ab49a",
+      "company_name": "无锡药明康德新药开发股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://wuxiapptec.zhiye.com/",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://wuxiapptec.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.wuxiapptec.cn/careers/talent",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 551,
+        "unique_count": 551,
+        "duplicate_count": 0,
+        "jd_complete": 551,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 6
+      }
+    },
+    {
+      "source_id": "src_593c81c89c367d0a02784a604b561fd05d2f030f5f36836f28cf1ee422420626",
+      "company_name": "深圳市汇川技术股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://inovance.zhiye.com/campus/jobs",
+      "enabled": false,
+      "adapter_config": {
+        "list_endpoint": "https://inovance.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://www.inovance.com/join/index.html",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 417,
+        "unique_count": 417,
+        "duplicate_count": 0,
+        "jd_complete": 417,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 5
+      }
+    },
+    {
+      "source_id": "src_2cc40a3d8b237c0d8fa58b3c65dca93610f263119891f2506bdff734b77d8d79",
+      "company_name": "中国国际金融股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://cicc.zhiye.com/custom/index",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://cicc.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.cicc.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 362,
+        "unique_count": 362,
+        "duplicate_count": 0,
+        "jd_complete": 362,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 4
+      }
+    },
+    {
+      "source_id": "src_6197688afc323663d21696536783410c1402e655866ee83aa2517af3e9a3c38b",
+      "company_name": "明阳智慧能源集团股份公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://mywind.zhiye.com/campus/jobs",
+      "enabled": false,
+      "adapter_config": {
+        "list_endpoint": "https://mywind.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属tenant_brand_only，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "tenant_brand_only",
+        "evidence_url": "https://mywind.zhiye.com/home",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 311,
+        "unique_count": 311,
+        "duplicate_count": 0,
+        "jd_complete": 311,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 4
+      }
+    },
+    {
+      "source_id": "src_e0afc3596234acdd4e6abee9288fe471b464cd3774fdaf112adb335ba3a0a527",
+      "company_name": "深圳迈瑞生物医疗电子股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://mindray.zhiye.com/social/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://mindray.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/social/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.mindray.com/cn/career",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 215,
+        "unique_count": 215,
+        "duplicate_count": 0,
+        "jd_complete": 215,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 3
+      }
+    },
+    {
+      "source_id": "src_404ec7db19d2ec5a16e2f4fc80687caa9aa37b9d82e394a7047f2ceafcfd94b1",
+      "company_name": "中国生物制药有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://cttq.zhiye.com/",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://cttq.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.sbpgroup.com/career-development/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 928,
+        "unique_count": 928,
+        "duplicate_count": 0,
+        "jd_complete": 928,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 10
+      }
+    },
+    {
+      "source_id": "src_da352544abdbd8b5f66d54a54953ea73053ccdb45155295d85f0732bd613b664",
+      "company_name": "深圳市燃气集团股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://szgas.zhiye.com/campus",
+      "enabled": false,
+      "adapter_config": {
+        "list_endpoint": "https://szgas.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属tenant_brand_only，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "tenant_brand_only",
+        "evidence_url": "https://szgas.zhiye.com/campus",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 13,
+        "unique_count": 13,
+        "duplicate_count": 0,
+        "jd_complete": 13,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 1
+      }
+    },
+    {
+      "source_id": "src_9bc198167be3b4729b2c848eb0fcb826633bc90a9af9051d4c0e2c61b4acaf68",
+      "company_name": "北京东方雨虹防水技术股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://yuhongzp.zhiye.com/",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://yuhongzp.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.yuhong.com.cn/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 1441,
+        "unique_count": 1441,
+        "duplicate_count": 0,
+        "jd_complete": 1441,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 15
+      }
+    },
+    {
+      "source_id": "src_811a7e1a4b6ecdafd3972b7c48b624e32e54ba1163eec910fc1a41556e815a8f",
+      "company_name": "中国五矿集团有限公司",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU62f37858bef57c29ead8adab/mc/position/campus",
+      "enabled": true,
+      "adapter_config": {
+        "suite_key": "SU62f37858bef57c29ead8adab",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU62f37858bef57c29ead8adab?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "social",
+          "internship",
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.minmetals.com.cn/jrwm/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 931,
+        "unique_count": 931,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 931,
+        "request_count": 94
+      }
+    },
+    {
+      "source_id": "src_a50aab9e1a683356cd8a778b7c1f76326fdf533dfd852dc0e69d48278501837a",
+      "company_name": "洛阳栾川钼业集团股份有限公司",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU67e513c01c240e188726a2e9/pb/index.html",
+      "enabled": true,
+      "adapter_config": {
+        "suite_key": "SU67e513c01c240e188726a2e9",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU67e513c01c240e188726a2e9?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "social",
+          "internship",
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.cmoc.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 64,
+        "unique_count": 64,
+        "duplicate_count": 2,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 64,
+        "request_count": 7
+      }
+    },
+    {
+      "source_id": "src_8a33afda770ec5b273d4748335a4b8f51cd370a94a56b737845e087c9764ab76",
+      "company_name": "惠州亿纬锂能股份有限公司",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU630487ca0dcad45aa7768a79/pb/social.html",
+      "enabled": true,
+      "adapter_config": {
+        "suite_key": "SU630487ca0dcad45aa7768a79",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU630487ca0dcad45aa7768a79?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "social",
+          "internship",
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.evebattery.com/join-us",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 1136,
+        "unique_count": 1136,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 1136,
+        "request_count": 24
+      }
+    },
+    {
+      "source_id": "src_6c0290889d9326048b9fb8bcf3f04e23e952a42a50cdbbbb3faa160f786c9f9e",
+      "company_name": "中伟新材料股份有限公司",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU61ebbdfdbef57c632beecbc5/pb/index.html",
+      "enabled": true,
+      "adapter_config": {
+        "suite_key": "SU61ebbdfdbef57c632beecbc5",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU61ebbdfdbef57c632beecbc5?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "social",
+          "internship",
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.cngrgf.com.cn/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 701,
+        "unique_count": 701,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 701,
+        "request_count": 15
+      }
+    },
+    {
+      "source_id": "src_4c1aaf1d0aaaba0abb668b3d0a891fb66c78e1703fb7a71ac191e9da27f262fd",
+      "company_name": "华夏银行股份有限公司",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU645b1c2ebef57c0907ea0622/mc/position/campus",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU645b1c2ebef57c0907ea0622",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU645b1c2ebef57c0907ea0622?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "social"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://www.hxb.com.cn/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 227,
+        "unique_count": 227,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 227,
+        "request_count": 6
+      }
+    },
+    {
+      "source_id": "src_daf7c610240c3a4c01fe59902e80278204e527877c0e304c0c09a0ae807815a3",
+      "company_name": "歌尔股份有限公司",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU63c50f8b0dcad47488052192/mc/position/campus",
+      "enabled": false,
+      "adapter_config": {
+        "suite_key": "SU63c50f8b0dcad47488052192",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU63c50f8b0dcad47488052192?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "social",
+          "internship",
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属blocked，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "blocked",
+        "evidence_url": "https://www.goertek.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 454,
+        "unique_count": 454,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 454,
+        "request_count": 46
+      }
+    },
+    {
+      "source_id": "src_b69b20694140464533c30335c99e9c8bd6210c2a2392b1a7e1064ceeb3f5acfd",
+      "company_name": "浙江华友钴业股份有限公司",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU6465f3d9bef57c0907f3bb58/pb/school.html",
+      "enabled": true,
+      "adapter_config": {
+        "suite_key": "SU6465f3d9bef57c0907f3bb58",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU6465f3d9bef57c0907f3bb58?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "social",
+          "internship",
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://campus.huayou.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 307,
+        "unique_count": 307,
+        "duplicate_count": 10,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 307,
+        "request_count": 31
+      }
+    },
+    {
+      "source_id": "src_45b9912398cfbe5c62c17d1624b9305940aa6ed830c2f6ee379d74b8e7c62127",
+      "company_name": "北京金隅集团股份有限公司",
+      "adapter": "hotjob_dayee",
+      "entry_url": "https://wecruit.hotjob.cn/SU62d139692f9d2470a6e6e052/pb/school.html",
+      "enabled": true,
+      "adapter_config": {
+        "suite_key": "SU62d139692f9d2470a6e6e052",
+        "list_endpoint": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU62d139692f9d2470a6e6e052?iSaJAx=isAjax&request_locale=zh_CN"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "http://www.bbmg.com.cn/join/recruit/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 34,
+        "unique_count": 34,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 34,
+        "request_count": 2
+      }
+    },
+    {
+      "source_id": "src_ff4b83d2f9fddf38199a76eb2bbac013322eef9e1d62e96173a06ec906f0016d",
+      "company_name": "浙江吉利控股集团有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/social-recruitment/geely/96123#/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "org_id": "geely",
+        "site_id": 96123,
+        "site_type": "social",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://job.geely.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 2412,
+        "unique_count": 2412,
+        "duplicate_count": 0,
+        "jd_complete": 1764,
+        "jd_partial": 648,
+        "jd_missing": 0,
+        "request_count": 49
+      }
+    },
+    {
+      "source_id": "src_b0933331c131f2491a223f49c29aa22d802ef73a64334b906db9033468e68547",
+      "company_name": "宁德时代新能源科技股份有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/social-recruitment/catlhr/96144#/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "org_id": "catlhr",
+        "site_id": 96144,
+        "site_type": "social",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://talent.catl.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 1436,
+        "unique_count": 1436,
+        "duplicate_count": 0,
+        "jd_complete": 1353,
+        "jd_partial": 79,
+        "jd_missing": 4,
+        "request_count": 29
+      }
+    },
+    {
+      "source_id": "src_39ab618c542b6ab08de2fd335c96bec2ecac748c68e9b50c1f6623fb550d8c22",
+      "company_name": "中兴通讯股份有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/campus-recruitment/zte/46903#/jobs",
+      "enabled": false,
+      "adapter_config": {
+        "org_id": "zte",
+        "site_id": 46903,
+        "site_type": "campus",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://job.zte.com.cn/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 101,
+        "unique_count": 101,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 101,
+        "request_count": 3
+      }
+    },
+    {
+      "source_id": "src_adf34607cee48efad550e06c483edd986862daa7a6a459e3fc665a23af9e5f2e",
+      "company_name": "江苏恒瑞医药股份有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/campus-recruitment/hengrui/145997?locale=zh-CN#/jobs",
+      "enabled": false,
+      "adapter_config": {
+        "org_id": "hengrui",
+        "site_id": 145997,
+        "site_type": "campus",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://www.hengrui.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 1115,
+        "unique_count": 1115,
+        "duplicate_count": 0,
+        "jd_complete": 1006,
+        "jd_partial": 105,
+        "jd_missing": 4,
+        "request_count": 23
+      }
+    },
+    {
+      "source_id": "src_bc27e8737e5b4ae4fa6d5d5d881349fdaed84d247dad4f50a480f58ef13f5000",
+      "company_name": "舜宇光学科技（集团）有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/campus-recruitment/sunnyoptical/98169",
+      "enabled": true,
+      "adapter_config": {
+        "org_id": "sunnyoptical",
+        "site_id": 98169,
+        "site_type": "campus",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.sunnyoptical.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 4,
+        "unique_count": 4,
+        "duplicate_count": 0,
+        "jd_complete": 2,
+        "jd_partial": 2,
+        "jd_missing": 0,
+        "request_count": 1
+      }
+    },
+    {
+      "source_id": "src_517883fc01ce7679307d6db567832e99500816329f8fc2c05619a42140c93048",
+      "company_name": "安踏体育用品集团有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/social-recruitment/antahr/146041#/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "org_id": "antahr",
+        "site_id": 146041,
+        "site_type": "social",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://jobs.anta.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 1557,
+        "unique_count": 1557,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 1557,
+        "request_count": 32
+      }
+    },
+    {
+      "source_id": "src_3985a2374ec43f7eac3011043d5316a9723bf883d72cfe244fa0b3a7b962e802",
+      "company_name": "汇通达网络股份有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/apply/huitongda/3951#/",
+      "enabled": false,
+      "adapter_config": {
+        "org_id": "huitongda",
+        "site_id": 3951,
+        "site_type": "campus",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://htd.cn/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 11,
+        "unique_count": 11,
+        "duplicate_count": 0,
+        "jd_complete": 0,
+        "jd_partial": 0,
+        "jd_missing": 11,
+        "request_count": 1
+      }
+    },
+    {
+      "source_id": "src_c0db5157b019e9eab31a6bcebad1d1c907811374ea7593329d8ef1d3431df92d",
+      "company_name": "众安在线财产保险股份有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/social-recruitment/zhongan/102015#/",
+      "enabled": true,
+      "adapter_config": {
+        "org_id": "zhongan",
+        "site_id": 102015,
+        "site_type": "social",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "social",
+          "internship"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.zhongan.com/",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 90,
+        "unique_count": 90,
+        "duplicate_count": 0,
+        "jd_complete": 80,
+        "jd_partial": 10,
+        "jd_missing": 0,
+        "request_count": 2
+      }
+    },
+    {
+      "source_id": "src_5abd7ea893fdb6f69af13c4df4845b5b5068194a996c6d8828bc93907dd35eb8",
+      "company_name": "奇瑞汽车股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://chery.zhiye.com/campus/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://chery.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.chery.cn",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 5537,
+        "unique_count": 5537,
+        "duplicate_count": 0,
+        "jd_complete": 5536,
+        "jd_partial": 0,
+        "jd_missing": 1,
+        "request_count": 56
+      }
+    },
+    {
+      "source_id": "src_3e22e705867a8129b275eac78b002b36a3eaffddca21c547b78d7f2c14c67654",
+      "company_name": "北京汽车集团有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://baicgroup.zhiye.com/campus/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://baicgroup.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.baicgroup.com.cn",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 583,
+        "unique_count": 583,
+        "duplicate_count": 0,
+        "jd_complete": 583,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 6
+      }
+    },
+    {
+      "source_id": "src_f56d4f415c3f67b01f137c3edc0c39945222d1d19ed5f69a8ebb8b28a90e5625",
+      "company_name": "潍柴动力股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://weichai.zhiye.com/custom/xiaoyuan?hideMenu=1",
+      "enabled": false,
+      "adapter_config": {
+        "list_endpoint": "https://weichai.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://www.weichai.com",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 245,
+        "unique_count": 245,
+        "duplicate_count": 0,
+        "jd_complete": 245,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 3
+      }
+    },
+    {
+      "source_id": "src_f5f984b5c708d754e6947db0509a1ad9239ccc6baa54170f1d5abb7bb864d4b9",
+      "company_name": "中国长安汽车集团有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://changanqiche.zhiye.com/jobs",
+      "enabled": false,
+      "adapter_config": {
+        "list_endpoint": "https://changanqiche.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "unknown"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://www.changan.com.cn",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 397,
+        "unique_count": 397,
+        "duplicate_count": 0,
+        "jd_complete": 397,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 4
+      }
+    },
+    {
+      "source_id": "src_47572d6e5457642ea555c118ce3ff0ac73e83ca48efc6ea072a849838fef9404",
+      "company_name": "赛力斯集团股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://sokon.zhiye.com/campus/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "list_endpoint": "https://sokon.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.seres.cn/p/career-development.html",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 295,
+        "unique_count": 295,
+        "duplicate_count": 0,
+        "jd_complete": 295,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 3
+      }
+    },
+    {
+      "source_id": "src_bf9d8dc9cd7acbdf4f34b6ba189b83d40a417aa6a9c54926b6c37f4c6a7907e8",
+      "company_name": "神州数码集团股份有限公司",
+      "adapter": "beisen_zhiye",
+      "entry_url": "https://digitalchina.zhiye.com/campus/jobs",
+      "enabled": false,
+      "adapter_config": {
+        "list_endpoint": "https://digitalchina.zhiye.com/api/Jobad/GetJobAdPageList",
+        "detail_path": "/campus/detail"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://www.digitalchina.com",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 311,
+        "unique_count": 311,
+        "duplicate_count": 0,
+        "jd_complete": 311,
+        "jd_partial": 0,
+        "jd_missing": 0,
+        "request_count": 4
+      }
+    },
+    {
+      "source_id": "src_a02a9cf4a9d60bcb75bf53d6ae6750b85bae2144d84d6e6d1b27662e6cbc29f8",
+      "company_name": "徐工集团工程机械股份有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/campus-recruitment/xcmg/148091?locale=zh-CN#/jobs",
+      "enabled": true,
+      "adapter_config": {
+        "org_id": "xcmg",
+        "site_id": 148091,
+        "site_type": "campus",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网回链已核验，读取官方招聘租户公开岗位。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "verified_backlink",
+        "evidence_url": "https://www.xcmg.com/aboutus/job_center.htm",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 620,
+        "unique_count": 620,
+        "duplicate_count": 0,
+        "jd_complete": 616,
+        "jd_partial": 4,
+        "jd_missing": 0,
+        "request_count": 13
+      }
+    },
+    {
+      "source_id": "src_2d93f48ecd4ddbb9288c7eb3c4f367f3ca8bbb1090b7a76e666d19060917aff3",
+      "company_name": "阳光电源股份有限公司",
+      "adapter": "moka",
+      "entry_url": "https://app.mokahr.com/campus-recruitment/sungrow/94416?locale=zh-CN#/jobs",
+      "enabled": false,
+      "adapter_config": {
+        "org_id": "sungrow",
+        "site_id": 94416,
+        "site_type": "campus",
+        "list_endpoint": "https://app.mokahr.com/api/outer/ats-apply/website/jobs/v2"
+      },
+      "scope": {
+        "recruitment_types": [
+          "campus"
+        ],
+        "batches": [],
+        "description": "2026-12-17 50 家目标；官网归属unverified，保留候选探测。"
+      },
+      "evidence": {
+        "probe": "target_50_2026_12_17",
+        "attribution": "unverified",
+        "evidence_url": "https://jobs.sungrowpower.com",
+        "target_50": "2026-12-17",
+        "refreshed_at": "2026-12-17T10:28:44.143Z",
+        "scan_status": "complete",
+        "source_reported_total": 153,
+        "unique_count": 153,
+        "duplicate_count": 0,
+        "jd_complete": 152,
+        "jd_partial": 1,
+        "jd_missing": 0,
+        "request_count": 4
       }
     }
   ]

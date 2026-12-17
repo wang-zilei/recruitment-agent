@@ -4,7 +4,7 @@
 
 本子项目把岗位发现升级为可持续的产品能力：维护公司招聘来源，用纯脚本定时采集岗位和 JD，计算岗位状态，并向 Web 提供全量检索和基于已确认简历的高匹岗位。
 
-`job-discovery/` 是上游来源实验和 HTTP 采集器底座；本目录负责来源台账、调度、岗位索引、匹配和查询。当前已完成 M1 来源验证、M2 首个数据链路，以及 Feishu、Hotjob、北森和 Tupu360 的公开采集契约。详细依据见 [策略与可行性](docs/strategy-2026-12-07.md)、[第二批 HTTP 验证](docs/m1-http-batch2-2026-12-07.md)、[岗位索引刷新验收](docs/job-index-feishu-refresh-2026-12-07.md) 与 [北森/Tupu360 验证](docs/ats-beisen-tupu360-validation-2026-12-08.md)。
+`job-discovery/` 是上游来源实验和 HTTP 采集器底座；本目录负责来源台账、调度、岗位索引、匹配和查询。当前已完成 M1 来源验证、M2 首个数据链路，以及 Feishu、Hotjob、北森、Moka 和 Tupu360 的公开采集契约。详细依据见 [策略与可行性](docs/strategy-2026-12-07.md)、[第二批 HTTP 验证](docs/m1-http-batch2-2026-12-07.md)、[岗位索引刷新验收](docs/job-index-feishu-refresh-2026-12-07.md)、[北森/Tupu360 验证](docs/ats-beisen-tupu360-validation-2026-12-08.md)、[Moka 公开岗位接口](docs/moka-public-job-api-2026-12-17.md) 与 [50 家目标采集](docs/target-50-collection-2026-12-17.md)。
 
 ## 目标与非目标
 
@@ -52,7 +52,7 @@
 | `Matcher` | 硬条件、岗位方向、技能/经历、城市排序和理由 |
 | `SearchApi` | 面向前端的筛选、全文检索、高匹排序和详情 |
 
-已实现首版 `JobIndex`、Feishu/Hotjob/北森/Tupu360 采集器和来源清单：
+已实现首版 `JobIndex`、Feishu/Hotjob/北森/Moka/Tupu360 采集器和来源清单：
 
 ```bash
 cd job-search-engine
@@ -63,7 +63,7 @@ npm run refresh -- --all
 
 `--all` 串行处理 `sources.json` 中 `enabled=true` 的来源。单个来源失败会记录来源级失败并继续后续来源。结果默认写入 Git 忽略的 `.local/job-index/`。
 
-当前清单有 66 条候选来源，包含 44 个 Feishu、15 个 Hotjob、4 个北森和 3 个 Tupu360 租户。极兔和 4 个北森租户已完成官网归属核验并启用，Tupu360 及其他候选保持禁用。
+当前清单有 107 条来源，包含 51 个 Feishu、20 个北森、23 个 Hotjob、10 个 Moka 和 3 个 Tupu360 租户。其中 33 条已完成官网归属核验并启用：Feishu 6、北森 13、Hotjob 8、Moka 6；其余 74 条继续保持禁用或候选状态。
 
 候选来源实验抓取命令：
 
@@ -73,7 +73,7 @@ npm run refresh -- --all --include-disabled --details \
   --summary .local/job-index/candidate-refresh.json
 ```
 
-该命令会抓取未核验候选，只能写入候选索引，不能替代正式岗位库。原 59 个 Feishu/Hotjob 来源实测 5,478 个唯一岗位；北森/Tupu360 7 个租户另在独立候选索引验证 677 条岗位，其中 673 条 JD 完整、4 条部分。
+该命令会抓取未核验候选，只能写入候选索引，不能替代正式岗位库。2026-12-17 的 50 家目标池完成 50/50 来源总数对账，共 29,507 条唯一岗位、29,391 条非过期，JD 完整 22,610、部分 1,177、缺失 5,720；大易和部分 Moka 列表不含 JD，需后续按需加 `--details` 补抓。
 
 岗位的 `detail_url` 和 `apply_url` 只保存用户可打开的职位页。Hotjob 内部列表/详情 API 只用于采集，不会写入 CSV 或前端跳转链接。
 
@@ -132,7 +132,7 @@ npm run refresh -- --all --include-disabled --details \
 | --- | --- |
 | M0 | 策略、官网 JD 烟测、两轮对账和匹配规则；2026-12-07 完成 |
 | M1 | 招聘 URL 聚类、来源候选台账和纯 HTTP 可采性报告；2026-12-07 完成 |
-| M2 | Feishu、Hotjob、北森、Tupu360 列表契约已验证；5 个启用来源两次刷新稳定，百度/拼多多统一入库、连续 7 天刷新和更多租户验收待完成 |
+| M2 | Feishu、Hotjob、北森、Moka、Tupu360 列表契约已验证；50 家目标完成对账，33 个来源正式启用；JD 详情补抓、百度/拼多多统一入库、查询 API 和连续 7 天刷新待完成 |
 | M3 | checkpoint、调度、增量、失败恢复、岗位版本和查询 API |
 | M4 | 简历接入、规则排序、高匹理由、全量筛选和详情页 |
 | M5 | 每次接入一个有明确 HTTP 证据的 ATS 租户 |

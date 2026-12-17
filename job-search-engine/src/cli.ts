@@ -7,10 +7,12 @@ import {
   collectBeisenSnapshot,
   collectFeishuSnapshot,
   collectHotjobSnapshot,
+  collectMokaSnapshot,
   collectTupu360Snapshot,
   type BeisenSourceConfig,
   type FeishuSourceConfig,
   type HotjobSourceConfig,
+  type MokaSourceConfig,
   type Tupu360SourceConfig,
 } from './collectors/index.ts';
 import { emptyJobIndex, ingestJobSnapshot } from './model/index.ts';
@@ -19,7 +21,7 @@ import { loadJobIndex, saveJobIndex } from './store/json-store.ts';
 const registrySourceSchema = z.object({
   source_id: z.string().regex(/^src_[a-f0-9]{64}$/),
   company_name: z.string().trim().min(1),
-  adapter: z.enum(['feishu_atsx', 'hotjob_dayee', 'beisen_zhiye', 'tupu360']),
+  adapter: z.enum(['feishu_atsx', 'hotjob_dayee', 'beisen_zhiye', 'tupu360', 'moka']),
   entry_url: z.string().url(),
   enabled: z.boolean(),
   adapter_config: z.record(z.string(), z.string().or(z.number())),
@@ -152,6 +154,28 @@ function tupu360Config(source: RegistrySource): Tupu360SourceConfig {
   };
 }
 
+function mokaConfig(source: RegistrySource): MokaSourceConfig {
+  const orgId = source.adapter_config.org_id;
+  const siteId = source.adapter_config.site_id;
+  const siteType = source.adapter_config.site_type;
+  if (typeof orgId !== 'string' || typeof siteId !== 'number' || typeof siteType !== 'string') throw new Error('moka_config_incomplete');
+  if (!['campus', 'social', 'recommendation', 'recommend_campus', 'recommend_social'].includes(siteType)) {
+    throw new Error('moka_site_type_invalid');
+  }
+  return {
+    companyName: source.company_name,
+    entryUrl: source.entry_url,
+    orgId,
+    siteId,
+    siteType: siteType as MokaSourceConfig['siteType'],
+    listEndpoint: typeof source.adapter_config.list_endpoint === 'string' ? source.adapter_config.list_endpoint : undefined,
+    scope: source.scope,
+    attributionStatus: source.enabled ? 'verified_authorized_ats' : 'unverified',
+    autoRefreshEligible: source.enabled,
+    refreshReasonCodes: source.enabled ? [] : ['official_attribution_pending'],
+  };
+}
+
 async function collect(source: RegistrySource) {
   if (source.adapter === 'feishu_atsx') return collectFeishuSnapshot(feishuConfig(source));
   if (source.adapter === 'hotjob_dayee') {
@@ -163,6 +187,12 @@ async function collect(source: RegistrySource) {
   if (source.adapter === 'beisen_zhiye') return collectBeisenSnapshot(beisenConfig(source));
   if (source.adapter === 'tupu360') {
     return collectTupu360Snapshot(tupu360Config(source), {
+      fetchDetails: options.details,
+      detailIntervalMs: options['detail-interval-ms'] ? Number(options['detail-interval-ms']) : undefined,
+    });
+  }
+  if (source.adapter === 'moka') {
+    return collectMokaSnapshot(mokaConfig(source), {
       fetchDetails: options.details,
       detailIntervalMs: options['detail-interval-ms'] ? Number(options['detail-interval-ms']) : undefined,
     });

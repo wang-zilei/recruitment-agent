@@ -2,6 +2,8 @@
 
 日期：2026-12-08（Asia/Shanghai）
 
+> 2026-12-17 更新：Moka 已补通匿名公开列表与详情契约，见 [Moka 公开岗位接口](moka-public-job-api-2026-12-17.md)；以下内容保留为 2026-12-08 当时的探测记录。
+
 ## 结论
 
 从已知 10,425 条招聘 URL 中可识别出多个可复用的 ATS 家族。Feishu、Hotjob/大易、北森和 Tupu360 已达到实际抓取岗位的状态；Moka 已识别但未取得可用列表契约；Ajinga、Duomian、Workday、Xinrenxinshi、Hire66、iCIMS、BambooHR 作为下一批候选。
