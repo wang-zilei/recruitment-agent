@@ -175,7 +175,7 @@ const readRuntime = () => serviceWorker.evaluate(async (id) => {
       const content = globalThis.__recruitmentContent
       if (!content) return { mounted: false }
       const state = content.runtime.getState()
-      return { mounted: true, version: content.version, status: state.status, reason: state.reason, eligible: state.eligible, detection: state.detection?.reason, summary: state.summary, coverage: state.coverage, results: state.results, currentField: state.currentField }
+      return { mounted: true, version: content.version, status: state.status, reason: state.reason, eligible: state.eligible, detection: state.detection?.reason, summary: state.summary, fieldSummary: state.fieldSummary, coverage: state.coverage, results: state.results, currentField: state.currentField }
     },
   })
   return result[0]?.result
@@ -221,6 +221,54 @@ while (Date.now() < deadline) {
 // Ant Design 4 renders `.ant-form-item` without `.ant-row`; keep the audit read-only and shared by both report paths.
 const readDom = () => page.evaluate(() => {
   const clean = value => (value || '').replace(/\s+/g, ' ').trim()
+  const mokaForm = document.querySelector('[class*="apply-form-"]')
+  const isMoka = !!mokaForm && !!mokaForm.querySelector('[data-nav-id^="block-"]') && !!mokaForm.querySelector('[class*="sd-Dropdown-container-"]')
+  if (mokaForm && isMoka) {
+    const visible = element => !!element && !!element.getClientRects().length && !element.closest('[hidden],[aria-hidden="true"]') && getComputedStyle(element).visibility !== 'hidden' && getComputedStyle(element).display !== 'none'
+    const rows = [...document.querySelectorAll('[class*="apply-field-"]')].filter(row => visible(row) && mokaForm.contains(row) && !row.closest('[class*="sd-Modal-portal"]'))
+    return rows.map(row => {
+      const label = clean(row.querySelector('[class*="title-"]')?.textContent).replace(/[：:]\s*$/, '')
+      if (!label) return null
+      const controls = []
+      for (const dropdown of [...row.querySelectorAll('[class*="sd-Dropdown-container"]')].filter(visible)) {
+        const display = dropdown.querySelector('[class*="sd-Input-display-value-"], [class*="sd-Input-tag-container-"]')
+        const input = dropdown.querySelector('input:not([type="hidden"])')
+        const disabled = !!input?.disabled || input?.getAttribute('aria-disabled') === 'true' || !!dropdown.querySelector('[class*="disabled-"]')
+        controls.push({ kind: 'sd-select', filled: clean(display?.textContent) !== '' || !!input && input.type !== 'checkbox' && clean(input.value) !== '', disabled })
+      }
+      const radios = new Map()
+      for (const input of [...row.querySelectorAll('textarea,input')].filter(element => visible(element) && !element.closest('[class*="sd-Dropdown-container"]'))) {
+        if (input.matches('input[type="hidden"],input[type="file"]')) continue
+        if (input.matches('input[type="radio"]')) {
+          const name = input.getAttribute('name') || ''
+          const group = radios.get(name) || { kind: 'radio', filled: false, disabled: true }
+          group.filled = group.filled || input.checked
+          group.disabled = group.disabled && (!!input.disabled || input.getAttribute('aria-disabled') === 'true')
+          radios.set(name, group)
+          continue
+        }
+        const checkbox = input.matches('input[type="checkbox"]')
+        controls.push({ kind: checkbox ? 'checkbox' : input.tagName === 'TEXTAREA' ? 'textarea' : 'input', filled: checkbox ? input.checked : clean(input.value) !== '', disabled: !!input.disabled || input.getAttribute('aria-disabled') === 'true' })
+      }
+      controls.push(...radios.values())
+      const dateRow = /(?:date_info|date_group_info)/.test(row.className)
+      const ongoing = dateRow && row.querySelector('input[type="checkbox"]')?.checked
+      if (ongoing && controls.length >= 3) for (const control of controls.slice(2)) control.optional = true
+      const requiredControls = controls.filter(control => !control.optional)
+      const filled = requiredControls.length > 0 && requiredControls.every(control => control.filled)
+      const errorNode = [...row.querySelectorAll('[class*="error" i],[aria-invalid="true"]')].find(visible)
+      const errorText = [...row.querySelectorAll('[class*="error" i]')].filter(visible).map(node => clean(node.textContent)).find(Boolean)
+      const required = !!row.querySelector('[class*="required-asterisk-"]') || !!row.querySelector('[required],[aria-required="true"]')
+      return {
+        label,
+        required,
+        value: filled ? 'present' : '',
+        error: errorNode ? (errorText || '表单校验未通过') : null,
+        disabled: controls.length > 0 && controls.every(control => control.disabled),
+        control: [...new Set(controls.map(control => control.kind))].join('+') || null,
+      }
+    }).filter(row => row && row.label)
+  }
   const ctripForm = document.querySelector('.editCVContainer form#basicInfo')
   if (ctripForm) {
     return [...ctripForm.querySelectorAll('.ant-col')].filter(col => {
@@ -351,15 +399,31 @@ const readDom = () => page.evaluate(() => {
 })
 
 const dom = await readDom()
+const mokaAudit = await page.evaluate(() => {
+  const form = document.querySelector('[class*="apply-form-"]')
+  if (!form || !form.querySelector('[data-nav-id^="block-"]') || !form.querySelector('[class*="sd-Dropdown-container-"]')) return null
+  const clean = value => (value || '').replace(/\s+/g, ' ').trim()
+  const visible = element => !!element && !!element.getClientRects().length && !element.closest('[hidden],[aria-hidden="true"]') && getComputedStyle(element).visibility !== 'hidden' && getComputedStyle(element).display !== 'none'
+  return {
+    mode: 'moka-sugar',
+    pageErrorMessages: [...document.querySelectorAll('[class*="error-message-"],.sd-Message-error-')].filter(visible).map(node => clean(node.textContent)).filter(Boolean),
+  }
+})
 
 const results = after?.results || []
+const fieldSummary = after?.fieldSummary || after?.summary
 const unfilled = dom.filter(row => row.required && !row.value && !row.disabled)
 const withError = dom.filter(row => row.error)
 const report = {
   target, extensionVersion: before.version, detection: before.detection, status: after?.status, reason: after?.reason,
   summary: after?.summary, coverage: after?.coverage,
+  fieldSummary,
+  structureFilled: results.filter(item => item.reason === 'record_count_increased').length,
+  sessionClosed: after?.status === 'closed',
+  domAudit: mokaAudit?.mode || null,
   fields: { total: dom.length, required: dom.filter(row => row.required).length, unfilledRequired: unfilled.length, withPageError: withError.length },
   unfilledRequired: unfilled, pageErrors: withError,
+  pageErrorMessages: mokaAudit?.pageErrorMessages || [],
   results: results.map(item => ({
     fieldId: item.fieldId, label: item.label, status: item.status, reason: item.reason, verified: item.verified,
     ...(item.mappingTier ? { mappingTier: item.mappingTier } : {}),
@@ -374,12 +438,14 @@ await writeFile(reportPath, JSON.stringify(report, null, 2))
 
 const printReport = (label, runtime, dom) => {
   const list = runtime?.results || []
+  const fields = runtime?.fieldSummary || runtime?.summary
+  const structureFilled = list.filter(item => item.reason === 'record_count_increased').length
   const empty = dom.filter(row => row.required && !row.value && !row.disabled)
   const errors = dom.filter(row => row.error)
   const failed = list.filter(item => item.status === 'failed')
   const manual = list.filter(item => item.status === 'manual')
   console.log(`\n=== ${label} ===`)
-  console.log(`必填未填 ${empty.length}｜页面报错 ${errors.length}｜filled ${runtime?.summary?.filled ?? 0} / failed ${runtime?.summary?.failed ?? 0} / manual ${runtime?.summary?.manual ?? 0}`)
+  console.log(`必填未填 ${empty.length}｜页面报错 ${errors.length}｜字段 filled ${fields?.filled ?? 0} / failed ${fields?.failed ?? 0} / manual ${fields?.manual ?? 0}${structureFilled ? `｜结构增栏 ${structureFilled}` : ''}`)
   if (empty.length) { console.log('必填未填:'); for (const row of empty) console.log(`  - ${row.label}`) }
   if (errors.length) { console.log('页面报错:'); for (const row of errors) console.log(`  - ${row.label}：${row.error}`) }
   if (failed.length) { console.log('写入失败:'); for (const item of failed) console.log(`  - ${item.label || item.fieldId}：${item.reason}`) }

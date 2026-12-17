@@ -1,5 +1,5 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
-import type { FillAction, FillPlan, FieldResult, PageOption } from '@recruitment/contracts'
+import type { FieldSnapshot, FillAction, FillPlan, FieldResult, PageOption } from '@recruitment/contracts'
 import { educationKind, isDropdownOptionControl, matchRankingBucket, normalizeOptionText, pendingEducationKind, resolveGenericChoice, sameConfirmedLines, strictGenericChoice, summarizeChoiceEvidence, yearOnlyField, type OptionControlType, type ResolvedChoiceEvidence, type ResolvedGenericChoice } from '@recruitment/profile'
 import { pickerConfirmation, pickerLayer, readonlyPicker } from './genericInteraction'
 import { genericAddButton } from './genericSections'
@@ -30,6 +30,9 @@ export type ControlAdapter = {
   addButtonContentTarget?(button: HTMLElement): HTMLElement | undefined
   isSugarDropdown?(element: HTMLElement): boolean
   isSearchable?(binding: FieldBinding): boolean
+  normalizeSearchValue?(binding: FieldBinding, value: string): string
+  optionMatcher?(options: PageOption[], value: string, field: FieldSnapshot, path?: string, level?: string): PageOption | undefined
+  isFallbackOther?(label: string): boolean
   dateMemberOwner?(element: HTMLElement): HTMLElement
   clickTrigger?(binding: FieldBinding): HTMLElement
   closeTrigger?(binding: FieldBinding): HTMLElement | null
@@ -438,7 +441,10 @@ export class FormExecutor {
       } else if (['select_option', 'open_popup', 'select_popup_option'].includes(action.type)) {
         checkCancelled(signal)
         changed = true
-        selectedLabels = await this.selectCustom(binding, action.value, signal, localOption, action)
+        const optionMatcher = this.adapter.optionMatcher
+          ? (options: PageOption[], value: string) => this.adapter.optionMatcher!(options, value, binding!.field, action.source.path, action.selectionContext?.educationLevel)
+          : localOption
+        selectedLabels = await this.selectCustom(binding, action.value, signal, optionMatcher, action)
         if (selectedLabels.length === 1) expected = selectedLabels[0]
         if (!mappingEvidence && selectedLabels.length) {
           if (generic) {
@@ -449,7 +455,8 @@ export class FormExecutor {
         if (!mappingEvidence && selectedLabels.length) {
           const exact = normalizeOptionText(joined(action.value)) === normalizeOptionText(selectedLabels.join(' / '))
           const bucket = !exact && selectedLabels.length === 1 && isDropdownOptionControl(binding.field.controlType) ? matchRankingBucket(joined(action.value), selectedLabels) : undefined
-          recordEvidence(exact ? 'exact' : bucket?.tier === 'fallback_other' ? 'fallback_other' : 'normalized')
+          const fallbackOther = !exact && selectedLabels.length === 1 && isDropdownOptionControl(binding.field.controlType) && !!this.adapter.isFallbackOther?.(selectedLabels[0])
+          recordEvidence(exact ? 'exact' : bucket?.tier === 'fallback_other' || fallbackOther ? 'fallback_other' : 'normalized')
         }
         checkCancelled(signal)
       } else throw new Error('unsupported_action')
@@ -1197,7 +1204,7 @@ export class FormExecutor {
           const trigger = this.adapter.clickTrigger?.(binding) || binding.element
           trigger.click()
           checkCancelled(signal)
-          nativeWrite(search, parts[0])
+          nativeWrite(search, this.adapter.normalizeSearchValue?.(binding, parts[0]) ?? parts[0])
           checkCancelled(signal)
           popupAfterTyping = await waitFor(document, () => ownedPopup(binding.element, beforePopups, this.adapter.popupSelector) || false, 1200, signal)
           checkCancelled(signal)
