@@ -1,4 +1,4 @@
-/** Execute Feishu ATSX controls and require a fresh DOM readback after every mutation. */
+/** Execute Feishu ATSX and UD Formily controls and require a fresh DOM readback after every mutation. */
 import type { FillAction } from '@recruitment/contracts'
 import { matchRankingBucket, normalizeOptionText, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import {
@@ -67,7 +67,7 @@ function clickableTarget(element: HTMLElement): HTMLElement {
 }
 
 function sharesDateSurface(target: Element, hit: Element): boolean {
-  const selector = '.atsx-date-picker-period-month,.atsx-date-picker-period-month-panel,.atsx-date-picker,.atsx-date-picker-panel,.atsx-calendar-year-panel'
+  const selector = '.atsx-date-picker-period-month,.atsx-date-picker-period-month-panel,.atsx-date-picker,.atsx-date-picker-panel,.atsx-calendar-year-panel,.throne-biz-date-range-picker-panel,.ud__picker-date-panel,.ud__picker-panel,.ud__picker-dropdown,.ud__dropdown'
   const targetSurface = target.closest(selector)
   return !!targetSurface && targetSurface === hit.closest(selector)
 }
@@ -116,16 +116,28 @@ async function clickElement(element: HTMLElement, context = 'control'): Promise<
     const point = pointInRect(target.getBoundingClientRect(), 0.5)
     return { hit: view.document.elementFromPoint(point.x, point.y), point }
   }
+  const obstructed = (hit: Element | null): boolean => !!hit && hit !== target && !target.contains(hit) && !hit.contains(target) && !sharesDateSurface(target, hit)
   let { hit, point } = sample()
-  if (hit && hit !== target && !target.contains(hit) && !hit.contains(target) && !sharesDateSurface(target, hit)) {
+  // UD overlays animate into their portal layer; wait briefly for the real hit target before declaring obstruction.
+  if (obstructed(hit)) {
+    const settleDeadline = Date.now() + 650
+    while (Date.now() < settleDeadline) {
+      await sleep(target, 45)
+      const settled = sample()
+      hit = settled.hit
+      point = settled.point
+      if (!obstructed(hit)) break
+    }
+  }
+  if (obstructed(hit)) {
     target.scrollIntoView?.({ block: 'center', inline: 'nearest' })
     await sleep(target, 80)
     const retried = sample()
     hit = retried.hit
     point = retried.point
   }
-  if (hit && hit !== target && !target.contains(hit) && !hit.contains(target) && !sharesDateSurface(target, hit)) {
-    throw new Error(`control_obstructed:${hit.tagName.toLowerCase()}:${context}`)
+  if (obstructed(hit)) {
+    throw new Error(`control_obstructed:${hit?.tagName.toLowerCase() || 'unknown'}:${context}`)
   }
   target.focus({ preventScroll: true })
   const init = { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: point.x, clientY: point.y }
@@ -134,6 +146,21 @@ async function clickElement(element: HTMLElement, context = 'control'): Promise<
   target.dispatchEvent(view.PointerEvent ? new view.PointerEvent('pointerup', init) : new view.MouseEvent('mouseup', init))
   target.dispatchEvent(new view.MouseEvent('mouseup', init))
   target.click()
+}
+
+/** Clear icons are revealed by CSS hover; the programmatic click still reaches the owning control handler. */
+async function clickTransparentControl(element: HTMLElement, context = 'control'): Promise<void> {
+  const target = clickableTarget(element)
+  if (!target.isConnected || target.getBoundingClientRect().width <= 0 || target.getBoundingClientRect().height <= 0) throw new Error('control_not_visible')
+  const view = viewOf(target)
+  const init = { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, pointerType: 'mouse' }
+  target.dispatchEvent(new view.MouseEvent('mouseover', init))
+  target.dispatchEvent(new view.MouseEvent('mousedown', init))
+  target.dispatchEvent(new view.MouseEvent('mouseup', init))
+  target.click()
+  if (!target.isConnected) return
+  // Keep the context in the signature so callers can report the same stable failure reasons.
+  void context
 }
 
 function nearestPageScroller(element: HTMLElement): HTMLElement | null {
@@ -174,17 +201,31 @@ function attrValue(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
+function isFormily(binding: FeishuFieldBinding): boolean {
+  return binding.field.variant === 'formily'
+}
+
 function selectRoot(binding: FeishuFieldBinding): HTMLElement {
-  return binding.element.matches('.atsx-select') ? binding.element : binding.element.closest<HTMLElement>('.atsx-select') || binding.element
+  if (binding.element.matches('.atsx-select,.ud__select')) return binding.element
+  return binding.element.closest<HTMLElement>('.atsx-select,.ud__select') || binding.element
 }
 
 function selectTrigger(binding: FeishuFieldBinding): HTMLElement {
   const root = selectRoot(binding)
+  if (root.matches('.ud__select')) {
+    const schoolInput = root.querySelector<HTMLElement>('.ud__input input.ud__native-input')
+    return schoolInput || root.querySelector<HTMLElement>('.ud__select__selector') || root
+  }
   return root.querySelector<HTMLElement>('[role="combobox"]') || root
 }
 
 function selectDisplay(binding: FeishuFieldBinding): string {
   const root = selectRoot(binding)
+  if (root.matches('.ud__select')) {
+    const schoolInput = root.querySelector<HTMLInputElement>('.ud__input input.ud__native-input')
+    if (schoolInput) return clean(schoolInput.value)
+    return clean(root.querySelector<HTMLElement>('.ud__select__selector__selectItem')?.textContent)
+  }
   const selected = root.querySelector<HTMLElement>('.atsx-select-selection-selected-value')
   if (selected) return clean(selected.getAttribute('label') || selected.getAttribute('title') || selected.textContent)
   if (root.classList.contains('atsx-select-combobox')) {
@@ -203,7 +244,8 @@ function selectPopup(binding: FeishuFieldBinding): HTMLElement | undefined {
   const controlled = controlledId ? document.getElementById(controlledId) : null
   const owned = controlled?.closest<HTMLElement>('.atsx-select-dropdown')
   if (owned && visible(owned)) return owned
-  return Array.from(document.querySelectorAll<HTMLElement>('.atsx-select-dropdown'))
+  const roots = isFormily(binding) ? '.ud__select__dropdown' : '.atsx-select-dropdown'
+  return Array.from(document.querySelectorAll<HTMLElement>(roots))
     .filter(visible)
     .sort((left, right) => {
       const triggerRect = trigger.getBoundingClientRect()
@@ -214,7 +256,7 @@ function selectPopup(binding: FeishuFieldBinding): HTMLElement | undefined {
 }
 
 function optionElements(popup: HTMLElement): HTMLElement[] {
-  return Array.from(popup.querySelectorAll<HTMLElement>('[role="option"],.atsx-select-dropdown-menu-item')).filter(visible)
+  return Array.from(popup.querySelectorAll<HTMLElement>('[role="option"],.atsx-select-dropdown-menu-item,.ud__select__list__item')).filter(visible)
 }
 
 function optionLabel(option: Element): string {
@@ -222,7 +264,7 @@ function optionLabel(option: Element): string {
 }
 
 function radioLabel(choice: HTMLElement): string {
-  const label = choice.querySelector<HTMLElement>(':scope > span:last-child') || choice
+  const label = choice.querySelector<HTMLElement>(':scope > span:last-child,.ud__radio__label-content') || choice
   return clean(choice.getAttribute('label') || choice.getAttribute('title') || label.getAttribute('label') || label.getAttribute('title') || label.textContent)
 }
 
@@ -255,9 +297,56 @@ function resultFromError(error: unknown, blocked = false): FeishuActionResult {
   return { status: 'failed', reason: message, verified: false }
 }
 
-/** ATSX text inputs commit through the native value setter and input/change events. */
+function textInputFor(binding: FeishuFieldBinding): HTMLInputElement | HTMLTextAreaElement | null {
+  if (binding.field.controlType === 'textarea') {
+    return binding.item.querySelector<HTMLTextAreaElement>('textarea.atsx-input,textarea.ud__textarea,textarea.ud-scrollbar,textarea')
+  }
+  if (isFormily(binding)) {
+    return binding.item.querySelector<HTMLInputElement>('input.ud__native-input:not(.ud__select__selector__search__input):not(.ud__picker-input)')
+  }
+  return binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input')
+}
+
+function selectSearchInput(binding: FeishuFieldBinding, root: HTMLElement): HTMLInputElement | null {
+  if (binding.field.controlType !== 'autocomplete') return null
+  if (isFormily(binding)) return root.querySelector<HTMLInputElement>('.ud__input input.ud__native-input') || root.querySelector<HTMLInputElement>('.ud__select-combobox input')
+  return root.querySelector<HTMLInputElement>('input.atsx-select-search__field')
+}
+
+function assertSelectEditable(root: HTMLElement, trigger: HTMLElement): void {
+  if (root.classList.contains('ud__select--disabled') || root.querySelector('.ud__select__selector-disabled') || root.querySelector('input:disabled')) {
+    throw new Error('control_not_editable')
+  }
+  assertEditable(trigger)
+}
+
+function selectScroller(popup: HTMLElement): HTMLElement | null {
+  return popup.querySelector<HTMLElement>('.rc-virtual-list-holder')
+}
+
+async function exactOptionWithScroll(popup: HTMLElement, value: string): Promise<HTMLElement | undefined> {
+  const found = exactOption(popup, value)
+  if (found) return found
+  const scroller = selectScroller(popup)
+  if (!scroller) return undefined
+  const original = scroller.scrollTop
+  const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+  const step = Math.max(80, Math.floor(scroller.clientHeight * 0.7))
+  for (let top = 0; top <= max; top += step) {
+    scroller.scrollTop = top
+    scroller.dispatchEvent(new (viewOf(scroller).Event)('scroll', { bubbles: true }))
+    await sleep(scroller, 70)
+    const option = exactOption(popup, value)
+    if (option) return option
+  }
+  scroller.scrollTop = original
+  scroller.dispatchEvent(new (viewOf(scroller).Event)('scroll', { bubbles: true }))
+  return undefined
+}
+
+/** Text inputs commit through the native value setter and input/change events. */
 export async function fillFeishuText(binding: FeishuFieldBinding, value: string): Promise<FeishuActionResult> {
-  const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input')
+  const input = textInputFor(binding)
   if (!input) return { status: 'failed', reason: 'text_control_not_found', verified: false }
   const before = input.value
   try {
@@ -282,11 +371,13 @@ export async function chooseFeishuSelect(binding: FeishuFieldBinding, value: str
   const trigger = selectTrigger(binding)
   const before = selectDisplay(binding)
   let popup: HTMLElement | undefined
-  let search = root.querySelector<HTMLInputElement>('input.atsx-select-search__field')
+  const search = selectSearchInput(binding, root)
   const originalSearch = search?.value || ''
   const restoreSearch = () => { if (search?.isConnected && !search.disabled && !search.readOnly) { try { setNativeValue(search, originalSearch) } catch { /* no-op */ } } }
   // 可自定义 AutoComplete 必须出现真实选中显示；仅有搜索词不能算成功。
   const commitCustom = async (): Promise<boolean> => {
+    // UD Formily 的学校检索框把输入同步进表单状态，但只有点击真实候选才算选中。
+    if (root.matches('.ud__select')) return false
     if (binding.field.controlType !== 'autocomplete' || !search || search.disabled || search.readOnly) return false
     setNativeValue(search, value)
     await sleep(search, 140)
@@ -309,7 +400,7 @@ export async function chooseFeishuSelect(binding: FeishuFieldBinding, value: str
   try {
     if (before && normalize(before) === normalize(value)) return { status: 'filled', reason: 'select_already_matched', verified: true }
     if (binding.field.controlType === 'autocomplete' && search) {
-      if (root.classList.contains('atsx-select-open')) {
+      if (root.classList.contains('atsx-select-open') || selectPopup(binding)) {
         setNativeValue(search, '')
         await sleep(search, 80)
       }
@@ -325,16 +416,16 @@ export async function chooseFeishuSelect(binding: FeishuFieldBinding, value: str
       popup = await waitFor(() => selectPopup(binding), trigger, 500)
     }
     if (!popup) {
-      if (root.classList.contains('atsx-select-open')) {
+      if (root.classList.contains('atsx-select-open') || root.classList.contains('ud__select--focus')) {
         const active = trigger.ownerDocument.activeElement
         if (active instanceof HTMLElement && root.contains(active)) active.blur()
         dispatchOutsidePointer(root)
         await sleep(root, 120)
       }
-      assertEditable(trigger)
+      assertSelectEditable(root, trigger)
       await positionForPopover(root)
       await clickElement(trigger)
-      popup = await waitFor(() => selectPopup(binding), trigger, 1200)
+      popup = await waitFor(() => selectPopup(binding), trigger, 2800)
     }
     if (binding.field.controlType !== 'autocomplete' && search && visible(search)) {
       setNativeValue(search, '')
@@ -348,8 +439,8 @@ export async function chooseFeishuSelect(binding: FeishuFieldBinding, value: str
       if (await commitCustom()) return { status: 'filled', reason: 'select_readback_matched', verified: true }
       throw new Error('popup_unavailable')
     }
-    let option = exactOption(popup, value)
-    if (!option) option = await waitFor(() => exactOption(popup!, value), popup, 4000)
+    let option = await exactOptionWithScroll(popup, value)
+    if (!option) option = await waitFor(() => exactOption(popup!, value), popup, 1500)
     let mappingTier: FillAction['mappingTier'] | undefined
     if (!option) {
       const bucket = matchRankingBucket(value, optionElements(popup).map(optionLabel))
@@ -362,7 +453,7 @@ export async function chooseFeishuSelect(binding: FeishuFieldBinding, value: str
       mappingTier ??= normalizeOptionText(optionLabel(option)) === normalizeOptionText(value) ? 'exact' : 'normalized'
       await clickElement(option)
       if (!await closeSelectPopup(binding, popup)) throw new Error('popup_not_closed')
-      const verified = normalize(selectDisplay(binding)) === normalize(value)
+      const verified = sameRankingBucket(value, selectDisplay(binding))
       return verified
         ? { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier }
         : { status: 'failed', reason: 'select_readback_mismatch', verified: false }
@@ -372,20 +463,24 @@ export async function chooseFeishuSelect(binding: FeishuFieldBinding, value: str
   } catch (error) {
     if (popup && visible(popup)) await closeSelectPopup(binding, popup).catch(() => false)
     restoreSearch()
+    if (popup && visible(popup)) await closeSelectPopup(binding, popup).catch(() => false)
     return resultFromError(error, !!popup && visible(popup))
   }
 }
 
 export async function chooseFeishuRadio(binding: FeishuFieldBinding, value: string): Promise<FeishuActionResult> {
-  const group = binding.item.querySelector<HTMLElement>('.atsx-radio-group')
+  const group = binding.item.querySelector<HTMLElement>('.atsx-radio-group,.ud__radio-group')
   if (!group) return { status: 'failed', reason: 'radio_group_not_found', verified: false }
-  const choices = Array.from(group.querySelectorAll<HTMLElement>('.atsx-radio-wrapper'))
+  const choices = Array.from(group.querySelectorAll<HTMLElement>('.atsx-radio-wrapper,.ud__radio__wrapper'))
     .filter(choice => radioLabel(choice) === clean(value))
   if (choices.length !== 1) return { status: 'failed', reason: 'option_not_found', verified: false }
   try {
     await clickElement(choices[0])
     const verified = await waitFor(
-      () => { const checked = group.querySelector<HTMLElement>('.atsx-radio-wrapper-checked'); return !!checked && radioLabel(checked) === clean(value) },
+      () => {
+        const checked = group.querySelector<HTMLElement>('.atsx-radio-wrapper-checked,.ud__radio__wrapper--checked')
+        return !!checked && radioLabel(checked) === clean(value)
+      },
       group,
       1200,
     )
@@ -540,7 +635,13 @@ async function chooseUntilNow(root: HTMLElement): Promise<void> {
 }
 
 function periodVisible(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.ownerDocument.querySelectorAll<HTMLElement>('.atsx-date-picker-dropdown,.atsx-calendar-picker-container')).filter(visible)
+  const document = root.ownerDocument
+  const legacy = Array.from(document.querySelectorAll<HTMLElement>('.atsx-date-picker-dropdown,.atsx-calendar-picker-container')).filter(visible)
+  const udRange = Array.from(document.querySelectorAll<HTMLElement>('.ud__dropdown')).filter(dropdown =>
+    visible(dropdown) && dropdown.querySelector('.throne-biz-date-range-picker-panel,.ud__picker-date-panel,.ud__picker-month-panel-cell,.ud__picker-year-panel-cell') !== null)
+  const udPicker = Array.from(document.querySelectorAll<HTMLElement>('.ud__picker-dropdown')).filter(dropdown =>
+    visible(dropdown) && dropdown.querySelector('.ud__picker-year-panel-cell,.ud__picker-month-panel-cell') !== null)
+  return [...new Set([...legacy, ...udRange, ...udPicker])]
 }
 
 async function closePeriodLayers(root: HTMLElement): Promise<boolean> {
@@ -614,12 +715,175 @@ async function restorePeriod(root: HTMLElement, before: PeriodState): Promise<bo
   return normalize(readPeriod(periodRootFrom(current))) === normalize(periodStateValue(before))
 }
 
+function isUdRangeBinding(binding: FeishuFieldBinding): boolean {
+  return binding.item.querySelector('.throne-biz-date-range-picker-wrapper') !== null
+}
+
+function udRangeRoot(binding: FeishuFieldBinding): HTMLElement {
+  return binding.item.querySelector<HTMLElement>('.throne-biz-date-range-picker-wrapper') || binding.element
+}
+
+function udRangeInputs(root: HTMLElement): HTMLInputElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('.throne-biz-date-range-picker-input input.ud__native-input'))
+    .filter((input): input is HTMLInputElement => input instanceof HTMLInputElement)
+}
+
+function readUdRangeState(root: HTMLElement): PeriodState {
+  const inputs = udRangeInputs(root)
+  const start = clean(inputs[0]?.value)
+  const end = clean(inputs[1]?.value)
+  return { start: periodParts(start) ? start : '', end: periodParts(end) ? end : '', ongoing: false }
+}
+
+function udRangeOverlay(root: HTMLElement): HTMLElement | undefined {
+  return Array.from(root.ownerDocument.querySelectorAll<HTMLElement>('.ud__dropdown')).find(dropdown =>
+    visible(dropdown) && dropdown.querySelector('.throne-biz-date-range-picker-panel,.ud__picker-date-panel') !== null)
+}
+
+function udRangeHeaderYear(overlay: HTMLElement): number | undefined {
+  const text = clean(overlay.querySelector('.ud__picker-panel-header-btn')?.textContent)
+  const match = text.match(/(\d{4})/)
+  return match ? Number(match[1]) : undefined
+}
+
+function udRangeMonthCells(overlay: HTMLElement): HTMLElement[] {
+  return Array.from(overlay.querySelectorAll<HTMLElement>('.ud__picker-month-panel-cell')).filter(visible)
+}
+
+function udRangeYearCells(overlay: HTMLElement): HTMLElement[] {
+  return Array.from(overlay.querySelectorAll<HTMLElement>('.ud__picker-year-panel-cell')).filter(visible)
+}
+
+function udYearNavigation(panel: HTMLElement, direction: 'prev' | 'next'): HTMLElement | null {
+  const icon = direction === 'prev' ? 'LeftBoldOutlined' : 'RightBoldOutlined'
+  return Array.from(panel.querySelectorAll<HTMLElement>('button')).find(button => button.querySelector(`svg[data-icon="${icon}"]`) !== null) || null
+}
+
+async function openUdRangePanel(input: HTMLInputElement): Promise<HTMLElement> {
+  const root = input.closest<HTMLElement>('.throne-biz-date-range-picker-wrapper') || input.closest<HTMLElement>('.atsx-form-item') || input
+  await positionForPopover(root)
+  await clickElement(input, 'ud_period_input')
+  const panel = await waitFor(() => {
+    const overlay = udRangeOverlay(root)
+    return overlay && (udRangeMonthCells(overlay).length > 0 || udRangeYearCells(overlay).length > 0) ? overlay : undefined
+  }, root, 2200)
+  if (!panel) throw new Error('period_popup_unavailable')
+  return panel
+}
+
+async function chooseUdRangeYearMonth(input: HTMLInputElement, value: string): Promise<void> {
+  const parts = periodParts(value)
+  if (!parts) throw new Error('invalid_month_value')
+  const root = input.closest<HTMLElement>('.throne-biz-date-range-picker-wrapper') || input.closest<HTMLElement>('.atsx-form-item') || input
+  let overlay = await openUdRangePanel(input)
+  if (udRangeYearCells(overlay).length === 0) {
+    const header = overlay.querySelector<HTMLElement>('.ud__picker-panel-header-btn')
+    if (!header) throw new Error('period_year_trigger_not_found')
+    await clickElement(header, 'ud_period_year_trigger')
+    overlay = await waitFor(() => {
+      const current = udRangeOverlay(root)
+      return current && udRangeYearCells(current).length > 0 ? current : undefined
+    }, root, 1800) || overlay
+  }
+  const targetYear = Number(parts[0])
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const current = udRangeOverlay(root) || overlay
+    const cells = udRangeYearCells(current)
+    if (!cells.length) throw new Error('period_year_options_unavailable')
+    const exact = cells.find(cell => clean(cell.textContent) === String(targetYear))
+    if (exact) {
+      await clickElement(exact, 'ud_period_year')
+      const months = await waitFor(() => {
+        const monthOverlay = udRangeOverlay(root)
+        return monthOverlay && udRangeMonthCells(monthOverlay).length > 0 ? monthOverlay : undefined
+      }, root, 1800)
+      if (!months) throw new Error('period_month_panel_unavailable')
+      overlay = months
+      break
+    }
+    const years = cells.map(cell => Number(clean(cell.textContent))).filter(Number.isFinite)
+    const direction = targetYear < Math.min(...years) ? 'prev' : 'next'
+    const navigation = udYearNavigation(current, direction)
+    if (!navigation) throw new Error(`period_year_option_not_found:${parts[0]}`)
+    const before = years.join(',')
+    await clickElement(navigation, `ud_period_year_${direction}`)
+    await waitFor(() => udRangeYearCells(udRangeOverlay(root) || current).map(cell => clean(cell.textContent)).join(',') !== before, current, 900)
+  }
+  const current = udRangeOverlay(root) || overlay
+  const month = Number(parts[1])
+  const monthCell = udRangeMonthCells(current).find(cell => {
+    const match = clean(cell.textContent).match(/^(\d{1,2})月$/)
+    return !!match && Number(match[1]) === month
+  })
+  if (!monthCell) throw new Error(`period_month_option_not_found:${parts[1]}`)
+  await clickElement(monthCell, 'ud_period_month')
+  const written = await waitFor(() => input.value === value, input, 1400)
+  if (!written) throw new Error('period_side_readback_mismatch')
+  await waitFor(() => udRangeOverlay(root) === undefined, input, 1200)
+}
+
+async function clearUdRangeInput(root: HTMLElement, index: number): Promise<boolean> {
+  const input = udRangeInputs(root)[index]
+  if (!input) return false
+  if (!input.value) return true
+  const wrapper = input.closest<HTMLElement>('.ud__input') || input.parentElement
+  if (!wrapper) return false
+  wrapper.dispatchEvent(new (viewOf(wrapper).MouseEvent)('mouseover', { bubbles: true, composed: true }))
+  const clear = wrapper.querySelector<HTMLElement>('.ud__input__clear-icon')
+  if (!clear) return false
+  if (visible(clear)) await clickElement(clear, 'ud_period_clear')
+  else await clickTransparentControl(clear, 'ud_period_clear')
+  if (await waitFor(() => input.value === '', input, 1200)) return true
+  try { setNativeValue(input, '') } catch { /* The clear handler may own the controlled state. */ }
+  return !!await waitFor(() => input.value === '', input, 600)
+}
+
+async function restoreUdRange(root: HTMLElement, before: PeriodState): Promise<boolean> {
+  await closePeriodLayers(root)
+  const current = readUdRangeState(root)
+  if (current.start === before.start && current.end === before.end) return true
+  if (current.start !== before.start) {
+    if (!await clearUdRangeInput(root, 0)) return false
+    if (before.start) await chooseUdRangeYearMonth(udRangeInputs(root)[0], before.start)
+  }
+  if (current.end !== before.end) {
+    if (!await clearUdRangeInput(root, 1)) return false
+    if (before.end) await chooseUdRangeYearMonth(udRangeInputs(root)[1], before.end)
+  }
+  await closePeriodLayers(root)
+  const restored = readUdRangeState(root)
+  return restored.start === before.start && restored.end === before.end
+}
+
+async function setFeishuUdMonthRange(binding: FeishuFieldBinding, parts: string[]): Promise<FeishuActionResult> {
+  if (/^至今$/.test(parts[1])) return { status: 'failed', reason: 'ongoing_not_supported', verified: false }
+  if (parts[0] > parts[1]) return { status: 'failed', reason: 'invalid_date_range_order', verified: false }
+  const root = udRangeRoot(binding)
+  const before = readUdRangeState(root)
+  try {
+    await chooseUdRangeYearMonth(udRangeInputs(root)[0], parts[0])
+    if (readUdRangeState(root).start !== parts[0]) throw new Error('period_start_readback_mismatch')
+    await chooseUdRangeYearMonth(udRangeInputs(root)[1], parts[1])
+    if (!await closePeriodLayers(root)) throw new Error('popup_not_closed')
+    const state = readUdRangeState(root)
+    if (state.start !== parts[0] || state.end !== parts[1]) throw new Error('date_range_readback_mismatch')
+    return { status: 'filled', reason: 'date_range_readback_matched', verified: true }
+  } catch (error) {
+    const closed = await closePeriodLayers(root).catch(() => false)
+    const restored = await restoreUdRange(root, before).catch(() => false)
+    const message = error instanceof Error ? error.message : String(error)
+    if (!closed || !restored) return { status: 'blocked', reason: `${message}:rollback_unverified`, verified: false }
+    return resultFromError(error)
+  }
+}
+
 /** Period controls open a two-list year/month panel; selecting the start month advances to the end panel. */
 export async function setFeishuMonthRange(binding: FeishuFieldBinding, value: string | string[]): Promise<FeishuActionResult> {
   const parts = Array.isArray(value) ? value : value.split(/\s*\/\s*/)
   if (parts.length !== 2 || !periodParts(parts[0]) || (!periodParts(parts[1]) && !/^至今$/.test(parts[1]))) {
     return { status: 'failed', reason: 'invalid_date_range', verified: false }
   }
+  if (isUdRangeBinding(binding)) return setFeishuUdMonthRange(binding, parts)
   const root = periodRoot(binding)
   const before = readPeriodState(root)
   if (!periodOptionAvailable(root, 'Begin', parts[0].slice(0, 4))
@@ -654,15 +918,27 @@ export async function setFeishuMonthRange(binding: FeishuFieldBinding, value: st
 }
 
 function yearRoot(binding: FeishuFieldBinding): HTMLElement {
-  return binding.item.querySelector<HTMLElement>('.atsx-date-picker') || binding.element
+  return binding.item.querySelector<HTMLElement>('.atsx-date-picker,.ud__picker') || binding.element
 }
 
 function yearInput(binding: FeishuFieldBinding): HTMLInputElement | null {
-  return binding.item.querySelector<HTMLInputElement>('.atsx-date-picker input.atsx-input,input.atsx-input[placeholder="YYYY"]')
+  return binding.item.querySelector<HTMLInputElement>('.atsx-date-picker input.atsx-input,input.atsx-input[placeholder="YYYY"],.ud__picker input.ud__picker-input,.ud__picker input.ud__native-input')
 }
 
 function yearPanel(binding: FeishuFieldBinding): HTMLElement | undefined {
   const input = yearInput(binding)
+  if (isFormily(binding)) {
+    const visibleDropdowns = Array.from(binding.item.ownerDocument.querySelectorAll<HTMLElement>('.ud__picker-dropdown'))
+      .filter(root => root.isConnected && visible(root) && root.querySelector('.ud__picker-year-panel-cell') !== null)
+    if (!visibleDropdowns.length) return undefined
+    const anchor = input?.getBoundingClientRect()
+    if (!anchor) return visibleDropdowns[0]
+    return visibleDropdowns.sort((left, right) => {
+      const leftRect = left.getBoundingClientRect()
+      const rightRect = right.getBoundingClientRect()
+      return Math.abs(leftRect.top - anchor.bottom) - Math.abs(rightRect.top - anchor.bottom)
+    })[0]
+  }
   const dataCy = input?.getAttribute('data-cy')
   const specific = dataCy
     ? binding.item.ownerDocument.querySelector<HTMLElement>(`[data-cy="${attrValue(dataCy)}Dropdown"]`)
@@ -679,7 +955,7 @@ function yearPanel(binding: FeishuFieldBinding): HTMLElement | undefined {
 }
 
 function yearOptions(panel: HTMLElement): HTMLElement[] {
-  return Array.from(panel.querySelectorAll<HTMLElement>('.atsx-calendar-year-panel-year')).filter(visible)
+  return Array.from(panel.querySelectorAll<HTMLElement>('.atsx-calendar-year-panel-year,.ud__picker-year-panel-cell')).filter(visible)
 }
 
 function exactYearOption(panel: HTMLElement, year: string): HTMLElement | undefined {
@@ -711,13 +987,13 @@ async function chooseYear(binding: FeishuFieldBinding, year: string): Promise<vo
     const years = yearOptions(panel).map(item => Number(clean(item.textContent))).filter(Number.isFinite)
     if (!years.length) throw new Error('year_options_unavailable')
     const target = Number(year)
-    const navigationClass = target < Math.min(...years)
-      ? '.atsx-calendar-year-panel-prev-decade-btn'
-      : '.atsx-calendar-year-panel-next-decade-btn'
-    const navigation = panel.querySelector<HTMLElement>(navigationClass)
+    const direction = target < Math.min(...years) ? 'prev' : 'next'
+    const navigation = isFormily(binding)
+      ? udYearNavigation(panel, direction)
+      : panel.querySelector<HTMLElement>(direction === 'prev' ? '.atsx-calendar-year-panel-prev-decade-btn' : '.atsx-calendar-year-panel-next-decade-btn')
     if (!navigation) throw new Error(`year_not_found:${year}`)
     const before = years.join(',')
-    await clickElement(navigation, target < Math.min(...years) ? 'year_prev' : 'year_next')
+    await clickElement(navigation, direction === 'prev' ? 'year_prev' : 'year_next')
     await waitFor(() => yearOptions(yearPanel(binding) || panel).map(item => clean(item.textContent)).join(',') !== before, panel, 1000)
   }
   throw new Error(`year_not_found:${year}`)
@@ -730,11 +1006,16 @@ async function restoreYear(binding: FeishuFieldBinding, before: string): Promise
   if (/^\d{4}$/.test(before)) {
     await openYearPanel(binding)
     await chooseYear(binding, before)
+  } else if (isFormily(binding)) {
+    const clear = yearRoot(binding).querySelector<HTMLElement>('.ud__picker-inputWrapper-clear')
+    if (!clear) return false
+    if (visible(clear)) await clickElement(clear, 'year_clear')
+    else await clickTransparentControl(clear, 'year_clear')
   } else {
     setNativeValue(input, '')
   }
   await closePeriodLayers(yearRoot(binding))
-  return yearInput(binding)?.value === before
+  return !!await waitFor(() => yearInput(binding)?.value === before, binding.item, 800)
 }
 
 /** Year pickers display one year from a confirmed date; the source date keeps its original precision. */
@@ -743,7 +1024,7 @@ export async function fillFeishuYear(binding: FeishuFieldBinding, value: string)
   const input = yearInput(binding)
   if (!year || !/^\d{4}$/.test(year)) return { status: 'failed', reason: 'invalid_year_value', verified: false }
   if (!input) return { status: 'failed', reason: 'year_input_not_found', verified: false }
-  if (input.disabled || yearRoot(binding).classList.contains('atsx-date-picker-disabled')) {
+  if (input.disabled || input.readOnly || yearRoot(binding).classList.contains('atsx-date-picker-disabled') || yearRoot(binding).classList.contains('ud__picker--disabled') || yearRoot(binding).classList.contains('ud__picker-disabled')) {
     return { status: 'failed', reason: 'control_not_editable', verified: false }
   }
   const before = input.value
@@ -770,13 +1051,18 @@ export async function fillFeishuYear(binding: FeishuFieldBinding, value: string)
 export function readFeishuField(binding: FeishuFieldBinding): string {
   const { field, item, element } = binding
   if (field.controlType === 'text' || field.controlType === 'textarea' || field.controlType === 'month' || field.controlType === 'year' || field.controlType === 'date') {
-    const input = item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input')
+    const input = isFormily(binding) && (field.controlType === 'year' || field.controlType === 'month' || field.controlType === 'date')
+      ? item.querySelector<HTMLInputElement>('.ud__picker input.ud__picker-input,.ud__picker input.ud__native-input')
+      : textInputFor(binding)
     return field.controlType === 'textarea' ? (input?.value || '') : clean(input?.value)
   }
   if (field.controlType === 'select' || field.controlType === 'autocomplete') return selectDisplay(binding)
-  if (field.controlType === 'month_range') return readPeriod(periodRoot(binding))
+  if (field.controlType === 'month_range') {
+    if (isUdRangeBinding(binding)) return periodStateValue(readUdRangeState(udRangeRoot(binding)))
+    return readPeriod(periodRoot(binding))
+  }
   if (field.controlType === 'radio') {
-    const checked = element.querySelector<HTMLElement>('.atsx-radio-wrapper-checked')
+    const checked = element.querySelector<HTMLElement>('.atsx-radio-wrapper-checked,.ud__radio__wrapper--checked')
     return checked ? radioLabel(checked) : ''
   }
   if (field.controlType === 'checkbox') {
@@ -787,6 +1073,7 @@ export function readFeishuField(binding: FeishuFieldBinding): string {
     const input = element instanceof HTMLInputElement ? element : element.querySelector<HTMLInputElement>('input[type="file"]')
     return String(input?.files?.length || 0)
   }
+  if (field.controlType === 'readonly') return clean(element.textContent || item.textContent)
   return ''
 }
 

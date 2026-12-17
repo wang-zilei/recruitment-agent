@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Feishu UD Formily 脱敏申请表</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; overflow: auto; }
+    .resumeEditForm-wrapper { width: 980px; margin: 0 auto; padding: 24px; }
+    .applyFormModuleWrapper__d8a302 { display: flex; justify-content: space-between; gap: 24px; padding: 24px 0; border-bottom: 1px solid #eee; }
+    .applyFormModuleWrapper-left { width: 190px; flex: none; }
+    .applyFormModuleWrapper-right { width: 740px; flex: none; }
+    .register-form-group-wrapper { display: grid; gap: 12px; }
+    .ud-formily-item { margin: 6px 0; }
+    .ud-formily-item-label-content label { font-weight: 600; }
+    .ud-formily-item-asterisk { color: #f54a45; margin-left: 3px; }
+    .ud-formily-item-error-help { color: #f54a45; font-size: 12px; margin-top: 4px; }
+    .ud__input { border: 1px solid #b8bec8; border-radius: 6px; min-height: 38px; display: flex; align-items: center; padding: 0 8px; width: 100%; box-sizing: border-box; position: relative; }
+    .ud__input-input-wrap { display: flex; align-items: center; width: 100%; }
+    .ud__input-input__placeholder__wrapper { flex: 1; }
+    .ud__input input { width: 100%; border: 0; outline: 0; font: inherit; }
+    .ud__input__clear-icon { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; flex: none; cursor: pointer; }
+    textarea { width: 100%; min-height: 78px; border: 1px solid #b8bec8; border-radius: 6px; padding: 8px; box-sizing: border-box; font: inherit; }
+    .ud__select__selector { border: 1px solid #b8bec8; border-radius: 6px; min-height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; cursor: pointer; box-sizing: border-box; width: 100%; }
+    .ud__select__selector__content { display: flex; flex: 1; align-items: center; min-height: 36px; min-width: 0; }
+    .ud__select__selector__search { width: 0; flex: 1; }
+    .ud__select__selector__search__input { width: 100%; border: 0; outline: 0; background: transparent; }
+    .ud__select__selector__selectItem { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ud__select__selector__arrow { margin-left: 8px; }
+    .ud__select__selector__clear { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; opacity: 0; cursor: pointer; }
+    .ud__select__selector-allowClear:hover .ud__select__selector__clear { opacity: 1; }
+    .ud__select__list__item { padding: 10px 14px; min-height: 22px; cursor: pointer; }
+    .ud__select__list__item:hover, .ud__select__list__item-active { background: #f2f5ff; }
+    .ud__select__dropdown, .ud__dropdown, .ud__picker.ud__picker-dropdown { position: fixed; z-index: 1000; left: 32px; top: 72px; background: #fff; border: 1px solid #999; border-radius: 6px; box-shadow: 0 4px 16px #0002; min-width: 360px; max-height: 380px; overflow: auto; }
+    .ud__picker-dropdown { min-width: 300px; padding: 8px; }
+    .portal-settling { pointer-events: none !important; }
+    .ud__picker-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; }
+    .ud__picker-panel-header-inner { display: flex; align-items: center; gap: 6px; flex: 1; }
+    .ud__picker-panel-header-icon { width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; }
+    .ud__picker-panel-header-btn { padding: 4px 6px; font-weight: 600; }
+    .ud__picker-panel-body { display: grid; gap: 4px; }
+    .ud__picker-panel-body-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .ud__picker__cell, .ud__picker-year-panel-cell { padding: 8px 6px; min-height: 26px; border: 1px solid #e5e7eb; cursor: pointer; text-align: center; }
+    .ud__radio-group { display: flex; gap: 20px; }
+    .ud__radio__wrapper { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .ud__radio__input { accent-color: #3370ff; }
+    .apply-form-array-card__1d6856 { border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; margin: 10px 0; }
+    .apply-form-array-card-operate__1d6856 { display: flex; justify-content: flex-end; gap: 12px; padding-top: 8px; }
+    .apply-form-array-card-delete__1d6856 { border: 0; background: transparent; cursor: pointer; }
+    .apply-form-array-card-add-float-right__1d6856 { border: 0; background: transparent; color: #3370ff; cursor: pointer; padding: 8px; }
+    .atsx-upload-drag, .ud-internal-upload { border: 1px dashed #b8bec8; border-radius: 6px; padding: 12px; }
+    .uploadResume { margin: 0 0 12px; }
+    .wrapper__5ac24b { min-height: 38px; line-height: 38px; padding: 0 8px; background: #f5f6f7; border-radius: 6px; }
+    .city-only-read__b989d9 { min-height: 38px; line-height: 38px; padding: 0 8px; background: #f5f6f7; border-radius: 6px; }
+    .ud-formily-item-error .ud__input, .ud-formily-item-error .ud__select__selector, .ud-formily-item-error .throne-biz-date-range-picker-wrapper { border-color: #f54a45; }
+    .resumeEdit-footer { display: flex; justify-content: flex-end; gap: 16px; padding: 24px 0; }
+    .resumeEdit-footer button { padding: 8px 16px; }
+    .throne-biz-date-range-picker-wrapper { display: flex; align-items: center; gap: 8px; }
+    .throne-biz-date-range-picker-input { flex: 1; }
+  </style>
+</head>
+<body class="saas-career zh pc">
+  <div class="resumeEditForm-wrapper">
+    <div id="feishu-ud-app"></div>
+    <div class="resumeEdit-footer">
+      <label class="atsx-checkbox-wrapper"><input type="checkbox" class="atsx-checkbox-input"><span>我已阅读并同意</span><a href="#">隐私政策</a></label>
+      <button type="button" data-test="applyResumeBtn" class="atsx-btn atsx-btn-primary atsx-btn-lg">提交简历</button>
+    </div>
+  </div>
+  <script src="./ud-formily-fixture.js"></script>
+</body>
+</html>

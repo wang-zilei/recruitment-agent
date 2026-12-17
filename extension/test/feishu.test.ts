@@ -1,12 +1,16 @@
-/** Unit coverage for Feishu ATSX recognition, control classification and month-range planning. */
+/** Feishu ATSX and UD Formily recognition, planning and DOM regression coverage. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { build } from 'esbuild'
+import { chromium } from 'playwright'
 import type { ScanRoot } from '../src/dom'
 import type { PageSnapshot } from '@recruitment/contracts'
 import { fieldSnapshotSchema } from '@recruitment/contracts'
 import { resolveFormMapping } from '@recruitment/profile'
 import { classifyFeishuControl, detectFeishuPage } from '../src/platforms/feishu'
-import { planFeishu } from '../src/platforms/feishu/planner'
+import { normalizeFeishuStudyMode, planFeishu } from '../src/platforms/feishu/planner'
 import { testProfile } from '../../tests/support/profile'
 
 function fakeRoot(): ScanRoot {
@@ -48,9 +52,68 @@ function fakeItem(signals: Record<string, boolean>): HTMLElement {
   } as unknown as HTMLElement
 }
 
+function fakeUdRoot(withFields = true): ScanRoot {
+  const module = {
+    matches: () => false,
+    classList: ['applyFormModuleWrapper__fixture'],
+    querySelector: (selector: string) => {
+      if (selector === ':scope > .applyFormModuleWrapper-left' || selector === ':scope > .applyFormModuleWrapper-right') return {}
+      if (selector === '.ud-formily-item') return withFields ? {} : null
+      if (selector === '.ud-formily-item .ud-formily-item-label-content') return withFields ? {} : null
+      return null
+    },
+  }
+  const document = {
+    body: { classList: { contains: (name: string) => name === 'saas-career' } },
+    querySelector: (selector: string) => selector === '.resumeEditForm-wrapper' ? {} : null,
+  }
+  return {
+    matches: () => false,
+    ownerDocument: document,
+    querySelector: () => null,
+    querySelectorAll: (selector: string) => selector === 'div[class*="applyFormModuleWrapper"]' ? [module] : [],
+  } as unknown as ScanRoot
+}
+
+function fakeUdItem(signals: Record<string, boolean>, placeholder = ''): HTMLElement {
+  const schoolInput = signals.schoolSelect ? {
+    querySelector: () => null,
+  } : null
+  return {
+    querySelector: (selector: string) => {
+      if (selector === 'input[type="file"]') return signals.file ? {} : null
+      if (selector === '.throne-biz-date-range-picker-wrapper') return signals.range ? {} : null
+      if (selector === '.ud__picker') {
+        return signals.picker ? {
+          querySelector: (child: string) => child === 'input' ? { getAttribute: (name: string) => name === 'placeholder' ? placeholder : null } : null,
+        } : null
+      }
+      if (selector === '.ud__radio-group') return signals.radio ? {} : null
+      if (selector === '.ud__checkbox-wrapper' || selector === '.ud__checkbox') return signals.checkbox ? {} : null
+      if (selector === '.ud__select') {
+        if (!signals.select && !signals.schoolSelect) return null
+        return {
+          matches: () => false,
+          querySelector: (child: string) => child === '.ud__input input.ud__native-input' ? schoolInput : null,
+        }
+      }
+      if (selector === 'textarea.ud__textarea') return signals.textarea ? {} : null
+      if (selector === '.ud__input input.ud__native-input') return signals.text ? {} : null
+      if (selector === '.city-only-read__b989d9') return signals.city ? {} : null
+      return null
+    },
+    querySelectorAll: () => [],
+  } as unknown as HTMLElement
+}
+
 test('Feishu detection requires ATSX form, career shell and field structure together', () => {
   assert.equal(detectFeishuPage(fakeRoot()), true)
   assert.equal(detectFeishuPage({ querySelector: () => null } as unknown as ScanRoot), false)
+})
+
+test('Feishu detection also recognizes the UD Formily ATSX variant without host or path checks', () => {
+  assert.equal(detectFeishuPage(fakeUdRoot(true)), true)
+  assert.equal(detectFeishuPage(fakeUdRoot(false)), false)
 })
 
 test('Feishu control classification follows observed ATSX structures', () => {
@@ -64,6 +127,19 @@ test('Feishu control classification follows observed ATSX structures', () => {
   assert.equal(classifyFeishuControl(fakeItem({ checkbox: true }), '没有工作经历'), 'checkbox')
   assert.equal(classifyFeishuControl(fakeItem({ file: true }), '附件简历'), 'file')
   assert.equal(classifyFeishuControl(fakeItem({ readonly: true }), '意向城市'), 'readonly')
+})
+
+test('Feishu control classification follows observed UD Formily structures', () => {
+  assert.equal(classifyFeishuControl(fakeUdItem({ range: true }), '起止时间'), 'month_range')
+  assert.equal(classifyFeishuControl(fakeUdItem({ picker: true }, 'YYYY'), '获奖时间'), 'year')
+  assert.equal(classifyFeishuControl(fakeUdItem({ schoolSelect: true }), '学校名称'), 'autocomplete')
+  assert.equal(classifyFeishuControl(fakeUdItem({ select: true }), '性别'), 'select')
+  assert.equal(classifyFeishuControl(fakeUdItem({ textarea: true }), '描述'), 'textarea')
+  assert.equal(classifyFeishuControl(fakeUdItem({ text: true }), '姓名'), 'text')
+  assert.equal(classifyFeishuControl(fakeUdItem({ radio: true }), '推荐方式'), 'radio')
+  assert.equal(classifyFeishuControl(fakeUdItem({ checkbox: true }), '没有工作经历'), 'checkbox')
+  assert.equal(classifyFeishuControl(fakeUdItem({ file: true }), '简历附件'), 'file')
+  assert.equal(classifyFeishuControl(fakeUdItem({ city: true }), '意向城市'), 'readonly')
 })
 
 test('Feishu platform mappings cover descriptive labels without guessing options', () => {
@@ -163,4 +239,471 @@ test('Feishu planner reduces a confirmed award date to the year-only control', (
   profile.awards[0].date = '2024-10-31'
   const plan = planFeishu(snapshot, profile)
   assert.equal(plan.actions.find(action => action.fieldId === 'award-date')?.value, '2024')
+})
+
+test('Feishu UD planner maps study mode and award description without widening shared mappings', () => {
+  assert.deepEqual(normalizeFeishuStudyMode('全日制统招'), { value: '统招全日制' })
+  assert.deepEqual(normalizeFeishuStudyMode('非全日制统招'), { value: '统招非全日制' })
+  assert.deepEqual(normalizeFeishuStudyMode('全日制'), { reason: 'study_mode_ambiguous' })
+
+  const educationId = 'feishu:education'
+  const awardsId = 'feishu:awards'
+  const studyMode = fieldSnapshotSchema.parse({
+    fieldId: 'study-mode',
+    sectionId: educationId,
+    recordIndex: 0,
+    label: '学历类型',
+    controlType: 'select',
+    required: true,
+    adapterId: 'feishu',
+    evidence: { labelSource: 'adapter', controlSignals: ['feishu_ud_formily'], confidence: 1 },
+  })
+  const awardDescription = fieldSnapshotSchema.parse({
+    fieldId: 'award-description',
+    sectionId: awardsId,
+    recordIndex: 0,
+    label: '描述',
+    controlType: 'textarea',
+    adapterId: 'feishu',
+    evidence: { labelSource: 'adapter', controlSignals: ['feishu_ud_formily'], confidence: 1 },
+  })
+  const applicationSource = fieldSnapshotSchema.parse({
+    fieldId: 'recruit-source',
+    sectionId: 'feishu:basic',
+    recordIndex: 0,
+    label: '招聘信息来源（请选择你首次获知安克创新校招信息的平台）',
+    controlType: 'select',
+    required: true,
+    adapterId: 'feishu',
+    evidence: { labelSource: 'adapter', controlSignals: ['feishu_ud_formily'], confidence: 1 },
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://tenant.jobs.feishu.cn/campushirecn/resume/1/apply', title: '申请', hostname: 'tenant.jobs.feishu.cn', platform: 'feishu' },
+    sections: [
+      { sectionId: 'feishu:basic', label: '基本信息', canonicalGroup: 'basic' },
+      { sectionId: educationId, label: '教育经历', canonicalGroup: 'education' },
+      { sectionId: awardsId, label: '获奖', canonicalGroup: 'awards' },
+    ],
+    fields: [applicationSource, studyMode, awardDescription],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.education[0].studyMode = '全日制统招'
+  profile.awards[0].description = 'TEST_AWARD_DESCRIPTION'
+  const plan = planFeishu(snapshot, profile)
+  assert.equal(plan.actions.find(action => action.fieldId === 'study-mode')?.value, '统招全日制')
+  assert.equal(plan.actions.find(action => action.fieldId === 'award-description')?.value, 'TEST_AWARD_DESCRIPTION')
+  assert.equal(plan.manualFields.find(field => field.fieldId === 'recruit-source')?.reason, 'user_application_answer_required')
+
+  profile.education[0].studyMode = '全日制'
+  const ambiguous = planFeishu(snapshot, profile)
+  assert.equal(ambiguous.actions.some(action => action.fieldId === 'study-mode'), false)
+  assert.equal(ambiguous.manualFields.find(field => field.fieldId === 'study-mode')?.reason, 'study_mode_ambiguous')
+})
+
+test('Feishu UD range without an until-now control keeps ongoing records manual', () => {
+  const groupId = 'feishu:projects'
+  const ongoingField = fieldSnapshotSchema.parse({
+    fieldId: 'ud-project-period',
+    sectionId: groupId,
+    recordIndex: 0,
+    label: '起止时间',
+    controlType: 'date_range',
+    adapterId: 'feishu',
+    evidence: { labelSource: 'adapter', controlSignals: ['feishu_ud_formily'], confidence: 1 },
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://tenant.jobs.feishu.cn/campushirecn/resume/1/apply', title: '申请', hostname: 'tenant.jobs.feishu.cn', platform: 'feishu' },
+    sections: [{ sectionId: groupId, label: '项目经历', canonicalGroup: 'projects' }],
+    fields: [ongoingField],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.projects[0].end = ''
+  const plan = planFeishu(snapshot, profile)
+  assert.equal(plan.actions.some(action => action.fieldId === ongoingField.fieldId), false)
+  assert.equal(plan.manualFields.find(field => field.fieldId === ongoingField.fieldId)?.reason, 'ongoing_not_supported')
+})
+
+type UdFixtureBundles = { adapter: string; runtime: string }
+let udFixtureBundles: Promise<UdFixtureBundles> | undefined
+const skipBrowser = existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归'
+
+function loadUdFixtureBundles(): Promise<UdFixtureBundles> {
+  udFixtureBundles ||= Promise.all([
+    build({
+      entryPoints: [new URL('../src/platforms/feishu/index.ts', import.meta.url).pathname],
+      bundle: true, write: false, format: 'iife', globalName: 'feishuAdapter', platform: 'browser',
+    }),
+    build({
+      entryPoints: [new URL('../src/runtime.ts', import.meta.url).pathname],
+      bundle: true, write: false, format: 'iife', globalName: 'feishuRuntimeBundle', platform: 'browser',
+    }),
+  ]).then(([adapter, runtime]) => ({ adapter: adapter.outputFiles[0].text, runtime: runtime.outputFiles[0].text }))
+  return udFixtureBundles
+}
+
+async function withUdFixture<T>(run: (page: import('playwright').Page, bundles: UdFixtureBundles) => Promise<T>, query = ''): Promise<T> {
+  const [html, script, bundles] = await Promise.all([
+    readFile(new URL('../../fixtures/feishu/application-ud-formily.html', import.meta.url), 'utf8'),
+    readFile(new URL('../../fixtures/feishu/ud-formily-fixture.js', import.meta.url), 'utf8'),
+    loadUdFixtureBundles(),
+  ])
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    page.on('dialog', dialog => { void dialog.accept().catch(() => {}) })
+    await page.route('**/*', route => {
+      const url = route.request().url()
+      if (route.request().isNavigationRequest()) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+      if (url.endsWith('ud-formily-fixture.js')) return route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: script })
+      return route.abort()
+    })
+    await page.goto(`https://anker-in.jobs.feishu.cn/campushirecn/resume/7592457961592097075/apply${query}`)
+    await page.waitForFunction(() => (window as unknown as { FeishuUdFixtureReady?: boolean }).FeishuUdFixtureReady === true, undefined, { timeout: 5000 })
+    await page.addScriptTag({ content: 'globalThis.__name = fn => fn;' })
+    await page.addScriptTag({ content: bundles.adapter })
+    await page.addScriptTag({ content: bundles.runtime })
+    return await run(page, bundles)
+  } finally {
+    await browser.close()
+  }
+}
+
+async function withAtsxFixture<T>(run: (page: import('playwright').Page, bundles: UdFixtureBundles) => Promise<T>): Promise<T> {
+  const [html, bundles] = await Promise.all([
+    readFile(new URL('../../fixtures/feishu/application.html', import.meta.url), 'utf8'),
+    loadUdFixtureBundles(),
+  ])
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    page.on('dialog', dialog => { void dialog.accept().catch(() => {}) })
+    await page.route('**/*', route => route.request().isNavigationRequest()
+      ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+      : route.abort())
+    await page.goto('https://arashivision.jobs.feishu.cn/campus/resume/1/apply')
+    await page.waitForFunction(() => (window as unknown as { FeishuFixtureReady?: boolean }).FeishuFixtureReady === true, undefined, { timeout: 5000 })
+    await page.addScriptTag({ content: 'globalThis.__name = fn => fn;' })
+    await page.addScriptTag({ content: bundles.adapter })
+    await page.addScriptTag({ content: bundles.runtime })
+    return await run(page, bundles)
+  } finally {
+    await browser.close()
+  }
+}
+
+test('Feishu UD Formily fixture fills all mapped fields, adds records and reads back without forbidden actions', { skip: skipBrowser }, async () => {
+  const backup = JSON.parse(await readFile(new URL('../../fixtures/full-profile.acceptance.backup.json', import.meta.url), 'utf8'))
+  const profile = backup.resumes[0].profile as Record<string, any>
+  const output = await withUdFixture(async page => page.evaluate(async profileValue => {
+    const win = window as unknown as Record<string, any>
+    const adapter = win.feishuAdapter
+    const { RecruitmentRuntime } = win.feishuRuntimeBundle
+    const clean = (value: unknown) => String(value ?? '').replace(/\s+/g, ' ').trim()
+    const initialCapture = adapter.captureFeishuPage(document)
+    const initialSnapshot = adapter.feishuPageSnapshot(document)
+    const initialPlan = adapter.planFeishu(initialSnapshot, profileValue)
+    const runtime = new RecruitmentRuntime(document.body, {
+      loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile: profileValue, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }),
+      selectResume: async () => {},
+      saveLog: async () => {},
+    })
+    await runtime.init()
+    const state = await runtime.startFill()
+    const final = runtime.capture()
+    await runtime.destroy()
+    const fieldOf = (scope: ParentNode, id: string) => scope.querySelector(`#formily-item-${id}`)
+    const inputValue = (scope: ParentNode, id: string, raw = false) => {
+      const element = fieldOf(scope, id)?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.ud__native-input,input.ud__picker-input,textarea')
+      return raw ? String(element?.value ?? '') : clean(element?.value)
+    }
+    const selectValue = (scope: ParentNode, id: string) => clean(fieldOf(scope, id)?.querySelector('.ud__select__selector__selectItem')?.textContent)
+    const rangeValue = (scope: ParentNode, id: string) => [...(fieldOf(scope, id)?.querySelectorAll<HTMLInputElement>('input.ud__native-input') || [])].map(input => input.value)
+    const cards = (key: string) => [...document.querySelectorAll(`[data-array-list="${key}"] .apply-form-array-card__1d6856`)]
+    return {
+      detected: adapter.detectFeishuPage(document),
+      captureSections: initialCapture.sections,
+      captureFields: initialCapture.fields.map((field: any) => ({ label: field.label, controlType: field.controlType, required: field.required, dataCy: field.dataCy, variant: field.variant, options: field.options })),
+      initialPlanManual: initialPlan.manualFields,
+      initialGroups: initialSnapshot.repeatableGroups.map((group: any) => ({ group: group.canonicalGroup, count: group.recordCount })),
+      status: state.status,
+      detectionReason: state.detection.reason,
+      summary: state.summary,
+      results: state.results.map((result: any) => ({ fieldId: result.fieldId, label: result.label, status: result.status, reason: result.reason, verified: result.verified, mappingTier: result.mappingTier })),
+      finalGroups: final.repeatableGroups.map((group: any) => ({ group: group.canonicalGroup, count: group.recordCount })),
+      audit: win.FeishuUdFixtureAudit,
+      popupCount: [...document.querySelectorAll('.ud__select__dropdown,.ud__dropdown,.ud__picker-dropdown')].filter(node => node.getBoundingClientRect().width > 0).length,
+      dom: {
+        preset: {
+          recommendation: clean(document.querySelector('#formily-item-code_type .ud__radio__wrapper--checked .ud__radio__label-content')?.textContent),
+          city: clean(document.querySelector('#formily-item-application_preferred_city_list .city-only-read__b989d9')?.textContent),
+          mobile: clean(document.querySelector('#formily-item-mobile .wrapper__5ac24b')?.textContent),
+        },
+        name: inputValue(document, 'name'),
+        email: inputValue(document, 'email'),
+        gender: selectValue(document, 'gender'),
+        education: cards('education').map(card => ({
+          school: inputValue(card, 'school'), degree: selectValue(card, 'degree'), major: inputValue(card, 'field_of_study'),
+          range: rangeValue(card, 'start_end_time'), educationType: selectValue(card, 'education_type'), ranking: selectValue(card, 'academic_ranking'),
+        })),
+        internships: cards('internships').map(card => ({
+          company: inputValue(card, 'company'), title: inputValue(card, 'title'), range: rangeValue(card, 'start_end_time'), description: inputValue(card, 'desc', true),
+        })),
+        projects: cards('projects').map(card => ({
+          name: inputValue(card, 'name'), role: inputValue(card, 'role'), range: rangeValue(card, 'start_end_time'), link: inputValue(card, 'link'), description: inputValue(card, 'desc', true),
+        })),
+        awards: cards('awards').map(card => ({
+          name: inputValue(card, 'name'), year: inputValue(card, 'date'), description: inputValue(card, 'desc', true),
+        })),
+        portfolio: cards('portfolio').map(card => ({ link: inputValue(card, 'link') })),
+      },
+    }
+  }, profile))
+
+  assert.equal(output.detected, true)
+  assert.equal(output.captureSections.length, 9)
+  assert.equal(output.captureFields.length, 16)
+  const byLabel = (label: string) => output.captureFields.find((field: any) => field.label === label)
+  assert.equal(byLabel('起止时间')?.controlType, 'month_range')
+  assert.equal(byLabel('获奖时间'), undefined)
+  assert.equal(byLabel('学校名称')?.controlType, 'autocomplete')
+  assert.equal(byLabel('手机号码')?.controlType, 'readonly')
+  assert.equal(byLabel('简历附件')?.controlType, 'file')
+  assert.equal(byLabel('推荐方式')?.controlType, 'radio')
+  assert.deepEqual(output.initialGroups, [
+    { group: 'education', count: 1 }, { group: 'internships', count: 0 }, { group: 'projects', count: 0 },
+    { group: 'awards', count: 0 }, { group: 'portfolio', count: 0 },
+  ])
+  assert.equal(output.initialPlanManual.find((field: any) => output.results.some((result: any) => result.fieldId === field.fieldId)) !== undefined, true)
+  assert.equal(output.status, 'closed')
+  assert.equal(output.detectionReason, 'platform_feishu')
+  assert.deepEqual(output.summary, { filled: 74, failed: 0, manual: 16, skipped: 0 })
+  assert.deepEqual(output.results.filter((result: any) => result.status === 'failed'), [])
+  assert.deepEqual(output.results.filter((result: any) => result.status === 'filled' && !result.verified), [])
+  assert.deepEqual(output.finalGroups, [
+    { group: 'education', count: 3 }, { group: 'internships', count: 3 }, { group: 'projects', count: 3 },
+    { group: 'awards', count: 3 }, { group: 'portfolio', count: 3 },
+  ])
+  assert.equal(output.audit.addClicks, 14)
+  assert.equal(output.audit.deleteClicks, 0)
+  assert.equal(output.audit.uploads, 0)
+  assert.equal(output.audit.saves, 0)
+  assert.equal(output.audit.submits, 0)
+  assert.equal(output.audit.terms, 0)
+  assert.equal(output.popupCount, 0)
+
+  const rankingResults = output.results.filter((result: any) => result.label === '成绩排名')
+  assert.equal(rankingResults.every((result: any) => result.status === 'filled' && result.verified), true)
+  assert.equal(rankingResults[0].mappingTier, 'normalized')
+  const educationTypeResults = output.results.filter((result: any) => result.label === '学历类型')
+  assert.equal(educationTypeResults.every((result: any) => result.status === 'filled' && result.verified), true)
+  const manual = (label: string, reason: string) => output.results.some((result: any) => result.label === label && result.status === 'manual' && result.reason === reason)
+  assert.equal(manual('简历附件', 'user_only_control'), true)
+  assert.equal(manual('推荐方式', 'existing_value_preserved'), true)
+  assert.equal(manual('意向城市', 'existing_value_preserved'), true)
+  assert.equal(manual('手机号码', 'existing_value_preserved'), true)
+  assert.equal(manual('招聘信息来源（请选择你首次获知安克创新校招信息的平台）', 'user_application_answer_required'), true)
+
+  assert.equal(output.dom.preset.recommendation, '无')
+  assert.equal(output.dom.preset.city, '深圳')
+  assert.equal(output.dom.preset.mobile, 'TEST_MOBILE')
+  assert.equal(output.dom.name, profile.basic.fullName)
+  assert.equal(output.dom.email, profile.basic.email)
+  assert.equal(output.dom.gender, profile.basic.gender)
+  assert.equal(output.dom.education.length, 3)
+  for (const [index, education] of profile.education.entries()) {
+    assert.equal(output.dom.education[index].school, education.school)
+    assert.equal(output.dom.education[index].degree, education.level)
+    assert.equal(output.dom.education[index].major, education.major)
+    assert.deepEqual(output.dom.education[index].range, [education.start.slice(0, 7), education.end.slice(0, 7)])
+    assert.equal(output.dom.education[index].educationType, education.studyMode === '全日制统招' ? '统招全日制' : education.studyMode)
+  }
+  assert.equal(output.dom.education[0].ranking, '前 20%')
+  assert.equal(output.dom.education[1].ranking, '前 20%')
+  assert.equal(output.dom.education[2].ranking, '前 10%')
+  for (const [index, internship] of profile.internships.entries()) {
+    assert.equal(output.dom.internships[index].company, internship.organization)
+    assert.equal(output.dom.internships[index].title, internship.role)
+    assert.deepEqual(output.dom.internships[index].range, [internship.start.slice(0, 7), internship.end.slice(0, 7)])
+    assert.equal(output.dom.internships[index].description, internship.description)
+  }
+  for (const [index, project] of profile.projects.entries()) {
+    assert.equal(output.dom.projects[index].name, project.name)
+    assert.equal(output.dom.projects[index].role, project.role)
+    assert.deepEqual(output.dom.projects[index].range, [project.start.slice(0, 7), project.end.slice(0, 7)])
+    assert.equal(output.dom.projects[index].link, project.url)
+    assert.equal(output.dom.projects[index].description, project.description)
+  }
+  for (const [index, award] of profile.awards.entries()) {
+    assert.equal(output.dom.awards[index].name, award.name)
+    assert.equal(output.dom.awards[index].year, award.date.slice(0, 4))
+    assert.equal(output.dom.awards[index].description, award.description)
+  }
+  for (const [index, portfolio] of profile.portfolio.entries()) {
+    assert.equal(output.dom.portfolio[index].link, portfolio.url)
+  }
+})
+
+test('Feishu UD Formily fixture preserves existing values and still fills independent fields', { skip: skipBrowser }, async () => {
+  const backup = JSON.parse(await readFile(new URL('../../fixtures/full-profile.acceptance.backup.json', import.meta.url), 'utf8'))
+  const profile = backup.resumes[0].profile as Record<string, any>
+  const output = await withUdFixture(async page => {
+    await page.evaluate(() => {
+      const name = document.querySelector<HTMLInputElement>('#formily-item-name input')!
+      name.value = 'EXISTING_NAME'
+      const field = document.querySelector<HTMLElement>('#formily-item-gender')!
+      const selector = field.querySelector<HTMLElement>('.ud__select__selector')!
+      selector.querySelector('.ud__select__selector__placeholder')?.remove()
+      const item = document.createElement('div')
+      item.className = 'ud__select__selector__selectItem ud__textOverflow'
+      item.textContent = '男'
+      selector.querySelector('.ud__select__selector__content')!.prepend(item)
+      selector.classList.add('ud__select__selector-not-empty')
+    })
+    return page.evaluate(async profileValue => {
+      const win = window as unknown as Record<string, any>
+      const { RecruitmentRuntime } = win.feishuRuntimeBundle
+      const runtime = new RecruitmentRuntime(document.body, {
+        loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile: profileValue, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }),
+        selectResume: async () => {}, saveLog: async () => {},
+      })
+      await runtime.init()
+      const state = await runtime.startFill()
+      await runtime.destroy()
+      return {
+        status: state.status,
+        summary: state.summary,
+        nameResult: state.results.find((result: any) => result.label === '姓名'),
+        genderResult: state.results.find((result: any) => result.label === '性别'),
+        schoolResults: state.results.filter((result: any) => result.label === '学校名称'),
+        name: document.querySelector<HTMLInputElement>('#formily-item-name input')?.value,
+        gender: document.querySelector('#formily-item-gender .ud__select__selector__selectItem')?.textContent?.trim(),
+        failed: state.results.filter((result: any) => result.status === 'failed').map((result: any) => ({ label: result.label, reason: result.reason })),
+      }
+    }, profile)
+  })
+  assert.equal(output.status, 'closed')
+  assert.equal(output.nameResult.status, 'manual')
+  assert.equal(output.nameResult.reason, 'existing_value_preserved')
+  assert.equal(output.genderResult.status, 'manual')
+  assert.equal(output.genderResult.reason, 'existing_value_preserved')
+  assert.equal(output.name, 'EXISTING_NAME')
+  assert.equal(output.gender, '男')
+  assert.equal(output.schoolResults.length, 3)
+  assert.equal(output.schoolResults.every((result: any) => result.status === 'filled' && result.verified), true)
+  assert.deepEqual(output.failed, [])
+})
+
+test('Feishu UD Formily fixture reproduces validation error DOM for read-only audit', { skip: skipBrowser }, async () => {
+  const output = await withUdFixture(async page => {
+    const email = page.locator('#formily-item-email input')
+    await email.fill('invalid-email')
+    await email.blur()
+    await page.waitForTimeout(100)
+    await page.locator('#formily-item-name input').focus()
+    await page.locator('#formily-item-name input').blur()
+    const range = page.locator('#formily-item-start_end_time input.ud__native-input').first()
+    await range.fill('2019-09')
+    await range.blur()
+    await page.waitForTimeout(100)
+    return page.evaluate(() => {
+      const inspect = (id: string) => {
+        const item = document.querySelector(`#formily-item-${id}`)!
+        return {
+          hasErrorClass: item.classList.contains('ud-formily-item-error'),
+          messages: [...item.querySelectorAll('.ud-formily-item-error-help')].map(node => node.textContent?.trim()),
+          controls: [...item.querySelectorAll('[class*="error"]')].map(node => node.className),
+        }
+      }
+      return { email: inspect('email'), name: inspect('name'), range: inspect('start_end_time'), audit: (window as unknown as Record<string, any>).FeishuUdFixtureAudit }
+    })
+  })
+  assert.equal(output.email.hasErrorClass, true)
+  assert.deepEqual(output.email.messages, ['请输入正确的邮箱'])
+  assert.ok(output.email.controls.some((name: string) => name.includes('ud__input--error')))
+  assert.equal(output.name.hasErrorClass, true)
+  assert.deepEqual(output.name.messages, ['姓名为必填'])
+  assert.equal(output.range.hasErrorClass, true)
+  assert.deepEqual(output.range.messages, ['请填写完整时间'])
+  assert.ok(output.range.controls.some((name: string) => name.includes('throne-biz-date-range-picker-error')))
+  assert.equal(output.audit.uploads + output.audit.saves + output.audit.submits + output.audit.terms, 0)
+})
+
+test('Feishu UD detection waits for labelled leaf fields instead of accepting an outer shell', { skip: skipBrowser }, async () => {
+  const output = await withUdFixture(async page => page.evaluate(() => {
+    const adapter = (window as unknown as Record<string, any>).feishuAdapter
+    const before = adapter.detectFeishuPage(document)
+    document.querySelectorAll('.ud-formily-item-label-content').forEach(node => node.remove())
+    return { before, after: adapter.detectFeishuPage(document) }
+  }))
+  assert.equal(output.before, true)
+  assert.equal(output.after, false)
+})
+
+test('Feishu UD controls wait for animated portals before hit-testing', { skip: skipBrowser }, async () => {
+  const output = await withUdFixture(async page => page.evaluate(async () => {
+    const adapter = (window as unknown as Record<string, any>).feishuAdapter
+    const rangeBinding = adapter.resolveFeishuField(document.body, {
+      fieldKey: 'feishu:education:0:0:起止时间', sectionKey: 'education', recordIndex: 0, label: '起止时间', occurrence: 0,
+    })
+    const rangeOutcome = rangeBinding ? await adapter.fillFeishuField(rangeBinding, ['2019-09', '2023-06']) : null
+    const addOutcome = await adapter.addFeishuRecord(document.body, 'awards', 0)
+    const yearBinding = adapter.resolveFeishuField(document.body, {
+      fieldKey: 'feishu:awards:0:0:获奖时间', sectionKey: 'awards', recordIndex: 0, label: '获奖时间', occurrence: 0,
+    })
+    const yearOutcome = yearBinding ? await adapter.fillFeishuField(yearBinding, '2021') : null
+    return { rangeOutcome, addOutcome, yearOutcome }
+  }), '?portalDelay=350')
+  assert.equal(output.rangeOutcome?.status, 'filled')
+  assert.equal(output.rangeOutcome?.verified, true)
+  assert.equal(output.addOutcome.status, 'filled')
+  assert.equal(output.yearOutcome?.status, 'filled')
+  assert.equal(output.yearOutcome?.verified, true)
+})
+
+test('Feishu legacy ATSX fixture stays compatible after adding the UD Formily variant', { skip: skipBrowser }, async () => {
+  const profile = testProfile()
+  profile.basic.nationality = '中国'
+  profile.projects[0].end = ''
+  profile.awards[0].date = '2025-06-15'
+  const output = await withAtsxFixture(async page => page.evaluate(async profileValue => {
+    const win = window as unknown as Record<string, any>
+    const { RecruitmentRuntime } = win.feishuRuntimeBundle
+    const runtime = new RecruitmentRuntime(document.querySelector('form.atsx-form'), {
+      loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile: profileValue, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }),
+      selectResume: async () => {}, saveLog: async () => {},
+    })
+    await runtime.init()
+    const state = await runtime.startFill()
+    const final = runtime.capture()
+    await runtime.destroy()
+    return {
+      status: state.status,
+      summary: state.summary,
+      failed: state.results.filter((result: any) => result.status === 'failed').map((result: any) => ({ label: result.label, reason: result.reason })),
+      additions: state.results.filter((result: any) => result.reason === 'record_count_increased').length,
+      groups: final.repeatableGroups.map((group: any) => ({ key: group.canonicalGroup, count: group.recordCount })),
+      untilNow: document.querySelector('.resumeEditForm-project .atsx-date-picker-period-month-label-toToday')?.textContent?.trim(),
+      audit: win.FeishuFixtureAudit,
+      popups: [...document.querySelectorAll('.atsx-select-dropdown,.atsx-date-picker-dropdown,.ud__select__dropdown,.ud__dropdown,.ud__picker-dropdown')].filter(node => node.getBoundingClientRect().width > 0).length,
+    }
+  }, profile))
+  assert.equal(output.status, 'closed')
+  assert.equal(output.summary.failed, 0)
+  assert.deepEqual(output.failed, [])
+  assert.equal(output.additions, 7)
+  assert.deepEqual(output.groups, [
+    { key: 'education', count: 2 }, { key: 'work', count: 1 }, { key: 'internships', count: 1 },
+    { key: 'projects', count: 1 }, { key: 'portfolio', count: 1 }, { key: 'awards', count: 1 }, { key: 'languages', count: 1 },
+  ])
+  assert.equal(output.untilNow, '至今')
+  assert.equal(output.popups, 0)
+  assert.equal(output.audit.uploads + output.audit.saves + output.audit.submits, 0)
 })
