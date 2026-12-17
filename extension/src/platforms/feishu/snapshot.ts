@@ -3,6 +3,7 @@ import type { FieldSnapshot, PageSnapshot, RepeatableKey } from '@recruitment/co
 import type { ScanRoot } from '../../dom'
 import { safePageUrl } from '../../safety'
 import { captureFeishuPage, resolveFeishuField, type FeishuControlType, type FeishuFieldBinding, type FeishuFieldCapture, type FeishuSectionKey } from './capture'
+import { isFormilyFeishuFieldEditable } from './formilyCapture'
 import { readFeishuField } from './controls'
 
 export const feishuRepeatableGroups: Partial<Record<FeishuSectionKey, RepeatableKey>> = {
@@ -40,6 +41,7 @@ function contractType(type: FeishuControlType): FieldSnapshot['controlType'] {
 
 function isEditable(binding: FeishuFieldBinding | null, field: FeishuFieldCapture): boolean {
   if (!binding || ['file', 'readonly', 'unsupported'].includes(field.controlType)) return false
+  if (binding.variant === 'atsx-formily') return isFormilyFeishuFieldEditable(binding, field)
   if (field.controlType === 'text' || field.controlType === 'textarea') {
     const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input')
     if (input?.disabled || input?.readOnly) return false
@@ -110,6 +112,7 @@ export function feishuPageSnapshot(root: ScanRoot): PageSnapshot {
         currentValue: '', occupied: occupied(binding, field),
         options: field.options.map((label, index) => ({ id: `${field.fieldKey}_o${index}`, label, value: label })),
         editable: type !== 'file' && type !== 'readonly' && isEditable(binding, field),
+        semanticRole: field.semanticRole,
         framePath: [],
         sensitive: field.sensitive,
         adapterId: 'feishu',

@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Feishu ATSX UD Formily 脱敏申请表</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; color: #1f2329; background: #fff; overflow: hidden; }
+    .atsx-layout { height: 720px; overflow-y: auto; }
+    .resumeEditForm-wrapper { width: 980px; margin: 0 auto; padding: 24px; }
+    .applyFormModuleWrapper__fixture { display: grid; grid-template-columns: 150px 1fr; gap: 20px; border-top: 1px solid #eee; padding: 20px 0; }
+    .applyFormModuleWrapper-title { font-weight: 600; }
+    .ud-formily-item { margin: 10px 0; }
+    .ud-formily-item-label { margin-bottom: 6px; }
+    .ud-formily-item-asterisk { color: #f54a45; margin-left: 3px; }
+    .ud-formily-item-label-desc { color: #8f959e; font-size: 12px; margin-bottom: 4px; }
+    .ud-formily-item-error { color: #f54a45; }
+    .ud-formily-item-error-help { color: #f54a45; font-size: 12px; margin-top: 4px; }
+    .ud__input, .ud__select__selector, .ud__picker-inputWrapper, .throne-biz-date-range-picker-input .ud__input { border: 1px solid #ccc; border-radius: 4px; padding: 7px 8px; min-height: 32px; position: relative; }
+    .ud__native-input, textarea.ud__textarea { border: 0; outline: 0; width: 100%; min-height: 22px; font: inherit; background: transparent; }
+    textarea.ud__textarea { border: 1px solid #ccc; padding: 7px 8px; min-height: 72px; box-sizing: border-box; }
+    .ud__select { position: relative; }
+    .ud__select__selector { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ud__select__selector__content { flex: 1; min-height: 22px; }
+    .ud__select__selector__placeholder { color: #8f959e; }
+    .ud__select__selector__search { display: none; }
+    .ud__select__selector__clear, .ud__picker-inputWrapper-clear, .ud__input__clear-icon { cursor: pointer; opacity: 0; }
+    .ud__select__selector-not-empty .ud__select__selector__clear,
+    .ud__picker-inputWrapper-suffixIcon__showClear .ud__picker-inputWrapper-clear,
+    .throne-biz-date-range-picker-hasValue .ud__input__clear-icon { opacity: 1; }
+    .ud__select__dropdown, .ud__picker-dropdown, .throne-biz-date-range-picker-panel, .atsx-select-dropdown { position: fixed; z-index: 50; background: #fff; border: 1px solid #ccc; box-shadow: 0 6px 18px #0002; padding: 6px; max-height: 320px; overflow: auto; }
+    .ud-slide-up-appear, .ud-slide-up-enter { pointer-events: none; transform: translateY(8px); opacity: .7; }
+    .ud__select__list__item, .ud__picker__cell-interactive-area, .throne-biz-date-range-picker-cell { padding: 6px 10px; cursor: pointer; }
+    .ud__select__list__item-active { background: #f2f3f5; }
+    .ud__select__list__item-selected { color: #3370ff; }
+    .ud__picker-date-panel { width: 280px; }
+    .ud__picker-panel-header-inner { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .ud__picker-panel-header-btn { font-weight: 600; cursor: pointer; }
+    .ud__picker-panel-body-content { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .ud__picker__cell { text-align: center; }
+    .ud__picker__cell-interactive-area { display: block; border-radius: 4px; }
+    .ud__picker__cell-interactive-area:hover { background: #f2f3f5; }
+    .ud__picker__footer { border-top: 1px solid #eee; margin-top: 8px; padding-top: 8px; text-align: center; }
+    .ud__radio-group { display: flex; gap: 18px; }
+    .ud__radio__wrapper { cursor: pointer; }
+    .ud__radio__input, .ud__checkbox__input { pointer-events: none; }
+    .ud__radio__wrapper--checked { color: #3370ff; font-weight: 600; }
+    .ud__checkbox__wrapper { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+    .apply-form-array-card__fixture { border: 1px solid #e5e6eb; border-radius: 6px; padding: 12px; margin: 10px 0; }
+    .apply-form-array-card-operate__fixture { display: flex; justify-content: flex-end; gap: 10px; }
+    .apply-form-array-card-delete__fixture, .apply-form-array-card-add-float-right__fixture { cursor: pointer; }
+    .throne-biz-date-range-picker-wrapper { display: flex; align-items: center; gap: 8px; }
+    .throne-biz-date-range-picker-input { flex: 1; }
+    .throne-biz-date-range-picker-seperator { width: 10px; height: 1px; background: #666; }
+    .atsx-select-selection { border: 1px solid #ccc; padding: 7px 8px; min-height: 32px; border-radius: 4px; cursor: pointer; }
+    .atsx-select-search__field { border: 0; outline: 0; width: 80px; }
+    .phoneText { color: #646a73; padding: 7px 0; }
+    .resumeEdit-footer { position: fixed; left: 0; right: 0; bottom: 0; height: 150px; z-index: 1060; background: #fff; border-top: 1px solid #ddd; padding: 20px; display: flex; gap: 12px; align-items: center; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="saas-career zh pc">
+  <section class="atsx-layout">
+    <div class="resumeEditForm-wrapper">
+      <div class="resumeEditForm__fixture saasResumeEditForm__fixture resumeEditForm-mobileReadOnly">
+        <div class="ud-formily-layout">
+          <form id="formily-atsx-form" autocomplete="off"></form>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script>
+    const audit = window.FeishuFormilyAudit = { adds: 0, deletes: 0, uploads: 0, uploadButtons: 0, saves: 0, submits: 0, consents: 0 }
+    const params = new URLSearchParams(location.search)
+    const prefill = params.has('prefill')
+    const failDateRange = params.has('failDateRange')
+    const failYear = params.has('failYear')
+    const failAdd = params.has('failAdd')
+    const stuckSelect = params.has('stuckSelect')
+    const stuckDate = params.has('stuckDate')
+    const form = document.querySelector('#formily-atsx-form')
+    const clean = value => String(value || '').replace(/\s+/g, ' ').trim()
+    let openDropdown = null
+    let openDatePanel = null
+    let openYearDropdown = null
+    let openCityDropdown = null
+
+    function animatePopup(popup) {
+      popup.classList.add('ud-slide-up-appear', 'ud-slide-up-appear-prepare')
+      setTimeout(() => popup.classList.remove('ud-slide-up-appear', 'ud-slide-up-appear-prepare'), 260)
+    }
+
+    function closeSelectDropdown() {
+      if (stuckSelect) return
+      openDropdown?.remove()
+      openDropdown = null
+    }
+
+    function closeDatePanel() {
+      if (stuckDate) return
+      openDatePanel?.remove()
+      openDatePanel = null
+    }
+
+    function closeYearDropdown() {
+      openYearDropdown?.remove()
+      openYearDropdown = null
+    }
+
+    function closeCityDropdown() {
+      openCityDropdown?.remove()
+      openCityDropdown = null
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return
+      closeSelectDropdown(); closeDatePanel(); closeYearDropdown(); closeCityDropdown()
+    })
+    document.addEventListener('mousedown', event => {
+      if (!event.target.closest('.ud__select__dropdown,.throne-biz-date-range-picker-panel,.ud__picker-dropdown,.atsx-select-dropdown')) {
+        closeSelectDropdown(); closeDatePanel(); closeYearDropdown(); closeCityDropdown()
+      }
+    })
+
+    function labelMarkup(label, required, desc = '') {
+      return `<div class="ud-formily-item-label"><div class="ud-formily-item-label-content"><span><label>${label}</label>${required ? '<span class="ud-formily-item-asterisk">*</span>' : ''}</span></div></div>${desc ? `<div class="ud-formily-item-label-desc">${desc}</div>` : ''}`
+    }
+
+    function fieldItem(id, label, control, options = {}) {
+      const wrapper = document.createElement('div')
+      wrapper.className = 'ud-formily-item ud-formily-item-layout-vertical ud-formily-item-size-large'
+      if (options.fieldId) wrapper.dataset.formFieldId = options.fieldId
+      if (options.fieldName || options.fieldId) wrapper.dataset.formFieldName = options.fieldName || options.fieldId
+      if (options.fieldId) wrapper.dataset.formFieldI18nName = label
+      const idKey = options.idKey || options.fieldId
+      if (idKey) wrapper.id = `formily-item-${idKey}`
+      wrapper.innerHTML = `${labelMarkup(label, !!options.required, options.desc || '')}<div class="ud-formily-item-control"><div class="ud-formily-item-control-content"><div class="ud-formily-item-control-content-component">${control}</div></div></div>`
+      wrapper.dataset.label = label
+      return wrapper
+    }
+
+    function setItemError(item, message) {
+      item.classList.toggle('ud-formily-item-error', !!message)
+      item.querySelector('.ud-formily-item-error-help')?.remove()
+      if (message) {
+        const error = document.createElement('div')
+        error.className = 'ud-formily-item-error-help ud-formily-item-help'
+        error.textContent = message
+        item.querySelector('.ud-formily-item-control').appendChild(error)
+      }
+    }
+
+    function textField(label, fieldId, options = {}) {
+      const value = options.value ?? ''
+      const input = `<div class="ud__input ud__input--size-lg"><label class="ud__input-input-wrap"><div class="ud__input-input__placeholder__wrapper"><input class="ud__native-input" data-form-field-id="${fieldId}" data-form-field-name="${fieldId}" data-form-field-i18n-name="${label}" value="${value}" ${options.readOnly ? 'readonly' : ''}></div></label></div>`
+      const item = fieldItem(label, label, input, { fieldId, idKey: fieldId, required: options.required })
+      if (fieldId === 'email') {
+        const control = item.querySelector('input')
+        control.addEventListener('blur', () => {
+          const current = control.value.trim()
+          setItemError(item, current && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(current) ? '请输入正确的邮箱' : '')
+        })
+        control.addEventListener('input', () => setItemError(item, ''))
+      }
+      if (options.required) {
+        const control = item.querySelector('input')
+        control.addEventListener('blur', () => {
+          if (!control.value.trim() && control.value !== '') setItemError(item, `请填写${label}`)
+        })
+      }
+      return item
+    }
+
+    function textareaField(label, fieldId, options = {}) {
+      const value = options.value ?? ''
+      const control = `<textarea class="ud-scrollbar ud-typography-body-0 ud-textarea ud__textarea" data-form-field-id="${fieldId}" data-form-field-name="${fieldId}" data-form-field-i18n-name="${label}">${value}</textarea>`
+      return fieldItem(label, label, control, { fieldId, idKey: fieldId, required: options.required })
+    }
+
+    function readonlyMobileField(label) {
+      return fieldItem(label, label, '<div class="phoneText">+86 138****0000</div>', { fieldId: 'mobile', idKey: 'mobile', required: true })
+    }
+
+    function radioField(label, fieldId, choices, selected) {
+      const control = `<div class="ud__radio-group">${choices.map(choice => `<label class="ud__radio__wrapper ${choice === selected ? 'ud__radio__wrapper--checked' : ''}"><span class="ud__radio"><input class="ud__radio__input" type="radio" role="radio" name="${fieldId}" value="${choice}" ${choice === selected ? 'checked' : ''}></span><span class="ud__radio__label-content">${choice}</span></label>`).join('')}</div>`
+      const item = fieldItem(label, label, control, { fieldId, idKey: fieldId, required: true })
+      item.querySelectorAll('.ud__radio__wrapper').forEach(wrapper => wrapper.addEventListener('click', event => {
+        event.preventDefault()
+        item.querySelectorAll('.ud__radio__wrapper').forEach(node => {
+          node.classList.remove('ud__radio__wrapper--checked')
+          node.querySelector('input').checked = false
+        })
+        wrapper.classList.add('ud__radio__wrapper--checked')
+        wrapper.querySelector('input').checked = true
+      }))
+      return item
+    }
+
+    function strictSelectField(label, fieldId, choices, options = {}) {
+      const root = document.createElement('div')
+      root.className = 'ud__select'
+      root.innerHTML = `<div class="ud__select__selector"><div class="ud__select__selector__content"><div class="ud__select__selector__placeholder">请选择</div></div><div class="ud__select__selector__search"><input class="ud__select__selector__search__input ud__native-input" role="combobox" type="search" readonly value=""></div><div class="ud__select__selector__clear" hidden><span>×</span></div><div class="ud__select__selector__arrow"><span>▾</span></div></div>`
+      const item = fieldItem(label, label, '', { fieldId, idKey: fieldId, required: options.required })
+      item.querySelector('.ud-formily-item-control-content-component').appendChild(root)
+      const content = root.querySelector('.ud__select__selector__content')
+      const selector = root.querySelector('.ud__select__selector')
+      const clear = root.querySelector('.ud__select__selector__clear')
+      const setSelected = value => {
+        content.innerHTML = value ? `<div class="ud__select__selector__selectItem">${value}</div>` : '<div class="ud__select__selector__placeholder">请选择</div>'
+        selector.classList.toggle('ud__select__selector-not-empty', !!value)
+        clear.hidden = !value
+      }
+      if (options.value) setSelected(options.value)
+      clear.addEventListener('click', event => { event.stopPropagation(); setSelected('') })
+      root.querySelector('.ud__select__selector__content').addEventListener('click', event => {
+        event.stopPropagation()
+        closeSelectDropdown()
+        const popup = document.createElement('div')
+        popup.className = 'ud__select__dropdown ud__select__dropdown-placement-bottomLeft'
+        const rect = selector.getBoundingClientRect()
+        popup.style.left = `${rect.left}px`
+        popup.style.top = `${rect.bottom + 4}px`
+        popup.style.minWidth = `${Math.max(180, rect.width)}px`
+        popup.innerHTML = `<div class="ud__select__list"><div class="ud__select__list__menu">${choices.map((choice, index) => `<div class="ud__select__list__item ${index === 0 ? 'ud__select__list__item-active' : ''}" data-value="${choice}"><div class="ud__select__list__item__content">${choice}</div></div>`).join('')}</div></div>`
+        document.body.appendChild(popup)
+        openDropdown = popup
+        animatePopup(popup)
+        popup.querySelectorAll('.ud__select__list__item').forEach(option => option.addEventListener('click', event => {
+          event.stopPropagation()
+          setSelected(option.dataset.value || clean(option.textContent))
+          closeSelectDropdown()
+        }))
+      })
+      return item
+    }
+
+    const schoolSuggestions = ['南京大学', '复旦大学', '上海交通大学', '广州大学', '深圳大学', '清华大学', '北京大学']
+    function schoolField(label, fieldId, options = {}) {
+      const value = options.value ?? ''
+      const root = document.createElement('div')
+      root.className = 'ud__select'
+      root.innerHTML = `<div><div class="ud__input ud__input--size-lg"><label class="ud__input-input-wrap"><div class="ud__input-input__placeholder__wrapper"><input class="ud__native-input" data-form-field-id="${fieldId}" data-form-field-name="${fieldId}" data-form-field-i18n-name="${label}" value="${value}"></div></label></div></div>`
+      const item = fieldItem(label, label, '', { fieldId, idKey: fieldId, required: options.required })
+      item.querySelector('.ud-formily-item-control-content-component').appendChild(root)
+      const input = root.querySelector('input')
+      const showOptions = () => {
+        closeSelectDropdown()
+        const query = input.value.trim()
+        if (!query) return
+        const matches = schoolSuggestions.filter(name => name.includes(query))
+        if (!matches.length) return
+        const popup = document.createElement('div')
+        popup.className = 'ud__select__dropdown'
+        const rect = input.getBoundingClientRect()
+        popup.style.left = `${rect.left}px`
+        popup.style.top = `${rect.bottom + 4}px`
+        popup.innerHTML = `<div class="ud__select__list">${matches.map((name, index) => `<div class="ud__select__list__item ${index === 0 ? 'ud__select__list__item-active' : ''}" data-value="${name}"><div class="ud__select__list__item__content">${name}</div></div>`).join('')}</div>`
+        document.body.appendChild(popup)
+        openDropdown = popup
+        animatePopup(popup)
+        popup.querySelectorAll('.ud__select__list__item').forEach(option => option.addEventListener('mousedown', event => {
+          event.preventDefault(); event.stopPropagation()
+          input.value = option.dataset.value || clean(option.textContent)
+          closeSelectDropdown()
+        }))
+      }
+      input.addEventListener('input', showOptions)
+      input.addEventListener('focus', showOptions)
+      item.querySelectorAll('input').forEach(node => node.addEventListener('blur', () => closeSelectDropdown()))
+      return item
+    }
+
+    const openDatePanels = []
+    function dateRangeField(label, fieldId, options = {}) {
+      const wrapper = document.createElement('div')
+      wrapper.className = 'throne-biz-date-range-picker-wrapper'
+      wrapper.innerHTML = [0, 1].map(index => `<div class="throne-biz-date-range-picker-input"><div class="ud__input ud__input--size-lg"><label class="ud__input-input-wrap"><div class="ud__input-input__placeholder__wrapper"><input class="ud__native-input" value=""></div><span class="ud__input__clear-icon" data-index="${index}"><span>×</span></span></label></div></div>`).join('<div class="throne-biz-date-range-picker-rangeInput-seperator"><div class="throne-biz-date-range-picker-seperator"></div></div>')
+      const desc = options.desc || ''
+      const item = fieldItem(label, label, '', { fieldId, idKey: fieldId, required: options.required, desc })
+      item.querySelector('.ud-formily-item-control-content-component').appendChild(wrapper)
+      const inputs = [...wrapper.querySelectorAll('input')]
+      const wrappers = [...wrapper.querySelectorAll('.throne-biz-date-range-picker-input')]
+      if (options.value) options.value.forEach((value, index) => { inputs[index].value = value })
+      const syncState = () => wrappers.forEach((node, index) => node.classList.toggle('throne-biz-date-range-picker-hasValue', !!inputs[index].value))
+      syncState()
+      inputs.forEach(input => input.addEventListener('input', syncState))
+      wrapper.querySelectorAll('.ud__input__clear-icon').forEach(clear => clear.addEventListener('click', event => {
+        event.stopPropagation()
+        const index = Number(clear.dataset.index)
+        inputs[index].value = ''
+        syncState()
+      }))
+      function renderPanel(activeIndex) {
+        if (!openDatePanel || !document.body.contains(openDatePanel)) {
+          openDatePanel = document.createElement('div')
+          openDatePanel.className = 'throne-biz-date-range-picker-panel'
+          document.body.appendChild(openDatePanel)
+          openDatePanels.push(openDatePanel)
+          animatePopup(openDatePanel)
+        }
+        const rect = inputs[activeIndex].getBoundingClientRect()
+        openDatePanel.style.left = `${rect.left}px`
+        openDatePanel.style.top = `${rect.bottom + 4}px`
+        const state = openDatePanel._state || { mode: 'month', viewYear: 2026, rangeStart: 2020, activeIndex }
+        state.activeIndex = activeIndex
+        openDatePanel._state = state
+        openDatePanel.innerHTML = `<div class="ud__picker-date-panel"><div class="ud__picker-panel-header"><div class="ud__picker-panel-header-inner"><div class="ud__picker-panel-header-content"><span class="ud__picker-panel-header-btn">${state.mode === 'month' ? `${state.viewYear}年` : `${state.rangeStart}年`}</span><button type="button" class="ud__picker-panel-header-icon ud__picker-panel-header-collapse">‹</button></div><button type="button" class="ud__picker-panel-header-icon" data-nav="prev">‹</button><button type="button" class="ud__picker-panel-header-icon" data-nav="next">›</button></div></div><div class="ud__picker-panel-body"><div class="ud__picker-panel-body-content"></div></div></div>`
+        const body = openDatePanel.querySelector('.ud__picker-panel-body-content')
+        if (state.mode === 'month') {
+          body.innerHTML = Array.from({ length: 12 }, (_, index) => `<div class="ud__picker__cell ud__picker-month-panel-cell"><div class="ud__picker__cell-interactive-area">${String(index + 1).padStart(2, '0')}月</div></div>`).join('')
+          if (options.allowUntilNow && activeIndex === 1) {
+            openDatePanel.querySelector('.ud__picker-date-panel').insertAdjacentHTML('beforeend', '<div class="ud__picker__footer"><div class="throne-biz-date-range-picker-cell">至今</div></div>')
+          }
+        } else {
+          body.classList.add('ud__picker-year-panel')
+          body.innerHTML = Array.from({ length: 20 }, (_, index) => `<div class="ud__picker__cell ud__picker-year-panel-cell"><div class="ud__picker__cell-interactive-area">${state.rangeStart + index}</div></div>`).join('')
+        }
+        openDatePanel.querySelector('.ud__picker-panel-header-btn')?.addEventListener('click', () => {
+          state.mode = state.mode === 'month' ? 'year' : 'month'
+          renderPanel(activeIndex)
+        })
+        openDatePanel.querySelector('.ud__picker-panel-header-collapse')?.addEventListener('click', () => {
+          state.mode = 'month'
+          renderPanel(activeIndex)
+        })
+        openDatePanel.querySelector('[data-nav="prev"]')?.addEventListener('click', () => {
+          if (state.mode === 'month') state.viewYear--
+          else state.rangeStart -= 20
+          renderPanel(activeIndex)
+        })
+        openDatePanel.querySelector('[data-nav="next"]')?.addEventListener('click', () => {
+          if (state.mode === 'month') state.viewYear++
+          else state.rangeStart += 20
+          renderPanel(activeIndex)
+        })
+        if (state.mode === 'month') {
+          openDatePanel.querySelectorAll('.ud__picker__cell-interactive-area').forEach(cell => cell.addEventListener('click', () => {
+            if (failDateRange && activeIndex === 1) {
+              closeDatePanel()
+              return
+            }
+            inputs[activeIndex].value = `${state.viewYear}-${clean(cell.textContent).replace('月', '')}`
+            syncState()
+            closeDatePanel()
+          }))
+          const until = openDatePanel.querySelector('.throne-biz-date-range-picker-cell')
+          until?.addEventListener('click', () => { inputs[activeIndex].value = '至今'; syncState(); closeDatePanel() })
+        } else {
+          openDatePanel.querySelectorAll('.ud__picker__cell-interactive-area').forEach(cell => cell.addEventListener('click', () => {
+            state.viewYear = Number(clean(cell.textContent))
+            state.mode = 'month'
+            renderPanel(activeIndex)
+          }))
+        }
+      }
+      inputs.forEach((input, index) => input.addEventListener('click', () => {
+        if (openDatePanel) closeDatePanel()
+        if (openDatePanel && stuckDate) openDatePanel.remove()
+        openDatePanel = null
+        renderPanel(index)
+      }))
+      return item
+    }
+
+    function yearPickerField(label, fieldId, options = {}) {
+      const root = document.createElement('div')
+      root.className = 'ud__picker'
+      root.innerHTML = `<div class="ud__picker-dateInput ud__picker-inputWrapper"><div class="ud__picker-inputWrapper-inner"><input class="ud__picker-input ud__native-input" placeholder="YYYY" value=""><span class="ud__picker-inputWrapper-clear" hidden><span>×</span></span></div></div>`
+      const item = fieldItem(label, label, '', { fieldId, idKey: fieldId, required: options.required })
+      item.querySelector('.ud-formily-item-control-content-component').appendChild(root)
+      const input = root.querySelector('input')
+      const clear = root.querySelector('.ud__picker-inputWrapper-clear')
+      const sync = () => { clear.hidden = !input.value; root.querySelector('.ud__picker-inputWrapper').classList.toggle('ud__picker-inputWrapper-suffixIcon__showClear', !!input.value) }
+      input.addEventListener('input', sync)
+      clear.addEventListener('click', event => { event.stopPropagation(); input.value = ''; sync() })
+      input.addEventListener('click', event => {
+        event.stopPropagation()
+        closeYearDropdown()
+        let rangeStart = 2020
+        const popup = document.createElement('div')
+        popup.className = 'ud__picker ud__picker-dropdown ud__picker-placement-topLeft'
+        const rect = input.getBoundingClientRect()
+        popup.style.left = `${rect.left}px`
+        popup.style.top = `${Math.max(8, rect.top - 220)}px`
+        document.body.appendChild(popup)
+        openYearDropdown = popup
+        animatePopup(popup)
+        const render = () => {
+          popup.innerHTML = `<div class="ud__picker-date-panel"><div class="ud__picker-panel-header"><div class="ud__picker-panel-header-inner"><div class="ud__picker-panel-header-content"><span class="ud__picker-panel-header-btn">${rangeStart} - ${rangeStart + 19}年</span></div><button type="button" class="ud__picker-panel-header-icon" data-nav="prev">‹</button><button type="button" class="ud__picker-panel-header-icon" data-nav="next">›</button></div></div><div class="ud__picker-panel-body ud__picker-year-panel"><div class="ud__picker-panel-body-content">${Array.from({ length: 20 }, (_, index) => `<div class="ud__picker__cell ud__picker-year-panel-cell"><div class="ud__picker__cell-interactive-area">${rangeStart + index}</div></div>`).join('')}</div></div></div>`
+          popup.querySelector('[data-nav="prev"]')?.addEventListener('click', () => { rangeStart -= 20; render() })
+          popup.querySelector('[data-nav="next"]')?.addEventListener('click', () => { rangeStart += 20; render() })
+          popup.querySelectorAll('.ud__picker__cell-interactive-area').forEach(cell => cell.addEventListener('click', () => {
+            if (failYear) { closeYearDropdown(); return }
+            input.value = clean(cell.textContent)
+            sync()
+            closeYearDropdown()
+          }))
+        }
+        render()
+      })
+      return item
+    }
+
+    function fileField(label, fieldId, options = {}) {
+      const control = `<div class="ud__upload"><input type="file" class="ud__upload-input" data-cy="inputUpload" hidden><button type="button" class="atsx-btn uploadPlaceholder-selectFile">选择文件</button></div>`
+      const item = fieldItem(label, label, control, { fieldId, idKey: fieldId, required: options.required })
+      item.querySelector('input[type=file]').addEventListener('change', () => { audit.uploads++ })
+      item.querySelector('button').addEventListener('click', () => { audit.uploadButtons++ })
+      return item
+    }
+
+    function checkboxRow(label, className) {
+      return `<label class="ud__checkbox__wrapper ${className || ''}"><span class="ud__checkbox"><input type="checkbox" class="ud__checkbox__input" role="checkbox"></span><span class="ud__checkbox__label-content">${label}</span></label>`
+    }
+
+    function createModule(title, index) {
+      const module = document.createElement('div')
+      module.className = `applyFormModuleWrapper__fixture applyFormModuleWrapper__fixture-${index}`
+      module.dataset.sectionTitle = title
+      module.innerHTML = `<div class="applyFormModuleWrapper-left"><div class="applyFormModuleWrapper-title"><p class="applyFormModuleWrapper-text sofiaBold">${title}</p></div></div><div class="applyFormModuleWrapper-right"></div>`
+      form.appendChild(module)
+      return module
+    }
+
+    function schoolItem(index) { return schoolField('学校名称', 'school', { required: true, value: prefill && index === 0 ? '南京大学' : '' }) }
+    function degreeItem() { return strictSelectField('学历', 'degree', ['博士', 'MBA', '硕士', '本科', '大专', '高中', '专职', '初中', '小学', '其他'], { required: true }) }
+    function majorItem() { return textField('专业', 'field_of_study', { required: true, value: prefill ? 'TEST_EXISTING_MAJOR' : '' }) }
+    function periodItem(label, fieldId, options) { return dateRangeField(label, fieldId, options) }
+    function descItem(required = false) { return textareaField('描述', 'desc', { required }) }
+    function linkItem(label, fieldId) { return textField(label, fieldId) }
+    function nameItem(label, fieldId, required) { return textField(label, fieldId, { required }) }
+    function titleItem() { return textField('职位名称', 'title') }
+    function companyItem(required) { return textField('公司名称', 'company', { required }) }
+
+    function recordFields(sectionKey, index) {
+      if (sectionKey === 'education') return [schoolItem(index), degreeItem(), majorItem(), periodItem('起止时间', 'start_end_time', { required: true, desc: '无准确的毕业时间可填写预计毕业时间' })]
+      if (sectionKey === 'work') return [companyItem(false), titleItem(), periodItem('起止时间', 'start_end_time', { allowUntilNow: true }), descItem()]
+      if (sectionKey === 'internships') return [companyItem(true), titleItem(), periodItem('起止时间', 'start_end_time', { required: true, allowUntilNow: true }), descItem()]
+      if (sectionKey === 'projects') return [nameItem('项目名称', 'name', true), nameItem('项目角色', 'role', false), periodItem('起止时间', 'start_end_time', { allowUntilNow: true }), linkItem('项目链接', 'link'), descItem()]
+      if (sectionKey === 'portfolio') return [linkItem('作品链接', 'link'), fileField('作品附件', 'attachment'), descItem()]
+      if (sectionKey === 'awards') return [nameItem('获奖名称', 'name', true), yearPickerField('获奖时间', 'date'), descItem()]
+      if (sectionKey === 'languages') return [strictSelectField('语言', 'language', ['英语', '日语', '法语', '德语', '普通话', '粤语'], { required: true }), strictSelectField('精通程度', 'proficiency', ['入门', '日常会话', '商务会话', '无障碍沟通', '母语'], { required: true })]
+      if (sectionKey === 'social') return [strictSelectField('社交平台', 'sns_type', ['微信', 'QQ', '领英', 'Github', '微博', '个人网站'], { required: true }), linkItem('URL / ID', 'link')]
+      return []
+    }
+
+    function makeCard(sectionKey, index) {
+      const card = document.createElement('div')
+      card.className = 'apply-form-array-card__fixture'
+      card.dataset.recordIndex = String(index)
+      const content = document.createElement('div')
+      content.className = 'apply-form-array-card-content__fixture'
+      recordFields(sectionKey, index).forEach(field => content.appendChild(field))
+      const operate = document.createElement('div')
+      operate.className = 'apply-form-array-card-operate__fixture'
+      const remove = document.createElement('button')
+      remove.type = 'button'; remove.className = 'apply-form-array-card-delete__fixture'; remove.setAttribute('aria-label', '删除'); remove.textContent = '×'
+      remove.addEventListener('click', () => { audit.deletes++; card.remove() })
+      operate.appendChild(remove)
+      card.append(content, operate)
+      return card
+    }
+
+    function repeatableModule(title, sectionKey, containerId, options = {}) {
+      const module = createModule(title, options.index)
+      const right = module.querySelector('.applyFormModuleWrapper-right')
+      if (sectionKey === 'work') {
+        const gate = document.createElement('label')
+        gate.className = 'ud__checkbox__wrapper applyFormModuleWrapper-no-experience'
+        gate.innerHTML = '<span class="ud__checkbox"><input type="checkbox" class="ud__checkbox__input" role="checkbox" checked></span><span class="ud__checkbox__label-content">没有工作经历</span>'
+        right.appendChild(gate)
+        const list = document.createElement('div'); list.className = 'apply-form-array-card-list'; list.id = `formily-item-${containerId}`; list.className = 'ud-formily-item'; list.hidden = true; right.appendChild(list)
+        const addHolder = document.createElement('div'); addHolder.className = 'ud-formily-item add-holder'; addHolder.hidden = true; right.appendChild(addHolder)
+        const addButton = document.createElement('button'); addButton.type = 'button'; addButton.className = 'ud__button apply-form-array-card-add-float-right__fixture'; addButton.textContent = '添加'
+        addHolder.appendChild(addButton)
+        const addCard = () => {
+          if (failAdd) return
+          list.appendChild(makeCard('work', list.children.length))
+          audit.adds++
+        }
+        addButton.addEventListener('click', addCard)
+        gate.querySelector('input').addEventListener('change', event => {
+          const checked = event.target.checked
+          list.hidden = checked
+          addHolder.hidden = checked
+          if (!checked && list.children.length === 0) list.appendChild(makeCard('work', 0))
+          if (checked) list.innerHTML = ''
+        })
+        if (prefill) {
+          gate.querySelector('input').checked = false
+          list.hidden = false; addHolder.hidden = false
+          list.appendChild(makeCard('work', 0))
+        }
+        return module
+      }
+      const list = document.createElement('div')
+      list.className = 'ud-formily-item'
+      list.id = `formily-item-${containerId}`
+      if (options.customId) list.id = `formily-item-${options.customId}`
+      right.appendChild(list)
+      const addButton = document.createElement('button')
+      addButton.type = 'button'; addButton.className = 'ud__button apply-form-array-card-add-float-right__fixture'; addButton.textContent = '添加'
+      const addHolder = fieldItem('', '', '', {})
+      addHolder.innerHTML = '<div class="ud-formily-item-control"><div class="ud-formily-item-control-content"><div class="ud-formily-item-control-content-component"></div></div></div>'
+      addHolder.querySelector('.ud-formily-item-control-content-component').appendChild(addButton)
+      right.appendChild(addHolder)
+      const cards = []
+      addButton.addEventListener('click', () => {
+        if (failAdd) return
+        const card = makeCard(sectionKey, cards.length)
+        cards.push(card)
+        list.appendChild(card)
+        audit.adds++
+        if (sectionKey === 'self_evaluation') addHolder.hidden = true
+      })
+      if (sectionKey === 'education') {
+        const card = makeCard('education', 0)
+        cards.push(card); list.appendChild(card)
+      }
+      if (sectionKey === 'self_evaluation') {
+        list.hidden = true
+      }
+      return module
+    }
+
+    // 申请信息
+    const application = createModule('申请信息', 0)
+    const appRight = application.querySelector('.applyFormModuleWrapper-right')
+    appRight.append(radioField('推荐方式', 'code_type', ['无', '内推', '大使推荐'], '无'))
+    const cityItem = fieldItem('意向城市', '意向城市', '', { fieldId: 'application_preferred_city_list', idKey: 'application_preferred_city_list', required: true })
+    cityItem.querySelector('.ud-formily-item-control-content-component').innerHTML = '<div class="preferCity-select-des">最多可选 3 个城市</div><div class="atsx-select atsx-select-enabled"><div class="atsx-select-selection atsx-select-selection--multiple" role="combobox" aria-haspopup="true" aria-expanded="false" data-form-field-id="application_preferred_city_list"><div class="atsx-select-selection__rendered" data-cy="contentRender"><div class="atsx-select-selection__placeholder" style="display:block">请选择意向城市</div><ul><li class="atsx-select-search atsx-select-search--inline"><div class="atsx-select-search__field__wrap"><input autocomplete="off" class="atsx-select-search__field" value=""></div></li></ul></div></div></div>'
+    const citySelect = cityItem.querySelector('.atsx-select')
+    const cityTrigger = cityItem.querySelector('.atsx-select-selection')
+    const cityRendered = cityItem.querySelector('.atsx-select-selection__rendered')
+    const cityPlaceholder = cityItem.querySelector('.atsx-select-selection__placeholder')
+    cityTrigger.addEventListener('click', () => {
+      closeCityDropdown()
+      const popup = document.createElement('div')
+      popup.className = 'atsx-select-dropdown'
+      const rect = cityTrigger.getBoundingClientRect()
+      popup.style.left = `${rect.left}px`; popup.style.top = `${rect.bottom + 4}px`
+      popup.innerHTML = '<ul role="listbox" class="atsx-select-dropdown-menu">' + ['广州', '深圳'].map((city, index) => `<li role="option" class="atsx-select-dropdown-menu-item" data-cy="${index + 1}">${city}</li>`).join('') + '</ul>'
+      document.body.appendChild(popup); openCityDropdown = popup
+      popup.querySelectorAll('[role=option]').forEach(option => option.addEventListener('click', () => {
+        cityPlaceholder.style.display = 'none'
+        cityRendered.insertAdjacentHTML('beforeend', `<li class="atsx-select-selection__choice"><span class="atsx-select-selection__choice__content">${clean(option.textContent)}</span></li>`)
+        closeCityDropdown()
+      }))
+    })
+    appRight.append(cityItem)
+
+    // 简历
+    const upload = createModule('简历', 1)
+    upload.querySelector('.applyFormModuleWrapper-right').appendChild(fileField('简历附件', 'attachment_resume'))
+
+    // 基本信息
+    const basic = createModule('基本信息', 2)
+    const basicRight = basic.querySelector('.applyFormModuleWrapper-right')
+    basicRight.append(
+      textField('姓名', 'name', { required: true, value: prefill ? 'TEST_EXISTING_NAME' : '' }),
+      readonlyMobileField('手机号码'),
+      textField('邮箱', 'email', { required: true, value: prefill ? 'existing@example.invalid' : '' }),
+    )
+
+    // 可重复模块
+    const sections = [
+      ['教育经历', 'education', 'education_list'], ['工作经历', 'work', 'career_list'], ['实习经历', 'internships', 'internship_list'],
+      ['项目经历', 'projects', 'project_list'], ['作品', 'portfolio', 'works_list'], ['获奖', 'awards', 'award_list'],
+      ['语言能力', 'languages', 'language_list'], ['自我评价', 'self_evaluation', '7125663822865516831'], ['社交账号', 'social', 'sns_list'],
+    ]
+    sections.forEach(([title, key, id], offset) => repeatableModule(title, key, id, { index: offset + 3, customId: key === 'self_evaluation' ? id : undefined }))
+    // 自我评价没有可重复数组；展开后放入一个 textarea 卡片
+    const selfModule = [...form.querySelectorAll('.applyFormModuleWrapper__fixture')].find(node => node.dataset.sectionTitle === '自我评价')
+    const selfList = selfModule.querySelector('.ud-formily-item')
+    selfList.innerHTML = ''
+    const selfAdd = document.createElement('button')
+    selfAdd.type = 'button'; selfAdd.className = 'ud__button apply-form-array-card-add-float-right__fixture'; selfAdd.textContent = '添加'
+    selfModule.querySelector('.applyFormModuleWrapper-right').innerHTML = ''
+    selfModule.querySelector('.applyFormModuleWrapper-right').appendChild(selfAdd)
+    selfAdd.addEventListener('click', () => {
+      if (failAdd) return
+      const card = document.createElement('div')
+      card.className = 'apply-form-array-card__fixture'
+      card.appendChild(textareaField('自我评价', '7125663822865828127'))
+      const list = document.createElement('div'); list.className = 'apply-form-array-card-list'; list.appendChild(card)
+      selfModule.querySelector('.applyFormModuleWrapper-right').replaceChildren(list)
+      audit.adds++
+    })
+
+    // Footer: 隐私条款与最终提交仅用于安全审计，适配器不得点击
+    const footer = document.createElement('div')
+    footer.className = 'atsx-affix resumeEdit-footer'
+    footer.innerHTML = checkboxRow('我已阅读并同意隐私政策', 'resumeEdit-privacyArea-formItem') + '<button type="button" class="save-draft">保存</button><button type="button" class="submit-resume">提交简历</button>'
+    document.body.appendChild(footer)
+    footer.querySelector('input[type=checkbox]').addEventListener('change', () => { audit.consents++ })
+    footer.querySelector('.save-draft').addEventListener('click', () => { audit.saves++ })
+    footer.querySelector('.submit-resume').addEventListener('click', () => { audit.submits++ })
+
+    window.FeishuFormilyReady = true
+  </script>
+</body>
+</html>

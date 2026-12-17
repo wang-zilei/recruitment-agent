@@ -7,6 +7,8 @@ import {
   type FeishuFieldBinding,
   type FeishuSectionKey,
 } from './capture'
+import { detectFormilyFeishuPage } from './formilyCapture'
+import { addFormilyRecord, fillFormilyField, formilyValueMatches, readFormilyField } from './formilyControls'
 
 export type FeishuActionResult = {
   status: 'filled' | 'failed' | 'blocked'
@@ -768,6 +770,7 @@ export async function fillFeishuYear(binding: FeishuFieldBinding, value: string)
 }
 
 export function readFeishuField(binding: FeishuFieldBinding): string {
+  if (binding.variant === 'atsx-formily') return readFormilyField(binding)
   const { field, item, element } = binding
   if (field.controlType === 'text' || field.controlType === 'textarea' || field.controlType === 'month' || field.controlType === 'year' || field.controlType === 'date') {
     const input = item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input')
@@ -791,6 +794,7 @@ export function readFeishuField(binding: FeishuFieldBinding): string {
 }
 
 export function feishuValueMatches(binding: FeishuFieldBinding, value: FieldValue): boolean {
+  if (binding.variant === 'atsx-formily') return formilyValueMatches(binding, value)
   const actual = readFeishuField(binding)
   if (Array.isArray(value)) return normalize(actual) === normalize(value.join(' / '))
   if (typeof value === 'boolean') return actual === String(value)
@@ -806,6 +810,7 @@ export async function addFeishuRecord(
   sectionKeyValue: FeishuSectionKey,
   beforeCount: number,
 ): Promise<FeishuActionResult> {
+  if (detectFormilyFeishuPage(root)) return addFormilyRecord(root, sectionKeyValue, beforeCount)
   const button = resolveFeishuAddButton(root, sectionKeyValue)
   if (!button) return { status: 'failed', reason: 'add_button_not_found', verified: false }
   try {
@@ -824,6 +829,7 @@ export async function addFeishuRecord(
 }
 
 export async function fillFeishuField(binding: FeishuFieldBinding, value: FieldValue): Promise<FeishuActionResult> {
+  if (binding.variant === 'atsx-formily') return fillFormilyField(binding, value)
   if (Array.isArray(value)) return setFeishuMonthRange(binding, value)
   if (typeof value === 'boolean') return chooseFeishuCheckbox(binding, value)
   switch (binding.field.controlType) {

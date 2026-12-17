@@ -1,5 +1,14 @@
 /** Identify Feishu ATSX application forms and capture field metadata without exporting values. */
+import type { FieldSnapshot } from '@recruitment/contracts'
 import type { ScanRoot } from '../../dom'
+import {
+  captureFormilyFeishuPage,
+  detectFormilyFeishuPage,
+  resolveFormilyFeishuAddButton,
+  resolveFormilyFeishuField,
+} from './formilyCapture'
+
+export type FeishuDomVariant = 'atsx-legacy' | 'atsx-formily'
 
 export const FEISHU_SECTION_LABELS = {
   application: '申请信息',
@@ -45,6 +54,11 @@ export type FeishuFieldCapture = {
   options: string[]
   sensitive: boolean
   dataCy: string
+  variant?: FeishuDomVariant
+  dataField?: string
+  multiple?: boolean
+  expandable?: boolean
+  semanticRole?: FieldSnapshot['semanticRole']
 }
 
 export type FeishuSectionCapture = {
@@ -56,6 +70,7 @@ export type FeishuSectionCapture = {
 
 export type FeishuPageCapture = {
   platform: 'feishu'
+  variant?: FeishuDomVariant
   sectionCount: number
   fieldCount: number
   sections: FeishuSectionCapture[]
@@ -74,6 +89,7 @@ export type FeishuFieldBinding = {
   field: FeishuFieldCapture
   item: HTMLElement
   element: HTMLElement
+  variant?: FeishuDomVariant
 }
 
 type ScannedSection = {
@@ -116,6 +132,7 @@ function formRoot(root: ScanRoot): HTMLFormElement | null {
 
 /** Feishu recognition requires the ATSX form, Feishu career shell and section/field structure together. */
 export function detectFeishuPage(root: ScanRoot): boolean {
+  if (detectFormilyFeishuPage(root)) return true
   const form = formRoot(root)
   if (!form) return false
   const document = form.ownerDocument
@@ -245,6 +262,7 @@ function collectFields(section: ScannedSection): FeishuFieldCapture[] {
         options: controlType === 'radio' ? radioOptions(item) : controlType === 'checkbox' ? ['true', 'false'] : [],
         sensitive: sensitivePattern.test(label),
         dataCy: item.getAttribute('data-cy') || mainControl?.getAttribute('data-cy') || '',
+        variant: 'atsx-legacy',
       })
     }
   }
@@ -265,6 +283,7 @@ function collectFields(section: ScannedSection): FeishuFieldCapture[] {
         options: ['true', 'false'],
         sensitive: false,
         dataCy: '',
+        variant: 'atsx-legacy',
       })
     }
   }
@@ -273,6 +292,7 @@ function collectFields(section: ScannedSection): FeishuFieldCapture[] {
 
 /** Capture only structural metadata; live values are read during execution/readback. */
 export function captureFeishuPage(root: ScanRoot): FeishuPageCapture {
+  if (detectFormilyFeishuPage(root)) return captureFormilyFeishuPage(root)
   const sections: FeishuSectionCapture[] = []
   const fields: FeishuFieldCapture[] = []
   for (const section of scanSections(root)) {
@@ -286,7 +306,7 @@ export function captureFeishuPage(root: ScanRoot): FeishuPageCapture {
     if (repeatableKeys.has(section.key) && section.records.length === 0 && sectionFields.length === 0) continue
     fields.push(...sectionFields)
   }
-  return { platform: 'feishu', sectionCount: sections.length, fieldCount: fields.length, sections, fields }
+  return { platform: 'feishu', variant: 'atsx-legacy', sectionCount: sections.length, fieldCount: fields.length, sections, fields }
 }
 
 function itemForField(record: HTMLElement, field: FeishuFieldCapture): HTMLElement | null {
@@ -296,13 +316,14 @@ function itemForField(record: HTMLElement, field: FeishuFieldCapture): HTMLEleme
 
 /** Resolve a fresh DOM binding after React/Alibaba-style ATSX rerenders. */
 export function resolveFeishuField(root: ScanRoot, locator: FeishuFieldLocator): FeishuFieldBinding | null {
+  if (detectFormilyFeishuPage(root)) return resolveFormilyFeishuField(root, locator)
   const section = scanSections(root).find(item => item.key === locator.sectionKey)
   if (!section) return null
   const field = collectFields(section).find(item => item.fieldKey === locator.fieldKey)
   if (!field) return null
   if (field.label === '没有工作经历') {
     const checkbox = section.section.querySelector<HTMLElement>('.noExperience-container input[type="checkbox"]')
-    return checkbox ? { field, item: checkbox.closest<HTMLElement>('.noExperience-container') || checkbox, element: checkbox } : null
+    return checkbox ? { field, item: checkbox.closest<HTMLElement>('.noExperience-container') || checkbox, element: checkbox, variant: 'atsx-legacy' } : null
   }
   const record = section.records[locator.recordIndex]
   if (!record) return null
@@ -315,10 +336,11 @@ export function resolveFeishuField(root: ScanRoot, locator: FeishuFieldLocator):
     item.querySelector<HTMLElement>('input,textarea') ||
     item.querySelector<HTMLElement>('.atsx-form-item-children')
   )
-  return element ? { field, item, element } : null
+  return element ? { field, item, element, variant: 'atsx-legacy' } : null
 }
 
 /** Resolve the add control by section; empty sections use the section button, populated sections use the last row. */
 export function resolveFeishuAddButton(root: ScanRoot, sectionKeyValue: FeishuSectionKey): HTMLElement | null {
+  if (detectFormilyFeishuPage(root)) return resolveFormilyFeishuAddButton(root, sectionKeyValue)
   return scanSections(root).find(section => section.key === sectionKeyValue)?.addButton || null
 }
