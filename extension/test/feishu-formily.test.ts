@@ -178,7 +178,7 @@ test('飞书 UD Formily Fixture 完成多记录填写、至今、回读与安全
         status: state.status,
         detection: state.detection.reason,
         summary: state.summary,
-        results: state.results.map((item: any) => ({ fieldId: item.fieldId, label: item.label, status: item.status, reason: item.reason, verified: item.verified })),
+        results: state.results.map((item: any) => ({ fieldId: item.fieldId, label: item.label, status: item.status, reason: item.reason, verified: item.verified, mappingTier: item.mappingTier })),
       }
       const values = {
         name: inputValue(moduleOf('基本信息') as Element, 'name'),
@@ -211,8 +211,8 @@ test('飞书 UD Formily Fixture 完成多记录填写、至今、回读与安全
 
     assert.equal(output.summary.status, 'closed')
     assert.equal(output.summary.detection, 'platform_feishu')
-    assert.equal(output.summary.summary.failed, 3)
-    assert.equal(output.summary.results.filter((item: any) => item.status === 'failed').every((item: any) => item.label === '精通程度' && /option_not_found/.test(item.reason)), true)
+    assert.equal(output.summary.summary.failed, 0)
+    assert.equal(output.summary.results.some((item: any) => item.status === 'failed'), false)
     assert.equal(output.values.name, profile.basic.fullName)
     assert.equal(output.values.email, profile.basic.email)
     assert.equal(output.values.educationCount, 3)
@@ -237,6 +237,8 @@ test('飞书 UD Formily Fixture 完成多记录填写、至今、回读与安全
     assert.deepEqual(output.values.award.map((item: any) => item.desc), profile.awards.map((item: any) => item.description))
     assert.equal(output.values.languageCount, 3)
     assert.deepEqual(output.values.language.map((item: any) => item.name), profile.languages.map((item: any) => item.name))
+    assert.deepEqual(output.values.language.map((item: any) => item.proficiency), ['商务会话', '日常会话', '入门'])
+    assert.equal(output.summary.results.filter((item: any) => item.label === '精通程度').every((item: any) => item.status === 'filled' && item.verified && item.mappingTier === 'normalized'), true)
     assert.equal(output.values.selfEvaluationCount, 1)
     assert.equal(output.values.selfEvaluation, profile.selfEvaluation)
     assert.equal(output.values.visiblePopups, 0)
@@ -252,7 +254,7 @@ test('飞书 UD Formily Fixture 完成多记录填写、至今、回读与安全
     const unfilled = audit.rows.filter((row: any) => row.required && !row.value && !row.disabled)
     assert.equal(audit.rows.some((row: any) => row.error), false)
     assert.equal(unfilled.some((row: any) => row.label === '意向城市'), true)
-    assert.deepEqual(unfilled.filter((row: any) => row.label === '精通程度').map((row: any) => row.recordIndex), [0, 1, 2])
+    assert.equal(unfilled.some((row: any) => row.label === '精通程度'), false)
   })
 })
 
@@ -281,7 +283,7 @@ test('飞书 UD Formily 控件失败保持字段作用域，日期失败可回�
       const binding = api.resolveFeishuField(document, {
         fieldKey: 'feishu:languages:0:0:精通程度', sectionKey: 'languages', recordIndex: 0, label: '精通程度', occurrence: 0,
       })
-      const outcome = await api.fillFeishuField(binding, '熟练')
+      const outcome = await api.fillFeishuField(binding, '不存在的档位')
       const popups = [...document.querySelectorAll('.ud__select__dropdown')].filter(node => node.isConnected && getComputedStyle(node).display !== 'none').length
       return { added, outcome, popups, label: (document.querySelector('.applyFormModuleWrapper__fixture-8 .ud__select__selector__selectItem')?.textContent || '').trim() }
     })
@@ -289,6 +291,7 @@ test('飞书 UD Formily 控件失败保持字段作用域，日期失败可回�
     assert.equal(output.outcome.status, 'failed')
     assert.match(output.outcome.reason, /option_not_found/)
     assert.equal(output.popups, 0)
+    assert.equal(output.label, '')
   })
 
   await withFixture('?failAdd=1', async page => {

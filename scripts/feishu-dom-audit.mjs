@@ -15,7 +15,7 @@ export function auditFeishuDom() {
   const labelText = element => {
     if (!element) return ''
     const clone = element.cloneNode(true)
-    clone.querySelectorAll('.ud-formily-item-asterisk, .ud-formily-item-tooltip, [role="img"]').forEach(node => node.remove())
+    clone.querySelectorAll('.ud-formily-item-asterisk, .ud-formily-item-tooltip, [role="img"], [class*="desc"]').forEach(node => node.remove())
     return clean(clone.textContent).replace(/[*＊：:]\s*$/, '').trim()
   }
   const present = value => clean(value) ? 'present' : ''

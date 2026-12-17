@@ -120,14 +120,29 @@ async function clickElement(element: HTMLElement, context = 'control'): Promise<
     return { hit: view.document.elementFromPoint(point.x, point.y), point }
   }
   let { hit, point } = sample()
-  if (hit && hit !== target && !target.contains(hit) && !hit.contains(target) && !sharesDateSurface(target, hit)) {
+  const obstructed = (candidate: Element | null): candidate is Element => !!candidate
+    && candidate !== target
+    && !target.contains(candidate)
+    && !candidate.contains(target)
+    && !sharesDateSurface(target, candidate)
+  if (obstructed(hit)) {
+    const settleDeadline = Date.now() + 650
+    while (Date.now() < settleDeadline) {
+      await sleep(target, 45)
+      const settled = sample()
+      hit = settled.hit
+      point = settled.point
+      if (!obstructed(hit)) break
+    }
+  }
+  if (obstructed(hit)) {
     target.scrollIntoView?.({ block: 'center', inline: 'nearest' })
     await sleep(target, 80)
     const retried = sample()
     hit = retried.hit
     point = retried.point
   }
-  if (hit && hit !== target && !target.contains(hit) && !hit.contains(target) && !sharesDateSurface(target, hit)) {
+  if (obstructed(hit)) {
     throw new Error(`control_obstructed:${hit.tagName.toLowerCase()}:${context}`)
   }
   target.focus({ preventScroll: true })

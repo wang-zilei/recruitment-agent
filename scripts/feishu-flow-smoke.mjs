@@ -209,7 +209,9 @@ console.log('Feishu online session regression passed: server session closed afte
 
 await page.goto(`${fixtureUrl}?showErrors=1`)
 await page.waitForFunction(() => window.FeishuFixtureReady === true, undefined, { timeout: 10000 })
-const audit = await page.evaluate(auditFeishuDom)
+const auditResult = await page.evaluate(auditFeishuDom)
+const audit = auditResult.rows
+assert.equal(auditResult.mode, 'feishu-legacy')
 assert.ok(Array.isArray(audit) && audit.length > 10)
 assert.ok(audit.every(row => row.value === '' || row.value === 'present'))
 assert.deepEqual(audit.find(row => row.label === '附件简历'), {

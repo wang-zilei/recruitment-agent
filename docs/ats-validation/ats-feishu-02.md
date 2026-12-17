@@ -1,6 +1,6 @@
 # 飞书招聘租户验收记录：惠州市德赛西威汽车电子股份有限公司
 
-**结论：真实页字段级验收通过，状态为“待合入 main”。**
+**结论：真实页字段级验收通过，状态为“已合入 main（统一版本 0.2.47）”。**
 
 | 项目 | 结果 |
 | --- | --- |
@@ -308,6 +308,10 @@ node scripts/auto-verify.mjs https://yesv-desaysv.jobs.feishu.cn/campus \
 3. 要求待遇（年）没有 Web 已确认事实，保持人工；不同岗位出现薪资区间、数字格式或联动字段时需要另行取证。
 4. 本租户没有出现完整 `YYYY-MM-DD` 日面板；当前只验证了观察到的年月面板、年份面板和年月范围面板。
 5. 其他租户可能的自定义多选、级联、记录级保存、动态门控和租户选项字典仍需逐个取证，不能复用本次结论。
-6. 按任务要求未修改 `Guidance/status.md`、`PROJECT_STATUS.md` 和 `docs/verification-results.md`；合入 main 时由主分支流程同步 Guidance 与版本状态。
+6. 原始分支验收未修改 `Guidance/status.md`、`PROJECT_STATUS.md` 和 `docs/verification-results.md`；合入 main 时已由主分支流程同步 Guidance 与版本状态。
 
-**当前状态：待合入 main。**
+**当前状态：已合入 main（统一版本 0.2.47）。**
+
+## 7. 合入 0.2.47 的统一说明
+
+德赛西威的 ATSX legacy 实现已与小鹏、安克的 UD Formily 实现合并到同一 `extension/src/platforms/feishu/` 适配器；选项别名、城市树、服务端 Session `closed` 回读由所有飞书 DOM 变体共享。原始 0.2.46 真实页验收数字保持不变，合并后的回归与构建结果见本轮交付记录。

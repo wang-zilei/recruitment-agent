@@ -20,6 +20,7 @@ export const FEISHU_SECTION_LABELS = {
   projects: '项目经历',
   portfolio: '作品',
   awards: '获奖',
+  entrepreneurship: '创业类经历',
   languages: '语言能力',
   self_evaluation: '自我评价',
   social: '社交账号',
@@ -103,7 +104,7 @@ type ScannedSection = {
 const titleToKey = new Map<string, FeishuSectionKey>(
   Object.entries(FEISHU_SECTION_LABELS).map(([key, label]) => [label, key as FeishuSectionKey]),
 )
-const repeatableKeys = new Set<FeishuSectionKey>(['education', 'work', 'internships', 'projects', 'portfolio', 'awards', 'languages'])
+const repeatableKeys = new Set<FeishuSectionKey>(['education', 'work', 'internships', 'projects', 'portfolio', 'awards', 'entrepreneurship', 'languages'])
 const sensitivePattern = /姓名|手机|电话|邮箱|国籍|地区|证件|出生|性别|地址|微信|民族|籍贯|所在地|待遇|婚|emergency|email|phone|name|national/i
 
 function clean(value: string | null | undefined): string {

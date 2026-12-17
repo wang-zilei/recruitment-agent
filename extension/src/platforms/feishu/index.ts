@@ -33,3 +33,4 @@ export {
   type FeishuActionResult,
 } from './controls'
 export { feishuOptionCandidates, isFeishuCityField, normalizeFeishuCityName, sameFeishuOptionDisplay } from './options'
+export { classifyFormilyFeishuControl, detectFormilyFeishuPage } from './formilyCapture'

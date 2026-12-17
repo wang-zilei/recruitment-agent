@@ -10,8 +10,10 @@ import type {
   FeishuSectionKey,
 } from './capture'
 
-const repeatableKeys = new Set<FeishuSectionKey>(['education', 'work', 'internships', 'projects', 'portfolio', 'awards', 'languages'])
-const sensitivePattern = /姓名|手机|电话|邮箱|国籍|地区|证件|出生|性别|地址|微信|emergency|email|phone|name|national/i
+const repeatableKeys = new Set<FeishuSectionKey>([
+  'education', 'work', 'internships', 'projects', 'portfolio', 'awards', 'entrepreneurship', 'languages',
+])
+const sensitivePattern = /姓名|手机|电话|邮箱|国籍|地区|证件|出生|性别|地址|微信|民族|籍贯|所在地|待遇|婚|emergency|email|phone|name|national/i
 const titleAliases: Array<[FeishuSectionKey, string[]]> = [
   ['application', ['申请信息', 'application info', 'application']],
   ['resume_upload', ['简历', '附件简历', 'resume', 'resume attachment']],
@@ -22,6 +24,7 @@ const titleAliases: Array<[FeishuSectionKey, string[]]> = [
   ['projects', ['项目经历', 'project experience', 'projects', 'project']],
   ['portfolio', ['作品', 'portfolio', 'works']],
   ['awards', ['获奖', 'awards', 'award']],
+  ['entrepreneurship', ['创业类经历', '创业经历', 'entrepreneurship', 'entrepreneurial experience']],
   ['languages', ['语言能力', 'languages', 'language']],
   ['self_evaluation', ['自我评价', 'self evaluation', 'self-evaluation', 'self introduction']],
   ['social', ['社交账号', 'social media', 'social accounts', 'social']],
@@ -36,20 +39,58 @@ function isElement(value: ScanRoot | Element): value is HTMLElement {
 }
 
 function isVisible(element: Element | null | undefined): boolean {
-  if (!element || !element.isConnected) return false
-  const view = element.ownerDocument.defaultView
-  if (!view) return false
-  for (let node: Element | null = element; node; node = node.parentElement) {
-    const style = view.getComputedStyle(node)
-    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false
+  if (!element) return false
+  if (element.isConnected === false) return false
+  const view = element.ownerDocument?.defaultView
+  if (view) {
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const style = view.getComputedStyle(node)
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false
+    }
   }
-  const rect = element.getBoundingClientRect()
-  return rect.width > 0 && rect.height > 0
+  if (typeof (element as HTMLElement).getBoundingClientRect === 'function') {
+    const rect = element.getBoundingClientRect()
+    return rect.width > 0 && rect.height > 0
+  }
+  return true
 }
 
 function documentOf(root: ScanRoot): Document | null {
   const document = root.nodeType === 9 ? root as Document : (root as HTMLElement).ownerDocument || null
-  return document && typeof document.querySelectorAll === 'function' ? document : null
+  return document && typeof document.querySelector === 'function' ? document : null
+}
+
+function hasClassPattern(element: Element, pattern: RegExp): boolean {
+  return Array.from(element.classList || []).some(name => pattern.test(name))
+}
+
+function isFormilyModule(element: Element | null | undefined): element is HTMLElement {
+  return !!element
+    && isElement(element)
+    && hasClassPattern(element, /^applyFormModuleWrapper(?:__[a-z0-9]+)?$/i)
+    && element.querySelector(':scope > .applyFormModuleWrapper-left') !== null
+    && element.querySelector(':scope > .applyFormModuleWrapper-right') !== null
+}
+
+function collectModules(scope: Document | HTMLElement): HTMLElement[] {
+  const found: HTMLElement[] = []
+  if (isElement(scope) && isFormilyModule(scope)) found.push(scope)
+  const nodes = typeof scope.querySelectorAll === 'function'
+    ? Array.from(scope.querySelectorAll<HTMLElement>('div[class*="applyFormModuleWrapper"]'))
+    : []
+  for (const node of nodes) {
+    if (isFormilyModule(node)) found.push(node)
+  }
+  return [...new Set(found)]
+    .filter(isVisible)
+    .filter((module, _, all) => !all.some(other => other !== module && module.contains(other)))
+}
+
+function moduleList(root: ScanRoot): HTMLElement[] {
+  const document = documentOf(root)
+  const scoped = isElement(root) ? collectModules(root) : document ? collectModules(document) : []
+  if (scoped.length) return scoped
+  return document ? collectModules(document) : []
 }
 
 function titleKey(title: string): FeishuSectionKey | null {
@@ -60,42 +101,40 @@ function titleKey(title: string): FeishuSectionKey | null {
   return null
 }
 
-/** Locate the single visible UD Formily form owned by the Feishu career shell. */
-export function formilyFormRoot(root: ScanRoot): HTMLFormElement | null {
+/** Locate the form or shell that owns the visible UD Formily modules. */
+export function formilyFormRoot(root: ScanRoot): HTMLElement | null {
   const document = documentOf(root)
   if (!document) return null
-  const candidates: HTMLFormElement[] = []
-  if (isElement(root) && root.matches('form') && root.querySelector('.applyFormModuleWrapper-title')) candidates.push(root as HTMLFormElement)
-  if (isElement(root) && !root.matches('form') && typeof root.closest === 'function') {
-    const closest = root.closest<HTMLFormElement>('form')
-    if (closest?.querySelector('.applyFormModuleWrapper-title')) candidates.push(closest)
+  if (isElement(root) && root.matches('form')) return root
+  if (isElement(root) && typeof root.closest === 'function') {
+    const closest = root.closest<HTMLElement>('form')
+    if (closest) return closest
   }
-  candidates.push(...Array.from(document.querySelectorAll<HTMLFormElement>('form'))
-    .filter(form => !!form.closest('.resumeEditForm-wrapper') && !!form.querySelector('.applyFormModuleWrapper-title')))
-  return candidates.find(form => form.isConnected && isVisible(form) && form.querySelector('.applyFormModuleWrapper-title') && form.querySelector('.ud-formily-item[data-form-field-id]')) || null
+  const form = typeof document.querySelectorAll === 'function'
+    ? Array.from(document.querySelectorAll<HTMLFormElement>('form')).find(candidate => !!candidate.querySelector('.applyFormModuleWrapper-title'))
+    : null
+  return form || document.querySelector<HTMLElement>('.resumeEditForm-wrapper') || document.body || null
 }
 
-/** New Feishu tenants can render UD Formily modules instead of the legacy ATSX form. */
+/** New Feishu tenants render UD Formily modules; require the career shell and a labelled leaf field. */
 export function detectFormilyFeishuPage(root: ScanRoot): boolean {
-  const form = formilyFormRoot(root)
-  if (!form) return false
-  const document = form.ownerDocument
-  const shell = document.body?.classList.contains('saas-career') || !!document.querySelector('.resumeEditForm-wrapper')
-  const modules = form.querySelectorAll('.applyFormModuleWrapper-title').length
-  const fields = form.querySelectorAll('.ud-formily-item[data-form-field-id]').length
-  return shell && modules > 0 && fields > 0
+  const document = documentOf(root)
+  if (!document) return false
+  const shell = document.body?.classList?.contains('saas-career') || !!document.querySelector('.resumeEditForm-wrapper')
+  if (!shell) return false
+  const modules = moduleList(root)
+  return modules.length > 0 && modules.some(module => {
+    const label = module.querySelector('.ud-formily-item .ud-formily-item-label-content')
+    return !!label && isVisible(label)
+  })
 }
 
 function moduleTitle(module: HTMLElement): string {
-  return clean(module.querySelector('.applyFormModuleWrapper-title .applyFormModuleWrapper-text, .applyFormModuleWrapper-title')?.textContent)
-}
-
-function moduleList(root: ScanRoot): HTMLElement[] {
-  const form = formilyFormRoot(root)
-  if (!form) return []
-  const modules = Array.from(form.children).filter((child): child is HTMLElement => child instanceof HTMLElement && !!child.querySelector('.applyFormModuleWrapper-title'))
-  return modules.length ? modules : Array.from(form.querySelectorAll<HTMLElement>('[class*="applyFormModuleWrapper"]'))
-    .filter((module, index, all) => !!module.querySelector('.applyFormModuleWrapper-title') && !all.some(other => other !== module && other.contains(module)))
+  return clean(module.querySelector(
+    ':scope > .applyFormModuleWrapper-left .applyFormModuleWrapper-title .applyFormModuleWrapper-text,' +
+    ':scope > .applyFormModuleWrapper-left .applyFormModuleWrapper-title,' +
+    '.applyFormModuleWrapper-title .applyFormModuleWrapper-text,.applyFormModuleWrapper-title',
+  )?.textContent)
 }
 
 function sectionKeyFor(module: HTMLElement, title: string, index: number): FeishuSectionKey {
@@ -107,26 +146,28 @@ function sectionKeyFor(module: HTMLElement, title: string, index: number): Feish
   }
   const has = (...keys: string[]) => keys.some(key => ids.has(key))
   if (has('code_type', 'application_preferred_city_list')) return 'application'
-  if (has('attachment_resume') || module.querySelector('.uploadResume-section')) return 'resume_upload'
+  if (has('attachment_resume') || module.querySelector('.uploadResume-section,.uploadResume') || title === '简历') return 'resume_upload'
   if (module.querySelector('.applyFormModuleWrapper-no-experience') || has('career_list')) return 'work'
   if (has('education_list')) return 'education'
   if (has('internship_list')) return 'internships'
   if (has('project_list')) return 'projects'
   if (has('works_list')) return 'portfolio'
   if (has('award_list')) return 'awards'
+  if (has('entrepreneurship_list')) return 'entrepreneurship'
   if (has('language_list')) return 'languages'
   if (has('sns_list')) return 'social'
-  if (has('email', 'mobile') && !has('education_list', 'internship_list', 'project_list', 'works_list', 'award_list', 'language_list')) return 'basic'
+  if (has('email', 'mobile', 'name') && !has('education_list', 'internship_list', 'project_list', 'works_list', 'award_list', 'entrepreneurship_list', 'language_list')) return 'basic'
   return titleKey(title) || `custom_${index}`
 }
 
 function recordNodes(module: HTMLElement, key: FeishuSectionKey): HTMLElement[] {
   if (!repeatableKeys.has(key)) return []
-  return Array.from(module.querySelectorAll<HTMLElement>('[class*="apply-form-array-card__"]')).filter(isVisible)
+  return Array.from(module.querySelectorAll<HTMLElement>('[class*="apply-form-array-card__"]'))
+    .filter(card => hasClassPattern(card, /^apply-form-array-card__[a-z0-9]+$/i) && isVisible(card))
 }
 
 function addButtonFor(module: HTMLElement): HTMLElement | null {
-  const buttons = Array.from(module.querySelectorAll<HTMLElement>('button'))
+  const buttons = Array.from(module.querySelectorAll<HTMLElement>('button,[role="button"]'))
     .filter(button => isVisible(button) && !button.hasAttribute('disabled') && button.getAttribute('aria-disabled') !== 'true' && /^添加$/.test(clean(button.textContent)))
   return buttons.at(-1) || null
 }
@@ -138,15 +179,19 @@ function noExperienceFor(module: HTMLElement): { wrapper: HTMLElement; input: HT
 }
 
 function fieldLabel(item: HTMLElement): string {
-  const label = item.querySelector<HTMLElement>(':scope > .ud-formily-item-label .ud-formily-item-label-content, :scope > .ud-formily-item-label')
+  const label = item.querySelector<HTMLElement>(':scope > .ud-formily-item-label .ud-formily-item-label-content,:scope > .ud-formily-item-label')
   if (!label) return ''
   const clone = label.cloneNode(true) as HTMLElement
-  clone.querySelectorAll('.ud-formily-item-asterisk,.ud-formily-item-tooltip,[role="img"]').forEach(node => node.remove())
-  return clean(clone.textContent).replace(/[*＊：:]\s*$/, '').trim()
+  if (typeof clone.querySelectorAll === 'function') {
+    clone.querySelectorAll('.ud-formily-item-asterisk,.ud-formily-item-tooltip,[role="img"],[class*="desc"]').forEach(node => node.remove())
+  }
+  return clean(clone.textContent).replace(/^[*＊]\s*/, '').replace(/[*＊：:]\s*$/, '').trim()
 }
 
 function radioOptions(item: HTMLElement): string[] {
-  return Array.from(item.querySelectorAll<HTMLElement>('.ud__radio__wrapper')).map(wrapper => clean(wrapper.querySelector('.ud__radio__label-content')?.textContent || wrapper.textContent)).filter(Boolean)
+  return Array.from(item.querySelectorAll<HTMLElement>('.ud__radio__wrapper'))
+    .map(wrapper => clean(wrapper.querySelector('.ud__radio__label-content')?.textContent || wrapper.textContent))
+    .filter(Boolean)
 }
 
 function fieldPlaceholder(item: HTMLElement): string {
@@ -164,28 +209,51 @@ function isMultiple(item: HTMLElement): boolean {
   return !!item.querySelector('.atsx-select-selection--multiple,.atsx-select-selection__choice')
 }
 
-/** Classify only controls observed on the new UD Formily ATSX surface. */
-export function classifyFormilyFeishuControl(item: HTMLElement): FeishuControlType {
+function firstMatch(item: HTMLElement, selectors: string[]): HTMLElement | null {
+  for (const selector of selectors) {
+    const node = item.querySelector<HTMLElement>(selector)
+    if (node) return node
+  }
+  return null
+}
+
+/** Classify only controls observed on the UD Formily ATSX surface. */
+export function classifyFormilyFeishuControl(item: HTMLElement, label = fieldLabel(item)): FeishuControlType {
   if (item.querySelector('input[type="file"]')) return 'file'
-  if (item.querySelector('.throne-biz-date-range-picker-wrapper')) return 'month_range'
-  const picker = item.querySelector<HTMLInputElement>('input.ud__picker-input')
-  if (picker) {
-    const placeholder = picker.getAttribute('placeholder') || ''
+  if (firstMatch(item, ['.throne-biz-date-range-picker-wrapper', '.atsx-date-picker-period-month'])) return 'month_range'
+  const atsxDatePicker = item.querySelector<HTMLElement>('.atsx-date-picker')
+  if (atsxDatePicker) {
+    const placeholder = atsxDatePicker.querySelector<HTMLInputElement>('input')?.getAttribute('placeholder') || ''
     if (/^Y{4}$/i.test(placeholder)) return 'year'
     return /DD|日/i.test(placeholder) ? 'date' : 'month'
   }
-  if (item.querySelector('.ud__radio-group')) return 'radio'
-  const atsxSelect = item.querySelector('.atsx-select')
-  if (atsxSelect) return atsxSelect.matches('.atsx-select-combobox') ? 'autocomplete' : 'select'
-  const udSelect = item.querySelector('.ud__select')
-  if (udSelect) {
-    const editable = udSelect.querySelector<HTMLInputElement>('input.ud__native-input:not([readonly]):not([type="file"]):not([type="search"])')
-    return editable ? 'autocomplete' : 'select'
+  const udPicker = item.querySelector<HTMLElement>('.ud__picker')
+  if (udPicker) {
+    const input = udPicker.querySelector<HTMLInputElement>('input') || item.querySelector<HTMLInputElement>('input.ud__picker-input')
+    const placeholder = input?.getAttribute('placeholder') || ''
+    if (/^Y{4}$/i.test(placeholder)) return 'year'
+    return /DD|日/i.test(placeholder) ? 'date' : 'month'
   }
-  if (item.querySelector('.ud__checkbox__input,input[type="checkbox"]')) return 'checkbox'
-  if (item.querySelector('textarea')) return 'textarea'
-  if (item.querySelector('input.ud__native-input:not([type="file"]):not([type="radio"]):not([type="checkbox"]):not([type="hidden"]):not([type="search"])')) return 'text'
-  if (item.querySelector('.ud-formily-item-control-content-component')) return 'readonly'
+  if (firstMatch(item, ['.ud__radio-group', '.atsx-radio-group'])) return 'radio'
+  if (firstMatch(item, ['.ud__checkbox-wrapper', '.ud__checkbox', '.atsx-checkbox-wrapper'])) return 'checkbox'
+  const atsxSelect = item.querySelector<HTMLElement>('.atsx-select')
+  if (atsxSelect) return atsxSelect.matches('.atsx-select-combobox') || /学校|院校/.test(label) ? 'autocomplete' : 'select'
+  const udSelect = item.querySelector<HTMLElement>('.ud__select')
+  if (udSelect) {
+    const editable = firstMatch(udSelect, [
+      '.ud__input input.ud__native-input',
+      '.ud__select-combobox input',
+      'input.ud__native-input:not([readonly]):not([type="file"]):not([type="search"])',
+    ])
+    return editable || /学校|院校/.test(label) ? 'autocomplete' : 'select'
+  }
+  if (firstMatch(item, ['textarea.atsx-input', 'textarea.ud__textarea', 'textarea.ud-scrollbar', 'textarea'])) return 'textarea'
+  if (firstMatch(item, [
+    '.ud__input input.ud__native-input',
+    'input.ud__native-input:not([type="file"]):not([type="radio"]):not([type="checkbox"]):not([type="hidden"]):not([type="search"])',
+    'input.atsx-input:not([type="radio"]):not([type="checkbox"]):not([type="file"])',
+  ])) return 'text'
+  if (firstMatch(item, ['.city-only-read__b989d9', '.wrapper__5ac24b', '.atsx-form-item-children', '.ud-formily-item-control-content-component'])) return 'readonly'
   return 'unsupported'
 }
 
@@ -198,8 +266,9 @@ function collectRecordFields(module: HTMLElement, sectionKey: FeishuSectionKey, 
     if (!label) continue
     const occurrence = occurrences.get(label) || 0
     occurrences.set(label, occurrence + 1)
-    const controlType = classifyFormilyFeishuControl(item)
+    const controlType = classifyFormilyFeishuControl(item, label)
     const control = mainControl(item)
+    const dataField = item.getAttribute('data-form-field-id') || item.getAttribute('data-form-field-name') || ''
     output.push({
       fieldKey: `feishu:${sectionKey}:${recordIndex}:${occurrence}:${label}`,
       sectionKey,
@@ -212,9 +281,9 @@ function collectRecordFields(module: HTMLElement, sectionKey: FeishuSectionKey, 
       placeholder: fieldPlaceholder(item),
       options: controlType === 'radio' ? radioOptions(item) : controlType === 'checkbox' ? ['true', 'false'] : [],
       sensitive: sensitivePattern.test(label),
-      dataCy: item.getAttribute('data-cy') || control?.getAttribute('data-cy') || '',
+      dataCy: item.getAttribute('data-cy') || control?.getAttribute('data-cy') || dataField,
       variant: 'atsx-formily',
-      dataField: item.getAttribute('data-form-field-id') || '',
+      dataField,
       multiple: isMultiple(item),
     })
   }
@@ -234,11 +303,10 @@ export function captureFormilyFeishuPage(root: ScanRoot): FeishuPageCapture {
     if (repeatableKeys.has(sectionKey)) {
       for (const [recordIndex, record] of records.entries()) fields.push(...collectRecordFields(module, sectionKey, title, recordIndex, record))
     } else {
-      const direct = collectRecordFields(module, sectionKey, title, 0, module)
-      fields.push(...direct)
+      fields.push(...collectRecordFields(module, sectionKey, title, 0, module))
     }
     const noExperience = sectionKey === 'work' ? noExperienceFor(module) : null
-    if (noExperience) {
+    if (noExperience && isVisible(noExperience.wrapper)) {
       fields.push({
         fieldKey: 'feishu:work:0:0:没有工作经历',
         sectionKey: 'work',
@@ -301,10 +369,12 @@ export function countFormilyRecords(root: ScanRoot, sectionKey: FeishuSectionKey
 
 function primaryElement(field: FeishuFieldCapture, item: HTMLElement): HTMLElement | null {
   if (field.controlType === 'month_range') return item.querySelector<HTMLElement>('.throne-biz-date-range-picker-wrapper') || item
-  if (field.controlType === 'year' || field.controlType === 'month' || field.controlType === 'date') return item.querySelector<HTMLElement>('input.ud__picker-input') || item.querySelector<HTMLElement>('.ud__picker') || item
+  if (field.controlType === 'year' || field.controlType === 'month' || field.controlType === 'date') {
+    return item.querySelector<HTMLElement>('input.ud__picker-input') || item.querySelector<HTMLElement>('.ud__picker') || item
+  }
   if (field.controlType === 'select') return item.querySelector<HTMLElement>('.ud__select') || item.querySelector<HTMLElement>('.atsx-select') || item
   if (field.controlType === 'autocomplete') return item.querySelector<HTMLElement>('.ud__select') || item.querySelector<HTMLElement>('input,textarea') || item
-  if (field.controlType === 'radio') return item.querySelector<HTMLElement>('.ud__radio-group') || item
+  if (field.controlType === 'radio') return item.querySelector<HTMLElement>('.ud__radio-group') || item.querySelector<HTMLElement>('.atsx-radio-group') || item
   if (field.controlType === 'checkbox') return item.querySelector<HTMLElement>('input[type="checkbox"]') || item
   if (field.controlType === 'file') return item.querySelector<HTMLElement>('input[type="file"]') || item
   if (field.controlType === 'text' || field.controlType === 'textarea') return item.querySelector<HTMLElement>('input.ud__native-input,textarea') || item
@@ -328,7 +398,7 @@ export function resolveFormilyFeishuField(root: ScanRoot, locator: FeishuFieldLo
   if (!module) return null
   if (field.semanticRole === 'record_gate') {
     const gate = noExperienceFor(module)
-    return gate ? { field, item: gate.wrapper, element: gate.input, variant: 'atsx-formily' } : null
+    return gate && isVisible(gate.wrapper) ? { field, item: gate.wrapper, element: gate.input, variant: 'atsx-formily' } : null
   }
   const records = recordNodes(module, field.sectionKey)
   const scope = repeatableKeys.has(field.sectionKey) ? records[field.recordIndex] : module
@@ -363,11 +433,13 @@ export function isFormilyFeishuFieldEditable(binding: FeishuFieldBinding, field:
   if (['file', 'readonly', 'unsupported'].includes(field.controlType)) return false
   if (field.expandable && !binding.item.querySelector('textarea') && binding.element.tagName === 'BUTTON') return !binding.element.hasAttribute('disabled')
   if (field.controlType === 'autocomplete') {
-    const input = binding.item.querySelector<HTMLInputElement>('input.ud__native-input')
+    const input = binding.item.querySelector<HTMLInputElement>('input.ud__native-input:not([readonly]),.ud__select input.ud__native-input')
     return !!input && !input.disabled && !input.readOnly
   }
   if (field.controlType === 'select') {
     if (binding.field.multiple) return !!binding.item.querySelector('.atsx-select:not(.atsx-select-disabled)')
+    const atsx = binding.item.querySelector<HTMLElement>('.atsx-select')
+    if (atsx) return !atsx.matches('.atsx-select-disabled') && !atsx.querySelector('[aria-disabled="true"]')
     const root = binding.item.querySelector<HTMLElement>('.ud__select')
     return !!root && !root.matches('.ud__select--disabled') && !root.querySelector('.ud__select__selector-disabled')
   }
@@ -376,12 +448,12 @@ export function isFormilyFeishuFieldEditable(binding: FeishuFieldBinding, field:
     return inputs.length >= 2 && inputs.slice(0, 2).every(input => !input.disabled && !input.readOnly)
   }
   if (field.controlType === 'year' || field.controlType === 'month' || field.controlType === 'date') {
-    const input = binding.item.querySelector<HTMLInputElement>('input.ud__picker-input')
-    return !!input && !input.disabled && !input.readOnly && !binding.item.querySelector('.ud__picker--disabled')
+    const input = binding.item.querySelector<HTMLInputElement>('input.ud__picker-input,.ud__picker input')
+    return !!input && !input.disabled && !input.readOnly && !input.closest('.ud__picker--disabled,.ud__input--disabled')
   }
   if (field.controlType === 'radio') {
-    const wrappers = Array.from(binding.item.querySelectorAll<HTMLElement>('.ud__radio__wrapper'))
-    return wrappers.length > 0 && wrappers.some(wrapper => !wrapper.classList.contains('ud__radio__wrapper-disabled') && !wrapper.querySelector<HTMLInputElement>('input')?.disabled)
+    const wrappers = Array.from(binding.item.querySelectorAll<HTMLElement>('.ud__radio__wrapper,.atsx-radio-wrapper'))
+    return wrappers.length > 0 && wrappers.some(wrapper => !wrapper.classList.contains('ud__radio__wrapper-disabled') && !wrapper.classList.contains('atsx-radio-disabled') && !wrapper.querySelector<HTMLInputElement>('input')?.disabled)
   }
   if (field.controlType === 'checkbox') {
     const input = binding.item.querySelector<HTMLInputElement>('input[type="checkbox"]')

@@ -8,6 +8,7 @@ import {
   resolveFormilyFeishuAddButton,
   resolveFormilyFeishuField,
 } from './formilyCapture'
+import { feishuOptionCandidates, sameFeishuOptionDisplay } from './options'
 
 type FieldValue = string | string[] | boolean
 type FormilyActionResult = {
@@ -134,7 +135,23 @@ async function clickElement(element: HTMLElement, context = 'control'): Promise<
     }, element, 1400)
     : undefined
   let { hit, point } = ready || sample()
-  if (hit && hit !== element && !element.contains(hit) && !hit.contains(element) && !sharesPopupSurface(element, hit)) {
+  const isObstructed = (candidate: Element | null): candidate is Element => !!candidate
+    && candidate !== element
+    && !element.contains(candidate)
+    && !candidate.contains(element)
+    && !sharesPopupSurface(element, candidate)
+  if (!insidePopup && isObstructed(hit)) {
+    // UD portals can arrive before pointer-events settle; wait briefly before failing the field.
+    const settleDeadline = Date.now() + 650
+    while (Date.now() < settleDeadline) {
+      await sleep(element, 45)
+      const settled = sample()
+      hit = settled.hit
+      point = settled.point
+      if (!isObstructed(hit)) break
+    }
+  }
+  if (isObstructed(hit)) {
     if (!insidePopup) {
       element.scrollIntoView?.({ block: 'center', inline: 'nearest' })
       await sleep(element, 80)
@@ -143,8 +160,9 @@ async function clickElement(element: HTMLElement, context = 'control'): Promise<
     hit = retried.hit
     point = retried.point
   }
-  if (hit && hit !== element && !element.contains(hit) && !hit.contains(element) && !sharesPopupSurface(element, hit)) {
-    throw new Error(`control_obstructed:${hit.tagName.toLowerCase()}:${context}`)
+  if (isObstructed(hit)) {
+    const tag = typeof hit.tagName === 'string' ? hit.tagName.toLowerCase() : 'unknown'
+    throw new Error(`control_obstructed:${tag}:${context}`)
   }
   element.focus({ preventScroll: true })
   const init = { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: point.x, clientY: point.y }
@@ -332,7 +350,7 @@ export function formilyValueMatches(binding: FeishuFieldBinding, value: FieldVal
       const selected = actual.split('、').map(clean).filter(Boolean)
       return wanted.length === selected.length && wanted.every(part => selected.some(item => normalize(item) === normalize(part) || sameRankingBucket(part, item)))
     }
-    return sameRankingBucket(value, actual) || normalize(actual) === normalize(value)
+    return sameFeishuOptionDisplay(binding.field, value, actual, sameRankingBucket) || normalize(actual) === normalize(value)
   }
   return clean(actual) === clean(value)
 }
@@ -459,35 +477,42 @@ export async function chooseFormilySelect(binding: FeishuFieldBinding, value: st
   const before = selectDisplay(binding)
   let popup: HTMLElement | undefined
   try {
-    if (before && normalize(before) === normalize(value)) return { status: 'filled', reason: 'select_already_matched', verified: true }
+    if (before && (sameFeishuOptionDisplay(binding.field, value, before, sameRankingBucket) || normalize(before) === normalize(value))) {
+      return { status: 'filled', reason: 'select_already_matched', verified: true }
+    }
     if (before) return { status: 'failed', reason: 'existing_value_mismatch', verified: false }
     await positionForPopover(root)
     await clickElement(trigger, 'select_trigger')
     popup = await waitFor(() => visiblePopups('.ud__select__dropdown', root).at(-1), root, 1400)
     if (!popup) throw new Error('popup_unavailable')
-    const exact = udOption(popup, value)
-    let option = exact
-    let mappingTier: FillAction['mappingTier'] | undefined
-    if (option) {
-      mappingTier = clean(option.textContent) === clean(value) ? 'exact' : 'normalized'
-    } else {
+    const resolveOption = (): { option: HTMLElement; mappingTier: FillAction['mappingTier'] } | undefined => {
+      if (!popup) return undefined
+      const exact = udOption(popup, value)
+      if (exact) return { option: exact, mappingTier: normalize(clean(exact.textContent)) === normalize(value) ? 'exact' : 'normalized' }
+      for (const candidate of feishuOptionCandidates(binding.field, value)) {
+        const matched = udOption(popup, candidate)
+        if (matched) return { option: matched, mappingTier: normalize(clean(matched.textContent)) === normalize(value) ? 'exact' : 'normalized' }
+      }
       const bucket = matchRankingBucket(value, udOptionLabels(popup))
       if (bucket) {
         const matches = Array.from(popup.querySelectorAll<HTMLElement>('.ud__select__list__item')).filter(visible)
           .filter(item => normalize(clean(item.textContent)) === normalize(bucket.value))
-        if (matches.length === 1) { option = matches[0]; mappingTier = bucket.tier }
+        if (matches.length === 1) return { option: matches[0], mappingTier: bucket.tier }
       }
+      return undefined
     }
-    if (!option) {
+    const resolved = resolveOption()
+    if (!resolved) {
       const closed = await closePopup(root, popup)
       return actionFailure(new Error('option_not_found'), !closed)
     }
+    const { option, mappingTier } = resolved
     const expectedLabel = clean(option.textContent)
     await clickElement(option, 'select_option')
     if (!await closePopup(root, popup)) throw new Error('popup_not_closed')
     const matched = await waitFor(() => {
       const actual = selectDisplay(binding)
-      return actual && (normalize(actual) === normalize(expectedLabel) || sameRankingBucket(value, actual)) ? actual : undefined
+      return actual && (sameFeishuOptionDisplay(binding.field, value, actual, sameRankingBucket) || normalize(actual) === normalize(expectedLabel)) ? actual : undefined
     }, root, 1200)
     if (!matched) {
       const restored = before ? false : clearUdSelect(binding)
@@ -496,7 +521,9 @@ export async function chooseFormilySelect(binding: FeishuFieldBinding, value: st
     return { status: 'filled', reason: 'select_readback_matched', verified: true, mappingTier }
   } catch (error) {
     const closed = await closePopup(root, popup).catch(() => false)
-    const restored = before ? normalize(selectDisplay(binding)) === normalize(before) : clearUdSelect(binding)
+    const restored = before
+      ? sameFeishuOptionDisplay(binding.field, before, selectDisplay(binding), sameRankingBucket) || normalize(selectDisplay(binding)) === normalize(before)
+      : clearUdSelect(binding)
     return actionFailure(error, !closed || !restored)
   }
 }
@@ -545,7 +572,9 @@ function panelVisible(anchor: Element): HTMLElement | undefined {
 }
 
 function panelCells(panel: HTMLElement): HTMLElement[] {
-  return Array.from(panel.querySelectorAll<HTMLElement>('.ud__picker__cell-interactive-area')).filter(visible)
+  const interactive = Array.from(panel.querySelectorAll<HTMLElement>('.ud__picker__cell-interactive-area')).filter(visible)
+  if (interactive.length) return interactive
+  return Array.from(panel.querySelectorAll<HTMLElement>('.ud__picker-year-panel-cell,.ud__picker-month-panel-cell,.ud__picker__cell')).filter(visible)
 }
 
 function panelYearRange(panel: HTMLElement): { min: number; max: number } | undefined {
@@ -687,7 +716,7 @@ export async function fillFormilyYear(binding: FeishuFieldBinding, value: string
       const range = panelYearRange(popup)
       if (!range) throw new Error('year_options_unavailable')
       if (target >= range.min && target <= range.max) {
-        const matches = Array.from(popup.querySelectorAll<HTMLElement>('.ud__picker__cell-interactive-area')).filter(visible).filter(cell => clean(cell.textContent) === year)
+        const matches = panelCells(popup).filter(cell => clean(cell.textContent) === year)
         if (matches.length !== 1) throw new Error(`year_not_found:${year}`)
         await clickElement(matches[0], 'year_option')
         await waitFor(() => clean(input.value) === year, input, 1200)

@@ -43,18 +43,20 @@ function isEditable(binding: FeishuFieldBinding | null, field: FeishuFieldCaptur
   if (!binding || ['file', 'readonly', 'unsupported'].includes(field.controlType)) return false
   if (binding.variant === 'atsx-formily') return isFormilyFeishuFieldEditable(binding, field)
   if (field.controlType === 'text' || field.controlType === 'textarea') {
-    const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input')
+    const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.atsx-input,textarea.atsx-input,input.ud__native-input:not([role="combobox"]),textarea')
     if (input?.disabled || input?.readOnly) return false
   }
   const controls = [binding.element, ...Array.from(binding.element.querySelectorAll<HTMLElement>('input,textarea,select,button'))]
   return !controls.some(control => control.hasAttribute('disabled') || control.getAttribute('aria-disabled') === 'true' ||
-    control.matches('.is-disabled,.atsx-select-disabled,.atsx-date-picker-disabled,.atsx-radio-disabled,.atsx-checkbox-disabled'))
+    control.matches('.is-disabled,.atsx-select-disabled,.atsx-date-picker-disabled,.atsx-radio-disabled,.atsx-checkbox-disabled,.ud__select--disabled,.ud__select-disabled,.ud__input--disabled,.ud__picker--disabled,.ud__picker-disabled,.ud__radio--disabled,.ud__checkbox--disabled'))
 }
 
 function occupied(binding: FeishuFieldBinding | null, field: FeishuFieldCapture): boolean {
   if (!binding) return false
   const value = readFeishuField(binding).trim()
-  return field.controlType === 'file' ? value !== '' && value !== '0' : value !== ''
+  if (field.controlType === 'file') return value !== '' && value !== '0'
+  if (field.controlType === 'checkbox') return value === 'true'
+  return value !== ''
 }
 
 /** Snapshot values remain empty; only labels, structure and safe control metadata leave the page. */
@@ -116,6 +118,12 @@ export function feishuPageSnapshot(root: ScanRoot): PageSnapshot {
         framePath: [],
         sensitive: field.sensitive,
         adapterId: 'feishu',
+        evidence: {
+          labelSource: 'adapter',
+          labelCandidates: [],
+          controlSignals: [field.variant === 'atsx-formily' ? 'feishu_ud_formily' : 'feishu_atsx'],
+          confidence: 1,
+        },
       })
     }
   }
