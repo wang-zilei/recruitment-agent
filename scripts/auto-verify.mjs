@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { auditFeishuDom } from './feishu-dom-audit.mjs'
+import { mokaDomAudit } from './moka-dom-audit.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const extensionPath = path.join(root, 'extension/dist')
@@ -26,7 +27,7 @@ const usage = `用法:
   --serve            启动带远程调试端口的浏览器并常驻；之后的验收命令会附着到它，不再重新启动
   --port <端口>      常驻浏览器的调试端口，默认 9333
 
-附着常驻浏览器时，如果已打开飞书 ATSX 的具体岗位申请表，会优先复用该标签页而不是重新打开岗位列表。
+附着常驻浏览器时，如果已打开飞书 ATSX 或 Moka 的具体岗位申请表，会优先复用该标签页而不是重新打开岗位列表。
 脚本只读取页面，不点击保存、提交、投递、上传或删除。首次使用需要在打开的浏览器里手动登录目标网站。`
 
 const args = process.argv.slice(2)
@@ -174,7 +175,7 @@ if (openWeb) {
 
 let page = null
 let reusedFormTab = false
-// 附着常驻浏览器时，优先复用同源中已经打开的可填写飞书表单标签页；按 DOM 结构识别，不按公司域名。
+// 附着常驻浏览器时，优先复用同源中已经打开的可填写飞书/Moka 表单标签页；按 DOM 结构识别，不按公司域名。
 if (attachedToServed && !loginOnly) {
   const wanted = new URL(target)
   const candidates = []
@@ -182,7 +183,8 @@ if (attachedToServed && !loginOnly) {
     try {
       const url = new URL(candidate.url())
       if (url.origin !== wanted.origin) continue
-      const hasForm = await candidate.evaluate(() => !!document.querySelector('form.atsx-form, .resumeEditForm-wrapper .ud-formily-item[data-form-field-id], .applyFormModuleWrapper [data-form-field-id]')).catch(() => false)
+      const hasForm = await candidate.evaluate(() => !!document.querySelector('form.atsx-form, .resumeEditForm-wrapper .ud-formily-item[data-form-field-id], .applyFormModuleWrapper [data-form-field-id]')
+        || !!document.querySelector('[data-nav-id^="block-"]') && !!document.querySelector('[class*="apply-fields-"]')).catch(() => false)
       if (!hasForm) continue
       const active = await candidate.evaluate(() => document.visibilityState === 'visible').catch(() => false)
       const nested = url.pathname.startsWith(`${wanted.pathname.replace(/\/$/, '')}/`)
@@ -264,7 +266,7 @@ if (!before.eligible) {
     console.error('（如果已启动常驻浏览器，直接在那个窗口里登录即可，然后重跑本命令。）')
   } else {
     console.error(`页面未被识别为可填写表单：${before.detection}`)
-    console.error('请确认浏览器当前标签页是从岗位列表进入的具体岗位 ATSX 申请表，而不是岗位列表或登录页。')
+    console.error('请确认浏览器当前标签页是从岗位列表进入的具体岗位申请表，而不是岗位列表或登录页。')
   }
   if (!attachedToServed) await context.close()
   process.exit(1)
@@ -444,7 +446,16 @@ const readDom = () => page.evaluate(() => {
 const readFeishuAudit = () => page.evaluate(auditFeishuDom)
 const readCurrentDom = async () => {
   const feishu = await readFeishuAudit()
-  return { mode: feishu.mode, rows: feishu.mode ? feishu.rows : await readDom() }
+  if (feishu.mode) return { mode: feishu.mode, rows: feishu.rows }
+  const moka = await page.evaluate(mokaDomAudit)
+  if (moka) return {
+    mode: 'moka-sugar-v2',
+    rows: [
+      ...moka.rows,
+      ...moka.pageErrors.map(error => ({ label: '页面错误', required: false, value: '', error, disabled: false, control: null, section: '页面' })),
+    ],
+  }
+  return { mode: 'antd-or-rocket', rows: await readDom() }
 }
 
 const domAudit = await readCurrentDom()

@@ -1,7 +1,31 @@
 /** Capture Moka Sugar Design application forms with platform-owned selectors and date semantics. */
-import type { FieldSnapshot, RepeatableKey } from '@recruitment/contracts'
+import type { FieldSnapshot, PageSnapshot, RepeatableKey } from '@recruitment/contracts'
 import type { ScanRoot } from '../../dom'
 import { PageCapture, compoundDateType, type CaptureAdapter } from '../../capture'
+
+const mokaFormFields = '[class*="apply-fields-"]'
+const mokaScopedControlSelector = [
+  `${mokaFormFields} input`,
+  `${mokaFormFields} select`,
+  `${mokaFormFields} textarea`,
+  `${mokaFormFields} [role="combobox"]`,
+  `${mokaFormFields} [role="radiogroup"]`,
+  `${mokaFormFields} [role="checkbox"]`,
+  `${mokaFormFields} [role="radio"]`,
+  `${mokaFormFields} [aria-haspopup="dialog"]`,
+  `${mokaFormFields} [data-date-range]`,
+  `${mokaFormFields} .ant-picker-range`,
+  `${mokaFormFields} .el-date-editor--daterange`,
+  `${mokaFormFields} [class*="sd-Select-container"]`,
+  `${mokaFormFields} [class*="sd-Dropdown-container"]`,
+].join(',')
+// 学校/专业是远程搜索下拉：加载期间菜单可见但没有任何选项，不能把它当成已打开的可选弹层。
+const mokaDropdownPopupSelector = [
+  '[class*="sd-Dropdown-dropdown-"]:has([class*="sd-Select-common-item-"])',
+  '[class*="sd-Dropdown-dropdown-"]:has([class*="sd-Menu-container-"])',
+  '[class*="sd-Dropdown-dropdown-"]:has([class*="sd-Tag-container-"])',
+  '[class*="sd-Dropdown-dropdown-"]:has([class*="sd-Cascader-menu-item-"])',
+].join(',')
 
 const navGroups: Array<[RegExp, RepeatableKey]> = [
   [/education/i, 'education'],
@@ -30,12 +54,22 @@ export function mokaDateGroupKind(className: string): 'date' | null {
   return /(?:day_info|date_info|date_group_info)/.test(className) ? 'date' : null
 }
 
-function mokaDateGroup(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement } | null {
+function mokaDateGroup(element: HTMLElement): { members: HTMLElement[]; ongoing?: HTMLInputElement; fullDate?: boolean } | null {
   const row = element.closest<HTMLElement>('[class*="apply-field-"]')
   if (!row || !mokaDateGroupKind(row.className)) return null
   const members = Array.from(row.querySelectorAll<HTMLElement>('[class*="sd-Select-container"]'))
   if (members.length < 2 || members.length > 4) return null
   const ongoing = row.querySelector<HTMLInputElement>('input[type="checkbox"]') || undefined
+  // 勾选「至今」后 Sugar Design 会移除结束年月两个下拉。补两个空的既有展示节点，
+  // 让共享回读仍把该字段识别为四段范围，并回读为「开始年月 / 至今」。
+  if (ongoing?.checked && members.length === 2) {
+    const collapsedEnds = members
+      .map(member => Array.from(member.querySelectorAll<HTMLElement>('[class*="sd-Input-shadow-"], [class*="sd-Input-addon-"]'))
+        .find(node => !(node.textContent || '').trim()))
+      .filter((node): node is HTMLElement => !!node)
+    if (collapsedEnds.length === 2) return { members: [...members, ...collapsedEnds], ongoing, fullDate: true }
+    return { members, ongoing, fullDate: true }
+  }
   return { members, ongoing }
 }
 
@@ -54,8 +88,7 @@ function mokaLabel(element: HTMLElement, label: string): string {
   const rowLabel = row?.querySelector<HTMLElement>('[class*="title-"]')?.textContent?.trim()
   if (rowLabel) label = rowLabel
   if (label === '证件号码' && element.matches('[class*="sd-Dropdown-container"]')) return '证件类型'
-  const selected = element.querySelector('[class*="sd-Input-display-value-"]')?.textContent?.trim() || ''
-  if (label === '手机号码' && /^\+\d{1,4}$/.test(selected)) return '手机区号'
+  if (label === '手机号码' && element.matches('[class*="sd-Dropdown-container"]')) return '手机区号'
   return label
 }
 
@@ -66,17 +99,40 @@ function mokaGroupKey(element: Element): RepeatableKey | null {
   return navGroups.find(([pattern]) => pattern.test(navId))?.[1] || null
 }
 
+function mokaSkipControl(element: HTMLElement): boolean {
+  // updateAccountResume 属于页面级设置，不是个人资料字段；保持其默认值，绝不代点。
+  if (element.closest('[class*="confirm_info-"]')) return true
+  return element.matches('[class*="sd-Select-container"]') && element.closest('[class*="sd-Dropdown-container"]') !== element
+}
+
+function normalized(value: string | undefined): string {
+  return (value || '').replace(/\s+/g, ' ').trim()
+}
+
+/** Moka Sugar Design 的必填标记在字段标题内，不在 input 属性上。 */
+class MokaPageCapture extends PageCapture {
+  capture(): PageSnapshot {
+    const snapshot = super.capture()
+    for (const field of snapshot.fields) {
+      const row = this.fields.get(field.fieldId)?.element.closest<HTMLElement>('[class*="apply-field-"]')
+      const rowLabel = normalized(row?.querySelector<HTMLElement>('[class*="title-"]')?.textContent)
+      field.required = !!row?.querySelector('[class*="required-asterisk"]') && (!rowLabel || normalized(field.label) === rowLabel)
+    }
+    return snapshot
+  }
+}
+
 export const mokaCaptureAdapter: CaptureAdapter = {
   platform: 'moka',
-  controlSelector: 'input,select,textarea,[role="combobox"],[role="radiogroup"],[role="checkbox"],[role="radio"],[aria-haspopup="dialog"],[data-date-range],.ant-picker-range,.el-date-editor--daterange,[class*="sd-Select-container"],[class*="sd-Dropdown-container"]',
+  controlSelector: mokaScopedControlSelector,
   sectionSelector: '[data-nav-id^="block-"],[class*="apply-block-"],[class*="basic-block-"]',
   recordSelector: '[class*="apply-fields-"][class*="multi-"],[data-record-index]',
   headingSelector: '[class*="blockTitle-"],:scope > h2,:scope > h3,:scope > header,:scope > .section-title',
   selectShellSelector: '[class*="sd-Select-container"],[class*="sd-Dropdown-container"]',
   optionSelector: '[role="option"],[class*="sd-Select-common-item-"],[class*="sd-Menu-container-"],[class*="sd-Tag-container-"],[class*="sd-Cascader-menu-item-"],[class*="sd-Menu-content-item-"]',
-  popupSelector: '[role="listbox"],[role="dialog"],dialog[open],[class*="sd-Dropdown-dropdown-"],[class*="sd-Dropdown-panel"],[class*="sd-Select-menu-"],[class*="sd-Cascader-panel-"],[class*="sd-Cascader-menuContainer-"],[class*="sd-Menu-container-"]',
+  popupSelector: `[role="listbox"],[role="dialog"],dialog[open],${mokaDropdownPopupSelector},[class*="sd-Dropdown-panel"],[class*="sd-Cascader-panel-"],[class*="sd-Cascader-menuContainer-"],[class*="sd-Menu-container-"]`,
   selectedValueSelector: '[class*="sd-Input-display-value-"],[class*="sd-Input-tag-container-"]',
-  skipControl: element => element.matches('[class*="sd-Select-container"]') && element.closest('[class*="sd-Dropdown-container"]') !== element,
+  skipControl: mokaSkipControl,
   dateGroupOwner: element => element.closest<HTMLElement>('[class*="sd-Dropdown-container"]'),
   dateGroupContainer: element => element.closest<HTMLElement>('[class*="apply-field-"]') || element,
   groupKey: mokaGroupKey,
@@ -88,7 +144,7 @@ export const mokaCaptureAdapter: CaptureAdapter = {
 }
 
 export function createMokaCapture(root: ScanRoot): PageCapture {
-  return new PageCapture(root, mokaCaptureAdapter)
+  return new MokaPageCapture(root, mokaCaptureAdapter)
 }
 
 export function mokaPageSnapshot(root: ScanRoot) {

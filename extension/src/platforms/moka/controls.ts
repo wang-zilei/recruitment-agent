@@ -22,7 +22,8 @@ export const mokaControlAdapter: ControlAdapter = {
   optionClickTarget,
   addButtonContentTarget,
   isSugarDropdown: element => element.matches('[class*="sd-Dropdown-container"]'),
-  isSearchable: binding => !/(?:Select-|select_info|bool_info)/.test(binding.element.closest<HTMLElement>('[class*="apply-field-"]')?.className || ''),
+  // Sugar Design 的日期下拉是直接点选项，不是文本过滤；输入 06 会把 1–12 月全部过滤掉。
+  isSearchable: binding => !/(?:Select-|select_info|bool_info|date_info|day_info|date_group_info)/.test(binding.element.closest<HTMLElement>('[class*="apply-field-"]')?.className || ''),
   dateMemberOwner: element => element.closest<HTMLElement>('[class*="sd-Dropdown-container-"]') || element,
   clickTrigger: sugarTrigger,
   closeTrigger: binding => binding.element.matches('[class*="sd-Dropdown-container"]')

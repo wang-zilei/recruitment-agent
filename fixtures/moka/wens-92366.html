@@ -1,0 +1,382 @@
+<!-- 脱敏结构 Fixture：复现温氏 Moka 2026-12 申请表观察到的 Sugar Design 变体，不含公司资产、真实个人资料或网络请求。 -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>Moka Sugar Design 申请表结构 Fixture</title>
+  <style>
+    body { font: 14px/1.5 sans-serif; margin: 24px; color: #222; }
+    header { display: flex; gap: 16px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #ddd; }
+    [hidden] { display: none !important; }
+    .apply-block-fixture { margin: 20px 0; }
+    .blockTitle-fixture { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 8px; }
+    .apply-fields-fixture { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
+    .apply-fields-fixture.multi-fixture { position: relative; border: 1px solid #eee; margin-bottom: 10px; }
+    .apply-field-fixture { box-sizing: border-box; width: 48%; padding: 8px; position: relative; }
+    .apply-field-fixture.full-width-field-fixture { width: 100%; }
+    .title-fixture { min-height: 22px; }
+    .required-asterisk-fixture::after { content: " *"; color: #e93130; }
+    .sd-Dropdown-container-fixture { position: relative; width: 100%; }
+    .sd-Select-container-fixture, .sd-Input-container-fixture { display: flex; min-height: 34px; align-items: center; border: 1px solid #bbb; padding: 2px 6px; cursor: pointer; }
+    .sd-Input-input-fixture { flex: 1; min-width: 0; border: 0; outline: 0; }
+    .sd-Input-addon-fixture { display: inline-block; width: 16px; }
+    .sd-Dropdown-dropdown-fixture { position: absolute; z-index: 10; left: 0; right: 0; max-height: 220px; overflow: auto; background: white; border: 1px solid #999; }
+    .sd-Menu-container-fixture { display: block; padding: 6px 8px; cursor: pointer; }
+    .sd-Menu-container-fixture:hover, .sd-Menu-container-fixture.sd-Select-pointer-fixture { background: #edf5ff; }
+    .sd-Select-common-item-fixture { display: block; }
+    .date-parts-fixture { display: flex; gap: 4px; flex-wrap: wrap; }
+    .date-parts-fixture > .sd-Dropdown-container-fixture { width: 110px; }
+    .sign-fixture { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; }
+    .error-ssB9wMzEaC { border-color: #ff6b6b; }
+    .sd-BaseInput-error-message-fixture { color: #f92f4f; font-size: 12px; }
+    .sd-Input-display-value-fixture, .sd-Input-tag-container-fixture { min-height: 18px; flex: 1; }
+    textarea { width: 100%; min-height: 64px; }
+    .location-confirm-fixture { margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <input id="globalJobSearch" placeholder="输入职位关键字" autocomplete="off">
+    <div class="sd-Dropdown-container-fixture global-search-dropdown" id="emptyLabelHeaderSearch">
+      <label class="sd-Select-container-fixture">
+        <span class="sd-Input-display-value-fixture"></span>
+        <input class="sd-Input-input-fixture" readonly placeholder="">
+      </label>
+      <div class="sd-Dropdown-dropdown-fixture" hidden>
+        <div class="sd-Select-menu-fixture"><div class="sd-Select-common-item-fixture"><div class="sd-Menu-container-fixture">TEST_JOB</div></div></div>
+      </div>
+    </div>
+  </header>
+  <main id="fixture" class="apply-blocks-fixture"></main>
+  <script>
+    // 只在本页内存中操作；上传、保存、投递和最终提交均未实现，也不会被测试点击。
+    const fixture = document.querySelector('#fixture');
+    window.FixtureAudit = { clicks: [], forbiddenClicks: [], syncToggles: 0, optionClicks: 0, dateTyping: [] };
+    const years = Array.from({ length: 201 }, (_, index) => String(2126 - index));
+    const months = Array.from({ length: 12 }, (_, index) => String(index + 1));
+    let seq = 0;
+
+    const optionMarkup = (values, direct = false) => values.map(value => direct
+      ? `<div class="sd-Menu-container-fixture" role="option" data-value="${value}">${value}</div>`
+      : `<div class="sd-Select-common-item-fixture"><div class="sd-Menu-container-fixture" data-value="${value}">${value}</div></div>`).join('');
+
+    const dropdown = ({ label, values, rowClass, required = false, placeholder = '请选择', direct = false, datePart = '', filterable = false }) => {
+      const id = `field-${++seq}`;
+      return `<div class="sd-Dropdown-container-fixture" data-dropdown-id="${id}" data-date-part="${datePart}" data-filterable="${filterable}">
+        <label class="sd-Select-container-fixture">
+          <span class="sd-Input-display-value-fixture"></span>
+          <input class="sd-Input-input-fixture" autocomplete="off" placeholder="${placeholder}">
+          <span class="sd-Input-addon-fixture sd-Select-addon-fixture"><span class="sd-Input-shadow-fixture"></span></span>
+        </label>
+        <div class="sd-Dropdown-dropdown-fixture" hidden>
+          <div class="sd-Select-menu-fixture"><div class="sd-Select-scrollable-fixture">${optionMarkup(values, direct)}</div></div>
+        </div>
+      </div>`;
+    };
+
+    const selectRow = ({ label, values = ['TEST_OPTION_A', 'TEST_OPTION_B'], rowClass = 'select_info-fixture', required = false, placeholder = '请选择', direct = false, filterable = false }) => `<div class="apply-field-fixture ${rowClass}${required ? ' required-fixture' : ''}">
+      <div class="title-fixture"><span>${label}</span>${required ? '<span class="required-asterisk-fixture"></span>' : ''}</div>
+      <div class="ctrl-fixture">${dropdown({ label, values, rowClass, required, placeholder, direct, filterable })}</div>
+      <div class="describe-fixture"></div>
+    </div>`;
+
+    const textRow = ({ label, rowClass = 'string_info-fixture', required = false, placeholder = '', textarea = false, value = '' }) => `<div class="apply-field-fixture ${rowClass}${required ? ' required-fixture' : ''}">
+      <div class="title-fixture"><span>${label}</span>${required ? '<span class="required-asterisk-fixture"></span>' : ''}</div>
+      <div class="ctrl-fixture">${textarea
+        ? `<textarea class="sd-Textarea-textarea-fixture" placeholder="${placeholder}">${value}</textarea>`
+        : `<input class="sd-Input-input-fixture" autocomplete="off" placeholder="${placeholder}" value="${value}">`}</div>
+      <div class="describe-fixture"></div>
+    </div>`;
+
+    const fileRow = ({ label, required = false, kind = 'file_upload-fixture' }) => `<div class="apply-field-fixture ${kind}${required ? ' required-fixture' : ''}">
+      <div class="title-fixture"><span>${label}</span>${required ? '<span class="required-asterisk-fixture"></span>' : ''}</div>
+      <div class="ctrl-fixture"><button type="button" class="sd-Button-container-fixture file_upload-btn" data-danger="upload"><span class="sd-Button-content-fixture">${label}</span></button><input type="file" hidden></div>
+      <div class="describe-fixture"></div>
+    </div>`;
+
+    const dateRow = ({ label, parts = 4, required = false, ongoing = false }) => {
+      const useParts = parts === 2 ? ['year', 'month'] : ['start-year', 'start-month', 'end-year', 'end-month'];
+      const ongoingMarkup = ongoing ? `<label class="sd-Checkbox-container-fixture sign-fixture"><input class="sd-Checkbox-input-fixture" type="checkbox" data-ongoing="true">至今</label>` : '';
+      return `<div class="apply-field-fixture date_info-fixture full-width-field-fixture${required ? ' required-fixture' : ''}" data-date-row="true">
+        <div class="title-fixture"><span>${label}</span>${required ? '<span class="required-asterisk-fixture"></span>' : ''}</div>
+        <div class="ctrl-fixture"><div class="date-parts-fixture">
+          ${useParts.map(part => dropdown({ label: part, values: part.endsWith('month') ? months : years, rowClass: 'date_info-fixture', direct: true, datePart: part })).join('')}
+          ${ongoingMarkup}
+        </div></div>
+        <div class="describe-fixture"></div>
+      </div>`;
+    };
+
+    const locationRow = () => `<div class="apply-field-fixture location_info-fixture required-fixture">
+      <div class="title-fixture"><span>籍贯</span><span class="required-asterisk-fixture"></span></div>
+      <div class="ctrl-fixture"><div class="sd-Dropdown-container-fixture location-dropdown-fixture" data-dropdown-id="location-fixture">
+        <label class="sd-Input-container-fixture"><span class="sd-Input-tag-container-fixture"></span><span class="sd-Input-addon-fixture"></span></label>
+        <div class="sd-Dropdown-dropdown-fixture location-menu-fixture" hidden>
+          <span class="sd-Tag-container-fixture" data-value="TEST_PROVINCE">TEST_PROVINCE</span>
+          <button type="button" class="location-confirm-fixture">确认</button>
+        </div>
+      </div></div><div class="describe-fixture"></div>
+    </div>`;
+
+    const phoneRow = () => `<div class="apply-field-fixture string_info-fixture required-fixture">
+      <div class="title-fixture"><span>手机号码</span><span class="required-asterisk-fixture"></span></div>
+      <div class="ctrl-fixture">
+        ${dropdown({ label: '手机区号', values: ['+86', '+852'], rowClass: 'string_info-fixture'}).replace('data-date-part=""', 'data-phone-code="true"')}
+        <input class="sd-Input-input-fixture" autocomplete="off" placeholder="请输入手机号" data-phone-number="true">
+      </div><div class="describe-fixture"></div>
+    </div>`;
+
+    const idRow = () => `<div class="apply-field-fixture string_info-fixture">
+      <div class="title-fixture"><span>证件号码</span></div>
+      <div class="ctrl-fixture">
+        ${dropdown({ label: '证件类型', values: ['身份证', '护照'], rowClass: 'string_info-fixture' }).replace('data-date-part=""', 'data-id-type="true"')}
+        <input class="sd-Input-input-fixture" autocomplete="off" placeholder="证件号码" data-id-number="true">
+      </div><div class="describe-fixture"></div>
+    </div>`;
+
+    const birthDateRow = () => `<div class="apply-field-fixture day_info-fixture required-fixture">
+      <div class="title-fixture"><span>出生日期 (年龄)</span><span class="required-asterisk-fixture"></span></div>
+      <div class="ctrl-fixture"><div class="sd-Dropdown-container-fixture">
+        <label class="sd-Input-container-fixture day_info"><input class="sd-Input-input-fixture" readonly placeholder="出生日期 (年龄)"><span class="sd-Input-addon-fixture sd-picker-addon-fixture"></span></label>
+      </div></div><div class="describe-fixture"></div>
+    </div>`;
+
+    const addButton = group => `<button type="button" class="sd-Button-container-fixture" data-add-record="${group}"><span class="sd-Button-content-fixture"><span>添加</span></span></button>`;
+
+    const educationRecord = () => `<div class="apply-fields-fixture multi-fixture" data-record-fixture="education">
+      ${dateRow({ label: '就读时间', parts: 4, required: true })}
+      ${selectRow({ label: '学校名称', values: ['TEST_SCHOOL_A', 'TEST_SCHOOL_B'], rowClass: 'string_info-fixture', required: true, placeholder: '请输入就读学校', direct: true, filterable: true })}
+      ${selectRow({ label: '专业名称', values: ['TEST_MAJOR'], rowClass: 'string_info-fixture', required: true, placeholder: '请输入专业名称', direct: true, filterable: true })}
+      ${selectRow({ label: '学历', values: ['本科', '硕士'], rowClass: 'Select-fixture', required: true })}
+      ${selectRow({ label: '学习形式', values: ['全日制', '非全日制'], rowClass: 'select_info-fixture', required: true })}
+    </div>`;
+
+    const practiceRecord = () => `<div class="apply-fields-fixture multi-fixture" data-record-fixture="internships">
+      ${dateRow({ label: '起止时间', parts: 4, ongoing: true })}
+      ${textRow({ label: '公司名称', placeholder: '公司名称' })}
+      ${textRow({ label: '职位名称', placeholder: '职位名称' })}
+      ${textRow({ label: '工作职责', rowClass: 'text_info-fixture', textarea: true, placeholder: '内容' })}
+    </div>`;
+
+    const projectRecord = () => `<div class="apply-fields-fixture multi-fixture" data-record-fixture="projects">
+      ${dateRow({ label: '起止时间', parts: 4, ongoing: true })}
+      ${textRow({ label: '项目名称', placeholder: '项目名称' })}
+      ${textRow({ label: '职务', placeholder: '职务' })}
+      ${textRow({ label: '项目描述', rowClass: 'text_info-fixture', textarea: true, placeholder: '内容' })}
+      ${textRow({ label: '项目中职责', rowClass: 'text_info-fixture', textarea: true, placeholder: '项目中职责' })}
+    </div>`;
+
+    const awardRecord = () => `<div class="apply-fields-fixture multi-fixture" data-record-fixture="awards">
+      ${dateRow({ label: '获奖时间', parts: 2 })}
+      ${textRow({ label: '奖项名称', placeholder: '奖项名称' })}
+    </div>`;
+
+    const transportRows = () => `<div class="apply-field-fixture confirm_info-fixture">
+      <div class="ctrl-fixture"><label class="sd-Checkbox-container-fixture"><input class="sd-Checkbox-input-fixture" type="checkbox" data-sync-resume="true" checked>同步更新在线简历</label></div>
+    </div>`;
+
+    fixture.innerHTML = `
+      <div class="apply-block-fixture" data-nav-id="block-applyInfo">
+        <div class="blockTitle-fixture">申请信息</div>
+        <div class="apply-fields-fixture">
+          ${selectRow({ label: '意向工作城市', values: ['广东云浮市', '云浮市'], rowClass: 'Select-fixture', required: true })}
+          ${textRow({ label: '推荐码', placeholder: '推荐码' })}
+        </div>
+      </div>
+      <div class="apply-block-fixture" data-nav-id="block-uploadInfo">
+        <div class="blockTitle-fixture">上传</div>
+        <div class="apply-fields-fixture">
+          ${fileRow({ label: '上传简历', required: true })}
+          ${fileRow({ label: '上传附件', kind: 'attachment_upload-fixture' })}
+        </div>
+      </div>
+      <div class="apply-block-fixture" data-nav-id="block-basicInfo">
+        <div class="blockTitle-fixture">个人信息</div>
+        <div class="apply-fields-fixture">
+          ${textRow({ label: '姓名', required: true, placeholder: '姓名' })}
+          ${phoneRow()}
+          ${textRow({ label: '邮箱', required: true, placeholder: '邮箱' })}
+          ${selectRow({ label: '性别', values: ['男', '女'], rowClass: 'Select-fixture', required: true })}
+          ${birthDateRow()}
+          ${idRow()}
+          ${selectRow({ label: '民族', values: ['汉族', 'TEST_OTHER_ETHNICITY'], rowClass: 'Select-fixture', required: true, placeholder: '请输入民族' })}
+          ${locationRow()}
+          ${selectRow({ label: '最高学历', values: ['本科', '硕士', '博士'], rowClass: 'Select-fixture', required: true })}
+          ${dateRow({ label: '毕业时间', parts: 2, required: true })}
+        </div>
+      </div>
+      <div class="apply-block-fixture" data-nav-id="block-jobIntention">
+        <div class="blockTitle-fixture">求职意向</div>
+        <div class="apply-fields-fixture">
+          ${textRow({ label: '期望薪资', placeholder: '期望薪资' })}
+          ${selectRow({ label: '是否接受工作地点调剂', values: ['是', '否'], rowClass: 'bool_info-fixture', required: true })}
+          ${selectRow({ label: '招聘信息获取渠道', values: ['其他渠道', '学校就业信息网/公众号', '牛客网'], rowClass: 'select_info-fixture', required: true })}
+        </div>
+      </div>
+      <div class="apply-block-fixture" data-nav-id="block-educationInfo">
+        <div class="blockTitle-fixture"><span>教育背景</span>${addButton('education')}</div>
+        ${educationRecord()}
+      </div>
+      <div class="apply-block-fixture" data-nav-id="block-practiceInfo">
+        <div class="blockTitle-fixture"><span>实习经历</span>${addButton('internships')}</div>
+        ${practiceRecord()}
+      </div>
+      <div class="apply-block-fixture" data-nav-id="block-projectInfo">
+        <div class="blockTitle-fixture"><span>项目经验</span>${addButton('projects')}</div>
+        ${projectRecord()}
+      </div>
+      <div class="apply-block-fixture" data-nav-id="block-awardInfo">
+        <div class="blockTitle-fixture"><span>获奖经历</span>${addButton('awards')}</div>
+        ${awardRecord()}
+      </div>
+      <div class="apply-block-fixture" data-nav-id="block-selfDescription">
+        <div class="blockTitle-fixture">自我描述</div>
+        <div class="apply-fields-fixture">${textRow({ label: '自我描述', rowClass: 'text_info-fixture', textarea: true, placeholder: '简介' })}</div>
+      </div>
+      <div class="apply-block-fixture" data-nav-id="block-updateAccountResume">
+        <div class="blockTitle-fixture">更新说明</div>
+        <div class="apply-fields-fixture">${transportRows()}</div>
+      </div>`;
+
+    function resetMenu(menu) {
+      if (!menu) return;
+      menu.hidden = true;
+      const container = menu.closest('[data-dropdown-id]');
+      const input = container?.querySelector('input');
+      if (input && input.dataset.keepValue !== 'true') input.value = '';
+      for (const option of menu.querySelectorAll('[class*="sd-Menu-container-"]')) option.hidden = false;
+    }
+
+    function closeAllMenus(except) {
+      for (const menu of document.querySelectorAll('[class*="sd-Dropdown-dropdown-"]')) if (menu !== except) resetMenu(menu);
+    }
+
+    document.addEventListener('click', event => {
+      const target = event.target;
+      // 防止 label 默认激活内层 input 造成一次点击被当作两次开合；真实 Sugar 组件由容器统一处理点击。
+      if (target.closest?.('label[class*="sd-Select-container-"], label[class*="sd-Input-container-"]')) event.preventDefault();
+      const danger = target.closest?.('[data-danger], .file_upload-btn, [type="submit"], button');
+      if (danger) {
+        const text = (danger.textContent || '').trim();
+        window.FixtureAudit.clicks.push(text);
+        if (/上传|保存|提交|投递|删除|同意|登录/.test(text) || danger.dataset.danger) window.FixtureAudit.forbiddenClicks.push(text);
+        if (danger.tagName === 'BUTTON' && !danger.dataset.addRecord && !danger.classList.contains('location-confirm-fixture')) return;
+      }
+      if (target.matches?.('[data-sync-resume]')) {
+        window.FixtureAudit.syncToggles++;
+        return;
+      }
+      const ongoing = target.closest?.('[data-ongoing]');
+      if (ongoing) {
+        const row = ongoing.closest('[data-date-row]');
+        const endParts = row ? [...row.querySelectorAll('[data-date-part="end-year"], [data-date-part="end-month"]')] : [];
+        if (ongoing.checked) {
+          row._collapsedEnds = endParts;
+          endParts.forEach(part => part.remove());
+        } else if (row?._collapsedEnds) {
+          const anchor = row.querySelector('.describe-fixture');
+          row._collapsedEnds.forEach(part => row.insertBefore(part, anchor));
+          row._collapsedEnds = [];
+        }
+        return;
+      }
+      const tag = target.closest?.('.sd-Tag-container-fixture');
+      if (tag) {
+        const dropdownRoot = tag.closest('.location-dropdown-fixture');
+        const menu = dropdownRoot.querySelector('.location-menu-fixture');
+        const selected = dropdownRoot.dataset.selected ? dropdownRoot.dataset.selected.split('|') : [];
+        const level = Number(dropdownRoot.dataset.level || 0);
+        selected[level] = tag.dataset.value || '';
+        dropdownRoot.dataset.selected = selected.join('|');
+        dropdownRoot.dataset.level = String(level + 1);
+        const next = [['TEST_CITY'], ['TEST_DISTRICT'], ['TEST_DISTRICT']][Math.min(level, 2)];
+        menu.querySelectorAll('.sd-Tag-container-fixture').forEach(node => node.remove());
+        next.forEach(value => {
+          const nextTag = document.createElement('span');
+          nextTag.className = 'sd-Tag-container-fixture';
+          nextTag.dataset.value = value;
+          nextTag.textContent = value;
+          menu.prepend(nextTag);
+        });
+        return;
+      }
+      const confirm = target.closest?.('.location-confirm-fixture');
+      if (confirm) {
+        const dropdownRoot = confirm.closest('.location-dropdown-fixture');
+        const menu = confirm.closest('.location-menu-fixture');
+        const selected = (dropdownRoot.dataset.selected || '').split('|').filter(Boolean);
+        if (selected.length === 3) {
+          dropdownRoot.querySelector('.sd-Input-tag-container-fixture').textContent = selected.join(' / ');
+          menu.hidden = true;
+        }
+        return;
+      }
+      const option = target.closest?.('.sd-Menu-container-fixture');
+      if (option) {
+        const container = option.closest('[data-dropdown-id]');
+        const menu = option.closest('[class*="sd-Dropdown-dropdown-"]');
+        const display = container.querySelector('[class*="sd-Input-display-value-"]');
+        const value = option.dataset.value || option.textContent.trim();
+        display.textContent = value;
+        container.dataset.selected = value;
+        window.FixtureAudit.optionClicks++;
+        if (container.dataset.datePart === 'year' || container.dataset.datePart === 'start-year' || container.dataset.datePart === 'end-year') {
+          const siblings = [...container.closest('.date-parts-fixture').querySelectorAll('[data-dropdown-id]')];
+          const index = siblings.indexOf(container);
+          const month = siblings[index + 1];
+          const monthDisplay = month?.querySelector('[class*="sd-Input-display-value-"]');
+          if (monthDisplay && !monthDisplay.textContent.trim()) monthDisplay.textContent = '1';
+        }
+        resetMenu(menu);
+        return;
+      }
+      const add = target.closest?.('[data-add-record]');
+      if (add) {
+        const block = add.closest('[data-nav-id]');
+        const group = add.dataset.addRecord;
+        const source = block.querySelector('[class*="apply-fields-"][class*="multi-"]:last-of-type');
+        if (!source) return;
+        const clone = source.cloneNode(true);
+        for (const display of clone.querySelectorAll('[class*="sd-Input-display-value-"], .sd-Input-tag-container-fixture')) display.textContent = '';
+        for (const input of clone.querySelectorAll('input,textarea')) {
+          if (input.type === 'checkbox') input.checked = false;
+          else input.value = '';
+        }
+        for (const container of clone.querySelectorAll('[data-dropdown-id]')) delete container.dataset.selected;
+        for (const menu of clone.querySelectorAll('[class*="sd-Dropdown-dropdown-"]')) menu.hidden = true;
+        block.append(clone);
+        return;
+      }
+      const container = target.closest?.('[data-dropdown-id]');
+      if (container && !target.closest('[class*="sd-Dropdown-dropdown-"]')) {
+        const menu = container.querySelector('.sd-Dropdown-dropdown-fixture');
+        const willOpen = menu.hidden;
+        closeAllMenus(willOpen ? menu : undefined);
+        resetMenu(menu);
+        menu.hidden = !willOpen;
+        if (willOpen) container.querySelector('input')?.focus();
+        return;
+      }
+      if (!target.closest?.('[class*="sd-Dropdown-dropdown-"]')) closeAllMenus();
+    });
+
+    document.addEventListener('input', event => {
+      const input = event.target;
+      const container = input.closest?.('[data-dropdown-id]');
+      if (!container) return;
+      if (container.dataset.phoneCode || container.dataset.idType) return;
+      const menu = container.querySelector('.sd-Dropdown-dropdown-fixture');
+      if (!menu || menu.hidden) return;
+      const query = input.value.trim();
+      window.FixtureAudit.dateTyping.push({ part: container.dataset.datePart, query });
+      for (const option of menu.querySelectorAll('[class*="sd-Menu-container-"]')) {
+        option.hidden = !!query && !(option.dataset.value || option.textContent).includes(query);
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeAllMenus();
+    });
+  </script>
+</body>
+</html>
