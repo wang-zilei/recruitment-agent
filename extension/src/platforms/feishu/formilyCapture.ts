@@ -206,7 +206,7 @@ function mainControl(item: HTMLElement): HTMLElement | null {
 }
 
 function isMultiple(item: HTMLElement): boolean {
-  return !!item.querySelector('.atsx-select-selection--multiple,.atsx-select-selection__choice')
+  return !!item.querySelector('.atsx-select-selection--multiple,.atsx-select-selection__choice,.ud__select__selector-multiple')
 }
 
 function firstMatch(item: HTMLElement, selectors: string[]): HTMLElement | null {
@@ -437,9 +437,12 @@ export function isFormilyFeishuFieldEditable(binding: FeishuFieldBinding, field:
     return !!input && !input.disabled && !input.readOnly
   }
   if (field.controlType === 'select') {
-    if (binding.field.multiple) return !!binding.item.querySelector('.atsx-select:not(.atsx-select-disabled)')
     const atsx = binding.item.querySelector<HTMLElement>('.atsx-select')
-    if (atsx) return !atsx.matches('.atsx-select-disabled') && !atsx.querySelector('[aria-disabled="true"]')
+    if (atsx) {
+      return !!binding.item.querySelector('.atsx-select:not(.atsx-select-disabled)')
+        && !atsx.querySelector('[aria-disabled="true"]')
+        && (!binding.field.multiple || !!binding.item.querySelector('.atsx-select-selection--multiple,.atsx-select-selection__choice'))
+    }
     const root = binding.item.querySelector<HTMLElement>('.ud__select')
     return !!root && !root.matches('.ud__select--disabled') && !root.querySelector('.ud__select__selector-disabled')
   }

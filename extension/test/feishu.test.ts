@@ -9,7 +9,7 @@ import type { ScanRoot } from '../src/dom'
 import type { PageSnapshot } from '@recruitment/contracts'
 import { fieldSnapshotSchema } from '@recruitment/contracts'
 import { resolveFormMapping, sameRankingBucket } from '@recruitment/profile'
-import { classifyFeishuControl, classifyFormilyFeishuControl, detectFeishuPage, feishuOptionCandidates, normalizeFeishuCityName, sameFeishuOptionDisplay } from '../src/platforms/feishu'
+import { classifyFeishuControl, classifyFormilyFeishuControl, detectFeishuPage, feishuOptionCandidates, isFeishuCityField, normalizeFeishuCityName, sameFeishuOptionDisplay } from '../src/platforms/feishu'
 import { normalizeFeishuStudyMode, planFeishu } from '../src/platforms/feishu/planner'
 import { testProfile } from '../../tests/support/profile'
 
@@ -304,6 +304,47 @@ test('Feishu select aliases and city normalization stay constrained to proven pa
   assert.equal(sameFeishuOptionDisplay(city, '上海市', '上海', sameRankingBucket), true)
 })
 
+test('Feishu UD planner maps hometown and preferred city fields through confirmed Web values', () => {
+  const basicId = 'feishu:basic'
+  const applicationId = 'feishu:application'
+  const basicField = (fieldId: string, label: string, name: string) => fieldSnapshotSchema.parse({
+    fieldId, sectionId: basicId, recordIndex: 0, label, name, controlType: 'select', required: true, adapterId: 'feishu',
+    evidence: { labelSource: 'adapter', controlSignals: ['feishu_ud_formily'], confidence: 1 },
+  })
+  const snapshot: PageSnapshot = {
+    snapshotVersion: 1,
+    capturedAt: new Date(0).toISOString(),
+    page: { url: 'https://nio.jobs.feishu.cn/campus/resume/1/apply', title: '申请', hostname: 'nio.jobs.feishu.cn', platform: 'feishu' },
+    sections: [
+      { sectionId: basicId, label: '基本信息', canonicalGroup: 'basic' },
+      { sectionId: applicationId, label: '申请信息', canonicalGroup: null },
+    ],
+    fields: [
+      basicField('current-city', '所在地点', 'current_city'),
+      basicField('hometown-city', '家乡', 'hometown_city'),
+      basicField('preferred-cities', '期望工作地点', 'preferred_city_list'),
+      fieldSnapshotSchema.parse({ fieldId: 'legacy-preferred', sectionId: applicationId, recordIndex: 0, label: '期望工作地点', name: 'application_preferred_city_list', controlType: 'select', adapterId: 'feishu' }),
+    ],
+    repeatableGroups: [],
+    iframes: [],
+  }
+  const profile = testProfile()
+  profile.basic.nativePlace = { province: '江苏省', city: '南京市', district: '鼓楼区' }
+  profile.basic.targetLocations = '上海、杭州、北京'
+  const plan = planFeishu(snapshot, profile)
+  assert.equal(plan.actions.find(action => action.fieldId === 'current-city')?.value, '上海市')
+  assert.equal(plan.actions.find(action => action.fieldId === 'hometown-city')?.value, '南京市')
+  assert.equal(plan.actions.find(action => action.fieldId === 'hometown-city')?.source.path, 'basic.nativePlace.city')
+  assert.equal(plan.actions.find(action => action.fieldId === 'preferred-cities')?.value, '上海、杭州、北京')
+  assert.equal(plan.actions.find(action => action.fieldId === 'preferred-cities')?.source.path, 'basic.targetLocations')
+  assert.equal(plan.manualFields.find(field => field.fieldId === 'legacy-preferred')?.reason, 'user_application_answer_required')
+
+  const hometown = { sectionKey: 'basic' as const, label: '家乡', controlType: 'select' as const, dataCy: 'hometown_city' }
+  const preferred = { sectionKey: 'basic' as const, label: '期望工作地点', controlType: 'select' as const, dataCy: 'preferred_city_list' }
+  assert.equal(isFeishuCityField(hometown), true)
+  assert.equal(isFeishuCityField(preferred), true)
+})
+
 test('Feishu UD planner maps study mode and award description without widening shared mappings', () => {
   assert.deepEqual(normalizeFeishuStudyMode('全日制统招'), { value: '统招全日制' })
   assert.deepEqual(normalizeFeishuStudyMode('非全日制统招'), { value: '统招非全日制' })
@@ -426,6 +467,32 @@ async function withAtsxFixture<T>(run: (page: import('playwright').Page, bundles
       : route.abort())
     await page.goto('https://arashivision.jobs.feishu.cn/campus/resume/1/apply')
     await page.waitForFunction(() => (window as unknown as { FeishuFixtureReady?: boolean }).FeishuFixtureReady === true, undefined, { timeout: 5000 })
+    await page.addScriptTag({ content: 'globalThis.__name = fn => fn;' })
+    await page.addScriptTag({ content: bundles.adapter })
+    await page.addScriptTag({ content: bundles.runtime })
+    return await run(page, bundles)
+  } finally {
+    await browser.close()
+  }
+}
+
+async function withLocationTreeFixture<T>(run: (page: import('playwright').Page, bundles: UdFixtureBundles) => Promise<T>): Promise<T> {
+  const [html, script, bundles] = await Promise.all([
+    readFile(new URL('../../fixtures/feishu/location-tree.html', import.meta.url), 'utf8'),
+    readFile(new URL('../../fixtures/feishu/location-tree-fixture.js', import.meta.url), 'utf8'),
+    loadUdFixtureBundles(),
+  ])
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await page.route('**/*', route => {
+      const url = route.request().url()
+      if (route.request().isNavigationRequest()) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+      if (url.endsWith('location-tree-fixture.js')) return route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: script })
+      return route.abort()
+    })
+    await page.goto('https://nio.jobs.feishu.cn/campus/resume/7719459801482774822/apply')
+    await page.waitForFunction(() => (window as unknown as { FeishuLocationFixtureReady?: boolean }).FeishuLocationFixtureReady === true, undefined, { timeout: 5000 })
     await page.addScriptTag({ content: 'globalThis.__name = fn => fn;' })
     await page.addScriptTag({ content: bundles.adapter })
     await page.addScriptTag({ content: bundles.runtime })
@@ -767,4 +834,81 @@ test('Feishu legacy ATSX fixture stays compatible after adding the UD Formily va
   assert.equal(output.untilNow, '至今')
   assert.equal(output.popups, 0)
   assert.equal(output.audit.uploads + output.audit.saves + output.audit.submits, 0)
+})
+
+test('Feishu UD location tree fills Web current location, hometown and preferred cities', { skip: skipBrowser }, async () => {
+  const profile = testProfile()
+  profile.basic.nativePlace = { province: '江苏省', city: '南京市', district: '鼓楼区' }
+  profile.basic.targetLocations = '上海、杭州、北京'
+  const output = await withLocationTreeFixture(async page => page.evaluate(async profileValue => {
+    const win = window as unknown as Record<string, any>
+    const adapter = win.feishuAdapter
+    const { RecruitmentRuntime } = win.feishuRuntimeBundle
+    const capture = adapter.captureFeishuPage(document)
+    const runtime = new RecruitmentRuntime(document.body, {
+      loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile: profileValue, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }),
+      selectResume: async () => {}, saveLog: async () => {},
+    })
+    await runtime.init()
+    const state = await runtime.startFill()
+    await runtime.destroy()
+    const text = (selector: string) => (document.querySelector(selector)?.textContent || '').replace(/\s+/g, ' ').trim()
+    return {
+      fields: capture.fields.map((field: any) => ({ label: field.label, controlType: field.controlType, dataCy: field.dataCy, multiple: field.multiple === true })),
+      status: state.status,
+      summary: state.summary,
+      results: state.results.map((result: any) => ({ fieldId: result.fieldId, label: result.label, status: result.status, reason: result.reason, verified: result.verified, mappingTier: result.mappingTier })),
+      currentCity: text('#formily-item-current_city .ud__select__selector__selectItem'),
+      hometown: text('#formily-item-hometown_city .ud__select__selector__selectItem'),
+      preferred: [...document.querySelectorAll('#formily-item-preferred_city_list .ud__tag__content')].map(node => (node.textContent || '').trim()).sort(),
+      popupCount: [...document.querySelectorAll('.ud__select__dropdown')].filter(node => node.getBoundingClientRect().width > 0).length,
+      audit: win.FeishuLocationFixtureAudit,
+    }
+  }, profile))
+  assert.deepEqual(output.fields, [
+    { label: '所在地点', controlType: 'select', dataCy: 'current_city', multiple: false },
+    { label: '家乡', controlType: 'select', dataCy: 'hometown_city', multiple: false },
+    { label: '期望工作地点', controlType: 'select', dataCy: 'preferred_city_list', multiple: true },
+  ])
+  assert.equal(output.status, 'closed')
+  assert.equal(output.summary.filled, 3)
+  assert.equal(output.summary.failed, 0)
+  assert.equal(output.summary.manual, 0)
+  assert.deepEqual(output.results.map((result: any) => [result.fieldId, result.status, result.reason, result.verified, result.mappingTier]), [
+    ['feishu:basic:0:0:所在地点', 'filled', 'tree_select_readback_matched', true, 'normalized'],
+    ['feishu:basic:0:0:家乡', 'filled', 'tree_select_readback_matched', true, 'normalized'],
+    ['feishu:basic:0:0:期望工作地点', 'filled', 'tree_multiselect_readback_matched', true, 'exact'],
+  ])
+  assert.equal(output.currentCity, '上海')
+  assert.equal(output.hometown, '南京')
+  assert.deepEqual(output.preferred, ['北京', '上海', '杭州'].sort())
+  assert.equal(output.popupCount, 0)
+  assert.equal(output.audit.fileUploads + output.audit.saveClicks + output.audit.submitClicks + output.audit.consentToggles, 0)
+})
+
+test('Feishu UD location tree rolls back partial preferred cities when one confirmed city is unavailable', { skip: skipBrowser }, async () => {
+  const profile = testProfile()
+  profile.basic.targetLocations = '上海、不存在市'
+  const output = await withLocationTreeFixture(async page => page.evaluate(async profileValue => {
+    const win = window as unknown as Record<string, any>
+    const { RecruitmentRuntime } = win.feishuRuntimeBundle
+    const runtime = new RecruitmentRuntime(document.body, {
+      loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile: profileValue, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }),
+      selectResume: async () => {}, saveLog: async () => {},
+    })
+    await runtime.init()
+    const state = await runtime.startFill()
+    await runtime.destroy()
+    return {
+      status: state.status,
+      result: state.results.find((item: any) => item.label === '期望工作地点'),
+      tags: [...document.querySelectorAll('#formily-item-preferred_city_list .ud__tag__content')].map(node => (node.textContent || '').trim()),
+      popupCount: [...document.querySelectorAll('.ud__select__dropdown')].filter(node => node.getBoundingClientRect().width > 0).length,
+    }
+  }, profile))
+  assert.equal(output.status, 'closed')
+  assert.equal(output.result.status, 'failed')
+  assert.match(output.result.reason, /^option_not_found:/)
+  assert.deepEqual(output.tags, [])
+  assert.equal(output.popupCount, 0)
 })

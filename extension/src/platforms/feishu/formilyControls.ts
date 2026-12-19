@@ -8,7 +8,7 @@ import {
   resolveFormilyFeishuAddButton,
   resolveFormilyFeishuField,
 } from './formilyCapture'
-import { feishuOptionCandidates, sameFeishuOptionDisplay } from './options'
+import { feishuOptionCandidates, isFeishuCityField, normalizeFeishuCityName, sameFeishuOptionDisplay } from './options'
 
 type FieldValue = string | string[] | boolean
 type FormilyActionResult = {
@@ -273,6 +273,9 @@ function selectRoot(binding: FeishuFieldBinding): HTMLElement | null {
 function selectDisplay(binding: FeishuFieldBinding): string {
   const root = selectRoot(binding)
   if (!root) return ''
+  const tags = Array.from(root.querySelectorAll<HTMLElement>('.ud__select__selector__tag .ud__tag__content'))
+    .map(node => clean(node.textContent)).filter(Boolean)
+  if (tags.length) return tags.join('、')
   return clean(root.querySelector('.ud__select__selector__selectItem')?.textContent)
 }
 
@@ -320,10 +323,9 @@ export function readFormilyField(binding: FeishuFieldBinding): string {
   if (field.controlType === 'month_range') return rangeStateValue(rangeInputs(binding))
   if (field.controlType === 'year' || field.controlType === 'month' || field.controlType === 'date') return clean(pickerInput(binding)?.value)
   if (field.controlType === 'select') {
-    if (field.multiple || item.querySelector('.atsx-select')) {
-      return Array.from(item.querySelectorAll<HTMLElement>('.atsx-select-selection__choice__content,.atsx-select-selection-selected-value'))
-        .map(node => clean(node.textContent)).filter(Boolean).join('、')
-    }
+    const atsx = Array.from(item.querySelectorAll<HTMLElement>('.atsx-select-selection__choice__content,.atsx-select-selection-selected-value'))
+      .map(node => clean(node.textContent)).filter(Boolean).join('、')
+    if (atsx) return atsx
     return selectDisplay(binding)
   }
   if (field.controlType === 'autocomplete') return clean(schoolInput(binding)?.value)
@@ -346,8 +348,10 @@ export function formilyValueMatches(binding: FeishuFieldBinding, value: FieldVal
   if (binding.field.controlType === 'textarea') return sameConfirmedLines(actual, value)
   if (binding.field.controlType === 'select' || binding.field.controlType === 'radio') {
     if (binding.field.multiple) {
-      const wanted = value.split(/\s*[、,，/]\s*/).map(clean).filter(Boolean)
-      const selected = actual.split('、').map(clean).filter(Boolean)
+      const city = isFeishuCityField(binding.field)
+      const project = (part: string) => normalize(city ? normalizeFeishuCityName(clean(part)) : clean(part))
+      const wanted = value.split(/\s*[、,，/;；\n]\s*/).map(project).filter(Boolean)
+      const selected = actual.split('、').map(project).filter(Boolean)
       return wanted.length === selected.length && wanted.every(part => selected.some(item => normalize(item) === normalize(part) || sameRankingBucket(part, item)))
     }
     return sameFeishuOptionDisplay(binding.field, value, actual, sameRankingBucket) || normalize(actual) === normalize(value)
@@ -468,9 +472,109 @@ function clearUdSelect(binding: FeishuFieldBinding): boolean {
   return !selectDisplay(binding)
 }
 
+function treeSelectTokens(value: string): string[] {
+  return [...new Set(value.split(/\s*[、,，/;；\n]\s*/).map(part => normalizeFeishuCityName(clean(part))).filter(Boolean))]
+}
+
+function formilyTreePopup(root: HTMLElement): HTMLElement | undefined {
+  return visiblePopups('.ud__select__dropdown', root)
+    .find(popup => !!popup.querySelector('.ud__treeSelect__overlay,.ud__tree__overlay,.ud__tree__node'))
+}
+
+function formilyTreeDepth(node: HTMLElement): number {
+  return Array.from(node.children).filter(child => child.classList.contains('ud__tree__node__indent')).length
+}
+
+function formilyTreeNodeLabel(node: HTMLElement): string {
+  return clean(node.querySelector('.ud__tree__node__label')?.textContent)
+}
+
+function formilyTreeTarget(popup: HTMLElement, token: string): HTMLElement | undefined {
+  const expected = normalize(normalizeFeishuCityName(token))
+  const matches = Array.from(popup.querySelectorAll<HTMLElement>('.ud__tree__node'))
+    .filter(visible)
+    .filter(node => normalize(normalizeFeishuCityName(formilyTreeNodeLabel(node))) === expected)
+  if (!matches.length) return undefined
+  const maxDepth = Math.max(...matches.map(formilyTreeDepth))
+  const deepest = matches.filter(node => formilyTreeDepth(node) === maxDepth)
+  return deepest.length === 1 ? deepest[0] : undefined
+}
+
+function formilyTreeSearchInput(binding: FeishuFieldBinding): HTMLInputElement | null {
+  return binding.item.querySelector<HTMLInputElement>('.ud__select__selector__search__input,input[role="combobox"]')
+}
+
+function formilyTreeSelection(binding: FeishuFieldBinding): string[] {
+  return Array.from(binding.item.querySelectorAll<HTMLElement>('.ud__select__selector__tag .ud__tag__content'))
+    .map(node => clean(node.textContent)).filter(Boolean)
+}
+
+async function searchFormilyTreeOption(binding: FeishuFieldBinding, popup: HTMLElement, token: string): Promise<HTMLElement | undefined> {
+  const input = formilyTreeSearchInput(binding)
+  if (!input) throw new Error('tree_search_not_found')
+  setNativeValue(input, '')
+  await sleep(input, 30)
+  setNativeValue(input, token)
+  return await waitFor(() => formilyTreeTarget(popup, token), binding.item, 1800)
+}
+
+/** Select a city from a UD Formily tree by exact path label; multi selects require every confirmed city. */
+async function chooseFormilyTreeSelect(binding: FeishuFieldBinding, value: string, root: HTMLElement, popup: HTMLElement): Promise<FormilyActionResult> {
+  const tokens = treeSelectTokens(value)
+  if (!tokens.length) return { status: 'failed', reason: 'missing_confirmed_fact', verified: false }
+  if (!binding.field.multiple && tokens.length !== 1) return { status: 'failed', reason: 'invalid_single_tree_value', verified: false }
+  let changed = false
+  let activePopup = popup
+  try {
+    for (const token of tokens) {
+      if (!visible(activePopup)) {
+        const trigger = selectTrigger(binding)
+        if (!trigger) throw new Error('select_control_not_found')
+        await clickElement(trigger, 'tree_trigger')
+        activePopup = await waitFor(() => formilyTreePopup(root), root, 1400) || activePopup
+      }
+      if (!visible(activePopup)) throw new Error('popup_unavailable')
+      const node = await searchFormilyTreeOption(binding, activePopup, token)
+      if (!node) throw new Error(`option_not_found:${token}`)
+      if (binding.field.multiple) {
+        const checkbox = node.querySelector<HTMLInputElement>('input[type="checkbox"]')
+        if (!checkbox) throw new Error('tree_checkbox_not_found')
+        checkbox.click()
+        changed = true
+        const confirmed = await waitFor(() => formilyTreeSelection(binding)
+          .some(label => normalize(normalizeFeishuCityName(label)) === normalize(token)), root, 1200)
+        if (!confirmed) throw new Error('tree_option_not_confirmed')
+      } else {
+        const label = node.querySelector<HTMLElement>('.ud__tree__node__label') || node
+        await clickElement(label, 'tree_option')
+        changed = true
+        const matched = await waitFor(() => {
+          const actual = selectDisplay(binding)
+          return actual && (sameFeishuOptionDisplay(binding.field, token, actual, sameRankingBucket) || normalize(actual) === normalize(token)) ? actual : undefined
+        }, root, 1200)
+        if (!matched) throw new Error('tree_readback_mismatch')
+      }
+    }
+    if (binding.field.multiple) {
+      const selected = formilyTreeSelection(binding)
+      const complete = selected.length === tokens.length
+        && tokens.every(token => selected.some(label => normalize(normalizeFeishuCityName(label)) === normalize(token)))
+      if (!complete) throw new Error('tree_readback_mismatch')
+    }
+    if (!await closePopup(root, activePopup)) throw new Error('popup_not_closed')
+    const labels = binding.field.multiple ? formilyTreeSelection(binding) : [selectDisplay(binding)].filter(Boolean)
+    const raw = value.split(/\s*[、,，/;；\n]\s*/).map(clean).filter(Boolean)
+    const exact = raw.length === labels.length && raw.every(part => labels.some(label => normalize(part) === normalize(label)))
+    return { status: 'filled', reason: binding.field.multiple ? 'tree_multiselect_readback_matched' : 'tree_select_readback_matched', verified: true, mappingTier: exact ? 'exact' : 'normalized' }
+  } catch (error) {
+    const closed = await closePopup(root, activePopup).catch(() => false)
+    const restored = changed ? clearUdSelect(binding) : !selectDisplay(binding)
+    return actionFailure(error, !closed || !restored)
+  }
+}
+
 /** Strict UD Select: choose a unique exact option (or conservative ranking bucket), never the hovered item. */
 export async function chooseFormilySelect(binding: FeishuFieldBinding, value: string): Promise<FormilyActionResult> {
-  if (binding.field.multiple) return { status: 'failed', reason: 'multiselect_manual', verified: false }
   const root = selectRoot(binding)
   const trigger = selectTrigger(binding)
   if (!root || !trigger) return { status: 'failed', reason: 'select_control_not_found', verified: false }
@@ -485,6 +589,13 @@ export async function chooseFormilySelect(binding: FeishuFieldBinding, value: st
     await clickElement(trigger, 'select_trigger')
     popup = await waitFor(() => visiblePopups('.ud__select__dropdown', root).at(-1), root, 1400)
     if (!popup) throw new Error('popup_unavailable')
+    if (popup.querySelector('.ud__treeSelect__overlay,.ud__tree__overlay,.ud__tree__node')) {
+      return await chooseFormilyTreeSelect(binding, value, root, popup)
+    }
+    if (binding.field.multiple) {
+      const closed = await closePopup(root, popup)
+      return { status: 'failed', reason: closed ? 'multiselect_manual' : 'multiselect_manual:popup_not_closed', verified: false }
+    }
     const resolveOption = (): { option: HTMLElement; mappingTier: FillAction['mappingTier'] } | undefined => {
       if (!popup) return undefined
       const exact = udOption(popup, value)

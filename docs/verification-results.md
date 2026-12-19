@@ -1,5 +1,16 @@
 # Demo 验收记录
 
+## 2026-12-19 飞书 UD Formily 地区树单点修复（扩展 0.2.50）
+
+本轮针对蔚来当前飞书校招申请表的三个位置字段做定向修复；验证使用最小 Web 确认资料和真实 Chromium 页面，不把整表其他空字段当作缺陷，也不替代本地主分支人工插件验收。
+
+1. 全量校验：`npm run check` 通过；类型检查通过，Guidance 检查通过（status 50/50 行、overview 80/80 行、扩展 0.2.50、13 个公司适配器/15 条路由），424/424 项测试通过，三端构建和 44 个 JSON 文件校验通过。
+2. 代码范围：飞书 UD Formily 采集补 `.ud__select__selector-multiple`；Planner 将 `basic.currentLocation.city`、`basic.nativePlace.city`、`basic.targetLocations` 分别映射到所在地点、家乡和 `preferred_city_list`；地区树执行先搜索，再选最深层精确城市，多选逐城市勾选并做集合回读；失败时清回本次已勾选值。
+3. 回归范围：新增脱敏地区树 Fixture `fixtures/feishu/location-tree.html` 与 `location-tree-fixture.js`；覆盖单/多选、Web 字段来源、回读顺序无关和安全动作计数 0；旧 ATSX 与 UD Formily 全量 Fixture 继续通过。
+4. 真实 Chromium 定向复验：使用最小 Web 确认资料，仅提供 `currentLocation.city=上海市`、`nativePlace.city=南京市`、`targetLocations=上海、杭州、北京`，报告 `.local/nio-evidence/nio-targeted-report-2.json` 为 `platform_feishu / closed / filled 3 / failed 0 / manual 19 / skipped 0`；目标字段 `tree_select_readback_matched` 与 `tree_multiselect_readback_matched` 均验证通过，页面错误 0，目标必填未填 0。
+5. 安全边界：上传、保存、最终提交、表单 submit、同意条款的本地安全审计计数均为 0；未执行条款、保存、上传或最终提交。报告为本地确认资料/规则计划，未登记在线服务端 Session；最终能力状态待用户本地主分支插件人工验收。
+6. 既有值边界：失败的多选地区树会恢复为空并返回字段级失败，不把部分城市写入当作成功；旧页面中非 `preferred_city_list` 的同名“期望工作地点”申请题仍保持人工答案。
+
 ## 2026-12-17 Web 下拉与简历解析受控匹配（扩展 0.2.45）
 
 本轮收口 Web 下拉搜索、简历导入解析和共享选项计划；结果来自脱敏文本、单元/Fixture 回归与 Web 专项 Chromium 页面，不等同于招聘页真实字段级验收。

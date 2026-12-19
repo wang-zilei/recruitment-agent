@@ -48,8 +48,10 @@ function compactLabel(label: string): string {
   return clean(label).replace(/[\s*：:（）()_\-/.]/g, '')
 }
 
-function isApplicationAnswer(label: string): boolean {
+function isApplicationAnswer(label: string, name?: string): boolean {
   const compact = compactLabel(label)
+  // 蔚来把候选人的 Web 意向地点放在基本信息里并使用 preferred_city_list 数据键；旧页面同名申请题仍保持人工。
+  if (compact === '期望工作地点' && name === 'preferred_city_list') return false
   return fixedApplicationLabels.has(compact) || applicationQuestionPattern.test(compact)
 }
 
@@ -68,16 +70,16 @@ function locationSource(basePath: 'basic.nativePlace' | 'basic.currentLocation')
 function applyFeishuFieldOverrides(plan: FillPlan, snapshot: PageSnapshot, profile: Profile): FillPlan {
   let next = plan
   for (const field of snapshot.fields) {
+    const compact = compactLabel(field.label)
+    const section = snapshot.sections.find(item => item.sectionId === field.sectionId)
+    const group = section?.canonicalGroup || ''
     // 投递意向、志愿调配和招聘来源是候选人在申请页确认的答案，不能从简历事实推导。
-    if (isApplicationAnswer(field.label)) {
+    if (isApplicationAnswer(field.label, field.name)) {
       next = replaceField(next, field.fieldId, undefined, field.occupied ? 'existing_value_preserved' : 'user_application_answer_required')
       continue
     }
     if (field.occupied || !field.editable) continue
 
-    const compact = compactLabel(field.label)
-    const section = snapshot.sections.find(item => item.sectionId === field.sectionId)
-    const group = section?.canonicalGroup || ''
     let action: FillAction | undefined
     let manualReason: string | undefined
 
@@ -86,6 +88,22 @@ function applyFeishuFieldOverrides(plan: FillPlan, snapshot: PageSnapshot, profi
       const value = formatValue(city?.value).trim()
       if (city && value) {
         action = { actionId: `feishu_city:${field.fieldId}`, fieldId: field.fieldId, type: 'select_option', value, source: { type: 'profile', path: 'basic.currentLocation.city' }, confidence: 1, recordIndex: field.recordIndex }
+      } else {
+        manualReason = 'missing_confirmed_fact'
+      }
+    } else if (field.controlType === 'select' && (field.name === 'hometown_city' || /^家乡$/.test(compact))) {
+      const city = resolveProfileFact(profile, 'basic.nativePlace.city', field.recordIndex)
+      const value = formatValue(city?.value).trim()
+      if (city && value) {
+        action = { actionId: `feishu_hometown_city:${field.fieldId}`, fieldId: field.fieldId, type: 'select_option', value, source: { type: 'profile', path: 'basic.nativePlace.city' }, confidence: 1, recordIndex: field.recordIndex }
+      } else {
+        manualReason = 'missing_confirmed_fact'
+      }
+    } else if (field.controlType === 'select' && field.name === 'preferred_city_list') {
+      const locations = resolveProfileFact(profile, 'basic.targetLocations', field.recordIndex)
+      const value = formatValue(locations?.value).trim()
+      if (locations && value) {
+        action = { actionId: `feishu_preferred_cities:${field.fieldId}`, fieldId: field.fieldId, type: 'select_option', value, source: { type: 'profile', path: 'basic.targetLocations' }, confidence: 1, recordIndex: field.recordIndex }
       } else {
         manualReason = 'missing_confirmed_fact'
       }

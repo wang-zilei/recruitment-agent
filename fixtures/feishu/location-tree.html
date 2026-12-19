@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Feishu UD Formily 地区树选择脱敏申请表</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    .resumeEditForm-wrapper { width: 860px; margin: 0 auto; padding: 24px; }
+    .applyFormModuleWrapper__location { display: flex; gap: 24px; padding: 16px 0; }
+    .applyFormModuleWrapper-left { width: 170px; flex: none; }
+    .applyFormModuleWrapper-right { width: 650px; flex: none; }
+    .ud-formily-item { margin: 12px 0; }
+    .ud-formily-item-label-content label { font-weight: 600; }
+    .ud-formily-item-asterisk { color: #f54a45; margin-left: 3px; }
+    .ud__select__selector { border: 1px solid #b8bec8; border-radius: 6px; min-height: 38px; display: flex; align-items: center; padding: 0 8px; cursor: pointer; box-sizing: border-box; }
+    .ud__select__selector__content { display: flex; align-items: center; gap: 4px; flex: 1; min-height: 36px; min-width: 0; flex-wrap: wrap; }
+    .ud__select__selector__placeholder { color: #9aa0a6; }
+    .ud__select__selector__selectItem, .ud__tag__content { white-space: nowrap; }
+    .ud__select__selector__search { flex: 1; min-width: 80px; }
+    .ud__select__selector__search__input { width: 100%; border: 0; outline: 0; background: transparent; }
+    .ud__tag { border: 1px solid #d0d5dd; border-radius: 4px; padding: 2px 6px; background: #f2f4f7; }
+    .ud__select__dropdown { position: fixed; z-index: 1000; background: #fff; border: 1px solid #999; border-radius: 6px; box-shadow: 0 4px 16px #0002; width: 420px; max-height: 300px; overflow: auto; padding: 4px 0; }
+    .ud__treeSelect__overlay { display: block; }
+    .ud__tree__node { display: flex; align-items: center; gap: 4px; padding: 8px 12px; min-height: 24px; }
+    .ud__tree__node__indent { display: inline-block; width: 18px; flex: none; }
+    .ud__tree__node__label { cursor: pointer; flex: 1; }
+    .ud__tree__node__checkbox { display: inline-flex; align-items: center; }
+    .ud__tree__node__checkbox input { width: 16px; height: 16px; }
+  </style>
+</head>
+<body class="saas-career">
+  <div class="resumeEditForm-wrapper">
+    <form>
+      <div class="applyFormModuleWrapper__location">
+        <div class="applyFormModuleWrapper-left">
+          <div class="applyFormModuleWrapper-title"><p class="applyFormModuleWrapper-text">基本信息</p></div>
+        </div>
+        <div class="applyFormModuleWrapper-right" id="location-module"></div>
+      </div>
+    </form>
+    <div id="location-portal"><div class="ud__select__dropdown" style="display: none"><div class="ud__treeSelect__overlay"></div></div></div>
+  </div>
+  <script src="./location-tree-fixture.js"></script>
+</body>
+</html>

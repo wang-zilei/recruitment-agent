@@ -30,7 +30,8 @@ export function feishuOptionCandidates(field: Pick<FeishuFieldCapture, 'sectionK
 /** The ATSX current-city TreeSelect uses city labels without the trailing administrative suffix. */
 export function isFeishuCityField(field: Pick<FeishuFieldCapture, 'label' | 'controlType' | 'dataCy'>): boolean {
   return (field.controlType === 'select' || field.controlType === 'autocomplete')
-    && (field.dataCy === 'current_city' || /^(?:所在地点|现居地|当前城市|所在城市)$/.test(fieldLabel(field)))
+    && (['current_city', 'hometown_city', 'preferred_city_list'].includes(field.dataCy)
+      || /^(?:所在地点|现居地|当前城市|所在城市|家乡|期望工作地点)$/.test(fieldLabel(field)))
 }
 
 export function normalizeFeishuCityName(value: string): string {

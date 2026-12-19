@@ -488,7 +488,7 @@ if (after?.sessionId && workspaceToken) {
   } catch { /* Report remains honest when the session lookup is unavailable. */ }
 }
 const report = {
-  target, resolvedTarget: safeResolvedTarget, reusedFormTab, extensionVersion: before.version, detection: before.detection, status: after?.status, reason: after?.reason,
+  target, resolvedTarget: safeResolvedTarget, reusedFormTab, extensionVersion: before.version, detection: after?.detection || before.detection, status: after?.status, reason: after?.reason,
   sessionId: after?.sessionId || null, connected: after?.connected === true, offline: after?.offline === true, session: serverSession,
   domAudit: domAudit.mode || 'antd-or-rocket', safetyAudit,
   summary: after?.summary, coverage: after?.coverage,

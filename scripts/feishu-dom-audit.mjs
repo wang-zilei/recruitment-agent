@@ -76,7 +76,8 @@ export function auditFeishuDom() {
           disabled = atsxSelect.classList.contains('atsx-select-disabled') || atsxSelect.querySelector('[aria-disabled="true"]') !== null
         } else if (udSelect) {
           kind = 'select'
-          const selected = clean(udSelect.querySelector('.ud__select__selector__selectItem')?.textContent)
+          const selected = [...udSelect.querySelectorAll('.ud__select__selector__tag .ud__tag__content, .ud__select__selector__selectItem')]
+            .map(node => clean(node.textContent)).filter(Boolean).join(' ')
           const editable = udSelect.querySelector('input.ud__native-input:not([readonly]):not([type="file"]):not([type="search"])')
           const typed = editable ? clean(editable.value) : ''
           value = present(selected || typed)
