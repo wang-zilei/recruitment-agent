@@ -25,6 +25,7 @@ const mokaDropdownPopupSelector = [
   '[class*="sd-Dropdown-dropdown-"]:has([class*="sd-Menu-container-"])',
   '[class*="sd-Dropdown-dropdown-"]:has([class*="sd-Tag-container-"])',
   '[class*="sd-Dropdown-dropdown-"]:has([class*="sd-Cascader-menu-item-"])',
+  '[class*="sd-Dropdown-dropdown-"]:has([class*="sd-basic-selector-year-"])',
 ].join(',')
 
 const navGroups: Array<[RegExp, RepeatableKey]> = [
@@ -81,11 +82,16 @@ function mokaDateGroup(element: HTMLElement): { members: HTMLElement[]; ongoing?
   return { members, ongoing }
 }
 
-function mokaControlType(element: HTMLElement, _label: string): FieldSnapshot['controlType'] | null {
+function mokaControlType(element: HTMLElement, label: string): FieldSnapshot['controlType'] | null {
   const row = element.closest<HTMLElement>('[class*="apply-field-"]')
   if (!row) return null
   if (element.matches('[class*="sd-Dropdown-container"]')) {
-    if (/(?:day_info|date_info)/.test(row.className)) return 'readonly'
+    if (/day_info/.test(row.className)) {
+      // 出生日期在 Moka 使用只读 Sugar MonthPicker，选中后页面显示 YYYY-MM (N岁)。
+      if (/^(?:出生日期|出生年月)\s*(?:[（(]\s*年龄\s*[）)])?$/.test(label.trim())) return 'month'
+      return 'readonly'
+    }
+    if (/date_info/.test(row.className)) return 'readonly'
     if (/(?:select_info|bool_info|Select-)/.test(row.className)) return 'search_select'
   }
   return null

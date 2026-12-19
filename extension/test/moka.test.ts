@@ -5,6 +5,14 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
+import { mokaMonthReadback } from '../src/platforms/moka/controls'
+
+test('Moka 月份回读只核对稳定年月，不把页面年龄显示当作字段值', () => {
+  assert.equal(mokaMonthReadback('1990-02 (36岁)'), '1990-02')
+  assert.equal(mokaMonthReadback('2000-06（测试）'), '2000-06')
+  assert.equal(mokaMonthReadback('2000-06'), '2000-06')
+  assert.equal(mokaMonthReadback(''), '')
+})
 
 test('Moka 弹层残留时停止后续点击和增栏，但不把整页流程判成 blocked', {
   skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',

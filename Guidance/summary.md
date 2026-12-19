@@ -16,7 +16,7 @@
 ## 现在能做什么
 跨端 Demo 已可运行：Web 管理确认简历，服务端提供受限 PageModel/FillPlan，Chrome MV3 执行控件并回读。标准 ATS 已有 Moka、北森、Feishu、大易的基础适配；自研站点 `sites/` 保留 13 个公司适配器、15 条路由（阿里、蚂蚁、百度、字节、携程、京东、快手、美团、网易、拼多多简历维护、平安、腾讯、小红书），作为存量资产和参考实现。基础适配和单租户通过都不代表平台全部租户已支持，仍须逐租户真实页回读。
 
-当前扩展版本为 `0.2.50`。通用层已支持空模块新增、动态字段补充分析、地址逐级等待、学历类型消歧、年份精度、多记录增栏和逐字段回读；v0.2.44 已把排名档位归并、可自定义输入稳定回读、单文本框逐行校验、只读日期面板、已有值保护和弹层失败隔离统一接入北森、飞书、大易、Moka、13 个公司适配器及通用层；v0.2.45 补齐 Web 下拉与简历解析的受控匹配和候选证据；v0.2.47 把飞书小鹏、德赛西威、安克三家租户的 ATSX legacy 与 UD Formily 差异收口到同一平台适配器；v0.2.50 补 UD Formily 地区树单选与多选。两段教育经历、地区树定向修复和本轮验证已用脱敏页、测试服务端、单元回归和 Chromium Fixture 验证，真实授权页仍须按租户逐个人工验收。记录级和整页保存仍须适配器显式声明，小米与比亚迪真实登录页仍待授权复验。
+当前扩展版本为 `0.2.51`。通用层已支持空模块新增、动态字段补充分析、地址逐级等待、学历类型消歧、年份精度、多记录增栏和逐字段回读；v0.2.44 已把排名档位归并、可自定义输入稳定回读、单文本框逐行校验、只读日期面板、已有值保护和弹层失败隔离统一接入北森、飞书、大易、Moka、13 个公司适配器及通用层；v0.2.45 补齐 Web 下拉与简历解析的受控匹配和候选证据；v0.2.47 把飞书三家租户差异收口到同一平台适配器；v0.2.50 补 UD Formily 地区树单选与多选；v0.2.51 补齐温氏 Moka 出生日期只读 MonthPicker，真实页达到 `filled / verified`。两段教育经历、地区树和温氏月份面板验证已用脱敏页、单元回归、Chromium Fixture 和真实页检查，其他授权页仍须按租户逐个人工验收。记录级和整页保存仍须适配器显式声明，小米与比亚迪真实登录页仍待授权复验。
 
 ## 技术骨架
 React/Vite Web、Fastify/Zod 服务端、TypeScript MV3 插件、共享契约、规则/可选 AI 编排、PDF.js/Mammoth 解析和脱敏浏览器 Fixture。当前 JSON 持久层用于本地验证，生产数据库与正式账号体系待建设。
@@ -50,6 +50,8 @@ React/Vite Web、Fastify/Zod 服务端、TypeScript MV3 插件、共享契约、
 独立工作空间 `landing/`，以参考图“全国合作高校名单”为起点，已落地 13 所高校（去重）Logo 墙、原色与反白透明素材库、可复用组件和 Chromium 桌面/手机验收。当前只覆盖首屏素材与展示效果，正式合作名单、页面其余结构和发布授权待确认，详见 `landing/README.md`。
 
 ## 当前进展
+2026-12-19：扩展 v0.2.51 补齐温氏 Moka 出生日期只读 Sugar MonthPicker。真实页 `platform_moka / closed`，该字段 `filled / verified`，总计 `filled 66 / failed 0 / manual 7 / skipped 0`、页面报错 0；安全审计上传、保存、提交、条款均为 0。记录见 `docs/ats-validation/ats-moka-01-age-picker.md`。
+
 2026-12-19：扩展 v0.2.50 针对蔚来飞书 UD Formily 申请表补地区树单选与多选。Web 的 `basic.currentLocation.city`、`basic.nativePlace.city`、`basic.targetLocations` 分别映射到所在地点、家乡和期望工作地点；最小 Web 字段在真实 Chromium 页定向复验三字段全部回读通过，页面错误和安全操作计数为 0，待人工本地主分支插件验收。记录见 `docs/ats-validation/ats-feishu-nio-location.md`。
 
 2026-12-17：岗位引擎新增 Moka 公开岗位列表与按需详情采集器，完成 50 家目标公司采集和官网归属核验；50/50 来源对账为 complete，取得 29,507 条唯一岗位，33 家正式启用。报告见 `job-search-engine/docs/target-50-collection-2026-12-17.md`，接口契约见 `job-search-engine/docs/moka-public-job-api-2026-12-17.md`。

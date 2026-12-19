@@ -24,6 +24,17 @@
     .sd-Menu-container-fixture { display: block; padding: 6px 8px; cursor: pointer; }
     .sd-Menu-container-fixture:hover, .sd-Menu-container-fixture.sd-Select-pointer-fixture { background: #edf5ff; }
     .sd-Select-common-item-fixture { display: block; }
+    .sd-panal-menu-wrapper-fixture { padding: 8px; }
+    .sd-basic-selector-fixture { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .sd-basic-selector-year-fixture { font-weight: 600; cursor: pointer; }
+    .sd-Icon-icondoubleLeft-fixture, .sd-Icon-icondoubleRight-fixture { display: inline-block; min-width: 24px; cursor: pointer; text-align: center; }
+    .sd-Icon-icondoubleLeft-fixture::before { content: "≪"; }
+    .sd-Icon-icondoubleRight-fixture::before { content: "≫"; }
+    .sd-basic-year-container-fixture { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .sd-basic-year-wrapper-fixture { padding: 4px; text-align: center; cursor: pointer; border: 1px solid #ddd; }
+    .sd-basic-year-wrapper-fixture:hover { background: #edf5ff; }
+    .sd-basic-disabled-fixture { opacity: .35; pointer-events: none; }
+    .sd-basic-selected-fixture { border-color: #1677ff; font-weight: 600; }
     .date-parts-fixture { display: flex; gap: 4px; flex-wrap: wrap; }
     .date-parts-fixture > .sd-Dropdown-container-fixture { width: 110px; }
     .sign-fixture { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; }
@@ -51,7 +62,7 @@
   <script>
     // 只在本页内存中操作；上传、保存、投递和最终提交均未实现，也不会被测试点击。
     const fixture = document.querySelector('#fixture');
-    window.FixtureAudit = { clicks: [], forbiddenClicks: [], syncToggles: 0, optionClicks: 0, dateTyping: [] };
+    window.FixtureAudit = { clicks: [], forbiddenClicks: [], syncToggles: 0, optionClicks: 0, monthPickerClicks: 0, dateTyping: [] };
     const years = Array.from({ length: 201 }, (_, index) => String(2126 - index));
     const months = Array.from({ length: 12 }, (_, index) => String(index + 1));
     let seq = 0;
@@ -136,8 +147,20 @@
 
     const birthDateRow = () => `<div class="apply-field-fixture day_info-fixture required-fixture">
       <div class="title-fixture"><span>出生日期 (年龄)</span><span class="required-asterisk-fixture"></span></div>
-      <div class="ctrl-fixture"><div class="sd-Dropdown-container-fixture">
-        <label class="sd-Input-container-fixture day_info"><input class="sd-Input-input-fixture" readonly placeholder="出生日期 (年龄)"><span class="sd-Input-addon-fixture sd-picker-addon-fixture"></span></label>
+      <div class="ctrl-fixture"><div class="sd-Dropdown-container-fixture" data-month-picker="true" data-panel-year="1990" data-panel-view="month">
+        <label class="sd-Input-container-fixture day_info"><input class="sd-Input-input-fixture" readonly placeholder="出生日期 (年龄)" data-keep-value="true"><span class="sd-Input-addon-fixture sd-picker-addon-fixture"></span></label>
+        <div class="sd-Dropdown-dropdown-fixture" hidden>
+          <div class="sd-panal-menu-wrapper-fixture">
+            <div class="sd-panal-select-container-fixture">
+              <div class="sd-basic-selector-fixture">
+                <span class="sd-Icon-icondoubleLeft-fixture" data-month-nav="prev"></span>
+                <span class="sd-basic-selector-year-fixture" data-month-title></span>
+                <span class="sd-Icon-icondoubleRight-fixture" data-month-nav="next"></span>
+              </div>
+            </div>
+            <div class="sd-panal-table-container-fixture"><div class="sd-basic-year-container-fixture" data-month-grid></div></div>
+          </div>
+        </div>
       </div></div><div class="describe-fixture"></div>
     </div>`;
 
@@ -237,6 +260,33 @@
         <div class="blockTitle-fixture">更新说明</div>
         <div class="apply-fields-fixture">${transportRows()}</div>
       </div>`;
+
+    const pad2 = value => String(value).padStart(2, '0');
+
+    function renderMonthPicker(container) {
+      const panelYear = Number(container.dataset.panelYear || 1990);
+      const view = container.dataset.panelView || 'month';
+      const title = container.querySelector('[data-month-title]');
+      const grid = container.querySelector('[data-month-grid]');
+      if (!title || !grid) return;
+      const now = new Date();
+      if (view === 'year') {
+        const start = Math.floor(panelYear / 10) * 10;
+        title.textContent = `${start} - ${start + 9}`;
+        grid.innerHTML = Array.from({ length: 12 }, (_, index) => start - 1 + index).map(year => {
+          const disabled = year < start || year > start + 9;
+          return `<div class="sd-basic-year-wrapper-fixture${disabled ? ' sd-basic-disabled-fixture' : ''}${year === panelYear ? ' sd-basic-selected-fixture' : ''}" data-month-year="${year}"${disabled ? ' aria-disabled="true"' : ''}><div class="sd-basic-year-item-fixture">${year}</div></div>`;
+        }).join('');
+        return;
+      }
+      title.textContent = `${panelYear}年`;
+      grid.innerHTML = Array.from({ length: 12 }, (_, index) => index + 1).map(month => {
+        const disabled = panelYear > now.getFullYear() || panelYear === now.getFullYear() && month > now.getMonth() + 1;
+        return `<div class="sd-basic-year-wrapper-fixture${disabled ? ' sd-basic-disabled-fixture' : ''}" data-month-value="${month}"${disabled ? ' aria-disabled="true"' : ''}><div class="sd-basic-year-item-fixture">${month}月</div></div>`;
+      }).join('');
+    }
+
+    for (const picker of fixture.querySelectorAll('[data-month-picker]')) renderMonthPicker(picker);
 
     function resetMenu(menu) {
       if (!menu) return;
@@ -345,6 +395,63 @@
         for (const container of clone.querySelectorAll('[data-dropdown-id]')) delete container.dataset.selected;
         for (const menu of clone.querySelectorAll('[class*="sd-Dropdown-dropdown-"]')) menu.hidden = true;
         block.append(clone);
+        return;
+      }
+      const monthPicker = target.closest?.('[data-month-picker]');
+      if (monthPicker) {
+        const panel = monthPicker.querySelector('.sd-Dropdown-dropdown-fixture');
+        const input = monthPicker.querySelector('input');
+        const nav = target.closest?.('[data-month-nav]');
+        if (nav && panel) {
+          const step = nav.dataset.monthNav === 'prev' ? -10 : 10;
+          monthPicker.dataset.panelYear = String(Number(monthPicker.dataset.panelYear || 1990) + step);
+          renderMonthPicker(monthPicker);
+          return;
+        }
+        const title = target.closest?.('[data-month-title]');
+        if (title && monthPicker.dataset.panelView !== 'year') {
+          monthPicker.dataset.panelView = 'year';
+          renderMonthPicker(monthPicker);
+          return;
+        }
+        const year = target.closest?.('[data-month-year]');
+        if (year) {
+          if (year.classList.contains('sd-basic-disabled-fixture')) return;
+          monthPicker.dataset.panelYear = year.dataset.monthYear;
+          monthPicker.dataset.panelView = 'month';
+          renderMonthPicker(monthPicker);
+          return;
+        }
+        const month = target.closest?.('[data-month-value]');
+        if (month) {
+          if (month.classList.contains('sd-basic-disabled-fixture')) return;
+          const panelYear = Number(monthPicker.dataset.panelYear || 1990);
+          const monthNumber = Number(month.dataset.monthValue);
+          const now = new Date();
+          let age = now.getFullYear() - panelYear;
+          if (now.getMonth() + 1 < monthNumber) age--;
+          if (input) {
+            input.value = `${panelYear}-${pad2(monthNumber)} (${Math.max(0, age)}岁)`;
+            input.dataset.keepValue = 'true';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          window.FixtureAudit.monthPickerClicks++;
+          resetMenu(panel);
+          input?.blur();
+          return;
+        }
+        if (panel && !target.closest?.('[class*="sd-Dropdown-dropdown-"]')) {
+          const willOpen = panel.hidden;
+          closeAllMenus(willOpen ? panel : undefined);
+          if (willOpen) {
+            const selectedYear = /^(\d{4})-\d{2}/.exec(input?.value || '')?.[1];
+            monthPicker.dataset.panelYear = selectedYear || '1990';
+            monthPicker.dataset.panelView = 'month';
+            renderMonthPicker(monthPicker);
+            panel.hidden = false;
+            input?.focus();
+          } else resetMenu(panel);
+        }
         return;
       }
       const container = target.closest?.('[data-dropdown-id]');

@@ -47,7 +47,7 @@
 5. 日期控件至少有三类变体：
    - `date_info`：年/月两个下拉，按单年月处理。
    - `date_group_info`：四个年月下拉 + 同行“至今”复选框，按日期范围处理。
-   - `day_info`：只读 `DatePicker`，需要日历弹层适配；当前未实现。
+   - `day_info`：出生日期使用只读 Sugar `MonthPicker`，通过年份格和月份格点选；2026-12-19 v0.2.51 已补齐温氏该变体，其他全日历 `day_info` 仍未实现。
 6. 每次选择必须完成“打开唯一弹层 -> 选择精确项 -> 等待弹层关闭 -> 回读显示值”。弹层未关闭时不得继续下一字段。
 7. 失败时恢复原值；不能通过放宽候选、模糊匹配或伪造状态提高成功数。
 8. 日期组采集成员可能是内层 `label`，而弹层归属在外层 dropdown；执行时必须回到成员所属 dropdown，否则会误报 `popup_unavailable`。
@@ -107,6 +107,7 @@
 | 选项 | `sd-Select-common-item-*` |
 | 真实点击节点 | 选项内部的 `sd-Menu-container-*` |
 | 弹层根 | `sd-Dropdown-dropdown-*`、`sd-Select-menu-*` |
+| 月份面板 | `sd-panal-menu-wrapper-*`、`sd-basic-selector-year-*`、`sd-basic-year-item-*`、`sd-Icon-icondoubleLeft/Right-*` |
 | 增栏按钮内容层 | `sd-Button-content` |
 | 日期行 | `date_info-*`、`date_group_info-*`、`day_info-*` |
 | 重复记录 | `apply-fields-* multi-*` |
@@ -121,10 +122,11 @@
 | v0.1.11 | 49 / 1 / 48 / 2 | 空白门控记录计数、按钮刷新 |
 | v0.1.12 | 49 / 1 / 48 / 2 | 字段对齐、Web 新字段；读旧简历 |
 | v0.1.13 | 本地 149/149 | 当前简历自动切换、项目增栏、奖学金门控、同义词 |
+| v0.2.51 | 温氏真页 66 filled / 0 failed / 7 manual | 出生日期只读 `MonthPicker`，按年/月格写入并忽略“（N岁）”回读后缀 |
 
 ### 已知缺口
 
-1. `day_info` 只读 `DatePicker` 未实现，需要真实日历弹层 DOM。
+1. 出生日期 `day_info` 的 Sugar `MonthPicker` 已在温氏补齐；其他 `day_info` 全日历变体仍需真实面板证据，不能复用本结论。
 2. 3 个无标签字段需要 `placeholder/name` 诊断确认。
 3. 虚拟列表、地区级联变体和不同租户配置未完成。
 4. v0.1.13 真实复验待用户执行。

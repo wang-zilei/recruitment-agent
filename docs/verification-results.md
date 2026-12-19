@@ -1,5 +1,15 @@
 # Demo 验收记录
 
+## 2026-12-19 Moka 温氏出生日期月份面板真实验收（扩展 0.2.51）
+
+本轮补齐温氏 `ats-moka-01` 遗留的 Moka Sugar `MonthPicker` 只读月份选择器；这是对当轮源码、真实 DOM 和在线验收日志的直接修复，不把页面自动显示的年龄写入输入框。
+
+1. 真实验收：独立工作树 `/Users/admin/.codex/worktrees/ats-moka-01-age-picker/recruitment-agent` 构建扩展 `0.2.51`，清理旧资料目录的 Code Cache / Service Worker 缓存并保留登录 Cookie 后重新启动浏览器，运行 `node scripts/auto-verify.mjs ... --port 9419 --report .local/auto-verify-reports/ats-moka-01-v0251.json --seed fixtures/full-profile.acceptance.backup.json`。页面、在线会话和运行时的版本均为 `0.2.51`；结果：`platform_moka`、`closed`、`filled 66 / failed 0 / manual 7 / skipped 0`，字段 65、必填 27、必填未填 3、页面报错 0，`出生日期 (年龄)` 为 `filled / verified / verified=true`。
+2. 源码与 DOM：温氏 `micro-app-apply-form.release.85b3eb05715fc7515792.js` 对 `birthDate` 使用 `MonthPicker`，底层值为日期，`displayValue` 才带上“（N岁）”；关闭态为 `.sd-Dropdown-container-*` 内只读 input，展开态由 `sd-basic-selector-year-*` 标题、`sd-basic-year-item-*` 年月格和 `sd-Icon-icondoubleLeft/Right-*` 十年翻页组成。
+3. 实现：Moka 采集器把出生日期/出生年月的 `day_info` 识别为 `month` 并纳入月份弹层选择器；共享执行器增加平台日期面板提交与只读回读归一钩子；Moka 适配器按真实年份格和月份格点选、确认弹层关闭，回读只比较稳定 `YYYY-MM`，忽略“（N岁）”。
+4. 回归：合并最新主线后 `npm run check` 通过（类型检查、Guidance 检查、425/425 测试、三端构建、44 份 JSON 校验）；扩展 `manifest`、`package`、`package-lock`、`client` 和 `dist` 均为 `0.2.51`。安全检查：上传 0、保存 0、提交 0、条款 0。
+5. 边界：仅覆盖温氏 `wens/92366` 该岗位的 Sugar `MonthPicker`；其他 Moka 租户、其他 `day_info` 全日历变体和本地 `main` 人工加载仍需逐项复验。
+
 ## 2026-12-19 飞书 UD Formily 地区树单点修复（扩展 0.2.50）
 
 本轮针对蔚来当前飞书校招申请表的三个位置字段做定向修复；验证使用最小 Web 确认资料和真实 Chromium 页面，不把整表其他空字段当作缺陷，也不替代本地主分支人工插件验收。

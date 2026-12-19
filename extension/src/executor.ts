@@ -36,6 +36,8 @@ export type ControlAdapter = {
   dateMemberOwner?(element: HTMLElement): HTMLElement
   clickTrigger?(binding: FieldBinding): HTMLElement
   closeTrigger?(binding: FieldBinding): HTMLElement | null
+  writeDate?(binding: FieldBinding, value: string, signal?: AbortSignal): Promise<void>
+  normalizeReadback?(binding: FieldBinding, value: string): string
   popupSelector: string
   optionSelector: string
 }
@@ -209,6 +211,12 @@ export class FormExecutor {
   residualPopup = false
   constructor(readonly capture: PageCapture, readonly popupDecision?: PopupDecision, readonly adapter: ControlAdapter = genericControlAdapter) {}
 
+  /** 平台可对显示值与标准值的差异做只读归一，不能改写页面真实值。 */
+  private readValue(binding: FieldBinding): string {
+    const raw = readBinding(binding)
+    return this.adapter.normalizeReadback?.(binding, raw) ?? raw
+  }
+
 
   /** 关闭页面上任何残留弹层，返回是否全部收起。 */
   private async healResidualPopups(signal?: AbortSignal): Promise<boolean> {
@@ -346,7 +354,7 @@ export class FormExecutor {
     if (!actionAllowed(action, binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding!.field.label)) || !visible(binding.element)) return result('manual', 'unsafe_or_unavailable_control')
     if (controlDisabled(binding.element) || binding.element.hasAttribute('readonly') && !(generic && readonlyPicker(binding.element) && ['search_select', 'popup', 'cascade'].includes(binding.field.controlType))) return result('manual', 'not_editable')
     if (action.type === 'read_field') return result('skipped', 'read_only_action', true)
-    const before = readBinding(binding)
+    const before = this.readValue(binding)
     let selectedLabels: string[] = []
     const searchBefore = binding.element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector) ? binding.element.querySelector<HTMLInputElement>('input:not([readonly]):not([type="password"]):not([type="file"])') : null
     const queryBefore = searchBefore?.value
@@ -377,7 +385,10 @@ export class FormExecutor {
           for (const [index, part] of parts.entries()) await this.selectCustom(this.memberBinding(binding, binding.members[index]), part, signal, dateOption)
         } else {
           const target = innerTextInput(binding.element)
-          if (!target && generic && typeof action.value === 'string' && ['date', 'month'].includes(binding.field.controlType) &&
+          if (!target && this.adapter.writeDate && typeof action.value === 'string' && ['date', 'month'].includes(binding.field.controlType)) {
+            changed = true
+            await this.adapter.writeDate(binding, action.value, signal)
+          } else if (!target && generic && typeof action.value === 'string' && ['date', 'month'].includes(binding.field.controlType) &&
             binding.element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector)) {
             await this.pickGenericDate(binding, action.value, signal)
           } else {
@@ -488,14 +499,14 @@ export class FormExecutor {
       const verified = await waitFor(this.capture.root, () => {
         const current = this.capture.resolve(action.fieldId)
         if (!current) return false
-        return matchesReadback(current, readBinding(current))
+        return matchesReadback(current, this.readValue(current))
       }, generic ? 1600 : 650, signal)
       checkCancelled(signal)
       if (!verified) throw new Error('readback_mismatch')
       if (binding.element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector) || generic && selectedLabels.length) {
         await pause(this.capture.root, generic ? 280 : 180, signal)
         const settled = this.capture.resolve(action.fieldId)
-        const stable = !!settled && matchesReadback(settled, readBinding(settled))
+        const stable = !!settled && matchesReadback(settled, this.readValue(settled))
         if (!stable) throw new Error('readback_mismatch')
         this.step(action, 'stable_readback')
       }
@@ -535,7 +546,7 @@ export class FormExecutor {
               try { await this.closeMenu(binding, currentPopup, signal) } catch { this.residualPopup = true }
             }
           }
-          restored = normalized(readBinding(this.capture.resolve(action.fieldId) || binding)) === normalized(before)
+          restored = normalized(this.readValue(this.capture.resolve(action.fieldId) || binding)) === normalized(before)
         }
       } catch { restored = false }
       const reason = signal?.aborted ? 'operation_cancelled' : error instanceof Error && ['readback_mismatch', 'option_not_found', 'ambiguous_option', 'option_not_committed', 'confirm_disabled', 'confirm_unsafe', 'confirm_ambiguous', 'unsafe_option', 'popup_unavailable', 'popup_not_closed', 'date_out_of_range', 'date_precision_or_format', 'date_range_incomplete', 'unsupported_control', 'binding_changed', 'popup_option_not_found', 'gate_details_unavailable'].includes(error.message) ? error.message : 'write_failed'

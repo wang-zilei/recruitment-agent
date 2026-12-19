@@ -11,7 +11,7 @@ type AuditRow = { label: string; required: boolean; value: string; error: string
 type AuditResult = { rows: AuditRow[]; pageErrors: string[] }
 type RuntimeResult = { label?: string; status: string; reason: string; verified: boolean }
 
-test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选日期并扩展多记录', {
+test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选日期和月份面板并扩展多记录', {
   skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
 }, async () => {
   const html = await readFile(new URL('../../fixtures/moka/wens-92366.html', import.meta.url), 'utf8')
@@ -82,7 +82,7 @@ test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选
     assert.equal(initial.required.includes('手机区号'), false)
     assert.equal(initial.types['毕业时间'], 'month')
     assert.equal(initial.types['获奖时间'], 'month')
-    assert.equal(initial.types['出生日期 (年龄)'], 'readonly')
+    assert.equal(initial.types['出生日期 (年龄)'], 'month')
     assert.equal(initial.types['就读时间'], 'date_range')
     assert.equal(initial.groups.filter(group => group.key !== 'education').every(group => group.count === 1 && group.add), true)
     assert.equal(initial.groups.find(group => group.key === 'education')?.add, true)
@@ -160,7 +160,7 @@ test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选
       const state = await runtime.startFill()
       const snapshot = runtime.capture()
       const audit = fixture.mokaDomAudit()
-      const fixtureAudit = (window as unknown as { FixtureAudit: { forbiddenClicks: string[]; syncToggles: number; optionClicks: number; dateTyping: Array<{ part: string; query: string }> } }).FixtureAudit
+      const fixtureAudit = (window as unknown as { FixtureAudit: { forbiddenClicks: string[]; syncToggles: number; optionClicks: number; monthPickerClicks: number; dateTyping: Array<{ part: string; query: string }> } }).FixtureAudit
       const phoneCodeAfter = document.querySelector('[data-phone-code] [class*="sd-Input-display-value-"]')?.textContent?.trim() || ''
       const phoneNumberAfter = document.querySelector('[data-phone-number]') as HTMLInputElement | null
       const birthInput = document.querySelector('.day_info-fixture input') as HTMLInputElement | null
@@ -186,6 +186,7 @@ test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选
         syncChecked: (document.querySelector('[data-sync-resume]') as HTMLInputElement | null)?.checked,
         globalSearch: (document.querySelector('#globalJobSearch') as HTMLInputElement | null)?.value,
         optionClicks: fixtureAudit.optionClicks,
+        monthPickerClicks: fixtureAudit.monthPickerClicks,
         monthTyping: fixtureAudit.dateTyping.filter(item => /month$/.test(item.part || '')),
       }
     }, { profile })
@@ -196,8 +197,12 @@ test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选
     assert.equal(result.phoneCodeAfter, '+86')
     assert.equal(result.phoneNumberAfter, '13800138000')
     assert.equal(result.results.find(item => item.label === '手机号码')?.reason, 'existing_value_preserved')
-    assert.equal(result.results.find(item => item.label === '出生日期 (年龄)')?.reason, 'user_only_control')
-    assert.equal(result.birthValue, '')
+    const birthResult = result.results.find(item => item.label === '出生日期 (年龄)')
+    assert.equal(birthResult?.status, 'filled')
+    assert.equal(birthResult?.reason, 'verified')
+    assert.equal(birthResult?.verified, true)
+    assert.match(result.birthValue, /^2000-06 \(\d+岁\)$/)
+    assert.equal(result.monthPickerClicks, 1)
     assert.deepEqual(result.educationDates, [['2019', '9', '2023', '6'], ['2023', '9', '2026', '6']])
     assert.deepEqual(result.ongoing, { checked: true, remainingDropdowns: 2 })
     assert.deepEqual(result.groups.map(group => group.count), [2, 2, 2, 2])
@@ -208,7 +213,7 @@ test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选
     assert.equal(result.syncChecked, true)
     assert.equal(result.globalSearch, '')
     assert.equal(result.auditPageErrors.length, 0)
-    assert.equal(result.auditUnfilled.includes('出生日期 (年龄)'), true)
+    assert.equal(result.auditUnfilled.includes('出生日期 (年龄)'), false)
     assert.equal(result.auditUnfilled.includes('上传简历'), true)
     assert.equal(result.auditUnfilled.includes('姓名'), false)
     assert.equal(result.auditUnfilled.includes('手机号码'), false)
