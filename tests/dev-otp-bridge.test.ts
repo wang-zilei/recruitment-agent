@@ -108,3 +108,19 @@ test('本机入口长轮询会等待新短信，丢弃没有验证码的消息',
     await close(local)
   }
 })
+
+test('局域网入口把失败原因上报为诊断事件，不包含短信内容', async () => {
+  const reasons: string[] = []
+  const token = 'dev-token-1234567890'
+  const lan = createLanServer(new OtpStore(), token, { onRejected: reason => reasons.push(reason) })
+  const port = await listen(lan)
+  try {
+    await fetch(`http://127.0.0.1:${port}/sms/wrong-token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: '验证码 123456' }) })
+    await fetch(`http://127.0.0.1:${port}/sms/${token}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({}) })
+    await fetch(`http://127.0.0.1:${port}/sms/${token}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: '验证码发送过于频繁' }) })
+    await fetch(`http://127.0.0.1:${port}/sms/${token}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{bad json' })
+    assert.deepEqual(reasons, ['forbidden', 'missing_text', 'no_code', 'invalid_json'])
+  } finally {
+    await close(lan)
+  }
+})

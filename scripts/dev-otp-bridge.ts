@@ -18,7 +18,7 @@ export const DEFAULT_LAN_PORT = 8788
 export type BridgeConfig = { token: string; localPort: number; lanPort: number; createdAt: string }
 export type OtpMessage = { id: number; code: string; text: string; sender?: string; receivedAt: number; expiresAt: number }
 export type AddOtpResult = { accepted: boolean; reason?: 'empty' | 'no_code' | 'duplicate'; message?: OtpMessage }
-export type LanServerOptions = { onAccepted?: (message: OtpMessage) => void; onPing?: () => void }
+export type LanServerOptions = { onAccepted?: (message: OtpMessage) => void; onPing?: () => void; onRejected?: (reason: string) => void }
 
 /** 从短信文本中提取唯一验证码；有多个候选时返回 null，避免误填。 */
 export function parseOtpCode(raw: string): string | null {
@@ -166,7 +166,10 @@ export function createLanServer(store: OtpStore, token: string, options: LanServ
       const url = new URL(req.url ?? '/', 'http://127.0.0.1')
       const match = url.pathname.match(/^\/sms\/([^/]+)$/)
       if (!match) return json(res, 404, { ok: false, error: 'not_found' })
-      if (!tokenMatches(token, decodeURIComponent(match[1]))) return json(res, 403, { ok: false, error: 'forbidden' })
+      if (!tokenMatches(token, decodeURIComponent(match[1]))) {
+        options.onRejected?.('forbidden')
+        return json(res, 403, { ok: false, error: 'forbidden' })
+      }
       if (req.method === 'GET') {
         options.onPing?.()
         res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
@@ -181,14 +184,24 @@ export function createLanServer(store: OtpStore, token: string, options: LanServ
       }
       const record = data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, unknown> : { text: data }
       const text = messageText(record.text ?? record.message ?? record.body)
-      if (!text) return json(res, 400, { ok: false, error: 'missing_text' })
+      if (!text) {
+        options.onRejected?.('missing_text')
+        return json(res, 400, { ok: false, error: 'missing_text' })
+      }
       const sender = typeof record.sender === 'string' ? record.sender.trim().slice(0, 120) || undefined : undefined
       const result = store.add({ text, sender })
       if (result.accepted && result.message) options.onAccepted?.(result.message)
+      else options.onRejected?.(result.reason ?? 'rejected')
       return json(res, 200, { ok: true, accepted: result.accepted, ...(result.reason ? { reason: result.reason } : {}) })
     } catch (error) {
-      if (error instanceof HttpError) return json(res, error.status, { ok: false, error: error.code })
-      if (error instanceof SyntaxError) return json(res, 400, { ok: false, error: 'invalid_json' })
+      if (error instanceof HttpError) {
+        options.onRejected?.(error.code)
+        return json(res, error.status, { ok: false, error: error.code })
+      }
+      if (error instanceof SyntaxError) {
+        options.onRejected?.('invalid_json')
+        return json(res, 400, { ok: false, error: 'invalid_json' })
+      }
       return json(res, 500, { ok: false, error: 'internal_error' })
     }
   })
@@ -322,6 +335,7 @@ async function main() {
     const lan = createLanServer(store, config.token, {
       onAccepted: () => console.log('[短信] 收到验证码短信并已入队；用 wait 获取（不打印内容）'),
       onPing: () => console.log('[连通性] 手机已访问本机地址'),
+      onRejected: reason => console.log(`[短信] 收到 POST 但未入队：${reason}（不打印内容）`),
     })
     const local = createLocalServer(store)
     try {
