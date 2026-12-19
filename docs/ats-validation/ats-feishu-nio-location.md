@@ -33,6 +33,6 @@
 
 ## 待人工验收
 
-1. 代码合入并同步本地主分支后，重新加载本地主分支的 `extension/dist`。
+1. 当前验收构建已就绪：项目根目录 `/Users/admin/Documents/ChatGPT/recruitment-agent/extension/dist`，本地 `main` 提交 `102f1d1`，扩展 `0.2.51`；本次修复提交 `fee5975` 已包含。请在 `chrome://extensions` 重新加载该目录并核对路径和版本。
 2. 使用真实确认简历执行蔚来当前申请表，确认所在地点、家乡、期望工作地点均填入且可见。
 3. 人工验收前不得点击保存、上传、同意条款或最终提交。

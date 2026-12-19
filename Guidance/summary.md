@@ -44,12 +44,14 @@ React/Vite Web、Fastify/Zod 服务端、TypeScript MV3 插件、共享契约、
 独立 `job-search-engine/` 已实现来源台账、岗位/版本/观测/生命周期和搜索文档。当前 107 条来源、33 条启用；新增 Moka 列表与按需详情采集器。50 家目标公司（飞书 10、北森 20、大易 10、Moka 10）完成 50/50 来源总数对账，共 29,507 条唯一岗位；33 家官网回链已核验，17 家保持候选，JD 完整 22,610、部分 1,177、缺失 5,720，大易和部分 Moka 待补详情。
 
 ### 前端原型
-独立工作空间 `prototype/fastapply/`，用原生 HTML/CSS/JS 验证岗位推荐、简历管理、插件入口和设置，不等同于正式 `web/`。原型简历工作台当前为 13 个分组、116 个字段；正式 Web 字段目录已增至 124 个，新增的 8 个拼多多教育与语言事实尚待同步到原型。岗位推荐、插件和设置保持既有原型，详见 `Guidance/knowledge/frontend-prototype-plan.md`。
+独立工作空间 `prototype/fastapply/`，用原生 HTML/CSS/JS 验证岗位推荐、简历管理、插件入口和设置，不等同于正式 `web/`。v5 悬浮物件与资料库改动保留在 `redesign/fastapply-v5` 分支，尚未合入 `main`；`main` 保留较早原型。原型简历工作台为 13 个分组、116 个字段；正式 Web 字段目录已增至 124 个，新增的 8 个拼多多教育与语言事实尚待同步到原型。岗位推荐、插件和设置保持既有原型，详见 `Guidance/knowledge/frontend-prototype-plan.md`。
 
 ### Landing Page
 独立工作空间 `landing/`，以参考图“全国合作高校名单”为起点，已落地 13 所高校（去重）Logo 墙、原色与反白透明素材库、可复用组件和 Chromium 桌面/手机验收。当前只覆盖首屏素材与展示效果，正式合作名单、页面其余结构和发布授权待确认，详见 `landing/README.md`。
 
 ## 当前进展
+2026-12-19：项目根目录已切回 `main` 并同步 `origin/main`（102f1d1）。原未提交的验证码桥接拒绝诊断、motion-prompt 项目技能和工作记录已合入并推送；临时 Office 锁文件仅留存本机备份，根目录 `extension/dist` 重建为 0.2.51。
+
 2026-12-19：扩展 v0.2.51 补齐温氏 Moka 出生日期只读 Sugar MonthPicker。真实页 `platform_moka / closed`，该字段 `filled / verified`，总计 `filled 66 / failed 0 / manual 7 / skipped 0`、页面报错 0；安全审计上传、保存、提交、条款均为 0。记录见 `docs/ats-validation/ats-moka-01-age-picker.md`。
 
 2026-12-19：扩展 v0.2.50 针对蔚来飞书 UD Formily 申请表补地区树单选与多选。Web 的 `basic.currentLocation.city`、`basic.nativePlace.city`、`basic.targetLocations` 分别映射到所在地点、家乡和期望工作地点；最小 Web 字段在真实 Chromium 页定向复验三字段全部回读通过，页面错误和安全操作计数为 0，待人工本地主分支插件验收。记录见 `docs/ats-validation/ats-feishu-nio-location.md`。
