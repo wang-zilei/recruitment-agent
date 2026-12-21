@@ -204,9 +204,10 @@ test('Dayee native place uses the city-level value expected by the Hotjob tree s
   assert.equal(plan.actions.find(action => action.fieldId === field.fieldId)?.value, '驻马店市')
 })
 
-test('Dayee maps the confirmed master level to the Hotjob postgraduate option', () => {
+test('Dayee overwrites an existing degree but leaves extra records and readonly fields untouched', () => {
   const field = fieldSnapshotSchema.parse({
     fieldId: 'education-level',
+    occupied: true,
     sectionId: 'dayee:education',
     recordIndex: 0,
     label: '学历',
@@ -224,7 +225,9 @@ test('Dayee maps the confirmed master level to the Hotjob postgraduate option', 
   }
   const profile = testProfile()
   profile.education[0].level = '硕士'
+  snapshot.fields.push({ ...field, fieldId: 'readonly', editable: false }, { ...field, fieldId: 'extra', recordIndex: profile.education.length })
   const plan = planDayee(snapshot, profile)
+  assert.deepEqual(plan.actions.map(item => item.fieldId), ['education-level'])
   const action = plan.actions.find(item => item.fieldId === field.fieldId)
   assert.equal(action?.value, '硕士研究生')
   assert.equal(action?.mappingTier, 'normalized')

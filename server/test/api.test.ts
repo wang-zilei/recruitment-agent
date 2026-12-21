@@ -29,28 +29,42 @@ test('workspace CRUD, active selection, backup readback and validated anonymous 
   assert.equal((await h.request('/v1/workspace', h.auth.token)).activeResumeId, null)
 })
 
-test('existing page values stay occupied and task position never replaces resume facts', async t => {
+test('覆盖授权仅对本次计划生效，旧插件缺参或关闭时保留预填值，岗位不能代替简历事实', async t => {
   const h = await harness(t)
   const page = snapshot([
-    field('name', '姓名', { name: 'fullName', currentValue: '网站预填姓名' }),
+    field('name', '姓名', { name: 'fullName', currentValue: 'TEST_PREFILLED_NAME' }),
     field('authorization', '工作授权', { currentValue: 'TEST_EXISTING_VALUE' }), field('id', '身份证号'),
-    field('job', '意向岗位', { controlType: 'popup' }), field('file', '简历附件', { controlType: 'file' }),
+    field('job', '意向岗位', { controlType: 'popup' }), field('file', '简历附件', { controlType: 'file', occupied: true }),
+    field('locked', '姓名', { editable: false, occupied: true }),
     field('captcha', '验证码', { controlType: 'captcha' }), field('password', '登录密码'), field('consent', '我同意隐私条款', { controlType: 'checkbox' }),
   ])
-  const ready = await h.ready(page), plan = fillPlanSchema.parse(ready.plan)
+  page.page.platform = 'generic'
+  const ready = await h.ready(page)
+  const build = async (overwriteExisting?: boolean) => fillPlanSchema.parse(await h.request(`${ready.path}/build-plan`, ready.sessionToken, { pageModel: ready.model, overwriteExisting }))
+  const plan = await build(true)
   assert.equal(plan.modelMode, 'mock')
-  assert.equal(plan.actions.find(action => action.fieldId === 'name'), undefined)
-  assert.equal(plan.actions.find(action => action.fieldId === 'job'), undefined)
-  for (const id of ['name', 'authorization', 'id', 'job', 'file', 'captcha', 'password', 'consent']) {
+  assert.deepEqual(plan.actions.map(action => [action.fieldId, action.source.path, action.value]), [['name', 'basic.fullName', h.resume.profile.basic.fullName]])
+  for (const id of ['authorization', 'id', 'job', 'file', 'locked', 'captcha', 'password', 'consent']) {
     assert.ok(plan.manualFields.some(item => item.fieldId === id))
     assert.ok(!plan.actions.some(action => action.fieldId === id))
   }
-  assert.equal(plan.manualFields.find(item => item.fieldId === 'name')?.reason, 'existing_value_preserved')
+  for (const legacy of [ready.plan, await build(false), await build()]) {
+    assert.equal(legacy.actions.some(item => item.fieldId === 'name'), false)
+    assert.equal(legacy.manualFields.find(item => item.fieldId === 'name')?.reason, 'existing_value_preserved')
+  }
   const disk = await readFile(h.dataFile, 'utf8')
   assert.ok(!disk.includes('TEST_PREFILLED_NAME') && !disk.includes('TEST_EXISTING_VALUE'))
   assert.ok(!disk.includes('discarded') && !disk.includes('#token'))
   assert.deepEqual(await h.request('/health'), { ok: true, modelMode: 'mock', version: '0.1.0' })
   assert.deepEqual(await h.request('/v1/config'), { modelMode: 'mock', modelConfigured: false })
+})
+
+test('Moka 保留原有的缺参覆盖策略', async t => {
+  const h = await harness(t)
+  const page = snapshot([field('name', '姓名', { occupied: true })])
+  page.page.platform = 'moka'
+  const ready = await h.ready(page)
+  assert.equal(ready.plan.actions[0]?.value, h.resume.profile.basic.fullName)
 })
 
 test('all repeat groups respect sections and recordIndex; education adds then reanalyzes before started', async t => {

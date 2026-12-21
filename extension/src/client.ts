@@ -2,9 +2,9 @@
 import { diagnosticLogSchema, extensionContextSchema, fillPlanSchema, pageModelSchema, type ClientPlan, type DiagnosticLog, type ExtensionContext, type FieldCoverage, type FieldResult, type FillPlan, type FillSummary, type PageModel, type PageOption, type PageSnapshot, type PlatformId, type Resume } from '@recruitment/contracts'
 import { scrubSnapshot } from './safety'
 
-export const VERSION = '0.2.52'
+export const VERSION = '0.2.53'
 export type Connection = { serverUrl: string; token: string; workspaceId: string }
-export type WorkspaceCache = { resumes: Resume[]; activeResumeId: string | null; installId: string; connected: boolean; offline: boolean; reason?: string; overwriteExisting?: boolean }
+export type WorkspaceCache = { resumes: Resume[]; activeResumeId: string | null; installId: string; connected: boolean; offline: boolean; reason?: string }
 export type SessionInput = { installId: string; extensionVersion: string; runtimeVersion?: string; platform?: PlatformId; parser?: string; hostname: string; pageUrl: string; company: string; position: string; resumeId: string }
 export type ClientEvent = { event: 'started' | 'filled' | 'timeout' | 'closed'; summary?: FillSummary; coverage?: FieldCoverage; results?: FieldResult[] }
 export interface RuntimeTransport {
@@ -140,7 +140,7 @@ export class DemoTransport implements RuntimeTransport {
     return { serverUrl: this.connection.serverUrl, token }
   }
   async analyze(sessionId: string, snapshot: PageSnapshot, options?: { skipModel?: boolean }): Promise<PageModel> { return pageModelSchema.parse(await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/analyze-page${options?.skipModel ? '?skipModel=1' : ''}`, scrubSnapshot(snapshot))) }
-  async plan(sessionId: string, pageModel: PageModel, company: string, position: string, options?: { skipModel?: boolean }): Promise<FillPlan> { return fillPlanSchema.parse(await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/build-plan${options?.skipModel ? '?skipModel=1' : ''}`, { pageModel, company, position })) }
+  async plan(sessionId: string, pageModel: PageModel, company: string, position: string, options?: { skipModel?: boolean }): Promise<FillPlan> { return fillPlanSchema.parse(await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/build-plan${options?.skipModel ? '?skipModel=1' : ''}`, { pageModel, company, position, overwriteExisting: true })) }
   async clientPlan(sessionId: string, plan: ClientPlan): Promise<void> { await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/client-plan`, plan) }
   async event(sessionId: string, input: ClientEvent): Promise<void> { await requestJson(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/client-event`, input) }
   async popup(sessionId: string, fieldId: string, value: string | string[], options: PageOption[]) { return requestJson<{ optionId: string | null; path?: string[] }>(this.scoped(sessionId), `/v1/sessions/${encodeURIComponent(sessionId)}/popup-decision`, { fieldId, value, options }) }

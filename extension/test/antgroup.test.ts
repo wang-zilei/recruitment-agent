@@ -304,7 +304,7 @@ test('蚂蚁意向门控只使用已确认的工作城市，保留已有勾选�
   } finally { await checked.browser.close() }
 })
 
-test('蚂蚁已保存预览态与已有值编辑态：只进入编辑，整组保护已有记录', async () => {
+test('蚂蚁已保存预览态：进入编辑后覆盖旧值、按序改写两条教育并允许增栏，不保存', async () => {
   const { browser, page } = await runFixture('mode=preview')
   try {
     const output = await page.evaluate(async facts => {
@@ -315,8 +315,17 @@ test('蚂蚁已保存预览态与已有值编辑态：只进入编辑，整组�
       const gate = previewPlan.actions.find(action => action.fieldId === 'antgroup:gate:resumeEdit')
       const gateOutcome = gate ? await site.execute(document, gate, new AbortController().signal) : undefined
       const edit = site.capture(document)
+      facts.basic.fullName = 'TEST_NEW'
       const editPlan = site.plan(edit, facts)
+      const outcomes = []
+      for (const id of ['personal:0:name', 'education:0:academy', 'education:1:academy', 'education:0:time', 'add:education']) {
+        const action = editPlan.actions.find(item => item.fieldId === `antgroup:${id}`)!
+        const result = await site.execute(document, action, new AbortController().signal)
+        outcomes.push([action.value, result.verified && site.verify(document, action)])
+      }
       return {
+        outcomes,
+        moreAdds: site.plan(site.capture(document), facts).actions.some(item => item.fieldId === 'antgroup:add:education'),
         previewFields: preview.fields.map(field => field.fieldId),
         previewPlanActions: previewPlan.actions.map(action => action.fieldId),
         gateOutcome,
@@ -332,11 +341,11 @@ test('蚂蚁已保存预览态与已有值编辑态：只进入编辑，整组�
     assert.deepEqual(output.previewPlanActions, ['antgroup:gate:resumeEdit'])
     assert.equal(output.gateOutcome?.verified, true)
     assert.equal(output.editMode, true)
-    assert.equal(output.editorName, 'TEST_NAME')
+    assert.equal(output.editorName, 'TEST_NEW')
     assert.ok(output.educationFields >= 26)
-    assert.equal(output.editActions.some(fieldId => fieldId.includes(':education:') || fieldId.includes(':internship:') || fieldId.includes(':project:') || fieldId.includes(':paper:') || fieldId.includes(':homepage:')), false)
-    assert.ok(output.existingManual.some(fieldId => fieldId.startsWith('antgroup:education:')))
-    assert.ok(output.existingManual.some(fieldId => fieldId.startsWith('antgroup:paper:')))
+    assert.deepEqual(output.outcomes, [['TEST_NEW', true], ...profile().education.slice(0, 2).map(item => [item.college, true]), [['2015-09', '2019-06'], true], ['', true]])
+    assert.equal(output.moreAdds, false)
+    assert.deepEqual(output.existingManual, [])
     assert.equal(output.clicks.save, 0)
     assert.equal(output.clicks.submit, 0)
   } finally { await browser.close() }

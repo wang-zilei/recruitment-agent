@@ -8,13 +8,11 @@ const parser = 'antgroup-antd-v1'
 /** 共享契约暂未增加 antgroup 平台枚举；扩展内用 generic 承载，路由与 parser 仍保持专用隔离。 */
 const platform = 'generic' as const
 const occupied = 'antgroup:existing_value'
-const occupiedRecord = 'antgroup:existing_record'
 const addPrefix = 'antgroup:add'
 const gatePrefix = 'antgroup:gate'
 const applyHost = 'talent.antgroup.com'
 const applyPath = '/campus-apply'
 const positionCardSelector = 'li[class*="positionCard"], [class*="positionCard___"]'
-const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
 const antd4OptionSelector = '.ant-select-item-option'
 
 type ControlKind = 'text' | 'textarea' | 'number' | 'phone' | 'select' | 'multi_select' | 'region' | 'school' | 'month_range' | 'file' | 'consent'
@@ -52,8 +50,6 @@ type Unit = {
   item: HTMLElement
   element: HTMLElement
   recordIndex: number
-  recordOccupied: boolean
-  recordKey: string
 }
 type Mapped = { value: string | string[]; source: FillAction['source']; mappingTier?: FillAction['mappingTier'] } | { reason: string }
 type PlanContext = {
@@ -248,14 +244,6 @@ function evidence(label: string, signals: string[], optionCount = 0): NonNullabl
   }
 }
 
-function writableRecords(root: ScanRoot): Set<string> {
-  const existing = writableRecordsByRoot.get(root)
-  if (existing) return existing
-  const created = new Set<string>()
-  writableRecordsByRoot.set(root, created)
-  return created
-}
-
 function visibleElement<T extends Element = HTMLElement>(scope: ParentNode, selector: string): T | undefined {
   return [...scope.querySelectorAll<T>(selector)].find(visible)
 }
@@ -399,7 +387,7 @@ function placeholderOf(element: HTMLElement, spec: ItemSpec): string {
 }
 
 function disabledControl(element: HTMLElement, item: HTMLElement): boolean {
-  return item.classList.contains('ant-form-item-disabled') || item.querySelector('.ant-select-disabled, .ant-picker-disabled') !== null || controlDisabled(element)
+  return element.hasAttribute('readonly') || element.getAttribute('aria-readonly') === 'true' || item.classList.contains('ant-form-item-disabled') || item.querySelector('.ant-select-disabled, .ant-picker-disabled') !== null || controlDisabled(element)
 }
 
 function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections'] } {
@@ -408,7 +396,6 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
   const units: Unit[] = []
   const groups: PageSnapshot['repeatableGroups'] = []
   const outputSections: PageSnapshot['sections'] = []
-  const writable = writableRecords(root)
 
   const resumeUpload = scope.querySelector<HTMLElement>('#resumeAnalysis')
   if (resumeUpload && visible(resumeUpload)) {
@@ -419,7 +406,7 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
       framePath: [], sensitive: false, adapterId: 'ant', evidence: evidence(resumeFileSpec.label, ['antgroup:file', resumeFileSpec.manualReason!], 0),
     }
     fields.push(field)
-    units.push({ field, section: resumeFileSection, spec: resumeFileSpec, item: resumeUpload, element: resumeUpload, recordIndex: 0, recordOccupied: false, recordKey: 'resumeFile:0' })
+    units.push({ field, section: resumeFileSection, spec: resumeFileSpec, item: resumeUpload, element: resumeUpload, recordIndex: 0 })
   }
 
   for (const section of sections) {
@@ -428,37 +415,27 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
     outputSections.push({ sectionId: section.key, label: section.title, canonicalGroup: section.canonicalGroup || null })
     if (section.mode === 'records') {
       const records = recordNodes(root, section)
-      const candidatesByRecord = records.map((record, recordIndex) => {
-        const recordKey = `${section.key}:${recordIndex}`
-        const candidates = section.items.flatMap(spec => {
+      for (const [recordIndex, record] of records.entries()) {
+        for (const spec of section.items) {
           const found = unitInRecord(record, spec)
-          if (!found) return []
-          return [{ spec, item: found.item, element: found.element, occupied: fieldOccupied(found.element, spec) }]
-        })
-        return { record, recordIndex, recordKey, candidates, anyOccupied: candidates.some(candidate => candidate.occupied) }
-      })
-      // 只有本轮看到时为空或由适配器新增的记录才可写；任何非本轮用户记录都保护整组，避免按 DOM 序号错配。
-      const userOwned = candidatesByRecord.some(record => record.anyOccupied && !writable.has(record.recordKey))
-      if (!userOwned) candidatesByRecord.forEach(record => writable.add(record.recordKey))
-      for (const record of candidatesByRecord) {
-        for (const candidate of record.candidates) {
-          const { spec, item, element } = candidate
+          if (!found) continue
+          const { item, element } = found
+          const hasValue = fieldOccupied(element, spec)
           const options = optionsOf(spec)
           const signals = [
-            ...(userOwned ? [occupiedRecord] : []),
-            ...(candidate.occupied ? [occupied] : []),
+            ...(hasValue ? [occupied] : []),
             `antgroup:kind:${spec.kind}`,
             ...(spec.transform ? [`antgroup:transform:${spec.transform}`] : []),
           ]
           const field: FieldSnapshot = {
-            fieldId: `antgroup:${section.key}:${record.recordIndex}:${spec.key}`, sectionId: section.key, recordIndex: record.recordIndex,
+            fieldId: `antgroup:${section.key}:${recordIndex}:${spec.key}`, sectionId: section.key, recordIndex,
             label: spec.label, controlType: controlTypeOf(spec), placeholder: placeholderOf(element, spec), name: spec.key,
             ariaLabel: element.getAttribute('aria-label') || '', required: spec.required ?? formItemRequired(item), currentValue: '',
-            occupied: candidate.occupied, options, editable: !['file', 'consent'].includes(spec.kind) && !disabledControl(element, item),
+            occupied: hasValue, options, editable: !['file', 'consent'].includes(spec.kind) && !disabledControl(element, item),
             framePath: [], sensitive: !!spec.sensitive, adapterId: 'ant', evidence: evidence(spec.label, signals, options.length),
           }
           fields.push(field)
-          units.push({ field, section, spec, item, element, recordIndex: record.recordIndex, recordOccupied: userOwned, recordKey: record.recordKey })
+          units.push({ field, section, spec, item, element, recordIndex })
         }
       }
       const add = addButtonFor(root, section)
@@ -491,7 +468,7 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
           editable: false, framePath: [], sensitive: false, adapterId: 'ant', evidence: evidence(spec.label, ['antgroup:consent', spec.manualReason || 'user_only_control'], 0),
         }
         fields.push(field)
-        units.push({ field, section, spec, item: consentRoot, element: consentRoot, recordIndex: 0, recordOccupied: false, recordKey: `${section.key}:0` })
+        units.push({ field, section, spec, item: consentRoot, element: consentRoot, recordIndex: 0 })
         continue
       }
       const chosen = itemByLabel(container, spec.label, section.excludeSelector)
@@ -508,7 +485,7 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
         framePath: [], sensitive: !!spec.sensitive, adapterId: 'ant', evidence: evidence(spec.label, [`antgroup:kind:${spec.kind}`, ...(spec.transform ? [`antgroup:transform:${spec.transform}`] : []), ...(owner ? [occupied] : [])], options.length),
       }
       fields.push(field)
-      units.push({ field, section, spec, item: chosen, element, recordIndex: 0, recordOccupied: false, recordKey: `${section.key}:0` })
+      units.push({ field, section, spec, item: chosen, element, recordIndex: 0 })
     }
     for (const [index, item] of containerItems.entries()) {
       if (seenItems.has(item)) continue
@@ -963,8 +940,7 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, fie
   return { reason: spec.manualReason || 'unsupported_control' }
 }
 
-function targetCount(section: SectionSpec, group: PageSnapshot['repeatableGroups'][number], ctx: PlanContext, profile: Profile, protectedGroup: boolean): number {
-  if (protectedGroup) return group.recordCount
+function targetCount(section: SectionSpec, group: PageSnapshot['repeatableGroups'][number], ctx: PlanContext, profile: Profile): number {
   const desired = section.key === 'education' ? profile.education.length
     : section.key === 'language' ? ctx.languageRows.length
       : section.key === 'internship' ? profile.internships.length
@@ -997,8 +973,6 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   }
 
   const ctx = buildContext(profile)
-  const protectedGroups = new Set(snapshot.fields.filter(field => field.evidence?.controlSignals.includes(occupiedRecord)).map(field => field.sectionId))
-  const groupBySection = new Map(snapshot.repeatableGroups.map(group => [group.sectionId, group]))
   for (const field of snapshot.fields) {
     if (field.semanticRole) continue
     if (field.sectionId === 'resumeFile') { manual(field, 'file_metadata_local_only'); continue }
@@ -1006,8 +980,6 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     if (!section) { manual(field, 'unsupported_control'); continue }
     const spec = section.items.find(item => item.key === field.fieldId.split(':').at(-1) || item.key === field.name)
     if (!spec) { manual(field, 'unsupported_control'); continue }
-    if (field.evidence?.controlSignals.includes(occupiedRecord)) { manual(field, 'existing_record_preserved'); continue }
-    if (field.occupied) { manual(field, 'existing_value_preserved'); continue }
     if (!field.editable) { manual(field, spec.manualReason || 'not_editable'); continue }
     if (spec.manualReason) { manual(field, spec.manualReason); continue }
     if (spec.kind === 'file' || spec.kind === 'consent') { manual(field, spec.manualReason || 'user_only_control'); continue }
@@ -1049,7 +1021,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const group = snapshot.repeatableGroups.find(item => item.addButtonId === field.fieldId)
     const section = sectionByKey.get(field.sectionId)
     if (!group || !section) continue
-    const target = targetCount(section, group, ctx, profile, protectedGroups.has(section.key))
+    const target = targetCount(section, group, ctx, profile)
     if (target <= group.recordCount) continue
     actions.push({
       actionId: `add:${group.groupId}:${group.recordCount}`, fieldId: field.fieldId, type: 'add_record', value: '', source: { type: 'rule' },
@@ -1058,7 +1030,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   }
   const recordTasks = snapshot.repeatableGroups.map(group => {
     const section = sectionByKey.get(group.sectionId)!
-    return { groupId: group.groupId, canonicalGroup: group.canonicalGroup, targetCount: targetCount(section, group, ctx, profile, protectedGroups.has(section.key)) }
+    return { groupId: group.groupId, canonicalGroup: group.canonicalGroup, targetCount: targetCount(section, group, ctx, profile) }
   })
   return { status: 'values_ready', modelMode: 'rules', actions, manualFields, recordTasks }
 }
@@ -1180,14 +1152,19 @@ async function chooseAntSelect(unit: Unit, values: string[], signal: AbortSignal
   const current = () => selectValues(unit.element)
   if (!multiple && values.length === 1 && same(current()[0], values[0])) return { label: current() }
   let { popup } = await openSelect(unit.element, signal)
-  for (const value of values) {
-    if (multiple && current().some(item => same(item, value))) continue
+  // 先选齐新项，再取消多余项；缺候选时不先清空旧选择。
+  const removed = multiple ? current().filter(item => !values.some(value => same(item, value))) : []
+  const changes = [...values.filter(value => !current().some(item => same(item, value))), ...removed]
+  if (multiple) for (const value of changes) {
+    if (!await findOption(popup, text => same(text, value), signal)) throw new Error('page_option_not_found')
+  }
+  for (const value of changes) {
     if (!visible(popup)) popup = (await openSelect(unit.element, signal)).popup
     const option = await findOption(popup, text => same(text, value), signal)
     if (!option) { await closeAntPopups(documentOf(unit.element), signal); throw new Error('page_option_not_found') }
     clickElement(option)
     if (multiple) {
-      const added = await waitFor(unit.element, () => current().some(item => same(item, value)), 800, signal)
+      const added = await waitFor(unit.element, () => current().some(item => same(item, value)) !== removed.includes(value), 800, signal)
       if (!added) { await closeAntPopups(documentOf(unit.element), signal); throw new Error('write_failed') }
       await pause(unit.element, 80, signal)
     } else {
@@ -1244,7 +1221,6 @@ async function chooseSchool(unit: Unit, value: string, signal: AbortSignal): Pro
   const document = documentOf(unit.element)
   if (!await closeAntPopups(document, signal)) throw new Error('page_popup_blocked')
   clickElement(input)
-  nativeWrite(input, '', false, false)
   nativeWrite(input, value, false, false)
   const deadline = Date.now() + 2600
   let option: HTMLElement | undefined
@@ -1321,7 +1297,7 @@ async function chooseOngoing(input: HTMLInputElement, signal: AbortSignal): Prom
 async function setMonthRange(unit: Unit, values: string[], signal: AbortSignal): Promise<void> {
   const inputs = pickerInputs(unit.element)
   if (inputs.length < 2) throw new Error('unsupported_control')
-  if (inputs.some(input => input.value.trim() || input.getAttribute('placeholder') === '至今')) throw new Error('existing_value_preserved')
+  if (inputs.some(input => input.disabled)) throw new Error('not_editable')
   await chooseMonth(inputs[0], values[0], signal)
   if (values[1] === '至今') await chooseOngoing(inputs[1], signal)
   else await chooseMonth(inputs[1], values[1], signal)
@@ -1332,6 +1308,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const section = sectionByKey.get(key)
   if (!section) return { status: 'failed', verified: false, reason: 'unsupported_action' }
   const before = recordNodes(root, section).length
+  if (before !== action.recordIndex) return { status: 'failed', verified: false, reason: 'record_count_changed' }
   const button = addButtonFor(root, section)
   if (!button) return { status: 'failed', verified: false, reason: 'record_add_unavailable' }
   clickElement(button)
@@ -1396,11 +1373,16 @@ async function executeField(root: ScanRoot, action: FillAction, signal: AbortSig
   if (action.type === 'save_record') return { status: 'blocked', verified: false, reason: 'save_not_declared' }
   const unit = resolveLive(root, action.fieldId)
   if (!unit) return { status: 'failed', verified: false, reason: 'binding_not_found' }
-  const recordKey = unit.recordKey
-  if (unit.section.mode === 'records' && unit.recordOccupied && !writableRecords(root).has(recordKey)) return { status: 'failed', verified: false, reason: 'existing_record_preserved' }
-  if (fieldOccupied(unit.element, unit.spec)) return { status: 'failed', verified: false, reason: 'existing_value_preserved' }
   if (!unit.field.editable) return { status: 'failed', verified: false, reason: unit.spec.manualReason || 'not_editable' }
   const values = (Array.isArray(action.value) ? action.value : [action.value]).map(String)
+  if (!values.length || !values[0].trim()) return { status: 'failed', verified: false, reason: 'missing_confirmed_fact' }
+  const input = unit.spec.kind === 'school' ? unit.element.querySelector<HTMLInputElement>('input.ant-select-selection-search-input, input')
+    : ['text', 'textarea', 'number', 'phone'].includes(unit.spec.kind) ? unit.element as HTMLInputElement | HTMLTextAreaElement : null
+  if (input?.readOnly || input?.disabled) return { status: 'failed', verified: false, reason: 'not_editable' }
+  const original = input?.value
+  let edited = false
+  const protect = (event: Event) => { if (event.isTrusted) edited = true }
+  input?.addEventListener('input', protect)
   try {
     if (unit.spec.kind === 'phone') {
       const code = clean(unit.item.querySelector('.ant-input-group-addon .ant-select-selection-item')?.textContent)
@@ -1420,12 +1402,19 @@ async function executeField(root: ScanRoot, action: FillAction, signal: AbortSig
       return { status: 'failed', verified: false, reason: 'unsupported_action' }
     }
     await pause(unit.element, 100, signal)
-    if (!await closeAntPopups(documentOf(root), signal)) return { status: 'failed', verified: false, reason: 'popup_not_closed' }
-    if (!verify(root, action)) return { status: 'failed', verified: false, reason: 'readback_mismatch' }
+    if (!await closeAntPopups(documentOf(root), signal)) throw new Error('popup_not_closed')
+    if (edited || !verify(root, action)) throw new Error('readback_mismatch')
     return { status: 'filled', verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier, matchScore: action.mappingTier === 'normalized' ? 0.98 : 1, matchMargin: 1 } : {}) }
   } catch (error) {
-    await closeAntPopups(documentOf(root), signal)
+    await closeAntPopups(documentOf(root)).catch(() => false)
+    if (edited) return { status: 'failed', verified: false, reason: 'trusted_user_edit_before_write' }
+    if (input?.isConnected && original !== undefined && input.value !== original && !input.readOnly && !input.disabled) {
+      nativeWrite(input, original)
+      await closeAntPopups(documentOf(root)).catch(() => false)
+    }
     return { status: 'failed', verified: false, reason: error instanceof Error ? error.message : 'write_failed' }
+  } finally {
+    input?.removeEventListener('input', protect)
   }
 }
 

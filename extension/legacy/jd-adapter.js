@@ -29,6 +29,14 @@
     return String(text || "").replace(/\s+/g, "");
   }
 
+  function protectedRow(row) {
+    if (!row) return null;
+    if (row.querySelector("input[type=file], .ant-upload")) return "file_control";
+    if (row.querySelector('input[type=checkbox], [role=checkbox], input[autocomplete="one-time-code"]') || /验证码|授权|同意条款/.test(compact(row.textContent))) return "user_action_required";
+    if (row.closest('[aria-disabled="true"], [aria-readonly="true"], [disabled]')) return "control_not_editable";
+    return null;
+  }
+
   function findRow(root, label) {
     const rows = rowsByLabel(root || document, label);
     return rows.length === 1 ? rows[0] : null;
@@ -70,12 +78,16 @@
   }
 
   async function restoreDates(changes) {
-    for (const [resolve, expected] of changes.reverse()) {
+    for (const [resolve, expected, original] of changes.reverse()) {
       const input = resolve();
-      if (!input || (input.value && input.value !== expected)) return false;
-      if (input.value && await antd().setDate(input, "", { resolveInput: resolve, clearValue: expected }) !== "filled") return false;
+      if (!input) return false;
+      if (input.value === original) continue;
+      if (input.value && input.value !== expected) return false;
+      if (original) {
+        if (await antd().setDate(input, original, { resolveInput: resolve, original: input.value }) !== "filled") return false;
+      } else if (await antd().setDate(input, "", { resolveInput: resolve, clearValue: expected }) !== "filled") return false;
     }
-    return changes.every(([resolve]) => resolve()?.value === "");
+    return changes.every(([resolve, _expected, original]) => resolve()?.value === original);
   }
 
   async function dateFailure(report, field, status, changes, reason, originalsMatch = () => true) {
@@ -90,58 +102,43 @@
    * 副作用：在京东专项字段行内调用统一执行器或旧版 Ant 驱动器。
    */
   async function fillRow(report, field, row, kind, value, extra) {
-    if (!value) return log(report, { field, status: "skipped", reason: "empty" });
+    if (!compact(value)) return log(report, { field, status: "skipped", reason: "empty" });
     const resolveRow = typeof row === "function" ? row : () => row;
     row = resolveRow();
     if (!row) return log(report, { field, status: "failed", reason: "row_not_found" });
-    if (row.querySelector("input[type=file], .ant-upload")) {
-      return log(report, { field, status: "skipped", reason: "file_control" });
-    }
+    const protection = protectedRow(row);
+    if (protection) return log(report, { field, status: "skipped", reason: protection });
     if (kind === "date") {
       const resolveInput = () => uniqueDateInput(resolveRow());
       const input = resolveInput();
       if (!input || input.disabled) return log(report, { field, status: "needs_review", reason: "date_trigger_not_found" });
-      if (input.value.trim()) return log(report, { field, status: "needs_review", reason: "existing_value_preserved" });
       const date = mapping().normalizeDate(value);
       if (date.status !== "mapped") return log(report, { field, status: "needs_review", reason: date.reason || "date_precision_or_format" });
-      const status = await antd().setDate(input, date.value, { resolveInput });
+      const original = input.value.trim();
+      const status = await antd().setDate(input, date.value, { resolveInput, original });
       return status === "filled" ? log(report, { field, status })
-        : dateFailure(report, field, status, [[resolveInput, date.value]], "date_picker_not_confirmed");
+        : dateFailure(report, field, status, [[resolveInput, date.value, original]], "date_picker_not_confirmed");
     }
     if (kind === "select" && row.querySelector(".ant-select")) {
       const resolveSelect = () => resolveRow()?.querySelector(".ant-select");
-      if (row.querySelector(selectedValue)?.textContent?.trim()) {
-        return log(report, { field, status: "needs_review", reason: "existing_value_preserved" });
-      }
       const status = await antd().setAntSelect(resolveSelect(), value, { ...extra, resolveSelect });
       return log(report, { field, status, reason: status === "blocked" ? "page_popup_blocked" : status === "filled" ? undefined : "antd_option_not_confirmed" });
     }
     const executor = root.JobfillFormExecutor;
+    const element = kind === "radio" ? row.querySelector("input[type=radio], [role=radio]")
+      : kind === "select" ? row.querySelector("select") : row.querySelector("textarea, input:not([type=radio]):not([type=checkbox]):not([type=file])");
+    if (!element || element.readOnly || element.matches(":disabled") || element.closest('[aria-readonly="true"], [aria-disabled="true"]')) {
+      return log(report, { field, status: "needs_review", reason: "control_not_editable" });
+    }
     if (executor) {
-      const element = kind === "radio"
-        ? row.querySelector("input[type=radio], [role=radio]") || row
-        : kind === "select"
-          ? row.querySelector("select, .ant-select, [role=combobox]") || row
-          : row.querySelector("textarea, input:not([type=radio]):not([type=checkbox]):not([type=file])") || row;
-      const existing = kind === "text"
-        ? String(element.value || "").trim()
-        : kind === "radio"
-          ? Boolean(row.querySelector("input[type=radio]:checked, [role=radio][aria-checked='true']"))
-          : "";
-      if (existing) return log(report, { field, status: "needs_review", reason: "existing_value_preserved" });
-      if (kind === "select" && element.tagName !== "SELECT") return log(report, { field, status: "needs_review", reason: "select_control_not_found" });
       const result = await executor.execute({ element, group: row, kind }, value, extra || {});
       return log(report, { field, status: result.status, reason: result.reason });
     }
     let status = "failed";
     if (kind === "text") {
-      const input = row.querySelector("textarea") || row.querySelector("input:not([type=radio]):not([type=checkbox]):not([type=file])");
-      status = await antd().setInput(input, value, { timeout: 2200 });
+      status = await antd().setInput(element, value, { timeout: 2200 });
     } else if (kind === "radio") {
       status = await antd().clickRadio(row, value);
-    } else if (kind === "select") {
-      const select = row.querySelector(".ant-select") || row;
-      status = await antd().setAntSelect(select, value, extra);
     }
     return log(report, { field, status });
   }
@@ -149,9 +146,10 @@
   async function fillCascader(report, field, row, parts) {
     if (!parts.length) return log(report, { field, status: "needs_review", reason: "category_path_not_mapped" });
     if (!row) return log(report, { field, status: "failed", reason: "row_not_found" });
-    const existing = String(row.querySelector("input")?.value || "").trim();
-    const status = existing ? "needs_review" : await antd().setCascader(row, parts);
-    return log(report, { field, status, reason: existing ? "existing_value_preserved" : status === "blocked" ? "page_popup_blocked" : undefined });
+    const protection = protectedRow(row);
+    if (protection) return log(report, { field, status: "skipped", reason: protection });
+    const status = await antd().setCascader(row, parts);
+    return log(report, { field, status, reason: status === "blocked" ? "page_popup_blocked" : undefined });
   }
 
   /**
@@ -167,6 +165,8 @@
     if (startDate.status !== "mapped") return log(report, { field, status: "needs_review", reason: startDate.reason || "date_precision_or_format" });
     if (endDate.status !== "mapped") return log(report, { field, status: "needs_review", reason: endDate.reason || "date_precision_or_format" });
     if (startDate.value > endDate.value) return log(report, { field, status: "needs_review", reason: "invalid_date_range" });
+    const protection = protectedRow(resolveRow());
+    if (protection) return log(report, { field, status: "skipped", reason: protection });
     const startInput = () => uniqueDateInput(resolveRow(), `.dateRangeStartPicker___39xpV ${dateTrigger}`);
     const endInput = () => uniqueDateInput(resolveRow(), `.dateRangeEndPicker___fhag9 ${dateTrigger}`);
     const first = startInput();
@@ -174,20 +174,23 @@
     if (!first || !last || first === last) return log(report, { field, status: "needs_review", reason: "date_trigger_not_found" });
     const startExisting = first.value.trim();
     const endExisting = last.value.trim();
-    if ((startExisting && endExisting) || (startExisting && startExisting !== startDate.value) || (endExisting && endExisting !== endDate.value)) {
-      return log(report, { field, status: "needs_review", reason: "existing_value_preserved" });
-    }
     const changes = [];
     const originalsMatch = () => startInput()?.value === startExisting && endInput()?.value === endExisting;
-    for (const [resolve, expected, original, reason] of [
+    const steps = [
       [startInput, startDate.value, startExisting, "jd_date_start_not_confirmed"],
       [endInput, endDate.value, endExisting, "jd_date_end_not_confirmed"],
-    ]) {
-      if (original) continue;
+    ];
+    if (steps.some(([resolve, expected, original]) => expected !== original && resolve().closest('[disabled], [aria-disabled="true"], [aria-readonly="true"]'))) {
+      return log(report, { field, status: "needs_review", reason: "control_not_editable" });
+    }
+    // 整段后移时先改结束日，避免中间出现起止倒序。
+    if (endExisting && startDate.value > endExisting) steps.reverse();
+    for (const [resolve, expected, original, reason] of steps) {
+      if (original === expected) continue;
       const current = resolve();
-      if (!current || current.disabled || current.value) return dateFailure(report, field, "failed", changes, reason, originalsMatch);
-      changes.push([resolve, expected]);
-      const status = await antd().setDate(current, expected, { resolveInput: resolve });
+      if (!current || current.disabled || current.value !== original) return dateFailure(report, field, "failed", changes, reason, originalsMatch);
+      changes.push([resolve, expected, original]);
+      const status = await antd().setDate(current, expected, { resolveInput: resolve, original });
       if (status !== "filled") return dateFailure(report, field, status, changes, reason, originalsMatch);
     }
     if (startInput()?.value !== startDate.value || endInput()?.value !== endDate.value) {
@@ -243,23 +246,24 @@
     }
     for (let i = 0; i < records.length; i += 1) {
       const item = records[i];
+      const row = (label) => () => recordRow(sectionRoot("edu"), "学校名称", i, label);
       const degree = mapping().mapOption(mapping().DEGREE_MAP, item.degree);
       const mode = mapping().mapOption(mapping().STUDY_MODE_MAP, item.studyMode);
       const rank = mapping().mapOption(mapping().RANKING_MAP, item.ranking);
-      await fillDateRange(report, "education.period", () => recordRow(sectionRoot("edu"), "学校名称", i, "起止时间"), item.start, item.end);
-      await fillRow(report, "education.school", nthRow(root, "学校名称", i), "select", item.school, { type: true });
-      await fillRow(report, "education.college", nthRow(root, "学院名称", i), "text", item.college);
+      await fillDateRange(report, "education.period", row("起止时间"), item.start, item.end);
+      await fillRow(report, "education.school", row("学校名称"), "select", item.school, { type: true });
+      await fillRow(report, "education.college", row("学院名称"), "text", item.college);
       const categoryPath = mapping().majorCategoryPath(item.majorCategory);
-      await fillCascader(report, "education.majorCategory", nthRow(root, "专业类别", i), categoryPath);
-      await fillRow(report, "education.major", nthRow(root, "专业名称", i), "text", item.major);
-      await fillRow(report, "education.tutorName", nthRow(root, "导师", i), "text", item.tutorName);
-      const laboratoryRow = nthRow(root, "实验室", i);
-      if (laboratoryRow && item.laboratory) await fillRow(report, "education.laboratory", laboratoryRow, "text", item.laboratory);
-      await fillRow(report, "education.researchDirection", nthRow(root, "研究方向", i), "text", item.researchDirection);
-      await fillRow(report, "education.degree", nthRow(root, "学历层次", i), "select", degree.value);
-      await fillRow(report, "education.studyMode", nthRow(root, "学习形式", i), "select", mode.value);
-      await fillRow(report, "education.isHighestDegree", nthRow(root, "是否最高学历", i), "radio", mapping().booleanLabel(item.isHighestDegree));
-      await fillRow(report, "education.ranking", nthRow(root, "专业成绩排名", i), "select", rank.value);
+      await fillCascader(report, "education.majorCategory", row("专业类别")(), categoryPath);
+      await fillRow(report, "education.major", row("专业名称"), "text", item.major);
+      await fillRow(report, "education.tutorName", row("导师"), "text", item.tutorName);
+      const laboratoryRow = row("实验室");
+      if (item.laboratory && laboratoryRow()) await fillRow(report, "education.laboratory", laboratoryRow, "text", item.laboratory);
+      await fillRow(report, "education.researchDirection", row("研究方向"), "text", item.researchDirection);
+      await fillRow(report, "education.degree", row("学历层次"), "select", degree.value);
+      await fillRow(report, "education.studyMode", row("学习形式"), "select", mode.value);
+      await fillRow(report, "education.isHighestDegree", row("是否最高学历"), "radio", mapping().booleanLabel(item.isHighestDegree));
+      await fillRow(report, "education.ranking", row("专业成绩排名"), "select", rank.value);
       if (degree.status === "needs_review") log(report, { field: "education.degree", status: "needs_review", record: i });
       if (rank.status === "needs_review") log(report, { field: "education.ranking", status: "needs_review", record: i });
     }
@@ -274,10 +278,11 @@
     }
     for (let i = 0; i < records.length; i += 1) {
       const item = records[i];
-      await fillDateRange(report, "internships.period", () => recordRow(sectionRoot("experience"), "公司名称", i, "起止时间"), item.start, item.end);
-      await fillRow(report, "internships.organization", nthRow(root, "公司名称", i), "text", item.organization);
-      await fillRow(report, "internships.role", nthRow(root, "职位名称", i), "text", item.role);
-      await fillRow(report, "internships.description", nthRow(root, "工作描述", i), "text", item.description);
+      const row = (label) => () => recordRow(sectionRoot("experience"), "公司名称", i, label);
+      await fillDateRange(report, "internships.period", row("起止时间"), item.start, item.end);
+      await fillRow(report, "internships.organization", row("公司名称"), "text", item.organization);
+      await fillRow(report, "internships.role", row("职位名称"), "text", item.role);
+      await fillRow(report, "internships.description", row("工作描述"), "text", item.description);
     }
   }
 
@@ -293,10 +298,11 @@
     }
     for (let i = 0; i < records.length; i += 1) {
       const item = records[i];
-      await fillDateRange(report, "work.period", () => recordRow(sectionRoot("work"), "公司名称", i, "起止时间"), item.start, item.end);
-      await fillRow(report, "work.organization", nthRow(root, "公司名称", i), "text", item.organization);
-      await fillRow(report, "work.role", nthRow(root, "职位名称", i), "text", item.role);
-      await fillRow(report, "work.description", nthRow(root, "工作描述", i), "text", item.description);
+      const row = (label) => () => recordRow(sectionRoot("work"), "公司名称", i, label);
+      await fillDateRange(report, "work.period", row("起止时间"), item.start, item.end);
+      await fillRow(report, "work.organization", row("公司名称"), "text", item.organization);
+      await fillRow(report, "work.role", row("职位名称"), "text", item.role);
+      await fillRow(report, "work.description", row("工作描述"), "text", item.description);
     }
   }
 
@@ -309,10 +315,11 @@
     }
     for (let i = 0; i < records.length; i += 1) {
       const item = records[i];
-      await fillDateRange(report, "projects.period", () => recordRow(sectionRoot("program"), "项目名称", i, "起止时间"), item.start, item.end);
-      await fillRow(report, "projects.name", nthRow(root, "项目名称", i), "text", item.name);
-      await fillRow(report, "projects.role", nthRow(root, "担任角色", i), "text", item.role);
-      await fillRow(report, "projects.description", nthRow(root, "项目描述", i), "text", item.description);
+      const row = (label) => () => recordRow(sectionRoot("program"), "项目名称", i, label);
+      await fillDateRange(report, "projects.period", row("起止时间"), item.start, item.end);
+      await fillRow(report, "projects.name", row("项目名称"), "text", item.name);
+      await fillRow(report, "projects.role", row("担任角色"), "text", item.role);
+      await fillRow(report, "projects.description", row("项目描述"), "text", item.description);
     }
   }
 
@@ -327,10 +334,11 @@
     }
     for (let i = 0; i < items.length; i += 1) {
       const item = items[i];
-      await fillDateRange(report, "campusActivities.period", () => recordRow(sectionRoot("campus"), "活动名称", i, "起止时间"), item.start, item.end);
-      await fillRow(report, "campusActivities.name", nthRow(root, "活动名称", i), "text", item.name);
-      await fillRow(report, "campusActivities.role", nthRow(root, "担任职务", i), "text", item.role);
-      await fillRow(report, "campusActivities.description", nthRow(root, "经历描述", i), "text", item.description);
+      const row = (label) => () => recordRow(sectionRoot("campus"), "活动名称", i, label);
+      await fillDateRange(report, "campusActivities.period", row("起止时间"), item.start, item.end);
+      await fillRow(report, "campusActivities.name", row("活动名称"), "text", item.name);
+      await fillRow(report, "campusActivities.role", row("担任职务"), "text", item.role);
+      await fillRow(report, "campusActivities.description", row("经历描述"), "text", item.description);
     }
   }
 
@@ -344,29 +352,31 @@
     }
     for (let i = 0; i < Math.min(achieved, records.length); i += 1) {
       const item = records[i];
-      const type = mapping().awardType(item.type, item.name, item.level);
       const level = mapping().mapOption(mapping().AWARD_LEVEL_MAP, item.level);
       const row = (label) => () => recordRow(section(), "奖项类型", i, label);
       const typeRow = row("奖项类型");
       const selected = typeRow()?.querySelector(selectedValue);
-      if (selected) {
-        const current = compact(selected.getAttribute("title") || selected.textContent);
-        log(report, { field: "awards.type", status: "needs_review", reason: current === type ? "existing_value_preserved" : "existing_record_preserved" });
-        // JD clears level and name on a type change, so never reselect a populated type.
-        if (current !== type) continue;
-      } else if (await fillRow(report, "awards.type", typeRow, "select", type, { preserveExisting: true }) !== "filled") {
-        continue;
+      const current = compact(selected?.getAttribute("title") || selected?.textContent);
+      const type = item.type ? mapping().awardType(item.type, item.name, item.level) : "";
+      let active = current;
+      if (type && type !== current) {
+        // 切换类型会销毁原来的两个控件，不能连带清空无来源或只读的值。
+        const oldName = row(`${current}名称`)()?.querySelector("input");
+        const oldLevel = row(`${current}级别`)()?.querySelector(selectedValue);
+        if ((oldName?.value && (!item.name || oldName.readOnly || oldName.disabled)) ||
+          (oldLevel && (!level.value || oldLevel.closest('[aria-disabled="true"], [aria-readonly="true"]')))) {
+          log(report, { field: "awards.type", status: "needs_review", reason: "dependent_value_at_risk" });
+        } else if (await fillRow(report, "awards.type", typeRow, "select", type) === "filled") active = type;
+      } else {
+        await fillRow(report, "awards.type", typeRow, "select", type);
       }
-      const levelRow = row(`${type}级别`);
-      const nameRow = row(`${type}名称`);
-      if (level.value || item.name) await antd().waitFor(() => (!level.value || levelRow()) && (!item.name || nameRow()), 800);
-      const existingName = nameRow()?.querySelector("input")?.value.trim();
-      if (existingName && existingName !== item.name) {
-        log(report, { field: "awards.name", status: "needs_review", reason: "existing_record_preserved" });
-        continue;
+      if (active) {
+        const levelRow = row(`${active}级别`);
+        const nameRow = row(`${active}名称`);
+        if (level.value || item.name) await antd().waitFor(() => (!level.value || levelRow()) && (!item.name || nameRow()), 800);
+        await fillRow(report, "awards.level", levelRow, "select", level.value);
+        await fillRow(report, "awards.name", nameRow, "text", item.name);
       }
-      await fillRow(report, "awards.level", levelRow, "select", level.value, { preserveExisting: true });
-      await fillRow(report, "awards.name", nameRow, "text", item.name);
       await fillRow(report, "awards.date", row("获奖时间"), "date", item.date);
       await fillRow(report, "awards.description", row("获奖情况"), "text", item.description);
     }
@@ -383,22 +393,18 @@
     }
     for (let i = 0; i < records.length; i += 1) {
       const item = records[i];
+      const row = (label) => () => recordRow(sectionRoot("thesis"), "论文名称", i, label);
       const order = mapping().mapOption(mapping().AUTHOR_ORDER_MAP, item.authorOrder);
-      await fillRow(report, "papers.title", nthRow(root, "论文名称", i), "text", item.title);
-      await fillRow(report, "papers.authorOrder", nthRow(root, "作者顺序", i), "select", order.value);
-      const publicationRow = () => recordRow(sectionRoot("thesis"), "论文名称", i, "发表时间");
-      const currentTitle = recordRow(sectionRoot("thesis"), "论文名称", i, "论文名称")?.querySelector("input")?.value.trim();
-      if (item.publishedAt && (!item.title || currentTitle !== item.title)) {
-        log(report, { field: "papers.publishedAt", status: "needs_review", reason: item.title ? "existing_record_preserved" : "missing_confirmed_fact" });
-      } else {
-        await fillRow(report, "papers.publishedAt", publicationRow, "date", item.publishedAt);
-      }
+      await fillRow(report, "papers.title", row("论文名称"), "text", item.title);
+      await fillRow(report, "papers.authorOrder", row("作者顺序"), "select", order.value);
+      const publicationRow = row("发表时间");
+      await fillRow(report, "papers.publishedAt", publicationRow, "date", item.publishedAt);
       if (item.venue && /Level|其他/.test(item.venue)) {
-        await fillRow(report, "papers.venue", nthRow(root, "刊物/机构", i), "select", item.venue);
+        await fillRow(report, "papers.venue", row("刊物/机构"), "select", item.venue);
       } else {
         log(report, { field: "papers.venue", status: "needs_review", reason: "level_enum_not_journal_name" });
       }
-      await fillRow(report, "papers.details", nthRow(root, "论文详情", i), "text", item.details);
+      await fillRow(report, "papers.details", row("论文详情"), "text", item.details);
     }
   }
 
@@ -425,26 +431,15 @@
         continue;
       }
       const type = item.type === "软件著作权" ? "软件著作权（软著）" : item.type;
-      const name = nameInput.value.trim();
-      const number = row("登记号")()?.querySelector("input")?.value.trim();
-      const typeDisplay = row("成果类型")()?.querySelector(selectedValue);
-      const existingType = (typeDisplay?.getAttribute("title") || typeDisplay?.textContent || "").trim();
-      const occupied = card.querySelector(selectedValue) || [...card.querySelectorAll("input, textarea")].some((input) => input.value.trim());
-      if (occupied && (name !== item.name || (number && number !== item.registrationNumber) || (existingType && existingType !== type))) {
-        log(report, { field: "patents[]", status: "needs_review", reason: "existing_record_preserved" });
-        continue;
-      }
-      const select = { preserveExisting: true };
       if (["发明专利", "实用新型专利", "外观设计专利", "软件著作权（软著）"].includes(type)) {
-        await fillRow(report, "patents.type", row("成果类型"), "select", type, select);
+        await fillRow(report, "patents.type", row("成果类型"), "select", type);
       } else if (type) log(report, { field: "patents.type", status: "needs_review", reason: "option_not_found" });
       await fillRow(report, "patents.name", nameRow, "text", item.name);
-      if (nameRow()?.querySelector("input")?.value.trim() !== item.name) continue;
       await fillRow(report, "patents.registrationNumber", row("登记号"), "text", item.registrationNumber);
       await fillRow(report, "patents.registrationDate", row("登记日期"), "date", item.registrationDate);
       const rank = mapping().PATENT_RANK_MAP[item.inventorOrder];
       if (typeof rank === "string") {
-        await fillRow(report, "patents.inventorOrder", row("发明人排名"), "select", rank, select);
+        await fillRow(report, "patents.inventorOrder", row("发明人排名"), "select", rank);
       } else if (item.inventorOrder) log(report, { field: "patents.inventorOrder", status: "needs_review", reason: "option_not_found" });
       await fillRow(report, "patents.summary", row("核心简介"), "text", item.summary);
     }

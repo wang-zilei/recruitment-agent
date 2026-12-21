@@ -223,7 +223,9 @@ test('Beisen planner turns empty end dates into until-now and plans record addit
     page: { url: 'https://example.invalid/form', title: '申请', hostname: 'example.invalid', platform: 'beisen' },
     sections: [{ sectionId: groupId, label: '实习经历', canonicalGroup: 'internships' }],
     fields: [
-      field({ fieldId: 'start', label: '开始时间' }),
+      field({ fieldId: 'start', label: '开始时间', occupied: true }),
+      field({ fieldId: 'readonly', label: '开始时间', occupied: true, editable: false }),
+      field({ fieldId: 'extra', label: '至今', occupied: true, controlType: 'checkbox', recordIndex: 2 }),
       field({ fieldId: 'end', label: '结束时间' }),
       field({ fieldId: 'until', label: '至今', controlType: 'checkbox', options: [{ id: 'true', label: '是', value: 'true' }, { id: 'false', label: '否', value: 'false' }] }),
     ],
@@ -243,11 +245,15 @@ test('Beisen planner turns empty end dates into until-now and plans record addit
   profile.internships.push({ ...profile.internships[0], id: 'test-intern-2' })
   const plan = planBeisen(snapshot, profile)
   const addition = plan.actions.find(action => action.type === 'add_record')
+  assert.equal(plan.actions.find(action => action.fieldId === 'start')?.value, profile.internships[0].start.slice(0, 7))
+  assert.equal(plan.actions.some(action => ['extra', 'readonly'].includes(action.fieldId)), false)
   assert.equal(addition?.fieldId, `${groupId}:add`)
   assert.equal(addition?.recordIndex, 1)
   assert.equal(addition?.afterRecordIndex, 0)
   assert.equal(plan.actions.find(action => action.fieldId === 'until')?.value, 'true')
   assert.equal(plan.manualFields.some(item => item.fieldId === 'until'), false)
+  profile.internships[0].end = '至今'
+  assert.equal(planBeisen(snapshot, profile).actions.find(action => action.fieldId === 'until')?.value, 'true')
   profile.internships[0].end = '2024-06'
   assert.equal(planBeisen(snapshot, profile).actions.find(action => action.fieldId === 'until')?.value, 'false')
 })

@@ -280,7 +280,7 @@ function units(form: Element): Unit[] {
       if (textarea.closest('.next-select')) continue
       const name = textarea.id || forId
       const key = keyOf(name)
-      const blocked = textarea.matches(':disabled') || forbiddenControl(textarea, labelFor(sectionId, key, raw)) || duplicated(textarea.id)
+      const blocked = textarea.readOnly || textarea.matches(':disabled') || textarea.getAttribute('aria-disabled') === 'true' || forbiddenControl(textarea, labelFor(sectionId, key, raw)) || duplicated(textarea.id)
       push({ ...base, fieldId: `alibaba:${sectionId}:${name}`, key, kind: blocked ? 'readonly' : 'textarea', controlType: blocked ? 'readonly' : 'textarea', label: labelFor(sectionId, key, raw), element: textarea })
     }
 
@@ -289,7 +289,7 @@ function units(form: Element): Unit[] {
       if (['checkbox', 'radio', 'file', 'hidden', 'submit', 'button', 'reset', 'image'].includes(input.type)) continue
       const name = input.id || (forId === 'mobile' ? 'phone' : forId)
       const key = keyOf(name)
-      const blocked = input.matches(':disabled') || input.getAttribute('aria-disabled') === 'true' || forbiddenControl(input, labelFor(sectionId, key, raw)) || duplicated(input.id)
+      const blocked = input.readOnly || input.matches(':disabled') || input.getAttribute('aria-disabled') === 'true' || forbiddenControl(input, labelFor(sectionId, key, raw)) || duplicated(input.id)
       push({ ...base, fieldId: `alibaba:${sectionId}:${name}`, key, kind: blocked ? 'readonly' : 'text', controlType: blocked ? 'readonly' : 'text', label: labelFor(sectionId, key, raw), element: input })
     }
   }
@@ -358,7 +358,7 @@ function addFields(form: Element, live: Unit[]): FieldSnapshot[] {
 
 function toField(unit: Unit): FieldSnapshot {
   const spec = specFor(unit.sectionId, unit.key)
-  const editable = !userOnly.has(unit.controlType) && unit.kind !== 'readonly'
+  const editable = !userOnly.has(unit.controlType) && unit.kind !== 'readonly' && !unit.triggers?.some(input => input.disabled) && !unit.element?.matches(':disabled,[aria-disabled="true"],[aria-readonly="true"]')
   return {
     fieldId: unit.fieldId,
     sectionId: unit.sectionId,
@@ -370,7 +370,7 @@ function toField(unit: Unit): FieldSnapshot {
     ariaLabel: '',
     required: unit.required,
     // 页面值不进入快照；只暴露「是否已占用」这一个写入前置信号。
-    currentValue: '', occupied: false,
+    currentValue: '', occupied: occupiedValue(unit),
     options: spec?.options ? spec.options.map(label => ({ id: label, label, value: label })) : [],
     editable,
     framePath: [],
@@ -573,7 +573,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const spec = specFor(field.sectionId, field.name)
     if (!spec || spec.writer === 'derived' || spec.writer === 'unsupported') continue
     if (!field.editable || userOnly.has(field.controlType)) continue
-    if (field.evidence?.controlSignals.includes(occupied)) continue
+    // 已确认简历是本轮填写的唯一事实来源；可编辑字段默认用本轮事实覆盖页面旧值。
     const group = groupOfKey(field.sectionId, field.name)
     if (group && field.recordIndex >= (wants[group] ?? 0)) continue
 
@@ -599,9 +599,10 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
 
     if (spec.writer === 'checkbox') {
       const row = experiences[field.recordIndex]
-      if (!row) continue
-      if (String(row.end || '').trim()) continue
-      push(field, 'choose_checkbox', 'true', { type: 'derived', path: `${row.path}.end`, inputPaths: [`${row.path}.start`, `${row.path}.end`], recordIds: [row.id] }, { recordIndex: field.recordIndex })
+      if (!row || !projectCalendarDate(row.start, 'month')) continue
+      const ongoing = !row.end.trim() || /^至今$|^present$/i.test(row.end.trim())
+      if (!ongoing && (!field.occupied || !projectCalendarDate(row.end, 'month'))) continue
+      push(field, 'choose_checkbox', String(ongoing), { type: 'derived', path: `${row.path}.end`, inputPaths: [`${row.path}.start`, `${row.path}.end`], recordIds: [row.id] }, { recordIndex: field.recordIndex })
       continue
     }
 
@@ -635,7 +636,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     }
 
     if (spec.writer === 'remote') {
-      const targets = spec.multiple ? fact.text.split(/[,，、;；/|\s]+/).map(part => part.trim()).filter(Boolean) : [fact.text]
+      const targets = spec.multiple ? [...new Set(fact.text.split(/[,，、;；/|\s]+/).map(part => part.trim()).filter(Boolean))] : [fact.text]
       if (!targets.length) continue
       push(field, 'select_option', spec.multiple ? targets : targets[0], fact.source)
     }
@@ -748,6 +749,7 @@ const settle = (node: Node) => new Promise<void>(resolve => ownerWindow(node).se
 /** 文本写入带手填保护与失败回滚：任何真实用户编辑都优先保留。 */
 async function writeTextWithRollback(root: ScanRoot, unit: Unit, action: FillAction, value: string, signal: AbortSignal) {
   const element = unit.element as TextControl
+  const original = element.value
   let userEdited = false
   let ownDispatch = false
   const observe = (event: Event) => { if (!ownDispatch || event.isTrusted) userEdited = true }
@@ -763,18 +765,18 @@ async function writeTextWithRollback(root: ScanRoot, unit: Unit, action: FillAct
       if (!signal.aborted && !userEdited && verify(root, action)) return filled()
     } catch { /* 先确认失败写入是否真的改变了字段。 */ }
     ownDispatch = false
-    if (userEdited) return failed('existing_value_preserved')
+    if (userEdited) return failed('trusted_user_edit_before_write')
     const reason = signal.aborted ? 'operation_cancelled' : 'readback_mismatch'
     const current = resolveUnit(root, action.fieldId)?.element as TextControl | undefined
-    if (current?.value === '') return failed(`${reason}:restored`)
-    if (current === element && (unit.kind === 'textarea' ? sameConfirmedLines(current.value, value) : current.value === value)) {
+    if (current?.value === original) return failed(`${reason}:restored`)
+    if (current === element && !element.disabled && !element.readOnly && (!current.value || (unit.kind === 'textarea' ? sameConfirmedLines(current.value, value) : current.value === value))) {
       try {
         ownDispatch = true
-        writeTextNow(element, '')
+        writeTextNow(element, original)
         ownDispatch = false
         await settle(element)
-        if (userEdited) return failed('existing_value_preserved')
-        if ((resolveUnit(root, action.fieldId)?.element as TextControl | undefined)?.value === '') return failed(`${reason}:restored`)
+        if (userEdited) return failed('trusted_user_edit_before_write')
+        if ((resolveUnit(root, action.fieldId)?.element as TextControl | undefined)?.value === original) return failed(`${reason}:restored`)
       } catch { /* 状态不确定时不重试写入。 */ }
     }
     return blocked(`${reason}:rollback_unverified`)
@@ -786,7 +788,7 @@ async function writeTextWithRollback(root: ScanRoot, unit: Unit, action: FillAct
   }
 }
 
-/** 非文本控件没有经过验证的清空通道；能撤销就撤销，不能撤销就停在 blocked。 */
+/** 只用于写入前为空的非文本控件。 */
 async function restoreUnit(unit: Unit, signal: AbortSignal): Promise<boolean> {
   if (unit.kind === 'checkbox') {
     const input = unit.element as HTMLInputElement
@@ -809,6 +811,16 @@ async function restoreUnit(unit: Unit, signal: AbortSignal): Promise<boolean> {
 
 async function writeSelect(unit: Unit, targets: string[], region: boolean, signal: AbortSignal) {
   const select = unit.select!
+  const multiple = specFor(unit.sectionId, unit.key)?.multiple
+  const previous = selectValues(select)
+  // 只在全部目标已回读后移除旧标签。失败时仅撤销本次新增的标签，不点整框清空。
+  const retainTags = (keep: string[]) => {
+    const labels = selectValues(select)
+    const tags = [...select.querySelectorAll('.next-tag-body')]
+    const removals = labels.flatMap((label, index) => keep.some(value => optionMatches(label, value, region)) ? [] : [tags[index]?.parentElement?.querySelector<HTMLElement>('.next-tag-close-btn')])
+    if (removals.some(button => !button)) throw new Error('tag_control_unavailable')
+    for (const button of removals) button!.click()
+  }
   const trigger = unit.element as HTMLInputElement
   const document = ownerDocument(trigger)
   const searchable = select.classList.contains('next-has-search') || select.classList.contains('next-select-tag')
@@ -816,6 +828,7 @@ async function writeSelect(unit: Unit, targets: string[], region: boolean, signa
   if (!await until(trigger, () => !!openOverlay(document) && select.getAttribute('aria-expanded') === 'true', 2000, signal)) throw new Error('popup_not_opened')
   try {
     for (const target of targets) {
+      if (multiple && previous.some(label => optionMatches(label, target, region))) continue
       let entries = optionEntries(openOverlay(document))
       let chosen = exactOption(target, entries)
       if (!chosen && searchable) {
@@ -842,6 +855,15 @@ async function writeSelect(unit: Unit, targets: string[], region: boolean, signa
       chosen.node.click()
       await pause(trigger, 240, signal)
     }
+    if (multiple) {
+      const labels = selectValues(select)
+      if (!targets.every(target => labels.some(label => optionMatches(label, target, region)))) throw new Error('readback_mismatch')
+      retainTags(targets)
+      await settle(trigger)
+    }
+  } catch (error) {
+    if (multiple && !signal.aborted) retainTags(previous)
+    throw error
   } finally {
     await closeOverlay(document, trigger).catch(() => { /* 残留弹层由 execute 的兜底清理处理。 */ })
   }
@@ -912,7 +934,7 @@ function verifyUnit(unit: Unit, action: FillAction, region = false): boolean {
   if (unit.kind === 'select') {
     const labels = selectValues(unit.select!)
     const targets = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
-    return targets.every(target => labels.some(label => optionMatches(label, target, region)))
+    return labels.length === targets.length && targets.every(target => labels.some(label => optionMatches(label, target, region)))
   }
   if (unit.kind === 'range') {
     const parts = Array.isArray(action.value) ? action.value.map(String) : String(action.value).split(/\s*\/\s*|\s+至\s+/)
@@ -944,6 +966,7 @@ async function executeAddRecord(root: ScanRoot, action: FillAction, signal: Abor
   if (!form) return failed('unsafe_or_unavailable_control')
   const group = action.fieldId.split(':').pop() || ''
   const before = recordCountFor(form, group)
+  if (before !== action.recordIndex) return failed('record_count_changed')
   const button = addButtonFor(form, group)
   if (!button) return failed('unsafe_or_unavailable_control')
   button.click()
@@ -957,8 +980,9 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
   if (action.type === 'add_record') return executeAddRecord(root, action, signal)
   const unit = resolveUnit(root, action.fieldId)
   const spec = unit && specFor(unit.sectionId, unit.key)
-  if (!unit || !spec || spec.writer === 'derived' || spec.writer === 'unsupported' || unit.kind === 'readonly') return failed('unsafe_or_unavailable_control')
-  if (occupiedValue(unit)) return failed('existing_value_preserved')
+  if (!unit || !spec || spec.writer === 'derived' || spec.writer === 'unsupported' || !toField(unit).editable) return failed('unsafe_or_unavailable_control')
+  const hadValue = occupiedValue(unit)
+  if (hadValue && verifyUnit(unit, action, !!spec.region)) return filled()
   if (spec.writer === 'text' || spec.writer === 'textarea') {
     const element = unit.element as TextControl
     const value = String(action.value)
@@ -980,6 +1004,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     if (signal.aborted) return failed('operation_cancelled')
     if (verifyUnit(unit, action, !!spec.region)) return { ...filled(), ...(action.mappingTier && action.mappingTier !== 'exact' ? { mappingTier: action.mappingTier } : {}) }
     const reason = signal.aborted ? 'operation_cancelled' : 'readback_mismatch'
+    if (hadValue) return blocked(`${reason}:rollback_unverified`)
     const restored = await restoreUnit(unit, signal).catch(() => false)
     return restored ? failed(`${reason}:restored`) : blocked(`${reason}:rollback_unverified`)
   } catch (error) {

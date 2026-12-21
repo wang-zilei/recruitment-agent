@@ -57,7 +57,9 @@ test('字节计划按 spec 映射资料、别名和结构动作', () => {
   assert.equal(byField.get('bytedance:basic:0:1:education:school')?.type, 'select_option')
   assert.equal(byField.get('bytedance:basic:0:1:education:label:实验室')?.value, 'TEST_LAB')
   assert.equal(byField.get('bytedance:education:add')?.type, 'add_record')
-  assert.deepEqual(plan.manualFields.map(item => item.reason).sort(), ['existing_value_preserved', 'existing_value_preserved'].sort())
+  assert.equal(byField.get('bytedance:basic:0:1:basic:email')?.value, 'test@example.invalid')
+  assert.equal(byField.get('bytedance:basic:0:1:education:label:学院')?.value, 'TEST_COLLEGE')
+  assert.deepEqual(plan.manualFields, [])
   assert.deepEqual(plan.recordTasks, [{ groupId: 'bytedance:education', canonicalGroup: 'education', targetCount: 1 }])
   const empty = fillPlanSchema.parse(bytedanceSiteAdapter.plan(snapshot, emptyProfile()))
   assert.equal(empty.actions.filter(action => action.type !== 'add_record').length, 0)
@@ -278,6 +280,8 @@ test('字节脱敏 DOM：采集、文本写入、下拉、日期范围、建议�
       const signal = new AbortController().signal
       const results: { fieldId: string; status: string; reason: string }[] = []
       const executed: typeof plan.actions = []
+      const college = document.querySelector<HTMLInputElement>('.ud-formily-item[data-form-field-i18n-name="学院"] input')!
+      college.value = 'TEST_OLD_COLLEGE'
       let snapshot = site.capture(document)
       let plan = site.plan(snapshot, facts as Parameters<typeof site.plan>[1])
       const attempted = new Set<string>()
@@ -296,7 +300,7 @@ test('字节脱敏 DOM：采集、文本写入、下拉、日期范围、建议�
         }
       }
       return {
-        snapshot, plan, results,
+        snapshot, plan, results, college: college.value,
         verify: executed.map(action => site.verify(document, action)),
         verifyPairs: executed.map((action, index) => `${action.type}:${action.fieldId}:${site.verify(document, action)}`),
         gateChecked: !!document.querySelector<HTMLInputElement>('.applyFormModuleWrapper-no-experience input[type="checkbox"]')?.checked,
@@ -312,7 +316,9 @@ test('字节脱敏 DOM：采集、文本写入、下拉、日期范围、建议�
     }, profile() as unknown as Record<string, unknown>)
     const fields = output.snapshot.fields
     assert.ok(fields.some(field => field.name === 'basic:name'))
-    assert.ok(fields.some(field => field.name === 'education:label:学院'))
+    assert.ok(fields.some(field => field.name === 'education:label:学院' && field.occupied && field.editable))
+    assert.equal(output.college, 'TEST_COLLEGE')
+    assert.equal(output.results.length, new Set(output.results.map(result => result.fieldId)).size)
     assert.ok(fields.some(field => field.semanticRole === 'add_record'))
     const failed = output.results.filter(item => item.status !== 'filled')
     assert.deepEqual(failed, [])

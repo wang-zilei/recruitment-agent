@@ -37,7 +37,8 @@ function contractType(type: BeisenControlType): FieldSnapshot['controlType'] {
 
 function isEditable(binding: BeisenFieldBinding | null, field: BeisenFieldCapture): boolean {
   if (!binding || field.controlType === 'file' || field.controlType === 'unsupported') return false
-  if (['text', 'textarea'].includes(field.controlType)) {
+  if (binding.element.getAttribute('aria-readonly') === 'true') return false
+  if (['text', 'textarea', 'autocomplete'].includes(field.controlType)) {
     const input = binding.element.matches('input,textarea') ? binding.element : binding.element.querySelector('input,textarea')
     if (input?.hasAttribute('readonly')) return false
   }
@@ -48,7 +49,7 @@ function isEditable(binding: BeisenFieldBinding | null, field: BeisenFieldCaptur
 function occupied(binding: BeisenFieldBinding | null, field: BeisenFieldCapture): boolean {
   if (!binding) return false
   const value = readBeisenField(binding).trim()
-  return field.semantic === 'until_now' ? value === 'true' : value !== '' && value !== '0'
+  return field.semantic === 'until_now' ? value === 'true' : field.controlType === 'file' ? !!value && value !== '0' : !!value
 }
 
 /** 只输出结构元数据；当前页面值不会进入 PageSnapshot。 */

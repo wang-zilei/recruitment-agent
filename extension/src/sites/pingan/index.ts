@@ -2,26 +2,16 @@
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
 import { isOptionMatch, matchOption, normalizeOptionText, parseCalendarDate, projectCalendarDate, resolveProfileFact, sameConfirmedLines } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
+import { safeField } from '../../safety'
 import type { SiteAdapter } from '../site-adapter'
 
 const parser = 'pingan-element-v1'
 const occupied = 'pingan:existing_value'
 const occupiedRecord = 'pingan:existing_record'
 const addPrefix = 'pingan:add'
-const blankRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
-const pendingSaveRecordsByPage = new Map<string, Set<string>>()
+// 只有从空表单开始且确实回读成功的写入可续接保存，不能按网址和序号借用其他卡的资格。
+const verifiedDrafts = new WeakMap<HTMLFormElement, Map<string, FillAction>>()
 const draftStoragePrefix = 'pingan:adapter-draft'
-
-/** 待保存资格只在同一页面路径内跨重规划保留，不污染其他简历页。 */
-function pendingSaveRecords(pageUrl: string): Set<string> {
-  let key = pageUrl
-  try { const url = new URL(pageUrl); key = `${url.origin}${url.pathname}` } catch { /* keep the provided key */ }
-  const existing = pendingSaveRecordsByPage.get(key)
-  if (existing) return existing
-  const created = new Set<string>()
-  pendingSaveRecordsByPage.set(key, created)
-  return created
-}
 
 function draftKey(sectionKey: string, recordIndex: number): string {
   return `${draftStoragePrefix}:${sectionKey}:${recordIndex}`
@@ -313,7 +303,7 @@ function controlFor(item: HTMLElement, spec: ItemSpec): { element?: HTMLInputEle
     const trigger = item.querySelector<HTMLElement>('.el-date-editor') || undefined
     return { element: inputOf(item) || undefined, trigger }
   }
-  const element = item.querySelector<HTMLInputElement>('.mobile input.el-input__inner') || inputOf(item) || undefined
+  const element = item.querySelector<HTMLInputElement>('.mobile input.el-input__inner') || Array.from(item.querySelectorAll<HTMLInputElement>('input.el-input__inner')).find(node => !node.closest('.el-select'))
   return { element, trigger: element }
 }
 
@@ -348,15 +338,14 @@ function evidence(label: string, signals: string[], options: PageOption[]): NonN
 }
 
 function atField(unit: { element: HTMLInputElement | HTMLTextAreaElement; item: HTMLElement }, spec: ItemSpec) {
-  return Boolean(unit.element.disabled || unit.item.classList.contains('is-disabled') || unit.element.readOnly && spec.kind === 'text')
+  return Boolean(unit.element.disabled || unit.item.classList.contains('is-disabled') || unit.element.readOnly && ['text', 'textarea', 'autocomplete'].includes(spec.kind))
 }
 
-function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections']; blankRecords: Set<string> } {
+function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections'] } {
   const units: Unit[] = []
   const fields: FieldSnapshot[] = []
   const groups: PageSnapshot['repeatableGroups'] = []
   const outputSections: PageSnapshot['sections'] = []
-  const blankRecords = new Set<string>()
   for (const section of sections) {
     const module = moduleFor(root, section)
     if (!module || !visible(module)) continue
@@ -384,9 +373,8 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
         return [{ spec, item, element: control.element, trigger: control.trigger }]
       })
       const anyOccupied = !!section.repeatable && candidates.some(candidate => !!controlValue(candidate.element, candidate.item, candidate.spec))
-      const adapterDraft = section.repeatable && hasDraftMarker(root, section.key, recordIndex)
-      if (section.repeatable && (!anyOccupied || adapterDraft)) blankRecords.add(`${section.key}:${recordIndex}`)
-      const recordOccupied = anyOccupied && !adapterDraft
+      const adapterDraft = section.repeatable && (verifiedDrafts.has(form) || hasDraftMarker(root, section.key, recordIndex))
+      const recordOccupied = anyOccupied && !verifiedDrafts.has(form)
       for (const candidate of candidates) {
         const { spec, item, element, trigger } = candidate
         const options = optionsOf(item, spec)
@@ -412,7 +400,7 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
             controlType: 'text', placeholder: '', name: 'saveRecord', ariaLabel: save.getAttribute('aria-label') || '',
             required: false, currentValue: '', occupied: false, options: [], editable: !save.disabled,
             framePath: [], sensitive: false, semanticRole: 'save_record', adapterId: 'element',
-            evidence: evidence(label, ['pingan:save_record', ...(adapterDraft ? ['pingan:adapter_draft'] : [])], []),
+            evidence: evidence(label, ['pingan:save_record', ...(recordOccupied ? [occupiedRecord] : []), ...(adapterDraft ? ['pingan:adapter_draft'] : [])], []),
           })
         }
       }
@@ -429,12 +417,11 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
       }
     }
   }
-  return { units, fields, groups, sections: outputSections, blankRecords }
+  return { units, fields, groups, sections: outputSections }
 }
 
 function capture(root: ScanRoot): PageSnapshot {
   const scan = sectionUnits(root)
-  blankRecordsByRoot.set(root, scan.blankRecords)
   const document = documentOf(root)
   return {
     snapshotVersion: 1,
@@ -588,16 +575,14 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const push = (field: FieldSnapshot, type: FillAction['type'], value: FillAction['value'], source: FillAction['source'], extra: Partial<FillAction> = {}) => {
     actions.push({ actionId: `fill:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 1, ...extra })
     touchedRecords.add(`${field.sectionId}:${field.recordIndex}`)
-    pendingSaveRecords(snapshot.page.url).add(`${field.sectionId}:${field.recordIndex}`)
   }
   for (const field of snapshot.fields) {
     if (field.semanticRole) continue
     const section = sectionByKey.get(field.sectionId)
     const spec = section?.items.find(item => item.key === field.name)
     if (!section || !spec) { manual(field, 'unsupported_control'); continue }
-    if (field.evidence?.controlSignals.includes(occupiedRecord)) { manual(field, 'existing_record_preserved'); continue }
-    if (field.evidence?.controlSignals.includes(occupied)) { manual(field, 'existing_value_preserved'); continue }
-    if (!field.editable) { manual(field, 'not_editable'); continue }
+    if (!safeField(field)) { manual(field, 'not_editable'); continue }
+    if (section.canonicalGroup && !profile[section.canonicalGroup][field.recordIndex]) { manual(field, 'missing_confirmed_fact'); continue }
     if (spec.transform === 'ongoing') {
       const raw = factText(profile, spec.path, field.recordIndex)?.text || ''
       if (/^(?:至今|现在|present|now)$/i.test(raw)) push(field, 'choose_checkbox', 'true', { type: 'derived', path: spec.path, inputPaths: [spec.path!] })
@@ -674,9 +659,10 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   }
   for (const field of snapshot.fields) {
     if (field.semanticRole !== 'save_record') continue
-    const adapterDraft = field.evidence?.controlSignals.includes('pingan:adapter_draft')
-    const recordTouched = touchedRecords.has(`${field.sectionId}:${field.recordIndex}`) || pendingSaveRecords(snapshot.page.url).has(`${field.sectionId}:${field.recordIndex}`) || adapterDraft
-    if (!recordTouched) continue
+    if (!field.editable || !touchedRecords.has(`${field.sectionId}:${field.recordIndex}`)) continue
+    const draft = field.evidence?.controlSignals.includes('pingan:adapter_draft')
+    if (snapshot.fields.some(item => item.sectionId === field.sectionId && item.recordIndex === field.recordIndex &&
+      (item.evidence?.controlSignals.includes(occupiedRecord) || (!draft && item.occupied)))) continue
     const section = sectionByKey.get(field.sectionId)
     const group = section?.canonicalGroup
     if (!section || !group || field.recordIndex >= profile[group].length) continue
@@ -755,7 +741,6 @@ function optionMatchFor(label: string, nodes: HTMLElement[], region = false): HT
 async function chooseAutocomplete(root: ScanRoot, unit: Unit, value: string, signal: AbortSignal) {
   const document = documentOf(unit.element)
   const input = unit.element
-  const original = input.value
   const view = ownerWindow(input)
   const setter = Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value')?.set
   if (!setter) throw new Error('native_setter_unavailable')
@@ -763,8 +748,6 @@ async function chooseAutocomplete(root: ScanRoot, unit: Unit, value: string, sig
   const liveInput = () => resolved(root, unit.field.fieldId)?.element || input
   const currentText = () => controlValue(liveInput(), unit.item, unit.spec).trim()
   input.focus()
-  setter.call(input, '')
-  input.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
   for (let index = 1; index <= value.length; index++) {
     if (signal.aborted) throw new Error('operation_cancelled')
     setter.call(input, value.slice(0, index))
@@ -789,7 +772,6 @@ async function chooseAutocomplete(root: ScanRoot, unit: Unit, value: string, sig
   await pause(input, 100, signal)
   const second = currentText()
   if (first && second && normalizeOptionText(first) === normalizeOptionText(value) && normalizeOptionText(second) === normalizeOptionText(value)) return
-  try { if (input.isConnected) nativeWrite(input, original) } catch { /* best-effort restore */ }
   closePopups(document)
   throw new Error('page_option_not_found')
 }
@@ -906,10 +888,11 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
 }
 
 function recordReadyForSave(form: Element): boolean {
-  for (const item of Array.from(form.querySelectorAll<HTMLElement>('.el-form-item.is-required')).filter(visible)) {
+  for (const item of Array.from(form.querySelectorAll<HTMLElement>('.el-form-item')).filter(visible)) {
     if (item.classList.contains('is-error')) return false
     const error = Array.from(item.querySelectorAll<HTMLElement>('.el-form-item__error')).find(visible)
     if (error && clean(error.textContent)) return false
+    if (!item.classList.contains('is-required')) continue
     const checked = item.querySelector<HTMLInputElement>('input[type="checkbox"]:checked')
     if (checked) continue
     const radios = Array.from(item.querySelectorAll<HTMLInputElement>('input[type="radio"]'))
@@ -934,7 +917,11 @@ async function saveRecord(root: ScanRoot, action: FillAction, signal: AbortSigna
   const record = module ? recordNodes(module)[recordIndex] : undefined
   const form = module && record ? formFor(module, record) : undefined
   if (!section || !module || !record || !form) return { status: 'failed' as const, verified: false, reason: 'record_save_unavailable' }
-  if (!recordReadyForSave(form)) return { status: 'failed' as const, verified: false, reason: 'record_required_fields_unresolved' }
+  const writes = verifiedDrafts.get(form)
+  if (!writes?.size || !section.canonicalGroup || action.recordIndex !== recordIndex || !recordReadyForSave(form)
+    || Array.from(writes.values()).some(write => write.recordIndex !== recordIndex || !verify(root, write))) {
+    return { status: 'failed' as const, verified: false, reason: 'record_required_fields_unresolved' }
+  }
   const button = saveControlFor(form)
   if (!button) return { status: 'failed' as const, verified: false, reason: 'record_save_unavailable' }
   pointer(button)
@@ -943,7 +930,7 @@ async function saveRecord(root: ScanRoot, action: FillAction, signal: AbortSigna
     return !!current && !formFor(module!, current)
   }, 4500, signal)
   if (!saved) return { status: 'failed' as const, verified: false, reason: 'record_not_saved' }
-  pendingSaveRecords(ownerWindow(root).location.href).delete(`${sectionKey}:${recordIndex}`)
+  verifiedDrafts.delete(form)
   clearDraft(root, sectionKey, recordIndex)
   // Element UI may insert the next blank form or the add control after the save request settles.
   await pause(button, 280, signal)
@@ -955,10 +942,12 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
   if (action.type === 'add_record') return addRecord(root, action, signal)
   if (action.type === 'save_record') return saveRecord(root, action, signal)
   const unit = resolved(root, action.fieldId)
-  if (!unit || !unit.field.editable) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
-  const recordWasBlank = blankRecordsByRoot.get(root)?.has(`${unit.field.sectionId}:${unit.recordIndex}`)
-  if (unit.recordOccupied && !recordWasBlank) return { status: 'failed' as const, verified: false, reason: 'existing_record_preserved' }
-  if (controlValue(unit.element, unit.item, unit.spec)) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
+  if (!unit || !safeField(unit.field)) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
+  if (!['profile', 'derived'].includes(action.source.type) || !action.source.path || !String(action.value).trim()) return { status: 'failed' as const, verified: false, reason: 'missing_confirmed_fact' }
+  const success = { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
+  if (verify(root, action)) return success
+  const form = unit.element.form
+  const original = unit.element.value
   const value = Array.isArray(action.value) ? action.value.map(String) : String(action.value)
   const document = documentOf(unit.element)
   try {
@@ -980,11 +969,21 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
       await chooseCheckbox(unit, String(value) === 'true', signal)
     } else throw new Error('unsupported_action')
     await pause(unit.element, 160, signal)
-    if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
-    closePopups(document)
-    return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
+    if (!verify(root, action)) throw new Error('readback_mismatch')
+    if (form && !unit.recordOccupied && sectionByKey.get(unit.field.sectionId)?.canonicalGroup) {
+      const writes = verifiedDrafts.get(form) || new Map<string, FillAction>()
+      writes.set(action.fieldId, action)
+      verifiedDrafts.set(form, writes)
+    }
+    return success
   } catch (error) {
     closePopups(document)
+    if (form) verifiedDrafts.delete(form)
+    if (action.type === 'set_text') {
+      const live = resolved(root, action.fieldId)
+      if (live?.field.editable && live.element.value !== original) nativeWrite(live.element, original)
+      if (resolved(root, action.fieldId)?.element.value !== original) return { status: 'blocked' as const, verified: false, reason: 'rollback_unverified' }
+    }
     return { status: 'failed' as const, verified: false, reason: error instanceof Error ? error.message : 'write_failed' }
   }
 }

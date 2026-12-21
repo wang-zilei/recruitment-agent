@@ -277,6 +277,7 @@ test('小红书单文本框把换行折叠成空格时回读失败，不把多�
     const output = await target.evaluate(async facts => {
       const site = (window as unknown as { xiaohongshuFixture: { xiaohongshuSiteAdapter: typeof xiaohongshuSiteAdapter } }).xiaohongshuFixture.xiaohongshuSiteAdapter
       const signal = new AbortController().signal
+      document.querySelector<HTMLTextAreaElement>('#form_item_workLink')!.value = 'https://example.invalid/old'
       const plan = site.plan(site.capture(document), facts)
       const workLink = plan.actions.find(action => action.fieldId === 'xiaohongshu:attachments:0:workLink')
       const outcome = workLink ? await site.execute(document, workLink, signal) : null
@@ -288,7 +289,7 @@ test('小红书单文本框把换行折叠成空格时回读失败，不把多�
     }, profile())
     assert.equal(output.value, 'https://github.com/example/one\nhttps://example.invalid/portfolio\nhttps://github.com/example/two\nhttps://github.com/example/three\nhttps://example.invalid/github.com/fake\nhttps://github.com/example/project')
     assert.equal(output.outcome, 'failed/readback_mismatch')
-    assert.equal(output.restored, '')
+    assert.equal(output.restored, 'https://example.invalid/old')
   } finally {
     await browser.close()
   }
@@ -363,7 +364,7 @@ test('小红书单文本框合并全部作品和项目链接，不按域名过�
   }
 })
 
-test('小红书保护已有记录，支持至今，并拒绝反向/同月教育和纯候选控件的未知名次', async () => {
+test('小红书支持至今，并拒绝反向/同月教育和纯候选控件的未知名次', async () => {
   const facts = profile()
   facts.work = [{ ...facts.work[0], id: 'WORK_ONGOING', start: '2021-07-01', end: '至今' }]
   facts.internships = []
@@ -413,23 +414,33 @@ test('小红书保护已有记录，支持至今，并拒绝反向/同月教育�
   }
 })
 
-test('小红书对已有记录、歧义候选、弹层打不开和缺增栏按钮保持明确边界', async () => {
+test('小红书同序覆盖已有学校，重采不重写，保留歧义、弹层和增栏边界', async () => {
   {
     const { browser, target } = await runFixture('?existing=education')
     try {
-      const output = await target.evaluate(facts => {
+      const output = await target.evaluate(async facts => {
         const site = (window as unknown as { xiaohongshuFixture: { xiaohongshuSiteAdapter: typeof xiaohongshuSiteAdapter } }).xiaohongshuFixture.xiaohongshuSiteAdapter
         const snapshot = site.capture(document)
         const plan = site.plan(snapshot, facts)
+        const school = document.querySelector<HTMLInputElement>('#form_item_resumeVo_resumeEducationInfo_0_schoolName')!
+        let writes = 0
+        school.addEventListener('input', () => writes++)
+        const signal = new AbortController().signal
+        const id = 'xiaohongshu:education:0:schoolName'
+        const city = plan.actions.find(a => a.fieldId === 'xiaohongshu:application:0:workplaceIntentionList')!
+        await site.execute(document, { ...city, value: ['北京市'] }, signal)
+        const cities = await site.execute(document, city, signal)
+        const first = await site.execute(document, plan.actions.find(a => a.fieldId === id)!, signal)
+        const second = await site.execute(document, site.plan(site.capture(document), facts).actions.find(a => a.fieldId === id)!, signal)
         return {
           existingField: snapshot.fields.find(field => field.fieldId === 'xiaohongshu:education:0:schoolName')?.evidence?.controlSignals,
-          manual: plan.manualFields.filter(item => item.fieldId.startsWith('xiaohongshu:education:0:')).map(item => item.reason),
-          preservedValue: document.querySelector<HTMLInputElement>('#form_item_resumeVo_resumeEducationInfo_0_schoolName')?.value,
+          writes, verified: first.verified && second.verified && cities.verified, value: school.value,
         }
       }, profile())
       assert.ok(output.existingField?.includes('xiaohongshu:existing_record'))
-      assert.ok(output.manual.every(reason => reason === 'existing_record_preserved'))
-      assert.equal(output.preservedValue, 'TEST_EXISTING_SCHOOL')
+      assert.equal(output.verified, true)
+      assert.equal(output.writes, 1)
+      assert.equal(output.value, '测试大学')
     } finally { await browser.close() }
   }
   {

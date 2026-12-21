@@ -2,7 +2,7 @@
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
 import { joinConfirmedLines, matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines } from '@recruitment/profile'
 import { controlDisabled, ownerWindow, visible, type ScanRoot } from '../../dom'
-import type { SiteAdapter } from '../site-adapter'
+import { captureEdits, userEdited, type SiteAdapter } from '../site-adapter'
 
 const parser = 'xiaohongshu-apply-v1'
 const targetUrl = 'https://job.xiaohongshu.com/campus/position/22065/apply'
@@ -58,7 +58,6 @@ type Unit = {
   item: HTMLElement
   element: HTMLElement
   recordIndex: number
-  recordOccupied: boolean
   siteDefault?: boolean
 }
 type RowEntry = { row: Record<string, unknown>; collection: 'education' | 'work' | 'internships' | 'awards'; localIndex: number }
@@ -137,7 +136,6 @@ const sections: SectionSpec[] = [
 ]
 
 const sectionByKey = new Map(sections.map(section => [section.key, section]))
-const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
 
 const clean = (value: unknown) => String(value ?? '').replace(/\s+/g, ' ').trim()
 const rawText = (value: unknown) => String(value ?? '').trim()
@@ -275,9 +273,9 @@ function editableFor(unit: Unit): boolean {
     const pickers = pickersOf(unit.item)
     return pickers.length >= 2 && !pickers.every(picker => controlDisabled(picker) || picker.classList.contains('ant-picker-disabled'))
   }
-  if (unit.spec.kind === 'text' || unit.spec.kind === 'textarea' || unit.spec.kind === 'number') {
+  if (unit.spec.kind === 'text' || unit.spec.kind === 'textarea' || unit.spec.kind === 'number' || unit.spec.kind === 'autocomplete') {
     const input = inputOf(unit.element, unit.spec)
-    return !!input && !controlDisabled(input) && !input.readOnly
+    return !!input && input.type !== 'file' && !controlDisabled(input) && !input.readOnly
   }
   if (unit.spec.kind === 'date') return !controlDisabled(unit.element) && !unit.element.classList.contains('ant-picker-disabled')
   return !controlDisabled(unit.element)
@@ -315,15 +313,7 @@ function evidenceFor(label: string, signals: string[]): NonNullable<FieldSnapsho
   return { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: label }], controlSignals: [...signals].slice(0, 16), confidence: 1 }
 }
 
-function writableRecords(root: ScanRoot): Set<string> {
-  const existing = writableRecordsByRoot.get(root)
-  if (existing) return existing
-  const created = new Set<string>()
-  writableRecordsByRoot.set(root, created)
-  return created
-}
-
-function fieldFromUnit(unit: Unit, writable: Set<string>, signal: string[]): FieldSnapshot {
+function fieldFromUnit(unit: Unit, signal: string[]): FieldSnapshot {
   const fieldId = `xiaohongshu:${unit.section.key}:${unit.recordIndex}:${unit.spec.key}`
   const input = inputOf(unit.element, unit.spec)
   return {
@@ -354,7 +344,6 @@ function scan(root: ScanRoot): { fields: FieldSnapshot[]; groups: PageSnapshot['
   const units: Unit[] = []
   const form = formOf(root)
   if (!form) return { fields, groups, sections: outputSections, units }
-  const writable = writableRecords(root)
   const document = documentOf(root)
   const outsideFiles = Array.from(scopeOf(root).querySelectorAll<HTMLInputElement>('input[type="file"]')).filter(input => !form.contains(input))
   const resumeFile = outsideFiles[0]
@@ -377,23 +366,20 @@ function scan(root: ScanRoot): { fields: FieldSnapshot[]; groups: PageSnapshot['
       const addFieldId = addButton ? `${addPrefix}:${spec.key}` : null
       const detailByIndex: string[][] = []
       for (const [recordIndex, block] of blocks.entries()) {
-        const recordKey = `${spec.key}:${recordIndex}`
         const recordUnits: Unit[] = []
         for (const itemSpec of spec.items) {
           const item = itemForSection(section, itemSpec, block)
           if (!item) continue
           const element = controlOf(item, itemSpec)
           if (!element) continue
-          const unit: Unit = { field: undefined as unknown as FieldSnapshot, section: spec, spec: itemSpec, item, element, recordIndex, recordOccupied: false }
+          const unit: Unit = { field: undefined as unknown as FieldSnapshot, section: spec, spec: itemSpec, item, element, recordIndex }
           recordUnits.push(unit)
         }
         const anyOccupied = recordUnits.some(unit => isOccupied(unit))
-        if (!anyOccupied) writable.add(recordKey)
         for (const unit of recordUnits) {
-          unit.recordOccupied = anyOccupied
           const signals = [occupied].filter(() => !!unit.siteDefault ? false : isOccupied(unit))
-          if (anyOccupied && !writable.has(recordKey)) signals.push(occupiedRecord)
-          unit.field = fieldFromUnit(unit, writable, signals)
+          if (anyOccupied) signals.push(occupiedRecord)
+          unit.field = fieldFromUnit(unit, signals)
           units.push(unit)
           fields.push(unit.field)
           detailByIndex[recordIndex] = [...(detailByIndex[recordIndex] || []), unit.field.fieldId]
@@ -423,7 +409,7 @@ function scan(root: ScanRoot): { fields: FieldSnapshot[]; groups: PageSnapshot['
       if (!item) continue
       const element = controlOf(item, itemSpec)
       if (!element) continue
-      const unit: Unit = { field: undefined as unknown as FieldSnapshot, section: spec, spec: itemSpec, item, element, recordIndex: 0, recordOccupied: false }
+      const unit: Unit = { field: undefined as unknown as FieldSnapshot, section: spec, spec: itemSpec, item, element, recordIndex: 0 }
       sectionUnits.push(unit)
     }
     if (spec.key === 'basic') {
@@ -436,7 +422,7 @@ function scan(root: ScanRoot): { fields: FieldSnapshot[]; groups: PageSnapshot['
     for (const unit of sectionUnits) {
       const signals = [occupied].filter(() => !unit.siteDefault && isOccupied(unit))
       if (unit.siteDefault) signals.push(siteDefault)
-      unit.field = fieldFromUnit(unit, writable, signals)
+      unit.field = fieldFromUnit(unit, signals)
       units.push(unit)
       fields.push(unit.field)
     }
@@ -444,8 +430,9 @@ function scan(root: ScanRoot): { fields: FieldSnapshot[]; groups: PageSnapshot['
   return { fields, groups, sections: outputSections, units }
 }
 
-function capture(root: ScanRoot): PageSnapshot {
+function capture(root: ScanRoot, signal?: AbortSignal): PageSnapshot {
   const result = scan(root)
+  if (signal) captureEdits(root, signal, result.units, unit => unit.element)
   const document = documentOf(root)
   return {
     snapshotVersion: 1,
@@ -792,10 +779,8 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const section = sectionByKey.get(field.sectionId as SectionKey)
     const spec = section?.items.find(item => item.key === field.fieldId.split(':').at(-1))
     if (!section || !spec) { manual(field, 'unsupported_control'); continue }
-    if (field.evidence?.controlSignals.includes(occupiedRecord)) { manual(field, 'existing_record_preserved'); continue }
     if (spec.key === 'allowAdjustment') { manual(field, 'user_application_answer_required'); continue }
     if (!field.editable) { manual(field, spec.manualReason || 'not_editable'); continue }
-    if (field.occupied) { manual(field, spec.manualReason || 'existing_value_preserved'); continue }
     if (spec.kind === 'file') { manual(field, spec.manualReason || 'file_metadata_local_only'); continue }
     if (spec.manualReason && (spec.key === 'referrerName' || spec.key === 'referralCode')) { manual(field, spec.manualReason); continue }
     const mapped = mappedValue(profile, section, spec, field)
@@ -967,14 +952,12 @@ function valueMatches(unit: Unit, expected: string | string[]): boolean {
 }
 
 /** 筛选型 AutoComplete 无候选时先提交确认文本，再以稳定回读区分可自定义与纯候选控件。 */
-async function commitCustomAutocomplete(unit: Unit, value: string, original: string, signal: AbortSignal, fresh: Live) {
+async function commitCustomAutocomplete(unit: Unit, value: string, signal: AbortSignal, fresh: Live) {
   const input = inputOf(unit.element, unit.spec) as HTMLInputElement | undefined
   if (!input || input.disabled || input.readOnly) throw new Error('page_option_not_found')
   writeInput(input, value, true)
   await pause(unit.element, 240, signal)
   if (!await closePopups(documentOf(unit.element), signal)) {
-    const current = inputOf(unit.element, unit.spec)
-    if (current && !controlDisabled(current)) writeInput(current, original, true)
     throw new Error('page_popup_blocked')
   }
   await pause(unit.element, 160, signal)
@@ -984,10 +967,6 @@ async function commitCustomAutocomplete(unit: Unit, value: string, original: str
   const second = fresh()
   const secondValue = second ? inputOf(second.element, second.spec)?.value || '' : ''
   if (clean(firstValue) === clean(value) && clean(secondValue) === clean(value)) return
-  const current = inputOf(unit.element, unit.spec)
-  if (current && !controlDisabled(current)) {
-    try { writeInput(current, original, true) } catch { /* best-effort restore */ }
-  }
   throw new Error('page_option_not_found')
 }
 
@@ -996,13 +975,12 @@ async function chooseSingleSelect(unit: Unit, value: string, signal: AbortSignal
   const control = unit.element
   const autocomplete = unit.spec.kind === 'autocomplete'
   const input = autocomplete ? inputOf(control, unit.spec) as HTMLInputElement | undefined : undefined
-  const original = input?.value || ''
   if (autocomplete && (!input || input.disabled || input.readOnly)) throw new Error('page_option_not_found')
   let dropdown: HTMLElement
   try { dropdown = await openSelect(control, signal) }
   catch (error) {
     if (autocomplete && error instanceof Error && error.message === 'popup_not_opened') {
-      await commitCustomAutocomplete(unit, value, original, signal, fresh)
+      await commitCustomAutocomplete(unit, value, signal, fresh)
       return
     }
     throw error
@@ -1014,7 +992,7 @@ async function chooseSingleSelect(unit: Unit, value: string, signal: AbortSignal
     const filtered = visibleDropdownFor(control)
     matches = filtered ? matchesIn(filtered, value) : []
     if (!matches.length) {
-      await commitCustomAutocomplete(unit, value, original, signal, fresh)
+      await commitCustomAutocomplete(unit, value, signal, fresh)
       return
     }
   }
@@ -1028,10 +1006,15 @@ async function chooseSingleSelect(unit: Unit, value: string, signal: AbortSignal
 async function chooseMultiSelect(unit: Unit, values: string[], signal: AbortSignal, fresh: Live) {
   if (!values.length) throw new Error('page_option_not_found')
   const current = selectedValues(unit.element)
-  const remaining = values.filter(value => !current.some(item => same(item, value)))
-  if (!remaining.length) return
-  await openSelect(unit.element, signal)
-  for (const value of remaining) {
+  const changes = [...values.filter(value => !current.some(item => same(item, value))),
+    ...current.filter(value => !values.some(item => same(item, value)))]
+  if (!changes.length) return
+  const initial = await openSelect(unit.element, signal)
+  for (const value of changes) {
+    const count = matchesIn(initial, value).length
+    if (count !== 1) throw new Error(count ? 'ambiguous_option' : 'page_option_not_found')
+  }
+  for (const value of changes) {
     const now = fresh() || unit
     let dropdown = visibleDropdownFor(now.element)
     if (!dropdown) dropdown = await openSelect(now.element, signal)
@@ -1039,7 +1022,8 @@ async function chooseMultiSelect(unit: Unit, values: string[], signal: AbortSign
     if (matches.length > 1) throw new Error('ambiguous_option')
     if (!matches.length) throw new Error('page_option_not_found')
     matches[0].scrollIntoView({ block: 'nearest' })
-    await activate(matches[0], () => { const next = fresh(); return !!next && selectedValues(next.element).some(item => same(item, value)) }, signal)
+    const wanted = values.some(item => same(item, value))
+    await activate(matches[0], () => { const next = fresh(); return !!next && selectedValues(next.element).some(item => same(item, value)) === wanted }, signal)
     await pause(now.element, 120, signal)
   }
   if (!await closePopups(documentOf(unit.element), signal)) throw new Error('page_popup_blocked')
@@ -1154,14 +1138,15 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const before = recordBlocks(root, section).length
   const control = addButtonFor(root, section)
   if (!control) return { status: 'failed', verified: false, reason: 'record_add_unavailable' }
+  if (action.recordIndex !== before) return { status: 'failed', verified: false, reason: 'add_precondition_failed' }
   control.scrollIntoView({ block: 'center' })
   await activate(control, () => recordBlocks(root, section).length > before, signal)
-  writableRecords(root).add(`${section.key}:${before}`)
   return { status: 'filled', verified: true, reason: 'verified' }
 }
 
 async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal): Promise<{ status: 'filled' | 'failed' | 'blocked'; verified: boolean; reason: string; mappingTier?: FillAction['mappingTier'] }> {
   if (signal.aborted) return { status: 'failed', verified: false, reason: 'operation_cancelled' }
+  if (userEdited(root, action.fieldId, signal)) return { status: 'failed' as const, verified: false, reason: 'trusted_user_edit_before_write' }
   if (action.type === 'add_record') {
     try { return await addRecord(root, action, signal) }
     catch (error) { return { status: 'failed', verified: false, reason: error instanceof Error ? error.message : 'record_count_unchanged' } }
@@ -1169,18 +1154,17 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
   const unit = resolved(root, action.fieldId)
   if (!unit) return { status: 'failed', verified: false, reason: 'binding_not_found' }
   const document = documentOf(unit.element)
-  const recordKey = `${unit.section.key}:${unit.recordIndex}`
-  if (unit.section.repeatable && unit.recordOccupied && !writableRecords(root).has(recordKey)) return { status: 'failed', verified: false, reason: 'existing_record_preserved' }
   if (unit.spec.key === 'allowAdjustment') return { status: 'failed', verified: false, reason: 'user_application_answer_required' }
   if (unit.spec.kind === 'file') return { status: 'failed', verified: false, reason: 'file_metadata_local_only' }
-  if (isOccupied(unit) && !unit.siteDefault) return { status: 'failed', verified: false, reason: 'existing_value_preserved' }
   if (!editableFor(unit)) return { status: 'failed', verified: false, reason: 'not_editable' }
+  if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
   const fresh: Live = () => resolved(root, action.fieldId)
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
   let originalText: string | undefined
   try {
     await closePopups(document, signal)
     await pause(unit.element, 50, signal)
+    if (userEdited(root, action.fieldId, signal)) throw new Error('trusted_user_edit_before_write')
     unit.element.scrollIntoView({ block: 'center', inline: 'nearest' })
     if (action.type === 'set_text' && (unit.spec.kind === 'text' || unit.spec.kind === 'textarea' || unit.spec.kind === 'number')) {
       const input = inputOf(unit.element, unit.spec)
@@ -1193,6 +1177,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
       await chooseMultiSelect(unit, values, signal, fresh)
     } else if (action.type === 'select_option' && (unit.spec.kind === 'select' || unit.spec.kind === 'autocomplete')) {
       if (values.length !== 1) throw new Error('unsupported_action')
+      if (unit.spec.kind === 'autocomplete') originalText = inputOf(unit.element, unit.spec)?.value
       await chooseSingleSelect(unit, values[0], signal, fresh)
     } else if (action.type === 'set_date' && unit.spec.kind === 'date') {
       await chooseDate(unit, values[0], signal)
@@ -1205,24 +1190,19 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
       throw new Error('unsupported_action')
     }
     await pause(unit.element, 80, signal)
-    if (!verify(root, action)) {
-      if (originalText !== undefined) {
-        const input = inputOf(unit.element, unit.spec)
-        if (input && !controlDisabled(input)) writeInput(input, originalText, true)
-      }
-      await closePopups(document, signal)
-      return { status: 'failed', verified: false, reason: 'readback_mismatch' }
-    }
-    if (unit.section.repeatable) writableRecords(root).add(recordKey)
+    if (!verify(root, action)) throw new Error('readback_mismatch')
     return { status: 'filled', verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
   } catch (error) {
-    if (originalText !== undefined) {
-      const input = inputOf(unit.element, unit.spec)
-      if (input && !controlDisabled(input)) {
-        try { writeInput(input, originalText, true) } catch { /* best-effort restore */ }
-      }
-    }
     await closePopups(document, signal).catch(() => false)
+    if (userEdited(root, action.fieldId, signal)) return { status: 'failed', verified: false, reason: 'trusted_user_edit_before_write' }
+    if (originalText !== undefined) {
+      const current = fresh()
+      const input = current && inputOf(current.element, current.spec)
+      if (current && input && editableFor(current) && input.value !== originalText) {
+        try { writeInput(input, originalText, true) } catch { /* 下方检查恢复结果 */ }
+      }
+      if (originalText && input?.value !== originalText) return { status: 'blocked', verified: false, reason: 'rollback_unverified' }
+    }
     return { status: 'failed', verified: false, reason: error instanceof Error ? error.message : 'write_failed' }
   }
 }

@@ -2,13 +2,12 @@
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
 import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
-import type { SiteAdapter } from '../site-adapter'
+import { captureEdits, userEdited, type SiteAdapter } from '../site-adapter'
 
 const parser = 'kuaishou-antd-v1'
 const occupied = 'kuaishou:existing_value'
 const occupiedRecord = 'kuaishou:existing_record'
 const addPrefix = 'kuaishou:add'
-const blankRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
 /** Inputs this run committed; a later verify must not fail them because another panel is open. */
 const committedDates = new WeakSet<HTMLInputElement>()
 
@@ -46,7 +45,6 @@ type Unit = {
   element: HTMLElement
   trigger?: HTMLElement
   recordIndex: number
-  recordOccupied: boolean
 }
 
 const sections: SectionSpec[] = [
@@ -283,12 +281,11 @@ function atField(unit: { element: HTMLElement; item?: HTMLElement }): boolean {
   return !!unit.item?.classList.contains('ant-form-item-disabled')
 }
 
-function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections']; blankRecords: Set<string> } {
+function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections'] } {
   const units: Unit[] = []
   const fields: FieldSnapshot[] = []
   const groups: PageSnapshot['repeatableGroups'] = []
   const outputSections: PageSnapshot['sections'] = []
-  const blankRecords = new Set<string>()
   for (const section of sections) {
     const module = moduleFor(root, section)
     if (!module) continue
@@ -311,7 +308,6 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
         return [{ spec, element: control.element, trigger: control.trigger, item: control.item || record }]
       })
       const anyOccupied = !!section.listName && candidates.some(candidate => !!currentValue(candidate.element, candidate.spec))
-      if (section.listName && !anyOccupied) blankRecords.add(`${section.key}:${recordIndex}`)
       for (const candidate of candidates) {
         const { spec, element, trigger, item } = candidate
         const value = currentValue(element, spec)
@@ -330,13 +326,13 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
           currentValue: '',
           occupied: false,
           options,
-          editable: !atField({ element, item }),
+          editable: !atField({ element, item }) && !(['text', 'textarea', 'school'].includes(spec.kind) && element.matches('input[readonly],textarea[readonly],input[type=file]')),
           framePath: [],
           sensitive: !!spec.sensitive,
           adapterId: 'ant',
           evidence: evidence(spec.label, signals, options),
         }
-        units.push({ field, spec, section, item, element, trigger, recordIndex, recordOccupied: anyOccupied })
+        units.push({ field, spec, section, item, element, trigger, recordIndex })
         fields.push(field)
       }
     }
@@ -352,7 +348,7 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
       }
     }
   }
-  return { units, fields, groups, sections: outputSections, blankRecords }
+  return { units, fields, groups, sections: outputSections }
 }
 
 /** The add control only exists on the last record, or alone when the group is empty. */
@@ -363,9 +359,9 @@ function addButtonFor(module: HTMLElement, section: SectionSpec): HTMLElement | 
     .find(button => clean(button.textContent) === '添加')
 }
 
-function capture(root: ScanRoot): PageSnapshot {
+function capture(root: ScanRoot, signal?: AbortSignal): PageSnapshot {
   const result = scan(root)
-  blankRecordsByRoot.set(root, result.blankRecords)
+  if (signal) captureEdits(root, signal, result.units, unit => unit.trigger || unit.element)
   const document = documentOf(root)
   return {
     snapshotVersion: 1,
@@ -415,26 +411,23 @@ function targetCountFor(profile: Profile, section: SectionSpec): number {
 function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const actions: FillPlan['actions'] = []
   const manualFields: FillPlan['manualFields'] = []
-  const touchedRecords = new Set<string>()
   const manual = (field: FieldSnapshot, reason: string) => manualFields.push({ fieldId: field.fieldId, reason })
   const push = (field: FieldSnapshot, type: FillAction['type'], value: FillAction['value'], source: FillAction['source'], extra: Partial<FillAction> = {}) => {
     actions.push({ actionId: `${type}:${field.fieldId}`, fieldId: field.fieldId, type, value, source, confidence: 1, ...extra })
-    touchedRecords.add(`${field.sectionId}:${field.recordIndex}`)
   }
   for (const field of snapshot.fields) {
     if (field.semanticRole) continue
     const section = sectionByKey.get(field.sectionId)
     const spec = section?.items.find(item => item.key === field.name)
     if (!section || !spec) continue
-    if (field.evidence?.controlSignals.includes(occupiedRecord)) { manual(field, 'existing_record_preserved'); continue }
-    if (field.evidence?.controlSignals.includes(occupied)) { manual(field, 'existing_value_preserved'); continue }
     if (!field.editable) { manual(field, 'not_editable'); continue }
-    if (!spec.path) continue
+    if (!spec.path) { manual(field, 'no_profile_source'); continue }
+    if (section.listName && field.recordIndex >= targetCountFor(profile, section)) { manual(field, 'extra_records_manual'); continue }
     const recordIndex = section.awardType ? awardIndexes(profile, section.awardType)[field.recordIndex] : field.recordIndex
     if (section.awardType && recordIndex === undefined) continue
     if (spec.kind === 'date_range') {
       const start = factText(profile, spec.path, recordIndex)
-      if (!start) continue
+      if (!start) { manual(field, 'missing_confirmed_fact'); continue }
       const startDate = projectCalendarDate(start.text, 'date')
       if (!startDate) { manual(field, 'date_precision_insufficient'); continue }
       const endText = factText(profile, spec.endPath, recordIndex)?.text || ''
@@ -445,7 +438,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       continue
     }
     const fact = factText(profile, spec.path, recordIndex)
-    if (!fact) continue
+    if (!fact) { manual(field, 'missing_confirmed_fact'); continue }
     if (spec.kind === 'date') {
       const date = projectCalendarDate(fact.text, 'date')
       if (!date) { manual(field, 'date_precision_insufficient'); continue }
@@ -453,8 +446,8 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
       continue
     }
     if (spec.kind === 'multiselect') {
-      const wanted = fact.text.split(/[、,，;；/]+/).map(part => part.trim()).filter(Boolean)
-      if (!wanted.length) continue
+      const wanted = [...new Set(fact.text.split(/[、,，;；/]+/).map(part => part.trim()).filter(Boolean))]
+      if (!wanted.length) { manual(field, 'missing_confirmed_fact'); continue }
       push(field, 'select_option', wanted, fact.source, { recordIndex: field.recordIndex })
       continue
     }
@@ -470,7 +463,7 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
         continue
       }
       const target = aliasTarget(spec.alias, fact.text)
-      if (!target) continue
+      if (!target) { manual(field, 'page_option_not_found'); continue }
       if (spec.kind === 'radio') {
         const option = field.options.find(item => normalizeOptionText(item.label) === normalizeOptionText(target))
         if (!option) { manual(field, 'page_option_not_found'); continue }
@@ -627,6 +620,10 @@ async function chooseSelect(select: HTMLElement, value: string, signal: AbortSig
 /** A school outside the dictionary switches the control to a free text input. */
 async function chooseSchool(unit: Unit, value: string, signal: AbortSignal): Promise<{ label: string; mappingTier?: FillAction['mappingTier'] }> {
   const item = unit.item
+  if (unit.element instanceof HTMLInputElement) {
+    nativeWrite(unit.element, value)
+    return { label: value }
+  }
   const select = item.querySelector<HTMLElement>('.ant-select')
   if (select) {
     try {
@@ -641,6 +638,7 @@ async function chooseSchool(unit: Unit, value: string, signal: AbortSignal): Pro
   const input = await until(item, () => !!item.querySelector<HTMLInputElement>('input.ant-input'), 1200, signal)
   if (!input) throw new Error('school_mode_unavailable')
   const free = item.querySelector<HTMLInputElement>('input.ant-input')!
+  if (free.disabled || free.readOnly || free.type === 'file') throw new Error('unsafe_or_unavailable_control')
   nativeWrite(free, value)
   await pause(free, 160, signal)
   return { label: value }
@@ -660,7 +658,16 @@ async function chooseMultiSelect(select: HTMLElement, values: string[], signal: 
   const search = select.querySelector<HTMLInputElement>('.ant-select-selection-search-input')
   pointer(search || select.querySelector<HTMLElement>('.ant-select-selector') || select)
   if (!await until(select, () => !!dropdownFor(select), 1600, signal)) throw new Error('popup_not_opened')
-  for (const value of values) {
+  const current = selectionText(select).split(' / ').filter(Boolean)
+  const has = (items: string[], value: string) => items.some(item => normalizeOptionText(item) === normalizeOptionText(value))
+  // 先核对全部差异，再先增后减；避免候选缺失时清空原选择。
+  const changes = [...values.filter(value => !has(current, value)), ...current.filter(value => !has(values, value))]
+  const options = optionNodes(dropdownFor(select)!)
+  for (const value of changes) {
+    const count = options.filter(node => normalizeOptionText(optionText(node)) === normalizeOptionText(value)).length
+    if (count !== 1) throw new Error(count ? 'ambiguous_option' : 'page_option_not_found')
+  }
+  for (const value of changes) {
     const dropdown = dropdownFor(select)
     if (!dropdown) throw new Error('popup_not_opened')
     const matches = optionNodes(dropdown).filter(node => normalizeOptionText(optionText(node)) === normalizeOptionText(value))
@@ -670,6 +677,7 @@ async function chooseMultiSelect(select: HTMLElement, values: string[], signal: 
     }
     pointer(matches[0])
     await pause(select, 200, signal)
+    if (has(selectionText(select).split(' / '), value) !== has(values, value)) throw new Error('readback_mismatch')
   }
   closePopups(document)
   if (!await until(select, () => !dropdownFor(select), 1000, signal)) throw new Error('popup_not_closed')
@@ -838,6 +846,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const module = section ? moduleFor(root, section) : undefined
   if (!section || !module) return { status: 'failed' as const, verified: false, reason: 'add_control_not_found' }
   const before = recordNodes(module, section).length
+  if (action.recordIndex !== before) return { status: 'failed' as const, verified: false, reason: 'add_precondition_failed' }
   const button = addButtonFor(module, section)
   if (!button) return { status: 'failed' as const, verified: false, reason: 'add_control_not_found' }
   pointer(button)
@@ -849,17 +858,31 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
 
 async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) {
   if (signal.aborted) return { status: 'failed' as const, verified: false, reason: 'operation_cancelled' }
+  if (userEdited(root, action.fieldId, signal)) return { status: 'failed' as const, verified: false, reason: 'trusted_user_edit_before_write' }
   if (action.type === 'add_record') return addRecord(root, action, signal)
   const unit = resolved(root, action.fieldId)
   if (!unit || !unit.field.editable) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
-  const recordWasBlank = blankRecordsByRoot.get(root)?.has(`${unit.field.sectionId}:${unit.recordIndex}`)
-  if (unit.recordOccupied && !recordWasBlank) return { status: 'failed' as const, verified: false, reason: 'existing_record_preserved' }
-  if (currentValue(unit.element, unit.spec)) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
+  if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
   const value = values[0]
   const document = documentOf(unit.element)
   let verifiedValue: FillAction['value'] | undefined
   let mappingTier: FillAction['mappingTier'] | undefined
+  if (unit.spec.kind === 'date_range' && !values[1] && pickerInputs(unit.element)[1]?.value) return { status: 'failed' as const, verified: false, reason: 'date_range_incomplete' }
+  const text = ['text', 'textarea', 'school'].includes(unit.spec.kind) ? unit.element as HTMLInputElement | HTMLTextAreaElement : undefined
+  const original = text?.value
+  const failure = (reason: string) => {
+    if (userEdited(root, action.fieldId, signal)) return { status: 'failed' as const, verified: false, reason: 'trusted_user_edit_before_write' }
+    if (original) {
+      const live = resolved(root, action.fieldId)
+      const input = live?.element
+      if (live?.field.editable && (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) && input.value !== original) {
+        try { nativeWrite(input, original) } catch { /* 下方检查恢复结果 */ }
+        if (input.value !== original) return { status: 'blocked' as const, verified: false, reason: 'rollback_unverified' }
+      }
+    }
+    return { status: 'failed' as const, verified: false, reason }
+  }
   try {
     if (action.type === 'set_text' && (unit.spec.kind === 'text' || unit.spec.kind === 'textarea')) {
       const element = unit.element as HTMLInputElement | HTMLTextAreaElement
@@ -889,10 +912,10 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
       return { status: 'filled' as const, verified: true, reason: 'verified', ...(mappedTier && mappedTier !== 'exact' ? { mappingTier: mappedTier } : {}), ...(changedValue ? { verifiedValue } : {}) }
     }
     closePopups(document)
-    return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
+    return failure('readback_mismatch')
   } catch (error) {
     closePopups(document)
-    return { status: 'failed' as const, verified: false, reason: error instanceof Error ? error.message : 'write_failed' }
+    return failure(error instanceof Error ? error.message : 'write_failed')
   }
 }
 
@@ -917,7 +940,10 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     const input = unit.element instanceof HTMLInputElement ? unit.element : pickerInputs(unit.element)[0]
     return !!input && current === value && !pickerDropdownFor(input)
   }
-  if (unit.spec.kind === 'multiselect') return values.every(part => normalizeOptionText(current).includes(normalizeOptionText(part)))
+  if (unit.spec.kind === 'multiselect') {
+    const actual = current.split(' / ').filter(Boolean).map(part => normalizeOptionText(part))
+    return actual.length === values.length && values.every(part => actual.includes(normalizeOptionText(part)))
+  }
   if (unit.spec.kind === 'radio' || unit.spec.kind === 'select' || unit.spec.kind === 'school') return normalizeOptionText(current) === normalizeOptionText(value) || sameRankingBucket(value, current)
   if (unit.spec.kind === 'textarea') return sameConfirmedLines(current, value)
   return current === value

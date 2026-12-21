@@ -1,4 +1,4 @@
-/** 验证腾讯校招 Element UI 表单的路由、映射、控件写入、增栏和已有值保护。 */
+/** 验证腾讯校招 Element UI 表单的路由、映射、控件写入、增栏和已有值覆盖边界。 */
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -32,7 +32,7 @@ function profile() {
   })
   result.internships = [{
     id: 'TEST_INTERN', organization: 'TEST_COMPANY', department: '', industry: '', location: '', role: 'TEST_ROLE',
-    description: 'TEST_DESCRIPTION', achievements: '', start: '2023-07-01', end: '',
+    description: 'TEST_DESCRIPTION', achievements: '', start: '2023-07-01', end: '至今',
   }, {
     id: 'TEST_INTERN_2', organization: 'TEST_COMPANY_2', department: '', industry: '', location: '', role: 'TEST_ROLE_2',
     description: 'TEST_DESCRIPTION_2', achievements: '', start: '2024-07-01', end: '2025-06-30',
@@ -86,7 +86,7 @@ test('腾讯把 Web 词表收敛到页面学历、证件类型、排名和获奖
   ])
 })
 
-test('腾讯对已有值、锁定控件、无来源和精度不足只产出人工原因', () => {
+test('腾讯覆盖已有姓名，锁定控件、无来源和精度不足保持人工', () => {
   const snapshot = snapshotWith([
     { fieldId: 'tencent:basic:0:name', sectionId: 'basic', name: 'name', label: '姓名', controlType: 'text', occupied: true, evidence: { labelSource: 'adapter', controlSignals: ['tencent:existing_value'], confidence: 1 } },
     { fieldId: 'tencent:basic:0:idNumber', sectionId: 'basic', name: 'idNumber', label: '个人证件', controlType: 'text', editable: false },
@@ -97,9 +97,8 @@ test('腾讯对已有值、锁定控件、无来源和精度不足只产出人�
   const facts = profile()
   facts.education[0].start = '2016-09'
   const plan = tencentSiteAdapter.plan(snapshot, facts)
-  assert.equal(plan.actions.length, 0)
+  assert.deepEqual(plan.actions.map(a => [a.fieldId, a.value]), [['tencent:basic:0:name', 'TEST_NAME']])
   assert.deepEqual(plan.manualFields.map(field => [field.fieldId, field.reason]), [
-    ['tencent:basic:0:name', 'existing_value_preserved'],
     ['tencent:basic:0:idNumber', 'not_editable'],
     ['tencent:basic:0:qq', 'no_profile_source'],
     ['tencent:basic:0:phone', 'phone_verification_required'],
@@ -159,7 +158,7 @@ test('腾讯对竞赛获奖名称要求页面候选，缺失时整条不写', ()
   assert.equal(plan.manualFields[0]?.reason, 'award_name_option_missing')
 })
 
-test('腾讯单记录区块按字段判断占用，不套用记录级保护', () => {
+test('腾讯覆盖已有基本信息，不操作手机验证', () => {
   const snapshot = snapshotWith([
     { fieldId: 'tencent:basic:0:name', sectionId: 'basic', name: 'name', label: '姓名', controlType: 'text', occupied: true, evidence: { labelSource: 'adapter', controlSignals: ['tencent:existing_value'], confidence: 1 } },
     { fieldId: 'tencent:basic:0:nationality', sectionId: 'basic', name: 'nationality', label: '国家/地区', controlType: 'select', options: [{ id: 'a', label: '中国', value: '中国' }] },
@@ -168,11 +167,11 @@ test('腾讯单记录区块按字段判断占用，不套用记录级保护', ()
   ])
   const plan = tencentSiteAdapter.plan(snapshot, profile())
   assert.deepEqual(plan.actions.map(action => [action.fieldId, action.value]), [
+    ['tencent:basic:0:name', 'TEST_NAME'],
     ['tencent:basic:0:nationality', '中国'],
     ['tencent:basic:0:currentLocation', ['中国大陆', '北京市', '北京市']],
   ])
   assert.deepEqual(plan.manualFields.map(field => [field.fieldId, field.reason]), [
-    ['tencent:basic:0:name', 'existing_value_preserved'],
     ['tencent:basic:0:phone', 'phone_verification_required'],
   ])
 })
@@ -212,16 +211,21 @@ test('腾讯连续排名按实际候选保守归并并保留 normalized 映射�
   assert.ok(noCover.manualFields.some(item => item.fieldId === 'tencent:education:0:ranking' && item.reason === 'page_option_not_found'))
 })
 
-test('腾讯记录已有内容时，只补空白的「其他」兜底字段', () => {
+test('腾讯已有记录按确认奖项改写；无来源不选其他，不推断至今，不改多余记录', () => {
   const facts = profile()
-  facts.awards[0].type = '荣誉称号'
+  facts.awards[0].type = '奖学金'
+  facts.internships[0].end = ''
   const snapshot = snapshotWith([
     { fieldId: 'tencent:award:0:prizeType', sectionId: 'award', recordIndex: 0, name: 'prizeType', label: '获奖类型', controlType: 'select', options: [{ id: 'a', label: '奖学金', value: '1' }, { id: 'c', label: '其他', value: '3' }], evidence: { labelSource: 'adapter', controlSignals: ['tencent:existing_record'], confidence: 1 } },
     { fieldId: 'tencent:award:0:prizeName', sectionId: 'award', recordIndex: 0, name: 'prizeName', label: '奖项名称', controlType: 'text', occupied: true, evidence: { labelSource: 'adapter', controlSignals: ['tencent:existing_record', 'tencent:existing_value'], confidence: 1 } },
+    { fieldId: 'tencent:award:1:prizeName', sectionId: 'award', recordIndex: 1, name: 'prizeName', label: '奖项名称', controlType: 'text', occupied: true },
+    { fieldId: 'tencent:internship:0:ongoing', sectionId: 'internship', name: 'ongoing', label: '至今', controlType: 'checkbox' },
   ])
   const plan = tencentSiteAdapter.plan(snapshot, facts)
-  assert.deepEqual(plan.actions.map(action => [action.fieldId, action.value]), [['tencent:award:0:prizeType', '其他']])
-  assert.deepEqual(plan.manualFields.map(field => [field.fieldId, field.reason]), [['tencent:award:0:prizeName', 'existing_record_preserved']])
+  assert.deepEqual(plan.actions.map(action => [action.fieldId, action.value]), [['tencent:award:0:prizeType', '奖学金'], ['tencent:award:0:prizeName', '蓝桥杯大赛']])
+  assert.deepEqual(plan.manualFields.map(field => field.reason), ['no_profile_record', 'missing_confirmed_fact'])
+  facts.awards[0].type = ''
+  assert.ok(!tencentSiteAdapter.plan(snapshot, facts).actions.some(a => a.fieldId.endsWith(':prizeType')))
 })
 
 test('腾讯多记录只发增栏，不要求记录级保存', () => {
@@ -255,6 +259,11 @@ test('腾讯脱敏 Element UI：写入基础信息、教育、实习、获奖、
       const adapter = (window as unknown as { tencentFixture: { tencentSiteAdapter: typeof tencentSiteAdapter } }).tencentFixture.tencentSiteAdapter
       const signal = new AbortController().signal
       const detected = adapter.detect(document)
+      document.querySelector<HTMLInputElement>('#page-resume-sections2 .person-name input.el-input__inner')!.value = 'OLD_NAME'
+      const school = document.querySelector<HTMLInputElement>('#page-resume-sections4 .send_content > .experience_box .select input.inp')!
+      school.value = 'OLD_SCHOOL'
+      let writes = 0
+      school.addEventListener('input', () => writes++)
       const results: { id: string; status: string; reason?: string }[] = []
       const attempted = new Set<string>()
       let snapshot = adapter.capture(document)
@@ -275,12 +284,15 @@ test('腾讯脱敏 Element UI：写入基础信息、教育、实习、获奖、
         }
         if (outcome.status === 'blocked') break
       }
+      const sameSchool = plan.actions.find(a => a.fieldId === 'tencent:education:0:school')!
+      await adapter.execute(document, sameSchool, signal)
       const read = (selector: string) => {
         const node = document.querySelector(selector) as HTMLInputElement | null
         return node ? node.value : ''
       }
       return {
         detected,
+        writes,
         results,
         manual: plan.manualFields.map(field => field.reason),
         values: {
@@ -309,6 +321,7 @@ test('腾讯脱敏 Element UI：写入基础信息、教育、实习、获奖、
     assert.equal(output.values.idNumber, '110101199001011234')
     assert.equal(output.values.location, '中国大陆 / 北京市 / 北京市')
     assert.equal(output.values.school, 'TEST_SCHOOL')
+    assert.equal(output.writes, 1)
     assert.equal(output.values.tutor, 'TEST_TUTOR')
     assert.equal(output.values.eduStart, '2016-09-01')
     assert.equal(output.values.awardName, '蓝桥杯大赛')

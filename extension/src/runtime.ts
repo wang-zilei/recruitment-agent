@@ -1,6 +1,6 @@
 /** 文件作用：浏览器插件模块，负责招聘页面识别、结构采集、本地填写和回读。 */
 import { calculateFieldCoverage, classifyFailure, fillPlanSchema, pageSnapshotSchema, platformIds, type ClientPlan, type DiagnosticLog, type FieldCoverage, type FieldResult, type FillSummary, type PageSnapshot, type FillAction, type FillPlan, type Resume } from '@recruitment/contracts'
-import { PageCapture, genericCaptureAdapter, readBinding, type CaptureAdapter } from './capture'
+import { PageCapture, genericCaptureAdapter, type CaptureAdapter } from './capture'
 import { ClientError, VERSION, type RuntimeLog, type RuntimeTransport, type SessionInput, type WorkspaceCache } from './client'
 import { watchDetection, type Detection } from './detector'
 import { ownerWindow, type ScanRoot } from './dom'
@@ -13,9 +13,10 @@ import { createMokaCapture, mokaControlAdapter } from './platforms/moka'
 import { actionAllowed, safePageUrl } from './safety'
 import { popupOpen } from './popups'
 import { settleForm } from './genericInteraction'
-import { resolveFormMapping, resolveGenericChoice } from '@recruitment/profile'
+import { resolveFormMapping } from '@recruitment/profile'
 import { routeForm, type FormRoute } from './form-router'
 import { legacyResults } from './legacy'
+import { stopCaptureEdits } from './sites/site-adapter'
 import { companySiteAdapters, type CompanyRouteEntry } from './sites'
 
 type LocalRun = { snapshot: PageSnapshot; actions: ClientPlan['actions']; manualFieldIds: string[] }
@@ -85,7 +86,7 @@ function pendingStructure(snapshot: PageSnapshot, processed: Set<string>) {
   return JSON.stringify([
     snapshot.repeatableGroups.map(group => [group.groupId, group.recordCount, group.addButtonId]),
     snapshot.fields.filter(field => field.editable && !processed.has(field.fieldId))
-      .map(field => [field.fieldId, field.required, field.occupied, field.options.map(option => [option.value, option.label])]),
+      .map(field => [field.fieldId, field.required, field.options.map(option => [option.value, option.label])]),
   ])
 }
 
@@ -136,7 +137,7 @@ export function reconcileFinalFieldResult(input: {
   const { result, action, currentField, canVerify, verify } = input
   if (!action) return result
   if (result.status === 'filled' && result.verified) {
-    if (currentField?.occupied || action.type === 'add_record' || action.type === 'save_record') return result
+    if ((currentField?.occupied && !currentField.editable) || action.type === 'add_record' || action.type === 'save_record') return result
   }
   return !canVerify || !verify() ? { ...result, status: 'failed' as const, verified: false, reason: 'readback_changed_after_write' } : result
 }
@@ -251,7 +252,7 @@ export class RecruitmentRuntime {
     if (route.kind === 'generic') {
       const resume = confirmedResume === undefined ? this.workspace?.resumes.find(item => item.id === this.state.activeResumeId) : confirmedResume
       if (resume) {
-        const preview = planOffline(snapshot, resume.profile, '', { overwriteExisting: this.workspace?.overwriteExisting === true })
+        const preview = planOffline(snapshot, resume.profile)
         autoFillable = preview.actions.length
         manualFields = preview.manualFields.length
         const manual = new Map(preview.manualFields.map(item => [item.fieldId, item.reason]))
@@ -299,10 +300,46 @@ export class RecruitmentRuntime {
     if (this.disposed || this.operation || this.busy) return Promise.resolve(this.getState())
     const operation = new AbortController()
     this.operation = operation
-    return this.fill(operation.signal).finally(() => { if (this.operation === operation) this.operation = undefined; this.busy = false })
+    // 从用户点击开始记录，覆盖同步资料、首屏等待和重规划期间的手填；本轮结束即释放。
+    const edits = new Set<string>()
+    const targets = new WeakSet<EventTarget>()
+    const windows = new Set<Window>()
+    const edited = (id: string) => {
+      const binding = this.captureEngine.fields.get(id)
+      return edits.has(id) || !!binding && (targets.has(binding.element) || binding.members.some(node => targets.has(node)) || !!binding.ongoing && targets.has(binding.ongoing))
+    }
+    const observe = (event: Event) => {
+      if (!event.isTrusted) return
+      // 文本在失焦时才触发 change，可能来自启动之前的编辑；本轮手填由 input 识别。
+      if (event.type === 'change' && !(event.target as Element)?.matches?.('select,input[type=checkbox],input[type=radio]')) return
+      // 程序派发的 input/change 不算手填；保存字段标识以跨越同一条记录的重绘。
+      for (const node of event.composedPath()) targets.add(node)
+      for (const id of this.captureEngine.fields.keys()) if (edited(id)) edits.add(id)
+    }
+    const watch = (view: Window) => {
+      if (windows.has(view)) return
+      windows.add(view)
+      view.addEventListener('input', observe, true)
+      view.addEventListener('change', observe, true)
+    }
+    const stopWatching = () => {
+      for (const view of windows) {
+        view.removeEventListener('input', observe, true)
+        view.removeEventListener('change', observe, true)
+      }
+      windows.clear()
+    }
+    watch(ownerWindow(this.root))
+    operation.signal.addEventListener('abort', stopWatching, { once: true })
+    return this.fill(operation.signal, edited, watch).finally(() => {
+      operation.signal.removeEventListener('abort', stopWatching)
+      stopWatching()
+      if (this.operation === operation) this.operation = undefined
+      this.busy = false
+    })
   }
 
-  private async fill(signal: AbortSignal): Promise<RuntimeState> {
+  private async fill(signal: AbortSignal, edited: (id: string) => boolean, watch: (view: Window) => void): Promise<RuntimeState> {
     await this.refresh()
     if (signal.aborted || this.disposed) return this.getState()
     let route = this.route()
@@ -361,7 +398,10 @@ export class RecruitmentRuntime {
       const generic = route.kind === 'generic'
       const executed = new Map<string, FillAction>()
       const evidence = new Map<string, { path?: string; rule?: string; fact: 'confirmed' | 'missing' | 'unknown' }>()
-      let preserved = new Map<string, FillAction>()
+      const watchFrames = () => {
+        for (const binding of this.captureEngine.fields.values()) watch(ownerWindow(binding.element))
+      }
+      watchFrames()
       if (this.state.connected) {
         try {
           const sessionId = await this.transport.createSession(sessionInput)
@@ -378,18 +418,13 @@ export class RecruitmentRuntime {
         if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
         this.update({ status: 'analyzing', currentField: undefined })
         this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已只读采集字段、记录和门控依赖', parser: runtime.parser, counts: { fields: snapshot.fields.length } })
-        const local = planOffline(snapshot, resume.profile, '', { overwriteExisting: runtime.platform === 'moka' ? true : this.workspace?.overwriteExisting === true })
+        const local = planOffline(snapshot, resume.profile)
         let next = local
-        if (generic && !this.workspace?.overwriteExisting && snapshot.fields.some(field => field.occupied && !processed.has(field.fieldId))) {
-          // 只用于在本地比对已填记录，不把这份计划交给执行器。
-          const compare = planOffline(snapshot, resume.profile, '', { overwriteExisting: true })
-          preserved = new Map(compare.actions.filter(action => !action.purpose && action.type !== 'add_record').map(action => [action.fieldId, action]))
-        }
         if (this.state.sessionId && this.state.connected) {
           const unknown = new Set(local.manualFields.filter(item => item.reason === 'unknown_field').map(item => item.fieldId))
           const fresh = new Set<string>()
           if (generic) for (const field of snapshot.fields) {
-            if (processed.has(field.fieldId) || !field.editable || field.occupied || field.semanticRole || field.sensitive ||
+            if (processed.has(field.fieldId) || !field.editable || field.semanticRole || field.sensitive ||
               !unknown.has(field.fieldId) && !field.options.length) continue
             const template = JSON.stringify([field.sectionId, field.label, field.ariaLabel, field.name.replace(/\[\d+\]/g, '[]'),
               field.placeholder, field.controlType, field.options.map(item => item.label)])
@@ -467,6 +502,7 @@ export class RecruitmentRuntime {
       }
       const replan = async (fresh: PageSnapshot) => {
         snapshot = fresh
+        watchFrames()
         if (generic) completeRecords.clear()
         plan = await buildPlan()
       }
@@ -498,38 +534,13 @@ export class RecruitmentRuntime {
             if (gate) { batch = [gate]; break }
             const record = group.records?.find(record => record.recordIndex === index)
             if (record?.gateFieldId && record.gateState !== 'yes' && task.targetCount > 0) { blockedGroups.add(task.groupId); break }
-            const occupied = generic ? snapshot.fields.filter(field => field.sectionId === group.sectionId && field.recordIndex === index &&
-              !field.semanticRole && field.occupied && !processed.has(field.fieldId)) : []
-            const matchesExisting = (field: PageSnapshot['fields'][number]) => {
-              const action = preserved.get(field.fieldId)
-              const binding = this.captureEngine.fields.get(field.fieldId)
-              if (!action || !binding || typeof action.value !== 'string') return false
-              const current = readBinding(binding).trim()
-              if (current === action.value.trim()) return true
-              if (!current || !['select', 'radio', 'search_select', 'popup'].includes(field.controlType)) return false
-              const options = field.options.length ? field.options : [{ id: 'current', label: current, value: current }]
-              const choice = resolveGenericChoice(options, action.value, { path: action.source.path, level: action.selectionContext?.educationLevel, controlType: field.controlType })
-              return !!choice.option && choice.strategy !== 'ranking_bucket' && [choice.option.label, choice.option.value].includes(current)
-            }
-            const conflicts = occupied.some(field => {
-              const path = preserved.get(field.fieldId)?.source.path
-              return path && /^(education\[\]\.school|(?:work|internships)\[\]\.organization|projects\[\]\.name)$/.test(path) && !matchesExisting(field)
-            })
             batch = plan.actions.filter(action => action.type !== 'add_record' && !action.purpose && groupFor(action) === task.groupId && (action.recordIndex || 0) === index && !processed.has(action.fieldId))
-            if (conflicts) {
-              // 已填学校或单位与该行简历冲突时，不把另一段经历的细节混入当前记录。
-              for (const action of batch) append({ actionId: action.actionId, fieldId: action.fieldId, label: this.captureEngine.fields.get(action.fieldId)?.field.label, status: 'manual', reason: 'existing_record_preserved', verified: false })
-              batch = []
-              continue
-            }
             if (batch.length) break
             const fieldIds = new Set(snapshot.fields.filter(field => field.sectionId === group.sectionId && field.recordIndex === index && !field.semanticRole).map(field => field.fieldId))
             const attempted = results.filter(result => fieldIds.has(result.fieldId))
             if (generic) {
-              // 已存在的其他记录可独立填写。只有回读仍成立或原值与本条简历一致时才允许继续增栏。
-              const verified = attempted.some(result => executor.recheck(result).verified && result.status === 'filled')
-              const consistent = occupied.length > 0 && occupied.every(matchesExisting)
-              if (!verified && !consistent) continue
+              const verified = attempted.some(result => result.status === 'filled' && executor.recheck(result).verified)
+              if (!verified) continue
             } else if (!recordTaskCanAdvance(task.targetCount, attempted)) { blockedGroups.add(task.groupId); break }
             completeRecords.add(key)
           }
@@ -559,9 +570,8 @@ export class RecruitmentRuntime {
           this.update({ status: action.purpose || action.type === 'add_record' ? 'preparing' : 'filling', currentField: this.captureEngine.fields.get(action.fieldId)?.field.label || '新增经历' })
           if (action.purpose || action.type === 'add_record') structureIds.add(action.actionId)
           executed.set(action.actionId, action)
-          const preserve = generic && !this.workspace?.overwriteExisting && !action.purpose && action.type !== 'add_record' && this.captureEngine.occupiedNow(action.fieldId)
-          const result: FieldResult = preserve
-            ? { fieldId: action.fieldId, actionId: action.actionId, label: this.captureEngine.fields.get(action.fieldId)?.field.label, status: 'manual', reason: 'existing_value_preserved', verified: false }
+          const result: FieldResult = action.type !== 'add_record' && edited(action.fieldId)
+            ? { fieldId: action.fieldId, actionId: action.actionId, label: this.captureEngine.fields.get(action.fieldId)?.field.label, status: 'manual', reason: 'trusted_user_edit_before_write', verified: false }
             : await executor.executeAction(action, signal, completeRecords)
           if (generic && action.type === 'add_record') {
             const owner = snapshot.repeatableGroups.find(group => group.groupId === action.groupId)
@@ -788,7 +798,7 @@ export class RecruitmentRuntime {
       return current.kind === 'site' && current.adapter === adapter
     }
     try {
-      let snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
+      let snapshot = pageSnapshotSchema.parse(adapter.capture(this.root, signal))
       this.companySnapshot = snapshot
       let fields = new Map(snapshot.fields.map(field => [field.fieldId, field]))
       if (!fields.size || fields.size !== snapshot.fields.length || snapshot.page.platform !== adapter.platform) return await this.localRunFailed(signal)
@@ -899,7 +909,7 @@ export class RecruitmentRuntime {
         // 适配器显式返回 blocked 表示弹层、验证码或回滚无法确认，必须停在当前字段，不能继续点击后续控件。
         if (outcome.status === 'blocked') { blocked ??= outcome.reason || 'page_popup_blocked'; break }
         if (verifiedWrite && (action.type === 'add_record' || action.type === 'save_record' || adapter.refreshAfterWrite)) {
-          snapshot = pageSnapshotSchema.parse(adapter.capture(this.root))
+          snapshot = pageSnapshotSchema.parse(adapter.capture(this.root, signal))
           this.companySnapshot = snapshot
           fields = new Map(snapshot.fields.map(item => [item.fieldId, item]))
           const next = fillPlanSchema.parse(adapter.plan(snapshot, resume.profile))
@@ -934,6 +944,7 @@ export class RecruitmentRuntime {
     } catch { return await this.localRunFailed(signal) }
     finally {
       this.companySnapshot = undefined
+      stopCaptureEdits(signal)
       adapter.dispose?.(this.root)
     }
     if (stepContinue) return this.fillCompany(route, signal, resume, stepResults)
@@ -1218,7 +1229,7 @@ export class RecruitmentRuntime {
   private async fillFeishu(signal: AbortSignal, resume: Resume): Promise<RuntimeState> {
     let catalog = captureFeishuPage(this.root)
     let snapshot = feishuPageSnapshot(this.root)
-    let plan = planFeishu(snapshot, resume.profile, { overwriteExisting: true })
+    let plan = planFeishu(snapshot, resume.profile)
     const results: FieldResult[] = []
     const processed = new Set<string>()
     const structureIds = new Set<string>()
@@ -1268,7 +1279,7 @@ export class RecruitmentRuntime {
       const refreshPlan = () => {
         catalog = captureFeishuPage(this.root)
         snapshot = feishuPageSnapshot(this.root)
-        plan = planFeishu(snapshot, resume.profile, { overwriteExisting: true })
+        plan = planFeishu(snapshot, resume.profile)
         this.update({ analysis: { fields: snapshot.fields.length, mapped: plan.actions.filter(action => action.type !== 'add_record' && !action.purpose).length, groups: snapshot.repeatableGroups.length } })
       }
       for (let turn = 0; turn < 1000; turn++) {

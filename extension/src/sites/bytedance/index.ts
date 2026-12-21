@@ -203,27 +203,19 @@ function occupied(binding: Occupancy): boolean {
   return !!binding.node && binding.node.value !== ''
 }
 
-// 本轮已写入的节点不参与「卡片已有内容」判断，否则同一张卡的后续字段会被自己的写入挡住。
-const writtenByRoot = new WeakMap<ScanRoot, WeakSet<Element>>()
-function writtenSet(root: ScanRoot): WeakSet<Element> {
-  const existing = writtenByRoot.get(root)
-  if (existing) return existing
-  const created = new WeakSet<Element>()
-  writtenByRoot.set(root, created)
-  return created
-}
-
 function selectOccupied(select: Element): boolean {
   const selector = select.querySelector(selectorSelector)
   if (!selector) return false
   return selector.classList.contains('ud__select__selector-not-empty') || !!selector.querySelector(notEmptySelector) || !!selector.querySelector(selectedItemSelector)
 }
 
-function cardHasContent(card: Element, written?: WeakSet<Element>): boolean {
-  const selects = [...card.querySelectorAll('.ud__select')].filter(node => selectOccupied(node) && !written?.has(node.querySelector(selectorSelector) || node))
-  if (selects.length) return true
-  return [...card.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type="hidden"]):not([type="search"]):not([type="file"]),textarea')]
-    .some(node => node instanceof HTMLInputElement && (node.type === 'checkbox' || node.type === 'radio') ? node.checked : node.value !== '' && !written?.has(node))
+// 只读搜索框仍可通过下拉选择；文本和建议框则必须能直接输入。
+function editable(parts: Occupancy): boolean {
+  if (!parts.writer || parts.select?.closest(inert)) return false
+  if (parts.writer === 'range') return parts.rangeInputs?.length === 2 && parts.rangeInputs.every(input => !input.disabled && !input.closest(inert))
+  if (parts.writer === 'select' || parts.writer === 'type') return !parts.searchInput?.disabled
+  const input = parts.searchInput || parts.node
+  return !!input && !input.disabled && !input.readOnly && !input.closest(inert)
 }
 
 type SnapshotInput = { fieldId: string; sectionId: string; recordIndex: number; label: string; controlType: FieldSnapshot['controlType']; required: boolean; editable: boolean; name: string; occupied: boolean; sensitive: boolean; spec?: Spec }
@@ -236,7 +228,7 @@ function fieldSnapshot(binding: SnapshotInput): FieldSnapshot {
   }
 }
 
-function scan(form: Element, written?: WeakSet<Element>): Inventory {
+function scan(form: Element): Inventory {
   const result: Inventory = { sections: [], repeatableGroups: [], bindings: [] }
   const modules = [...form.querySelectorAll(moduleSelector)]
   for (const [moduleIndex, module] of modules.entries()) {
@@ -249,7 +241,6 @@ function scan(form: Element, written?: WeakSet<Element>): Inventory {
     const gate = right.querySelector<HTMLInputElement>(`${gateSelector} input[type="checkbox"]`)
     const cards = section?.cards ? [...right.querySelectorAll(cardSelector)].filter(visible) : []
     result.sections.push({ sectionId: sectionKey, label: section?.label || '未识别区块', canonicalGroup: section?.group ?? null })
-    const populated = new Set(cards.filter(card => cardHasContent(card, written)))
     const rows = [...right.querySelectorAll(rowSelector)]
     for (const [rowIndex, row] of rows.entries()) {
       if (result.bindings.length >= fieldLimit || !visible(row)) continue
@@ -266,26 +257,25 @@ function scan(form: Element, written?: WeakSet<Element>): Inventory {
       const spec = specKey ? specs[specKey] : undefined
       const isCompound = parts.controlType === 'popup'
       const key = specKey || `${base}:manual-${rowIndex}`
-      const occupiedCard = !!card && populated.has(card)
       if (isCompound) {
         const compound = compoundParts(row)
         // 号码字段始终登记；类型下拉只在资料能给出不同目标时才登记，避免制造人工噪音。
         const numberFieldId = `${base}:${id}:number`
         const numberOccupied = !!compound.number && compound.number.value !== ''
         result.bindings.push({ row, module, card, spec, writer: 'number', node: compound.number, select: compound.select, selector: compound.selector,
-          field: fieldSnapshot({ fieldId: numberFieldId, sectionId: sectionKey, recordIndex, label: visibleLabel, controlType: 'text', required, editable: !!compound.number && !occupiedCard, name: specKey || '', occupied: numberOccupied || occupiedCard, sensitive: sectionKey === 'basic', spec }) })
+          field: fieldSnapshot({ fieldId: numberFieldId, sectionId: sectionKey, recordIndex, label: visibleLabel, controlType: 'text', required, editable: editable({ controlType: 'text', writer: 'number', node: compound.number }), name: specKey || '', occupied: numberOccupied, sensitive: sectionKey === 'basic', spec }) })
         const typeSpecKey = `${specKey}:type`
         const typeSpec = specs[typeSpecKey]
         const currentType = (compound.selector?.querySelector(selectedItemSelector)?.textContent || '').trim()
         if (typeSpec && compound.selector) {
           result.bindings.push({ row, module, card, spec: typeSpec, writer: 'type', select: compound.select, selector: compound.selector,
-            field: fieldSnapshot({ fieldId: `${base}:${id}:type`, sectionId: sectionKey, recordIndex, label: `${visibleLabel}类型`, controlType: 'select', required, editable: !occupiedCard, name: typeSpecKey, occupied: occupiedCard, sensitive: sectionKey === 'basic', spec: typeSpec }) })
+            field: fieldSnapshot({ fieldId: `${base}:${id}:type`, sectionId: sectionKey, recordIndex, label: `${visibleLabel}类型`, controlType: 'select', required, editable: !compound.selector.closest(inert) && !compound.select?.querySelector<HTMLInputElement>(searchInputSelector)?.disabled, name: typeSpecKey, occupied: !!currentType, sensitive: sectionKey === 'basic', spec: typeSpec }) })
         }
         continue
       }
       const binding: Binding = { row, module, card, spec, writer: parts.writer, node: parts.node, select: parts.select, selector: parts.selector, searchInput: parts.searchInput, rangeInputs: parts.rangeInputs,
         field: fieldSnapshot({ fieldId: `${base}:${key}`, sectionId: sectionKey, recordIndex, label: visibleLabel, controlType: parts.controlType, required,
-          editable: !!parts.writer && !occupiedCard && !row.closest(inert), name: specKey, occupied: occupied(parts) || occupiedCard, sensitive: sectionKey === 'basic', spec }) }
+          editable: editable(parts) && !row.closest(inert), name: specKey, occupied: occupied(parts), sensitive: sectionKey === 'basic', spec }) }
       result.bindings.push(binding)
     }
     if (section?.cards) {
@@ -317,7 +307,7 @@ function scan(form: Element, written?: WeakSet<Element>): Inventory {
 
 function capture(root: ScanRoot): PageSnapshot {
   const form = resumeForm(root)
-  const inventory = form ? scan(form, writtenSet(root)) : { sections: [], repeatableGroups: [], bindings: [] }
+  const inventory = form ? scan(form) : { sections: [], repeatableGroups: [], bindings: [] }
   return { snapshotVersion: 1, capturedAt: new Date().toISOString(),
     page: { url: form ? url : 'about:blank', hostname: form ? 'jobs.bytedance.com' : '', title: form ? '字节跳动校园招聘' : '', platform },
     sections: inventory.sections, repeatableGroups: inventory.repeatableGroups, fields: inventory.bindings.map(binding => binding.field), iframes: [] }
@@ -366,8 +356,8 @@ function plan(snapshot: PageSnapshot, profile: Parameters<SiteAdapter['plan']>[1
     const spec = specs[field.name]
     if (!spec) { manual(field.fieldId, 'no_profile_source'); continue }
     if (field.controlType === 'file' || field.controlType === 'checkbox' || field.controlType === 'radio' || field.controlType === 'readonly') { manual(field.fieldId, 'user_only_control'); continue }
-    if (!field.editable) { manual(field.fieldId, field.occupied ? 'existing_record_preserved' : 'unsupported_control'); continue }
-    if (field.occupied) { manual(field.fieldId, 'existing_value_preserved'); continue }
+    if (!field.editable) { manual(field.fieldId, 'unsupported_control'); continue }
+    if (field.recordIndex >= (wants[field.sectionId] ?? 1)) continue
     const fact = factFor(profile, spec, field.recordIndex)
     if (!fact || typeof fact.value !== 'string' || !validText(fact.value)) { manual(field.fieldId, 'missing_confirmed_fact'); continue }
     const raw = fact.value
@@ -464,7 +454,7 @@ const filled = () => ({ status: 'filled' as const, verified: true, reason: 'veri
 
 function bindingFor(root: ScanRoot, fieldId: string): Binding | undefined {
   const form = resumeForm(root)
-  return form ? scan(form, writtenSet(root)).bindings.find(binding => binding.field.fieldId === fieldId) : undefined
+  return form ? scan(form).bindings.find(binding => binding.field.fieldId === fieldId) : undefined
 }
 
 async function writeSelect(binding: Binding, target: string, signal: AbortSignal): Promise<string | undefined> {
@@ -496,8 +486,6 @@ async function writeSearch(binding: Binding, target: string, signal: AbortSignal
   if (binding.searchInput) (binding.selector as HTMLElement | undefined)?.click(); else input.click()
   await pause(binding.row, 300, signal)
   input.focus()
-  setNativeValue(input, '')
-  await pause(binding.row, 200, signal)
   setNativeValue(input, target)
   await until(binding.row, () => visibleItems(doc).length > 0, 1500, signal)
   try {
@@ -523,7 +511,7 @@ function writeFallbackDetail(binding: Binding, detail: string): void {
   const scope = binding.card || binding.module
   const row = scope.querySelector('.ud-formily-item[data-form-field-id="desc"]')
   const node = row?.querySelector<HTMLTextAreaElement>('textarea') || row?.querySelector<HTMLInputElement>('input:not([type="search"])')
-  if (!node) return
+  if (!node || node.readOnly || node.disabled || node.closest(inert)) return
   const current = node.value.trim()
   if (current.includes(detail)) return
   setNativeValue(node, current ? `${current}；${detail}` : detail)
@@ -576,6 +564,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     if (!module) return failed('unsafe_or_unavailable_control')
     const right = module.querySelector(':scope > .applyFormModuleWrapper-right')
     const cards = right ? [...right.querySelectorAll(cardSelector)] : []
+    if (cards.length !== action.recordIndex) return failed('record_count_changed')
     const button = cards.length
       ? [...cards[cards.length - 1].querySelectorAll(`${operateSelector} button`)].find(node => !node.className.includes('delete'))
       : right?.querySelector(emptyAddSelector)
@@ -592,15 +581,16 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     return grown ? filled() : failed('record_not_added')
   }
   const binding = bindingFor(root, action.fieldId)
-  if (!binding?.spec || !binding.writer) return failed('unsafe_or_unavailable_control')
-  if (binding.field.occupied) return failed('existing_value_preserved')
-  const written = writtenSet(root)
-  // 失败时把本轮触碰过的输入恢复原值，避免半成品把整张卡标记成「已有内容」。
+  if (!binding?.spec || !binding.writer || !binding.field.editable) return failed('unsafe_or_unavailable_control')
+  // 只恢复本次触碰的输入，不改写手填和失效节点。
   const touched: TextControl[] = binding.writer === 'range' ? [...(binding.rangeInputs || [])]
     : binding.writer === 'search' ? [binding.searchInput || binding.node!].filter(Boolean) : binding.node ? [binding.node] : []
   const previous = touched.map(node => node.value)
+  let edited = false
+  const protect = (event: Event) => { if (event.isTrusted) edited = true }
+  touched.forEach(node => node.addEventListener('input', protect))
   const restore = () => touched.forEach((node, index) => {
-    if (node.value === previous[index]) return
+    if (edited || !node.isConnected || node.disabled || node.readOnly || node.value === previous[index]) return
     setNativeValue(node, previous[index])
     node.dispatchEvent(new (ownerWindow(node).Event)('change', { bubbles: true, composed: true }))
   })
@@ -613,32 +603,28 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
         const reason = await pickMonth(binding.rangeInputs[index], value, signal)
         if (reason) return abort(reason)
       }
-      binding.rangeInputs.forEach(node => written.add(node))
     } else if (binding.writer === 'select' || binding.writer === 'type') {
       const reason = await writeSelect(binding, String(action.value), signal)
       if (reason) return abort(reason)
-      if (binding.selector) written.add(binding.selector)
     } else if (binding.writer === 'search') {
       const reason = await writeSearch(binding, String(action.value), signal)
       if (reason && reason !== 'fallback_option') return abort(reason)
-      touched.forEach(node => written.add(node))
-      if (binding.selector) written.add(binding.selector)
       if (reason === 'fallback_option') {
         writeFallbackDetail(binding, String(action.value))
-        const detail = (binding.card || binding.module).querySelector('.ud-formily-item[data-form-field-id="desc"] textarea')
-        if (detail) written.add(detail)
       }
     } else {
       if (!binding.node) return abort('unsafe_or_unavailable_control')
       setNativeValue(binding.node, String(action.value))
       binding.node.dispatchEvent(new (ownerWindow(binding.node).Event)('change', { bubbles: true, composed: true }))
       await pause(binding.node, 120, signal)
-      written.add(binding.node)
     }
   } catch (error) {
     if (signal.aborted) return abort('operation_cancelled')
     return abort(error instanceof Error && error.message === 'popup_not_closed' ? 'popup_not_closed' : 'unsupported_control')
+  } finally {
+    touched.forEach(node => node.removeEventListener('input', protect))
   }
+  if (edited) return failed('trusted_user_edit_before_write')
   if (!verify(root, action)) return abort('readback_mismatch')
   return filled()
 }
@@ -658,7 +644,7 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     if (!form) return false
     // 增栏后有些模块不再提供添加按钮，所以按区块定位模块，而不是按增栏字段。
     const sectionKey = action.fieldId.split(':')[1] || ''
-    const module = scan(form, writtenSet(root)).bindings.find(item => item.field.sectionId === sectionKey)?.module
+    const module = scan(form).bindings.find(item => item.field.sectionId === sectionKey)?.module
     const right = module?.querySelector(':scope > .applyFormModuleWrapper-right')
     return !!right && right.querySelectorAll(cardSelector).length > (action.recordIndex ?? 0)
   }

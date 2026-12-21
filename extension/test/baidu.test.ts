@@ -376,7 +376,32 @@ test('百度对无候选、歧义候选、无法增栏和弹层打不开保持�
   }
 })
 
-test('百度计划对已有记录、已占用字段和上传控件保持人工边界', () => {
+test('百度重采后不重复写姓名，空简历不隐藏已有工作记录', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const output = await target.evaluate(async facts => {
+      const site = (window as unknown as { baiduFixture: { baiduSiteAdapter: typeof baiduSiteAdapter } }).baiduFixture.baiduSiteAdapter
+      facts.work = []
+      facts.internships = []
+      const name = document.querySelector<HTMLInputElement>('[name="name"]')!
+      const company = document.querySelector<HTMLInputElement>('[name="companyName0"]')!
+      company.value = 'TEST_OLD_COMPANY'
+      name.value = 'TEST_OLD_NAME'
+      let writes = 0
+      name.addEventListener('input', () => writes++)
+      const signal = new AbortController().signal
+      for (let i = 0; i < 2; i++) {
+        const plan = site.plan(site.capture(document), facts)
+        const action = plan.actions.find(item => item.fieldId === 'baidu:base:0:name')!
+        await site.execute(document, action, signal)
+      }
+      return { writes, name: name.value, gate: site.plan(site.capture(document), facts).actions.some(item => item.fieldId === 'baidu:gate:work') }
+    }, profile())
+    assert.deepEqual(output, { writes: 1, name: 'TEST_NAME', gate: false })
+  } finally { await browser.close() }
+})
+
+test('百度覆盖已有记录与姓名，保留上传和无来源字段', () => {
   const facts = profile()
   const field = (sectionId: string, recordIndex: number, key: string, label: string, controlType: 'text' | 'select' | 'file', signals: string[] = [], occupied = false) => fieldSnapshotSchema.parse({
     fieldId: `baidu:${sectionId}:${recordIndex}:${key}`, sectionId, recordIndex, label, controlType, occupied,
@@ -393,10 +418,10 @@ test('百度计划对已有记录、已占用字段和上传控件保持人工�
     ],
   })
   const plan = baiduSiteAdapter.plan(snapshot, facts)
-  assert.ok(plan.manualFields.some(item => item.fieldId === 'baidu:edu:0:major' && item.reason === 'existing_record_preserved'))
-  assert.ok(plan.manualFields.some(item => item.fieldId === 'baidu:base:0:name' && item.reason === 'existing_value_preserved'))
+  assert.deepEqual(plan.actions.map(item => [item.fieldId, item.value]), [
+    ['baidu:edu:0:major', facts.education[0].major], ['baidu:base:0:name', facts.basic.fullName],
+  ])
   assert.ok(plan.manualFields.some(item => item.fieldId === 'baidu:base:0:photo' && item.reason === 'file_metadata_local_only'))
   assert.ok(plan.manualFields.some(item => item.fieldId === 'baidu:base:0:interviewOnlineType' && item.reason === 'no_profile_source'))
   assert.ok(plan.manualFields.some(item => item.fieldId === 'baidu:edu:0:gpaType' && item.reason === 'gpa_category_required'))
-  assert.equal(plan.actions.length, 0)
 })

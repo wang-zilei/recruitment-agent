@@ -166,7 +166,30 @@ test('网易 Fixture 完成新增教育记录并回读文本、下拉、日期�
   }
 })
 
-test('网易计划对已有记录、游戏经历和未知竞赛保持明确的人工边界', () => {
+test('网易覆盖失败恢复旧值，重采后不写只读字段', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const result = await target.evaluate(async facts => {
+      const site = (window as unknown as { neteaseFixture: { neteaseSiteAdapter: typeof neteaseSiteAdapter } }).neteaseFixture.neteaseSiteAdapter
+      const input = document.querySelector<HTMLInputElement>('#wechat')!
+      input.value = 'OLD_VALUE'
+      const signal = new AbortController().signal
+      const action = site.plan(site.capture(document), facts).actions.find(item => item.fieldId === 'netease:basic:0:wechat')!
+      input.addEventListener('input', () => { input.value = '' }, { once: true })
+      const failed = await site.execute(document, action, signal)
+      const restored = input.value
+      input.readOnly = true
+      const readonly = await site.execute(document, action, signal)
+      const planned = site.plan(site.capture(document), facts).actions.some(item => item.fieldId === action.fieldId)
+      input.readOnly = false
+      const success = await site.execute(document, action, signal)
+      return [failed.reason, restored, readonly.status, planned, success.verified, input.value]
+    }, profile())
+    assert.deepEqual(result, ['readback_mismatch', 'OLD_VALUE', 'failed', false, true, 'TEST_WECHAT'])
+  } finally { await browser.close() }
+})
+
+test('网易覆盖已有教育记录，不改游戏经历，未知竞赛仍用其他', () => {
   const facts = profile()
   facts.awards = [{ id: 'AWARD_1', type: '竞赛奖项', name: '某未知算法挑战赛', level: 'top10', date: '2023-08-20', description: '决赛二等奖' }]
   const field = (sectionId: string, recordIndex: number, key: string, label: string, controlType: 'text' | 'select', signals: string[] = []) => fieldSnapshotSchema.parse({
@@ -182,7 +205,7 @@ test('网易计划对已有记录、游戏经历和未知竞赛保持明确的�
     ],
   })
   const plan = neteaseSiteAdapter.plan(snapshot, facts)
-  assert.ok(plan.manualFields.some(item => item.fieldId === 'netease:education:0:major' && item.reason === 'existing_record_preserved'))
+  assert.equal(plan.actions.find(item => item.fieldId === 'netease:education:0:major')?.value, facts.education[0].major)
   assert.ok(plan.manualFields.some(item => item.fieldId === 'netease:game:0:gameName' && item.reason === 'no_profile_source'))
   const contest = plan.actions.find(action => action.fieldId === 'netease:contest:0:contest')
   assert.deepEqual(contest?.value, ['其他', '某未知算法挑战赛：决赛二等奖'])

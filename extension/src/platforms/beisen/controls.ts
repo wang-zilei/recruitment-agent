@@ -270,20 +270,29 @@ export function beisenActionResultFromError(error: unknown, layer?: HTMLElement)
 
 /** 文本控件使用原生 setter + input/change，避免只改 DOM 值而不更新 Phoenix 模型。 */
 export async function fillBeisenText(binding: BeisenFieldBinding, value: string): Promise<BeisenActionResult> {
+  const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.phoenix-input__input,textarea.phoenix-textarea__realTextarea')
+  if (!input) return beisenActionResultFromError('text_control_not_found')
+  const original = input.value
+  let edited = false
+  const protect = (event: Event) => { if (event.isTrusted) edited = true }
+  input.addEventListener('input', protect)
   try {
-    const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.phoenix-input__input,textarea.phoenix-textarea__realTextarea')
-    if (!input) throw new Error('text_control_not_found')
     assertEditable(input)
     setNativeValue(input, value)
     input.blur()
     // Phoenix may commit its model on blur; do not treat the immediate input.value as final.
     await sleep(input, 120)
     const verified = input.isConnected && (binding.field.controlType === 'textarea' ? sameConfirmedLines(input.value, value) : input.value === value)
-    return verified
-      ? { status: 'filled', reason: 'value_readback_matched', verified: true }
-      : { status: 'failed', reason: 'value_readback_mismatch', verified: false }
+    if (!verified || edited) throw new Error('value_readback_mismatch')
+    return { status: 'filled', reason: 'value_readback_matched', verified: true }
   } catch (error) {
+    if (edited) return beisenActionResultFromError('trusted_user_edit_before_write')
+    if (input.isConnected && !input.readOnly && !input.disabled && input.value !== original) {
+      try { setNativeValue(input, original); input.blur() } catch { return beisenActionResultFromError('rollback_unverified') }
+    }
     return beisenActionResultFromError(error)
+  } finally {
+    input.removeEventListener('input', protect)
   }
 }
 
@@ -364,25 +373,30 @@ export async function chooseBeisenMultiSelect(binding: BeisenFieldBinding, value
     if (!values.length) throw new Error('multi_select_empty_value')
     trigger = binding.item.querySelector<HTMLElement>('input.phoenix-select__input') || binding.element
     layer = await openLayer(trigger, '.phoenix-selectList')
-    for (const value of values) {
+    const previous = readSelectedDisplay(binding).split('/').filter(Boolean)
+    const expected = values.map(clean)
+    const confirm = layer.querySelector<HTMLElement>('.phoenix-selectList__footerButton')
+    if (!confirm) throw new Error('multi_confirm_not_found')
+    // 新旧选项都能定位才变更，避免缺项时把原选择清空或只追加。
+    const changes: { checkbox: HTMLInputElement; wanted: boolean }[] = []
+    for (const value of new Set([...expected, ...previous])) {
       const row = await waitFor(
         () => exactIn(layer!, '.phoenix-selectList__listItem', clean(value)),
         layer,
         1200,
       )
-      if (!row) throw new Error(`option_not_found:${value}`)
+      if (!row) throw new Error('option_not_found')
       const checkbox = row.querySelector<HTMLInputElement>('.phoenix-checkbox__realInput,input[type="checkbox"]')
-      if (!checkbox) throw new Error('checkbox_not_found')
-      if (!checkbox.checked) await clickElement(checkbox)
-      const checked = await waitFor(() => checkbox.checked, checkbox, 800)
-      if (!checked) throw new Error(`option_not_checked:${value}`)
+      if (!checkbox || checkbox.disabled || checkbox.checked !== previous.includes(value)) throw new Error('checkbox_state_uncertain')
+      if (checkbox.checked !== expected.includes(value)) changes.push({ checkbox, wanted: expected.includes(value) })
     }
-    const confirm = layer.querySelector<HTMLElement>('.phoenix-selectList__footerButton')
-    if (!confirm) throw new Error('multi_confirm_not_found')
+    for (const { checkbox, wanted } of changes) {
+      await clickElement(checkbox)
+      if (!await waitFor(() => checkbox.checked === wanted, checkbox, 800)) throw new Error('option_not_checked')
+    }
     await clickElement(confirm)
     await waitLayerClosed(layer, trigger)
     const actual = readSelectedDisplay(binding).split('/').map(item => item.trim()).filter(Boolean)
-    const expected = values.map(clean)
     const verified = actual.length === expected.length && expected.every(item => actual.includes(item))
     return verified
       ? { status: 'filled', reason: 'multi_select_readback_matched', verified: true }
@@ -572,15 +586,17 @@ export async function setBeisenMonth(binding: BeisenFieldBinding, value: string)
 /** 学校名称使用远端学校字典；逐字符触发输入，再只接受完整同名候选项。 */
 export async function chooseBeisenAutocomplete(binding: BeisenFieldBinding, value: string): Promise<BeisenActionResult> {
   let layer: HTMLElement | undefined
-  let trigger: HTMLElement | undefined
+  const input = binding.item.querySelector<HTMLInputElement>('input.phoenix-input__input')
+  if (!input) return beisenActionResultFromError('autocomplete_input_not_found')
+  const original = input.value
+  let edited = false
+  const protect = (event: Event) => { if (event.isTrusted) edited = true }
+  input.addEventListener('input', protect)
   try {
-    const input = binding.item.querySelector<HTMLInputElement>('input.phoenix-input__input')
-    if (!input) throw new Error('autocomplete_input_not_found')
-    trigger = input
+    assertEditable(input)
     if (value.length < 2) throw new Error('autocomplete_query_too_short')
-    const original = input.value
-    setNativeValue(input, '')
     for (let index = 1; index <= value.length; index++) {
+      if (edited) throw new Error('trusted_user_edit_before_write')
       setNativeValue(input, value.slice(0, index))
       await sleep(input, 35)
     }
@@ -590,13 +606,13 @@ export async function chooseBeisenAutocomplete(binding: BeisenFieldBinding, valu
       layer,
       1500,
     ) : undefined
+    if (edited) throw new Error('trusted_user_edit_before_write')
     if (option) {
       await clickElement(option)
       await waitLayerClosed(layer!, input)
       const verified = await waitFor(() => input.value === value, input, 800)
-      return verified
-        ? { status: 'filled', reason: 'autocomplete_readback_matched', verified: true, mappingTier: 'exact' }
-        : { status: 'failed', reason: 'autocomplete_readback_mismatch', verified: false }
+      if (!verified) throw new Error('autocomplete_readback_mismatch')
+      return { status: 'filled', reason: 'autocomplete_readback_matched', verified: true, mappingTier: 'exact' }
     }
     if (input.disabled || input.readOnly) throw new Error(layer ? 'option_not_found' : 'suggestions_unavailable')
     // 候选未命中时尝试写入确认值；只有页面在失焦、关闭弹层后仍连续保留原值才算可自定义。
@@ -612,13 +628,16 @@ export async function chooseBeisenAutocomplete(binding: BeisenFieldBinding, valu
     if (first && first === value.trim() && second === value.trim()) {
       return { status: 'filled', reason: 'autocomplete_readback_matched', verified: true }
     }
-    try { if (input.isConnected) setNativeValue(input, original) } catch { /* best-effort restore */ }
-    await discardLayer(layer, input)
     throw new Error(layer ? 'option_not_found' : 'suggestions_unavailable')
   } catch (error) {
-    if (trigger) await discardLayer(layer, trigger)
+    if (!edited && input.isConnected && !input.disabled && !input.readOnly && input.value !== original) {
+      try { setNativeValue(input, original); input.blur() } catch { /* 保留失败状态，仍需关闭弹层。 */ }
+    }
+    await discardLayer(layer, input)
     if (layer && visible(layer) && layer.isConnected) return { status: 'blocked', reason: 'popup_not_closed', verified: false }
     return beisenActionResultFromError(error, layer)
+  } finally {
+    input.removeEventListener('input', protect)
   }
 }
 
@@ -684,6 +703,7 @@ export async function addBeisenRecord(
 
 /** 统一分派入口；不支持的文件、未知控件保持失败并交人工处理。 */
 export async function fillBeisenField(binding: BeisenFieldBinding, value: FieldValue): Promise<BeisenActionResult> {
+  if (typeof value === 'string' && !value.trim()) return beisenActionResultFromError('missing_confirmed_fact')
   if (binding.field.semantic === 'until_now') {
     return setBeisenUntilNow(binding, value === true || value === 'true')
   }

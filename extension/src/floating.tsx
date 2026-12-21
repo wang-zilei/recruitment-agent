@@ -39,7 +39,7 @@ function Floating({ runtime, demo, onClose }: { runtime: RecruitmentRuntime; dem
         {review.length > 0 && <details open={state.summary.failed > 0}><summary>人工处理与回读详情 · {review.length}</summary><ul className="results">{review.map(result => <li key={result.actionId}>{result.label || '未识别字段'} · {result.status === 'failed' ? '写入失败' : result.status === 'manual' ? '人工处理' : '已跳过'}<small>{result.reason || '待确认'}</small></li>)}</ul></details>}
       </>}
       {state.reason && <p className="notice">{reasonText[state.reason] || '当前状态待确认'}</p>}
-      <small>只填写当前页，不自动上传、不自动保存、不自动提交。</small>
+      <small>开始后按当前简历覆盖已有字段，经历按顺序填写。不更换附件、不提交申请。</small>
     </div>
   </aside>
 }

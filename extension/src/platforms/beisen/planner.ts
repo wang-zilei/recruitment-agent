@@ -8,8 +8,9 @@ const manualOptionValues: Record<string, ReadonlySet<string>> = {
 }
 
 export function planBeisen(snapshot: PageSnapshot, profile: Profile): FillPlan {
+  // 用户确认后，按资料序号改写可编辑字段；文件、只读和无来源仍由共享规划器拦截。
   const plan = planOffline(snapshot, profile)
-  const untilFieldIds = new Set(snapshot.fields.filter(field => field.label === '至今').map(field => field.fieldId))
+  const untilFieldIds = new Set<string>()
   const manualFields = [...plan.manualFields]
   const actions = plan.actions.filter(action => {
     const path = action.source.path
@@ -20,17 +21,19 @@ export function planBeisen(snapshot: PageSnapshot, profile: Profile): FillPlan {
     return false
   })
 
-  for (const field of snapshot.fields.filter(item => item.label === '至今')) {
+  for (const field of snapshot.fields.filter(item => item.label === '至今' && item.editable && item.controlType === 'checkbox')) {
     const group = snapshot.repeatableGroups.find(item => item.sectionId === field.sectionId)
     if (!group) continue
     const record = (profile[group.canonicalGroup] as unknown as Record<string, unknown>[])[field.recordIndex]
-    const start = String(record?.start || '')
-    const end = String(record?.end || '')
+    const start = String(record?.start || '').trim()
+    const end = String(record?.end || '').trim()
+    if (!start && !end) continue
+    untilFieldIds.add(field.fieldId)
     actions.push({
       actionId: `beisen_until_now:${field.fieldId}`,
       fieldId: field.fieldId,
       type: 'choose_checkbox',
-      value: start && !end ? 'true' : 'false',
+      value: start && (!end || /^(?:至今|present)$/i.test(end)) ? 'true' : 'false',
       source: {
         type: 'derived',
         path: `${group.canonicalGroup}[].end`,

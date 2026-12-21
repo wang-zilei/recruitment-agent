@@ -88,7 +88,8 @@ export function feishuPageSnapshot(root: ScanRoot): PageSnapshot {
           recordIndex,
           gateFieldId: null,
           gateState: 'unset',
-          detailFieldIds: sectionFields.filter(field => field.recordIndex === recordIndex).map(field => field.fieldKey),
+          // “没有工作经历”由平台增栏流程处理，不能作为记录明细提交给服务端。
+          detailFieldIds: sectionFields.filter(field => field.recordIndex === recordIndex && !field.semanticRole).map(field => field.fieldKey),
         })),
       })
     }

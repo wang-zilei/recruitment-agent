@@ -228,26 +228,63 @@ test('美团成绩排名按页面档位向上归并，不猜测原始百分比',
   }
 })
 
-test('美团已有值保护且不生成 save_record', async () => {
+test('美团覆盖姓名与同序教育记录，重采不重复写、不保存', async () => {
   const { browser, target } = await runFixture()
   try {
-    const output = await target.evaluate(profile => {
+    const output = await target.evaluate(async profile => {
       const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
       const name = document.querySelector<HTMLInputElement>('.base_info_edit input[placeholder="请输入你的真实姓名"]')!
-      name.value = 'USER_OWNED'
+      document.querySelector<HTMLElement>('.edu_experience_edit .list_add')!.click()
+      const mentor = document.querySelector<HTMLInputElement>('.edu_experience_edit > .model_list input[placeholder="如无导师可填写无"]')!
+      name.value = 'OLD_NAME'
+      mentor.value = 'OLD_MENTOR'
+      let writes = 0
+      name.addEventListener('input', () => writes++)
       const snapshot = site.capture(document)
       const plan = site.plan(snapshot, profile as unknown as Profile)
+      const signal = new AbortController().signal
+      for (const id of ['basic:0:name', 'education:0:mentor', 'basic:0:name']) {
+        const action = site.plan(site.capture(document), profile).actions.find(item => item.fieldId === `meituan:${id}`)!
+        await site.execute(document, action, signal)
+      }
       return {
-        nameManual: plan.manualFields.find(item => item.fieldId.endsWith(':name'))?.reason,
+        name: name.value, mentor: mentor.value, writes,
         hasSaveRecord: plan.actions.some(item => item.type === 'save_record'),
         actions: plan.actions.length,
       }
     }, testProfile())
-    assert.equal(output.nameManual, 'existing_value_preserved')
+    assert.equal(output.name, 'TEST_NAME')
+    assert.equal(output.mentor, testProfile().education[0].tutorName)
+    assert.equal(output.writes, 1)
     assert.equal(output.hasSaveRecord, false)
   } finally {
     await browser.close()
   }
+})
+
+test('美团本轮手填优先，下一轮允许覆盖', async () => {
+  const { browser, target } = await runFixture()
+  try {
+    const action = await target.evaluate(profile => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      const run = (window as any).editRun = new AbortController()
+      return site.plan(site.capture(document, run.signal), profile).actions.find(a => a.fieldId === 'meituan:basic:0:name')!
+    }, testProfile())
+    await target.locator('.base_info_edit input[placeholder="请输入你的真实姓名"]').fill('HAND_TYPED')
+    const result = await target.evaluate(async action => {
+      const site = (window as unknown as { meituanFixture: { meituanSiteAdapter: typeof meituanSiteAdapter } }).meituanFixture.meituanSiteAdapter
+      const name = document.querySelector<HTMLInputElement>('.base_info_edit input[placeholder="请输入你的真实姓名"]')!
+      const run = (window as any).editRun as AbortController
+      site.capture(document, run.signal)
+      const first = await site.execute(document, action, run.signal)
+      run.abort()
+      const kept = name.value
+      site.capture(document)
+      const next = await site.execute(document, action, new AbortController().signal)
+      return { reason: first.reason, kept, verified: next.verified, value: name.value }
+    }, action)
+    assert.deepEqual(result, { reason: 'trusted_user_edit_before_write', kept: 'HAND_TYPED', verified: true, value: 'TEST_NAME' })
+  } finally { await browser.close() }
 })
 
 test('美团隔离世界通过后台 MAIN world 执行 React 下拉处理器', async () => {

@@ -103,9 +103,9 @@ test('拼多多只识别简历详情路由，并采集区块、结构入口与�
     assert.ok(output.groups.includes('certificate:0:none'))
     assert.equal(output.valuesLeaked, false)
     assert.deepEqual(output.addFields.sort(), ['basic', 'education', 'language', 'selfAssessment'])
-    // 展示态不暴露保存入口，也不规划任何字段写入。
+    // 展示态不暴露保存入口；语言门控只允许依据确认记录选“是”。
     assert.equal(output.saveFields, 0)
-    assert.deepEqual(output.actionFields.sort(), ['add_record:pdd:add:basic', 'add_record:pdd:add:education', 'add_record:pdd:add:language', 'add_record:pdd:add:selfAssessment'])
+    assert.deepEqual(output.actionFields.sort(), ['add_record:pdd:add:basic', 'add_record:pdd:add:education', 'add_record:pdd:add:language', 'add_record:pdd:add:selfAssessment', 'choose_radio:pdd:language:0:hasOtherLanguage'])
     assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:resume:0:resumeFile' && field.reason === 'file_metadata_local_only'))
     assert.ok(output.manualFields.some(field => field.fieldId === 'pdd:workFile:0:workFile' && field.reason === 'file_metadata_local_only'))
   } finally {
@@ -304,7 +304,40 @@ test('拼多多多条奖励和论文按行写入且超长不静默截断', async
   }
 })
 
-test('拼多多已保存记录整条保护且仍可新增下一条', async () => {
+test('拼多多按序覆盖已有教育，不重复写、不保存旧卡、不碰多余卡，失败恢复原值', async () => {
+  const { browser, target } = await runFixture('?state=edu-edit')
+  try {
+    const output = await target.evaluate(async facts => {
+      const site = (window as unknown as { pddFixture: { pddSiteAdapter: typeof pddSiteAdapter } }).pddFixture.pddSiteAdapter
+      const form = document.querySelector('#education form')!
+      const first = form.firstElementChild!
+      first.after(first.cloneNode(true), first.cloneNode(true))
+      facts.education.push({ ...facts.education[0], id: 'SECOND', major: 'SECOND_MAJOR' })
+      let saves = 0, changes = 0
+      form.addEventListener('click', event => { if ((event.target as HTMLElement).textContent === '保存') saves++ })
+      const majors = Array.from(form.children, row => row.querySelector<HTMLInputElement>('input[id$="_speciality"]')!)
+      majors.forEach(input => { input.value = 'OLD'; input.oninput = () => { changes++ } })
+      const college = first.querySelector<HTMLInputElement>('input[id$="_college"]')!
+      college.value = 'OLD_COLLEGE'
+      const lab = first.querySelector<HTMLInputElement>('input[id$="_laboratory"]')!
+      lab.value = 'NO_SOURCE'
+      localStorage.setItem('pdd:adapter-draft:education:2', '1')
+      const actions = () => site.plan(site.capture(document), facts).actions.filter(item => item.fieldId.startsWith('pdd:education:'))
+      const initial = actions()
+      const signal = new AbortController().signal
+      const results = []
+      for (const action of initial.filter(item => item.fieldId.endsWith(':speciality'))) results.push((await site.execute(document, action, signal)).verified)
+      await site.execute(document, actions().find(item => item.fieldId.endsWith(':speciality'))!, signal)
+      college.addEventListener('input', () => { college.value = '' }, { once: true })
+      const failed = await site.execute(document, initial.find(item => item.fieldId.endsWith(':college'))!, signal)
+      return { results, majors: majors.map(input => input.value), changes, saves, lab: lab.value, restored: college.value, reason: failed.reason,
+        unsafe: [...initial, ...actions()].some(item => item.type === 'save_record' || item.recordIndex === 2 || item.fieldId.endsWith(':laboratory')) }
+    }, profile())
+    assert.deepEqual(output, { results: [true, true], majors: ['FIXTURE_MAJOR', 'SECOND_MAJOR', 'OLD'], changes: 2, saves: 0, lab: 'NO_SOURCE', restored: 'OLD_COLLEGE', reason: 'readback_mismatch', unsafe: false })
+  } finally { await browser.close() }
+})
+
+test('拼多多已保存记录展示态只读且仍可新增下一条', async () => {
   const { browser, target } = await runFixture('?state=edu-saved')
   try {
     await target.evaluate(facts => { (window as unknown as { __PROFILE__: unknown }).__PROFILE__ = facts }, profile())
@@ -320,7 +353,7 @@ test('拼多多已保存记录整条保护且仍可新增下一条', async () =>
     })
     assert.ok(output.recordFields.length >= 8)
     assert.ok(output.recordFields.every(entry => entry === 'readonly:false'))
-    assert.ok(output.manualFields.filter(field => field.fieldId.includes('pdd:education:')).every(field => field.reason === 'existing_record_preserved'))
+    assert.ok(output.manualFields.filter(field => field.fieldId.includes('pdd:education:')).every(field => field.reason === 'not_editable'))
     // 记录已保存且目标数已满足，教育区块不再产生任何动作。
     assert.equal(output.actionFields.some(entry => entry.includes('pdd:education')), false)
     assert.equal(output.actionFields.some(entry => entry.includes('add_record:pdd:add:education')), false)

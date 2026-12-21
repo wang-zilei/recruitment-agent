@@ -2,15 +2,13 @@
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
 import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, type ScanRoot } from '../../dom'
-import type { SiteAdapter } from '../site-adapter'
+import { captureEdits, userEdited, type SiteAdapter } from '../site-adapter'
 
 const parser = 'tencent-element-v1'
 const occupiedSignal = 'tencent:existing_value'
 const recordSignal = 'tencent:existing_record'
 const moreSignal = 'tencent:education_more_collapsed'
 const addPrefix = 'tencent:add'
-/** 采集时为空、或由本适配器新增/写入过的记录，允许继续写入，避免与用户已有记录混写。 */
-const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
 
 type ControlKind = 'text' | 'textarea' | 'name_search' | 'select' | 'dropdown' | 'cascade' | 'radio' | 'checkbox' | 'date' | 'date_year'
 type ItemSpec = {
@@ -26,8 +24,6 @@ type ItemSpec = {
   manualReason?: string
   sensitive?: boolean
   inMore?: boolean
-  /** 页面提供「其他」且简历值匹配不到任何候选时，允许落到「其他」；身份与学历类字段不使用。 */
-  otherFallback?: boolean
 }
 type SectionSpec = {
   key: string
@@ -54,7 +50,6 @@ type Unit = {
   sectionSpec: SectionSpec
   control: Control
   recordIndex: number
-  recordOccupied: boolean
   moreCollapsed: boolean
 }
 
@@ -113,7 +108,7 @@ const sections: SectionSpec[] = [
       { ...dateEnd, path: 'education[].end' },
       { key: 'college', label: '院系', kind: 'text', path: 'education[].college' },
       { key: 'major', label: '专业', kind: 'name_search', path: 'education[].major' },
-      { key: 'ranking', label: '成绩排名', kind: 'select', path: 'education[].classRanking', transform: 'ranking', otherFallback: true },
+      { key: 'ranking', label: '成绩排名', kind: 'select', path: 'education[].classRanking', transform: 'ranking' },
       { key: 'gpa', label: 'GPA-GPA', kind: 'text', path: 'education[].gpa', transform: 'gpa' },
       { key: 'gpaBase', label: 'GPA-BASE', kind: 'text', transform: 'gpaBase' },
       { key: 'tutor', label: '导师', kind: 'text', path: 'education[].tutorName', inMore: true },
@@ -147,7 +142,7 @@ const sections: SectionSpec[] = [
   {
     key: 'award', domId: 'page-resume-sections8', title: '获奖信息', canonicalGroup: 'awards', repeatable: true,
     recordSelector: '.send_content > .experience_box > .info_list', addScope: 'section', addLabel: '添加获奖信息', items: [
-      { key: 'prizeType', label: '获奖类型', kind: 'select', path: 'awards[].type', transform: 'awardType', otherFallback: true },
+      { key: 'prizeType', label: '获奖类型', kind: 'select', path: 'awards[].type', transform: 'awardType' },
       { key: 'prizeName', label: '奖项名称', kind: 'text', dynamicKind: true, path: 'awards[].name', transform: 'awardName' },
       { key: 'prizeTime', label: '获奖时间', kind: 'date_year', path: 'awards[].date' },
       { key: 'prizeRemark', label: '奖项说明', kind: 'textarea', path: 'awards[].description' },
@@ -275,14 +270,6 @@ async function untilNode<T extends Element>(node: Node, read: () => T | undefine
   }
 }
 
-function writableRecords(root: ScanRoot): Set<string> {
-  const existing = writableRecordsByRoot.get(root)
-  if (existing) return existing
-  const created = new Set<string>()
-  writableRecordsByRoot.set(root, created)
-  return created
-}
-
 function sectionElement(root: ScanRoot, spec: SectionSpec): HTMLElement | undefined {
   return scopeOf(root).querySelector<HTMLElement>(`#${spec.domId}`) || undefined
 }
@@ -396,7 +383,8 @@ function editableOf(unit: { control: Control; box: HTMLElement; kind: ControlKin
   const spec = { kind: specKind } as ItemSpec
   const element = control.element as HTMLInputElement | HTMLTextAreaElement | undefined
   if (element && ('disabled' in element) && element.disabled) return false
-  if (element && 'readOnly' in element && element.readOnly && (spec.kind === 'text' || spec.kind === 'name_search')) return false
+  if (element?.getAttribute('type') === 'file') return false
+  if (element && 'readOnly' in element && element.readOnly && (spec.kind === 'text' || spec.kind === 'textarea' || spec.kind === 'name_search')) return false
   if (control.container?.classList.contains('is-disabled')) return false
   if (control.trigger?.classList.contains('is-disabled')) return false
   return true
@@ -439,7 +427,6 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
   const fields: FieldSnapshot[] = []
   const groups: PageSnapshot['repeatableGroups'] = []
   const outputSections: PageSnapshot['sections'] = []
-  const writable = writableRecords(root)
   for (const sectionSpec of sections) {
     const section = sectionElement(root, sectionSpec)
     if (!section || !shown(section)) continue
@@ -463,12 +450,10 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
         const more = moreContainerOf(box)
         return [{ spec, kind, box, control, moreCollapsed: !!more && !shown(more) }]
       })
-      // 记录级保护只用于重复区块；基础信息这类单记录区块按字段各自判断占用。
+      // 记录占用仅作结构证据，不阻止同序覆盖。
       const recordOccupied = !!sectionSpec.repeatable && raws.some(raw => occupiedOf(raw))
-      const key = `${sectionSpec.key}:${recordIndex}`
-      if (sectionSpec.repeatable && !recordOccupied) writable.add(key)
       for (const raw of raws) {
-        const unit = { control: raw.control, box: raw.box, spec: raw.spec, kind: raw.kind, record, section, recordIndex, recordOccupied, moreCollapsed: raw.moreCollapsed }
+        const unit = { control: raw.control, box: raw.box, spec: raw.spec, kind: raw.kind, record, section, recordIndex, moreCollapsed: raw.moreCollapsed }
         const options = optionsOf(unit)
         const valueOccupied = occupiedOf(unit)
         const signals: string[] = []
@@ -507,8 +492,9 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
   return { units, fields, groups, sections: outputSections }
 }
 
-function capture(root: ScanRoot): PageSnapshot {
+function capture(root: ScanRoot, signal?: AbortSignal): PageSnapshot {
   const result = scan(root)
+  if (signal) captureEdits(root, signal, result.units, unit => unit.control.container || unit.control.trigger || unit.control.element)
   const document = documentOf(root)
   return {
     snapshotVersion: 1,
@@ -622,20 +608,14 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const sectionSpec = sectionByKey.get(field.sectionId)
     const spec = sectionSpec?.items.find(item => item.key === field.name) || sectionSpec?.extraItems?.find(item => item.key === field.name)
     if (!sectionSpec || !spec) { manual(field, 'unsupported_control'); continue }
-    if (field.evidence?.controlSignals.includes(recordSignal)) {
-      const fallback = spec.otherFallback && !field.occupied ? otherOption(field) : undefined
-      if (!fallback) { manual(field, 'existing_record_preserved'); continue }
-      push(field, 'select_option', fallback, { type: 'rule' })
-      continue
-    }
-    if (field.occupied || field.evidence?.controlSignals.includes(occupiedSignal)) { manual(field, 'existing_value_preserved'); continue }
     if (!field.editable) { manual(field, 'not_editable'); continue }
     if (spec.manualReason) { manual(field, spec.manualReason); continue }
     const group = sectionSpec.canonicalGroup
     if (group && field.recordIndex >= profile[group].length) { manual(field, 'no_profile_record'); continue }
     if (spec.transform === 'ongoing') {
       const raw = factText(profile, spec.path, field.recordIndex)?.text || ''
-      if (!raw || /^(?:至今|现在|present|now)$/i.test(raw)) push(field, 'choose_checkbox', 'true', { type: 'derived', path: spec.path!, inputPaths: [spec.path!] })
+      if (!raw) manual(field, 'missing_confirmed_fact')
+      else if (/^(?:至今|现在|present|now)$/i.test(raw)) push(field, 'choose_checkbox', 'true', { type: 'derived', path: spec.path!, inputPaths: [spec.path!] })
       else manual(field, 'not_applicable')
       continue
     }
@@ -947,26 +927,40 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const section = sectionSpec ? sectionElement(root, sectionSpec) : undefined
   if (!sectionSpec || !section) return { status: 'failed' as const, verified: false, reason: 'add_precondition_failed' }
   const before = recordNodes(section, sectionSpec).length
+  if (action.recordIndex !== before) return { status: 'failed' as const, verified: false, reason: 'add_precondition_failed' }
   const button = addControlFor(section, sectionSpec)
   if (!button) return { status: 'failed' as const, verified: false, reason: 'record_add_unavailable' }
   pointer(button)
   const grew = await until(button, () => recordNodes(section, sectionSpec).length > before, 3000, signal)
   if (!grew) return { status: 'failed' as const, verified: false, reason: 'record_not_added' }
-  writableRecords(root).add(`${sectionSpec.key}:${before}`)
   return { status: 'filled' as const, verified: true, reason: 'verified' }
 }
 
 async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) {
   if (signal.aborted) return { status: 'failed' as const, verified: false, reason: 'operation_cancelled' }
+  if (userEdited(root, action.fieldId, signal)) return { status: 'failed' as const, verified: false, reason: 'trusted_user_edit_before_write' }
   if (action.type === 'add_record') return addRecord(root, action, signal)
   const unit = resolved(root, action.fieldId)
   if (!unit || !unit.field.editable) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
-  const recordKey = `${unit.sectionSpec.key}:${unit.recordIndex}`
-  if (unit.recordOccupied && !writableRecords(root).has(recordKey)) return { status: 'failed' as const, verified: false, reason: 'existing_record_preserved' }
-  if (occupiedOf(unit)) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
+  if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
   const document = documentOf(unit.box)
+  const text = ['text', 'textarea', 'name_search'].includes(unit.kind) ? unit.control.element as HTMLInputElement | HTMLTextAreaElement : undefined
+  const original = text?.value
+  const failure = (reason: string) => {
+    if (userEdited(root, action.fieldId, signal)) return { status: 'failed' as const, verified: false, reason: 'trusted_user_edit_before_write' }
+    if (original) {
+      const live = resolved(root, action.fieldId)
+      const input = live?.control.element
+      if (live?.field.editable && (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) && input.value !== original) {
+        try { nativeWrite(input, original) } catch { /* 下方检查恢复结果 */ }
+        if (input.value !== original) return { status: 'blocked' as const, verified: false, reason: 'rollback_unverified' }
+      }
+    }
+    return { status: 'failed' as const, verified: false, reason }
+  }
   try {
     await ensureMoreVisible(unit, signal)
+    if (userEdited(root, action.fieldId, signal)) throw new Error('trusted_user_edit_before_write')
     const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
     // 获奖类型写入后，奖项名称可能由输入框变成下拉；按执行时的真实控件形态选择动作。
     const type = unit.kind === 'select' && action.type === 'set_text' ? 'select_option'
@@ -985,6 +979,7 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
         setter.call(input, values[0])
         input.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
         await pause(unit.box, 120, signal)
+        if (userEdited(root, action.fieldId, signal)) throw new Error('trusted_user_edit_before_write')
         if (unit.box.querySelector('.verify-tip') || document.querySelector('.el-message-box, .m-modal')) {
           setter.call(input, original)
           input.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
@@ -1010,15 +1005,14 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     closePopups(document)
     await pause(unit.box, 160, signal)
     if (verify(root, action)) {
-      writableRecords(root).add(recordKey)
       return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
     }
-    return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
+    return failure('readback_mismatch')
   } catch (error) {
     closePopups(document)
     const reason = error instanceof Error ? error.message : 'write_failed'
     if (reason === 'email_verification_required') return { status: 'blocked' as const, verified: false, reason }
-    return { status: 'failed' as const, verified: false, reason }
+    return failure(reason)
   }
 }
 

@@ -61,7 +61,7 @@ async function fill(page: Page, online = false, profile = testProfile()) {
         calls.push(!!options?.skipModel)
         return request('analyze-page' + (options?.skipModel ? '?skipModel=1' : ''), snapshot)
       },
-      plan: (_id, pageModel, _company, _position, options) => request('build-plan' + (options?.skipModel ? '?skipModel=1' : ''), { pageModel }),
+      plan: (_id, pageModel, _company, _position, options) => request('build-plan' + (options?.skipModel ? '?skipModel=1' : ''), { pageModel, overwriteExisting: true }),
       event: async (_id, body) => { await request('client-event', body) },
       saveLog: async () => {},
       selectResume: async () => { throw new Error('unexpected_resume_change') },
@@ -76,6 +76,58 @@ async function fill(page: Page, online = false, profile = testProfile()) {
 }
 
 const basic = '<title>招聘申请</title><label>姓名<input name="fullName"></label><label>手机号<input name="phone"></label><label>邮箱<input name="email"></label>'
+
+test('原生预填文本先清空，单选、下拉和日期不经历空值；重跑不触发重复变更', async t => {
+  const page = await openForm(`<title>招聘申请</title><form>
+    <label>姓名<input name="fullName" value="OLD_NAME"></label>
+    <label>出生日期<input name="birthDate" type="date" value="1999-01-01"></label>
+    <label>婚姻状况<select name="maritalStatus"><option value="m">已婚</option><option value="s">未婚</option></select></label>
+    <fieldset><legend>性别</legend><label><input type="radio" name="gender" value="m" checked>男</label><label><input type="radio" name="gender" value="f">女</label></fieldset>
+    <label>邮箱<input readonly name="email" value="KEEP_LOCKED"></label>
+    <label>手机<input name="phone" value="KEEP_MISSING"></label>
+    <label>附件<input type="file"></label><label>同意隐私条款<input type="checkbox"></label>
+    <button type="button">删除</button><button type="button">保存</button><button type="submit">提交申请</button>
+    </form><script>
+      window.changes=[]; window.forbidden=0
+      document.addEventListener('input', e => window.changes.push([e.target.name,e.target.value]))
+      document.addEventListener('click', e => { if(e.target.matches('button,[type=file],[type=checkbox]')) { e.preventDefault(); window.forbidden++ } })
+    </script>`)
+  t.after(() => page.close())
+  const profile = testProfile()
+  profile.basic.phone = ''
+  for (let run = 0; run < 2; run++) {
+    const { state } = await fill(page, false, profile)
+    assert.equal(state.status, 'closed', state.reason)
+    assert.deepEqual(await page.evaluate(() => (window as any).changes), [
+      ['fullName', ''], ['fullName', 'TEST_NAME'], ['birthDate', '2000-06-12'], ['maritalStatus', 's'], ['gender', 'f'],
+    ])
+    assert.equal(await page.locator('[name=gender]:checked').inputValue(), 'f')
+    assert.equal(await page.locator('[name=email]').inputValue(), 'KEEP_LOCKED')
+    assert.equal(await page.locator('[name=phone]').inputValue(), 'KEEP_MISSING')
+    assert.equal(await page.evaluate(() => (window as any).forbidden), 0)
+    assert.deepEqual(state.fieldSummary, { filled: 4, failed: 0, manual: 4, skipped: 0 })
+  }
+})
+
+test('在线等待期间的真实手填即使重绘也优先，下一轮不再保护', async t => {
+  const h = await harness(t)
+  const session = await h.create()
+  const page = await openForm(basic)
+  t.after(() => page.close())
+  await page.exposeFunction('request', async (path: string, body: unknown) => {
+    if (path.startsWith('build-plan')) {
+      await page.locator('[name=email]').fill('edited@example.invalid')
+      await page.locator('[name=email]').evaluate(node => node.replaceWith(node.cloneNode(true)))
+    }
+    return h.request(`/v1/sessions/${session.sessionId}/${path}`, session.sessionToken, body)
+  })
+  const { state, values } = await fill(page, true)
+  assert.equal(state.status, 'closed', state.reason)
+  assert.deepEqual(values, ['TEST_NAME', '00000000000', 'edited@example.invalid'])
+  const email = state.results.find(item => item.label === '邮箱')
+  assert.deepEqual([email?.status, email?.reason, email?.verified], ['manual', 'trusted_user_edit_before_write', false])
+  assert.equal((await fill(page)).values[2], 'test@example.invalid')
+})
 
 test('相同地址行内的省市区按各自语义和联动状态填写，不使用意向城市', async t => {
   const page = await openForm(`<title>简历</title><div class="form-item"><label>现居地址</label>
@@ -130,7 +182,7 @@ test('表单外首次增栏、二级直辖市、学历和年份按真值验收�
     assert.deepEqual(await page.locator('input,select').evaluateAll(nodes => nodes.map(node => (node as HTMLInputElement).value)),
       ['TEST_NAME', 'test@example.invalid', '2026', 'TEST_SCHOOL_A', 'B', '2019-09', '2023', 'TEST_SCHOOL_B', 'M', '2023-09', '2026', 'TEST_PROJECT', 'TEST_ROLE'])
     assert.equal(await page.locator('[role="combobox"]').getAttribute('data-selected-label'), '上海 - 浦东新区')
-    assert.deepEqual(state.fieldSummary, { filled: repeat ? 0 : 14, failed: 0, manual: repeat ? 14 : 0, skipped: 0 })
+    assert.deepEqual(state.fieldSummary, { filled: 14, failed: 0, manual: 0, skipped: 0 })
     assert.equal(state.results.filter(item => item.reason === 'record_count_increased').length, repeat ? 0 : 3)
   }
 })
@@ -178,7 +230,7 @@ test('空简历仅有新增入口，按记录点开，模型只分析新增的�
     <section><header><h3>项目经历</h3><span role="button">新增</span></header><div id="projects"></div></section>
     <script>
       document.querySelector('button').onclick = () => setTimeout(() => schools.insertAdjacentHTML('beforeend',
-        '<div class="record"><label>学府信息<input></label><label>专业<input></label></div>'), 340)
+        '<div class="record"><label>学府信息<input value="OLD_SCHOOL"></label><label>专业<input></label></div>'), 340)
       document.querySelector('[role=button]').onclick = () => {
         projects.innerHTML = '<label>课题称谓<input></label>'
         document.querySelector('[role=button]').remove()
@@ -284,7 +336,7 @@ test('十二字段固定回归页按 DOM 真值核对选项和确认次数，重
   for (const repeat of [false, true]) {
     const { state } = await fill(page, false, profile)
     assert.equal(state.status, 'closed')
-    assert.deepEqual(state.fieldSummary, { filled: repeat ? 0 : 12, failed: 0, manual: repeat ? 12 : 0, skipped: 0 })
+    assert.deepEqual(state.fieldSummary, { filled: 12, failed: 0, manual: 0, skipped: 0 })
     assert.deepEqual(await page.evaluate(() => {
       const { choice, saved, forbidden } = window as unknown as { choice: number; saved: number; forbidden: number }
       return { choice, saved, forbidden, label: document.querySelector('[data-selected-label]')?.getAttribute('data-selected-label'),
@@ -321,6 +373,7 @@ test('在线填写新增教育经历后复用路径，按当前行取值，并�
   const html = await readFile(new URL('../../fixtures/generic-fill/repeatable-records.html', import.meta.url), 'utf8')
   const page = await openForm(html.replace('毕业院校', '学府信息').replace('name="school"', 'name="alias"'))
   t.after(() => page.close())
+  await page.locator('[name=alias]').fill('OLD_SCHOOL')
   await page.exposeFunction('request', (path: string, body: unknown) => h.request(`/v1/sessions/${session.sessionId}/${path}`, session.sessionToken, body))
   const { calls, state, values } = await fill(page, true)
   assert.equal(state.status, 'closed', state.reason)
@@ -341,7 +394,7 @@ test('在线填写新增教育经历后复用路径，按当前行取值，并�
   assert.match(second.details[0].field, /reused=2/)
 })
 
-test('后续联动清空先前字段会撤销成功，保留页面预填值并发现延迟解锁字段', async t => {
+test('后续联动清空先前字段会撤销成功，覆盖页面预填值并发现延迟解锁字段', async t => {
   const page = await openForm(basic + '<label>身高<input name="height" disabled></label>')
   t.after(() => page.close())
   await page.evaluate(() => {
@@ -352,11 +405,11 @@ test('后续联动清空先前字段会撤销成功，保留页面预填值并�
     }
   })
   const { state, values } = await fill(page)
-  assert.deepEqual(values, ['', '00000000000', 'USER_VALUE', '168'])
+  assert.deepEqual(values, ['', '00000000000', 'test@example.invalid', '168'])
   assert.equal(state.results.find(item => item.label === '姓名')?.reason, 'readback_changed_after_write')
-  assert.equal(state.results.find(item => item.label === '邮箱')?.reason, 'existing_value_preserved')
-  assert.deepEqual(state.fieldSummary, { filled: 2, failed: 1, manual: 1, skipped: 0 })
-  assert.equal(state.coverage?.verified, 2)
+  assert.equal(state.results.find(item => item.label === '邮箱')?.verified, true)
+  assert.deepEqual(state.fieldSummary, { filled: 3, failed: 1, manual: 0, skipped: 0 })
+  assert.equal(state.coverage?.verified, 3)
 })
 
 test('多层容器中的双字段卡片逐条填写，隐藏模板不计数，游离字段不归给第一条', async t => {
@@ -378,20 +431,22 @@ test('多层容器中的双字段卡片逐条填写，隐藏模板不计数，�
   assert.equal(again.state.results.find(item => item.label === '学历')?.reason, 'record_owner_ambiguous')
 })
 
-test('已填学校与简历不符时保护整条记录，一致且已填满时可以新增下一条', async t => {
+test('学校与简历不符时按序替换并增栏，重跑不删除多余记录', async t => {
   const page = await openForm(await readFile(new URL('../../fixtures/generic-fill/repeatable-records.html', import.meta.url), 'utf8'))
   t.after(() => page.close())
   await page.locator('[name=school]').fill('USER_SCHOOL')
   const conflict = await fill(page)
-  assert.deepEqual(conflict.values.slice(2), ['USER_SCHOOL', '', '', ''])
-  assert.equal(conflict.state.results.filter(result => result.reason === 'existing_record_preserved').length, 3)
+  const records = ['TEST_SCHOOL_A', 'TEST_MAJOR', '2019-09', '2023-06', 'TEST_SCHOOL_B', 'TEST_MAJOR', '2023-09', '2026-06']
+  assert.deepEqual(conflict.values.slice(2), records)
+  assert.equal(conflict.state.results.filter(item => item.reason === 'record_count_increased').length, 1)
   await page.evaluate(() => {
-    const values = ['TEST_SCHOOL_A', 'TEST_MAJOR', '2019-09', '2023-06']
-    document.querySelectorAll<HTMLInputElement>('.record input').forEach((input, index) => { input.value = values[index] })
+    document.querySelector<HTMLButtonElement>('#addEducation')!.click()
+    document.querySelectorAll<HTMLInputElement>('[name=school]').forEach((input, index) => { input.value = `OLD_${index}` })
   })
   const matching = await fill(page)
-  assert.deepEqual(matching.values.slice(6), ['TEST_SCHOOL_B', 'TEST_MAJOR', '2023-09', '2026-06'])
-  assert.equal(matching.state.results.filter(item => item.reason === 'record_count_increased').length, 1)
+  assert.deepEqual(matching.values.slice(2), [...records, 'OLD_2', '', '', ''])
+  assert.equal(matching.state.results.filter(item => item.reason === 'record_count_increased').length, 0)
+  assert.equal(matching.state.fieldSummary?.filled, 10)
 })
 
 test('首条单字段失败不阻断下一条，手动保存依赖和增栏失败均不会重复点击', async t => {

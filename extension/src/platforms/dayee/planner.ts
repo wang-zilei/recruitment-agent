@@ -43,6 +43,7 @@ function markManual(plan: FillPlan, fieldId: string, reason: string): FillPlan {
  * carry year-month precision. Do not invent a day when only YYYY-MM is known.
  */
 export function planDayee(snapshot: PageSnapshot, profile: Profile): FillPlan {
+  // 用户确认后，按资料序号改写可编辑字段；不扩展保存、文件或只读能力。
   let plan = planOffline(snapshot, profile)
   plan = {
     ...plan,

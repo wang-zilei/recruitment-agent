@@ -1,4 +1,4 @@
-/** 验证平安 Element UI 表单的计划、控件写入、增栏和已有值保护。 */
+/** 验证平安 Element UI 按序覆盖、回读、增栏与保存边界。 */
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -46,7 +46,7 @@ function profile() {
   return result
 }
 
-test('平安只认精确简历路由，缺资料和已有值不生成写入计划', () => {
+test('平安只认精确简历路由，已有值按确认资料覆盖，缺资料不写', () => {
   for (const candidate of ['https://example.invalid/recruit/personalcenter.html#/resume', 'https://talent.pingan.com/recruit/personalcenter.html#/jobs']) {
     const document = { nodeType: 9, URL: candidate, querySelector: () => null, querySelectorAll: () => [] } as unknown as Document
     assert.equal(pinganSiteAdapter.detect(document), false)
@@ -59,9 +59,8 @@ test('平安只认精确简历路由，缺资料和已有值不生成写入计�
     }],
   })
   const plan = pinganSiteAdapter.plan(snapshot, profile())
-  assert.equal(plan.actions.length, 0)
-  assert.equal(plan.manualFields[0]?.reason, 'existing_value_preserved')
-  assert.equal(pinganSiteAdapter.plan(snapshot, emptyProfile()).manualFields[0]?.reason, 'existing_value_preserved')
+  assert.equal(plan.actions[0]?.value, 'TEST_NAME')
+  assert.equal(pinganSiteAdapter.plan(snapshot, emptyProfile()).manualFields[0]?.reason, 'missing_confirmed_fact')
 })
 
 test('平安把 Web 学历词表收敛到页面学位、学历和学习形式', () => {
@@ -213,7 +212,7 @@ test('平安工作保存失败后仍继续新增教育和项目', {
   }
 })
 
-test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项目记录', {
+test('平安脱敏 Element UI：写入六个模块并新增项目记录', {
   skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
 }, async () => {
   const html = await readFile(new URL('../../fixtures/pingan/application.html', import.meta.url), 'utf8')
@@ -236,8 +235,11 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
       let plan = site.plan(first, facts)
       const planned = plan.actions.map(action => ({ type: action.type, field: first.fields.find(field => field.fieldId === action.fieldId)?.label, path: action.source.path }))
       const outcomes: { type: string; label?: string; path?: string; status: string; reason: string; verified: boolean }[] = []
+      const attempted = new Set<string>()
       for (let index = 0; index < plan.actions.length && outcomes.length < 100; index++) {
         const action = plan.actions[index]
+        if (attempted.has(action.actionId)) continue
+        attempted.add(action.actionId)
         const outcome = await site.execute(document, action, signal)
         outcomes.push({ type: action.type, label: first.fields.find(field => field.fieldId === action.fieldId)?.label, path: action.source.path, ...outcome })
         if (outcome.status === 'filled' && (action.type === 'add_record' || action.type === 'save_record')) {
@@ -293,7 +295,7 @@ test('平安脱敏 Element UI：写入六个模块、保护已有值并新增项
   }
 })
 
-test('平安已有记录整体保留，不从 DOM 序号强配另一条资料', {
+test('平安按序覆盖两条已有工作，不保存、不重写、不动多余卡和只读字段', {
   skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
 }, async () => {
   const html = await readFile(new URL('../../fixtures/pingan/application.html', import.meta.url), 'utf8')
@@ -311,23 +313,39 @@ test('平安已有记录整体保留，不从 DOM 序号强配另一条资料', 
     await target.addScriptTag({ content: `${bundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
     const output = await target.evaluate(async facts => {
       const site = (window as unknown as { pinganFixture: { pinganSiteAdapter: typeof pinganSiteAdapter } }).pinganFixture.pinganSiteAdapter
-      document.querySelector<HTMLInputElement>('.work-record input.el-input__inner')!.value = 'USER_OWNED'
-      const snapshot = site.capture(document)
-      const plan = site.plan(snapshot, facts)
+      const record = document.querySelector<HTMLElement>('.work-record')!
+      record.after(record.cloneNode(true), record.cloneNode(true))
+      facts.work.push({ ...facts.work[0], id: 'SECOND', organization: 'SECOND_COMPANY' })
+      const names = Array.from(document.querySelectorAll<HTMLElement>('.work-record'), row => row.querySelector('input')!)
+      let changes = 0
+      names.forEach(name => { name.value = 'OLD'; name.oninput = () => { changes++ } })
+      const description = record.querySelector('textarea')!
+      description.readOnly = true
+      const work = () => site.plan(site.capture(document), facts).actions.filter(action => action.fieldId.startsWith('pingan:work:'))
+      const plan = work()
+      const signal = new AbortController().signal
+      const outcomes = []
+      for (const action of plan.filter(item => item.fieldId.endsWith(':organization'))) {
+        outcomes.push((await site.execute(document, action, signal)).verified)
+      }
+      await site.execute(document, work().find(item => item.fieldId.endsWith(':organization'))!, signal)
+      const department = record.querySelectorAll('input')[1]
+      department.value = 'OLD_DEPT'
+      department.addEventListener('input', () => { department.value = '' }, { once: true })
+      const failed = await site.execute(document, plan.find(item => item.fieldId.endsWith(':department'))!, signal)
       return {
-        actionSections: plan.actions.map(action => snapshot.fields.find(field => field.fieldId === action.fieldId)?.sectionId),
-        workManual: plan.manualFields.filter(item => snapshot.fields.find(field => field.fieldId === item.fieldId)?.sectionId === 'work').map(item => item.reason),
+        names: names.map(name => name.value), changes, outcomes, restored: department.value, failure: failed.reason,
+        unsafe: [...plan, ...work()].some(item => item.type === 'save_record' || item.recordIndex === 2 || item.fieldId.endsWith(':0:description')),
+        clicks: (window as unknown as { __fixture: { saveClicks: number } }).__fixture.saveClicks,
       }
     }, profile())
-    assert.equal(output.actionSections.includes('work'), false)
-    assert.ok(output.workManual.length > 0)
-    assert.ok(output.workManual.every(reason => reason === 'existing_record_preserved'))
+    assert.deepEqual(output, { names: ['TEST_COMPANY', 'SECOND_COMPANY', 'OLD'], changes: 2, outcomes: [true, true], restored: 'OLD_DEPT', failure: 'readback_mismatch', unsafe: false, clicks: 0 })
   } finally {
     await browser.close()
   }
 })
 
-test('平安草稿标记在连续采集和重新规划后仍保留保存动作', {
+test('平安旧草稿标记不能单独授权保存已有记录', {
   skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
 }, async () => {
   const html = await readFile(new URL('../../fixtures/pingan/application.html', import.meta.url), 'utf8')
@@ -359,7 +377,7 @@ test('平安草稿标记在连续采集和重新规划后仍保留保存动作',
         recordProtected: saveField?.evidence?.controlSignals.includes('pingan:existing_record') || false,
       }
     }, profile())
-    assert.deepEqual(output, { marker: true, save: true, recordProtected: false })
+    assert.deepEqual(output, { marker: true, save: false, recordProtected: true })
   } finally {
     await browser.close()
   }

@@ -9,6 +9,70 @@ import { localOption, regionOption } from '../src/executor'
 import { planOffline } from '../src/planner'
 import { effectiveMappingTier } from '../src/runtime'
 import type { ScanRoot } from '../src/dom'
+import { readFile } from 'node:fs/promises'
+import { build } from 'esbuild'
+import { chromium } from 'playwright'
+import { testProfile } from '../../tests/support/profile'
+import type { RecruitmentRuntime } from '../src/runtime'
+
+/** 用同一运行时入口核对北森/大易预填字段，不请求任何外站。 */
+test('北森和大易按确认简历覆盖预填字段；大易取消自动保存提示时不动原值', async t => {
+  const bundle = await build({ entryPoints: [new URL('../src/runtime.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', globalName: 'fixture' })
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  for (const file of ['beisen/state-machine', 'dayee/application']) {
+    const html = await readFile(new URL(`../../fixtures/${file}.html`, import.meta.url), 'utf8')
+    const page = await browser.newPage({ serviceWorkers: 'block' })
+    await page.route('**/*', route => route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : route.abort())
+    await page.goto('https://fixture.invalid/apply')
+    await page.addScriptTag({ content: `${bundle.outputFiles[0].text}\nglobalThis.__name = fn => fn;` })
+    const dayee = file.startsWith('dayee')
+    const profile = testProfile()
+    profile.basic.nationality = '中国'
+    // 样本仅提供 2025–2027，且只有实习区的增栏按钮绑定了事件。
+    if (dayee) profile.education = [{ ...profile.education[0], end: '2026-06-01', start: '2022-09-01' }]
+    const result = await page.evaluate(async ({ profile, dayee }) => {
+      const { fixture } = window as unknown as { fixture: { RecruitmentRuntime: typeof RecruitmentRuntime } }
+      const unexpected = async (): Promise<never> => { throw new Error('unexpected_offline_call') }
+      const runtime = new fixture.RecruitmentRuntime(document.body, {
+        loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST', profile, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }),
+        saveLog: async () => {},
+        createSession: unexpected, selectResume: unexpected, analyze: unexpected, plan: unexpected,
+        clientPlan: unexpected, popup: unexpected, event: unexpected,
+      })
+      const selectors = dayee ? ['#fixture-basic input.ant-input', '#fixture-basic input.ant-calendar-picker-input'] : ['#fixture_education_form input', '#fixture_projects_form input']
+      const inputs = selectors.map(selector => document.querySelector<HTMLInputElement>(selector)!)
+      inputs[0].value = 'OLD_NAME'
+      inputs[1].value = dayee ? '1999-01-01' : 'OLD_PROJECT'
+      if (dayee) document.querySelector<HTMLElement>('#fixture-basic .ant-radio-wrapper')!.click()
+      await runtime.init()
+      const read = () => inputs.map(input => input.value)
+      let cancelled
+      if (dayee) {
+        window.confirm = () => false
+        cancelled = [(await runtime.startFill()).status, ...read()]
+        window.confirm = message => String(message).includes('Hotjob')
+      }
+      const state = await runtime.startFill()
+      await runtime.destroy()
+      return { cancelled, values: read(), gender: document.querySelector('.ant-radio-wrapper-checked')?.textContent?.trim(),
+        platform: state.detection?.reason, status: state.status, failed: state.results.filter(item => item.status === 'failed'),
+        verified: state.results.filter(item => item.status === 'filled' && item.verified).map(item => item.label),
+        audit: (window as any).DayeeFixtureAudit }
+    }, { profile, dayee })
+    assert.equal(result.platform, dayee ? 'platform_dayee' : 'platform_beisen')
+    assert.equal(result.status, 'closed')
+    assert.deepEqual(result.failed, [])
+    for (const label of dayee ? ['姓名', '出生日期', '性别'] : ['学校名称', '项目名称']) assert.ok(result.verified.includes(label), label)
+    if (dayee) {
+      assert.deepEqual(result.cancelled, ['blocked', 'OLD_NAME', '1999-01-01'])
+      assert.deepEqual(result.values, [profile.basic.fullName, profile.basic.birthDate])
+      assert.equal(result.gender, profile.basic.gender)
+      assert.equal(result.audit.saves + result.audit.autoSaves + result.audit.submits + result.audit.uploads, 0)
+    } else assert.deepEqual(result.values, [profile.education[0].school, profile.projects[0].name])
+    await page.close()
+  }
+})
 
 test('platform fingerprints require structural signals, never just a tenant hostname', () => {
   const root = (selectors: string[]) => {

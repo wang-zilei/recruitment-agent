@@ -14,7 +14,7 @@ export function analyzeOffline(snapshot: PageSnapshot): PageModel {
 }
 
 
-export function planOffline(snapshot: PageSnapshot, profile: Profile, _position = '', options: { overwriteExisting?: boolean } = {}): FillPlan {
+export function planOffline(snapshot: PageSnapshot, profile: Profile, _position = ''): FillPlan {
   const model = analyzeOffline(snapshot)
   const structure = planRecordStructure(snapshot, profile)
   const actions: FillPlan['actions'] = [...structure.actions]
@@ -24,7 +24,6 @@ export function planOffline(snapshot: PageSnapshot, profile: Profile, _position 
     const mapped = model.fields.find(item => item.fieldId === field.fieldId)
     const path = mapped?.canonicalPath
     if (field.evidence?.controlSignals.includes('record_owner_ambiguous')) { manualFields.push({ fieldId: field.fieldId, reason: 'record_owner_ambiguous' }); continue }
-    if (field.occupied && !options.overwriteExisting) { manualFields.push({ fieldId: field.fieldId, reason: 'existing_value_preserved' }); continue }
     if (!safeField(field)) { manualFields.push({ fieldId: field.fieldId, reason: 'user_only_control' }); continue }
     const kindPicker = snapshot.page.platform === 'generic' && path === 'education[].studyMode' && pendingEducationKind(field)
     const fact = path ? resolveProfileFact(profile, path, field.recordIndex) ??

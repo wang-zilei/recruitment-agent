@@ -93,13 +93,15 @@ async function runAll(page: import('playwright').Page, facts: Profile): Promise<
     const clicks = (window as unknown as { __ctripClicks: Record<string, number> }).__ctripClicks
     const signal = new AbortController().signal
     const actions: FixtureResult['actions'] = []
+    const attempted = new Set<string>()
     let manual: FixtureResult['manual'] = []
     for (let turn = 0; turn < 300; turn++) {
       const snapshot = site.capture(document)
       const plan = site.plan(snapshot, factsValue)
       manual = plan.manualFields
-      if (!plan.actions.length) return { ok: true, actions, manual, state: fixture.state, clicks, portals: document.querySelectorAll('.ant-select-dropdown,.ant-picker-dropdown').length }
-      const action = plan.actions[0]
+      const action = plan.actions.find(item => !attempted.has(item.actionId))
+      if (!action) return { ok: true, actions, manual, state: fixture.state, clicks, portals: document.querySelectorAll('.ant-select-dropdown,.ant-picker-dropdown').length }
+      attempted.add(action.actionId)
       const outcome = await site.execute(document, action, signal)
       actions.push({ type: action.type, fieldId: action.fieldId, status: outcome.status, reason: outcome.reason, verified: outcome.verified, mappingTier: outcome.mappingTier })
       if (!(outcome.status === 'filled' && outcome.verified)) {
@@ -110,7 +112,7 @@ async function runAll(page: import('playwright').Page, facts: Profile): Promise<
   }, facts) as Promise<FixtureResult>
 }
 
-test('携程已有值与已有记录保护，且按目标数只增不删', { skip }, async () => {
+test('携程只覆盖有确认来源的字段，保留多余记录和附件', { skip }, async () => {
   await withFixture('existing', async page => {
     const facts = emptyProfile()
     facts.basic.fullName = 'TEST_NEW_NAME'
@@ -129,11 +131,7 @@ test('携程已有值与已有记录保护，且按目标数只增不删', { ski
     assert.deepEqual(output.groups.map(group => `${group.id}:${group.count}`), [
       'ctrip:education:1', 'ctrip:internships:1', 'ctrip:projects:1', 'ctrip:papers:1', 'ctrip:languages:1', 'ctrip:awards:2',
     ])
-    assert.equal(output.actionIds.length, 0, '已有内容与空目标数不得产生覆盖或删除动作')
-    assert.ok(output.manual.includes('ctrip:basic:0:name=existing_value_preserved'))
-    assert.ok(output.manual.includes('ctrip:basic:0:mobile=existing_value_preserved'))
-    assert.ok(output.manual.includes('ctrip:basic:0:email=existing_value_preserved'))
-    assert.ok(output.manual.includes('ctrip:education:0:schoolName=existing_record_preserved'))
+    assert.deepEqual(output.actionIds, ['set_text:ctrip:basic:0:name'])
     assert.ok(output.manual.includes('ctrip:portfolio:0:file=file_metadata_local_only'))
   })
 })
@@ -195,10 +193,7 @@ test('携程空白页按记录增栏并完成字段写入、联动和逐字段�
     assert.equal(state.self.evaluation, 'TEST_SELF_EVALUATION')
 
     const manual = new Map(output.manual.map(item => [item.fieldId, item.reason]))
-    assert.equal(manual.get('ctrip:basic:0:mobile'), 'existing_value_preserved')
-    assert.equal(manual.get('ctrip:basic:0:email'), 'existing_value_preserved')
-    assert.equal(manual.get('ctrip:projects:0:duty'), 'existing_value_preserved')
-    assert.equal(manual.get('ctrip:projects:1:duty'), 'existing_value_preserved')
+    assert.ok(output.actions.every(action => !manual.has(action.fieldId)))
     assert.ok(output.actions.some(item => item.fieldId === 'ctrip:projects:0:duty' && item.status === 'filled' && item.verified))
     assert.equal(manual.get('ctrip:papers:1:authorOrder'), 'page_option_not_found')
     assert.equal(manual.get('ctrip:portfolio:0:file'), 'file_metadata_local_only')
@@ -208,7 +203,7 @@ test('携程空白页按记录增栏并完成字段写入、联动和逐字段�
   })
 })
 
-test('携程项目职责按项目角色写入，保留已有记录且不回退职责文本', { skip }, async () => {
+test('携程按序覆盖已有项目角色、补新增记录且不回退职责文本', { skip }, async () => {
   await withFixture('existing', async page => {
     const facts = emptyProfile()
     facts.projects = [
@@ -228,19 +223,22 @@ test('携程项目职责按项目角色写入，保留已有记录且不回退�
         await site.execute(document, add, signal)
       }
       let plan = site.plan(site.capture(document), factsValue)
+      const first = plan.actions.find(action => action.fieldId === 'ctrip:projects:0:duty')!
+      await site.execute(document, first, signal)
+      const repeat = await site.execute(document, first, signal)
       const duty = plan.actions.find(action => action.fieldId === 'ctrip:projects:1:duty')!
       const outcome = await site.execute(document, duty, signal)
       plan = site.plan(site.capture(document), factsValue)
       return {
         outcome: `${outcome.status}/${outcome.reason}`,
-        duties: fixture.state.projects.map(project => project.duty),
+        repeat: repeat.reason, duties: fixture.state.projects.map(project => project.duty),
         manual: plan.manualFields.map(item => `${item.fieldId}=${item.reason}`),
         clicks,
       }
     }, facts)
     assert.equal(output.outcome, 'filled/verified')
-    assert.deepEqual(output.duties, ['TEST_DUTY', 'TEST_ROLE_MULTI', ''])
-    assert.ok(output.manual.includes('ctrip:projects:0:duty=existing_record_preserved'))
+    assert.deepEqual(output.duties, ['TEST_ROLE_OVERWRITE', 'TEST_ROLE_MULTI', ''])
+    assert.equal(output.repeat, 'already_matched')
     assert.ok(output.manual.includes('ctrip:projects:2:duty=missing_confirmed_fact'))
     assert.equal(output.manual.some(item => item.endsWith('=unsupported_control')), false)
     assert.deepEqual(output.clicks, { save: 0, cancel: 0, delete: 0, upload: 0, consent: 0, sms: 0 })

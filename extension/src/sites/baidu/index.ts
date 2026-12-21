@@ -9,8 +9,6 @@ const occupied = 'baidu:existing_value'
 const occupiedRecord = 'baidu:existing_record'
 const addPrefix = 'baidu:add'
 const gatePrefix = 'baidu:gate'
-/** 采集时为空或由适配器新增/写入过的记录，允许在后续重采集中继续写。 */
-const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
 
 type ControlKind = 'text' | 'textarea' | 'brick_select' | 'ant_select' | 'autocomplete' | 'radio' | 'checkbox' | 'month_range' | 'month' | 'date' | 'award_name' | 'file' | 'derived' | 'consent'
 type Transform = 'gender' | 'nationality' | 'academic' | 'scoreRank' | 'idType' | 'targetCity' | 'targetPositionType' | 'industry' | 'workAddr' | 'phone' | 'awardType' | 'graduateDate' | 'gpa' | 'gpaType'
@@ -44,7 +42,6 @@ type Unit = {
   item: HTMLElement
   element: HTMLElement
   recordIndex: number
-  recordOccupied: boolean
 }
 type RowEntry = { row: Record<string, unknown>; collection: string }
 
@@ -292,12 +289,16 @@ function currentValue(element: HTMLElement, spec: ItemSpec): string {
     case 'month':
     case 'date': return clean((element as HTMLInputElement).value || element.querySelector<HTMLInputElement>('input')?.value)
     case 'derived': return clean(element.textContent)
-    case 'file': return ''
+    case 'file': return (element as HTMLInputElement).files?.length ? 'file' : ''
   }
 }
 
-function controlDisabled(element: HTMLElement): boolean {
-  if (element.hasAttribute('disabled') || /disabled/.test(String(element.className))) return true
+function controlDisabled(element: HTMLElement, spec?: ItemSpec): boolean {
+  if (element.hasAttribute('disabled') || element.ariaDisabled === 'true' || /disabled/.test(String(element.className))) return true
+  if (spec && ['text', 'textarea', 'autocomplete', 'award_name'].includes(spec.kind) && !(spec.kind === 'award_name' && awardNameIsSelect(element))) {
+    const input = element.querySelector<HTMLInputElement>('input') || element as HTMLInputElement
+    if (input.readOnly || input.ariaReadOnly === 'true') return true
+  }
   const inputs = Array.from(element.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea,select'))
   return inputs.length > 0 && inputs.every(input => input.disabled)
 }
@@ -338,15 +339,7 @@ function gateControl(root: ScanRoot, section: SectionSpec): HTMLElement | undefi
   return Array.from(container.querySelectorAll<HTMLElement>('label.brick-checkbox')).find(node => visible(node) && same(node.querySelector('.brick-checkbox-label')?.getAttribute('title') || node.textContent, section.gateLabel!))
 }
 
-function writableRecords(root: ScanRoot): Set<string> {
-  const existing = writableRecordsByRoot.get(root)
-  if (existing) return existing
-  const created = new Set<string>()
-  writableRecordsByRoot.set(root, created)
-  return created
-}
-
-/** 创建页默认值不算占用；编辑页任何已有值都必须保留。 */
+/** 占用仅用于采集与记录门控，不作为覆盖限制。 */
 function occupiedValue(spec: ItemSpec, value: string, create: boolean): boolean {
   if (!value) return false
   if ((spec.kind === 'checkbox' || spec.kind === 'consent') && value === 'false') return false
@@ -355,13 +348,11 @@ function occupiedValue(spec: ItemSpec, value: string, create: boolean): boolean 
   return !(fallback && same(value, fallback))
 }
 
-function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections']; blankRecords: Set<string> } {
+function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections'] } {
   const units: Unit[] = []
   const fields: FieldSnapshot[] = []
   const groups: PageSnapshot['repeatableGroups'] = []
   const outputSections: PageSnapshot['sections'] = []
-  const blankRecords = new Set<string>()
-  const writable = writableRecords(root)
   const document = documentOf(root)
   const create = isCreatePage(document)
   for (const section of sections) {
@@ -374,10 +365,10 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
       const checked = !!gate.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked
       const field: FieldSnapshot = {
         fieldId: `${gatePrefix}:${section.key}`, sectionId: section.key, recordIndex: 0, label, controlType: 'checkbox',
-        placeholder: '', name: label, ariaLabel: '', required: false, currentValue: '', occupied: checked, options: [], editable: true,
+        placeholder: '', name: label, ariaLabel: '', required: false, currentValue: '', occupied: checked, options: [], editable: !controlDisabled(gate),
         framePath: [], sensitive: false, semanticRole: 'record_gate', evidence: evidence(label, ['baidu:record_gate']),
       }
-      units.push({ field, section, spec: { key: 'gate', label, kind: 'checkbox' }, item: gate, element: gate, recordIndex: 0, recordOccupied: false })
+      units.push({ field, section, spec: { key: 'gate', label, kind: 'checkbox' }, item: gate, element: gate, recordIndex: 0 })
       fields.push(field)
     }
     const records = recordNodes(root, section)
@@ -392,26 +383,19 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
         return field && element ? [{ spec, element, item: field }] : []
       })
       const anyOccupied = section.mode !== 'single' && candidates.some(candidate => occupiedValue(candidate.spec, currentValue(candidate.element, candidate.spec), create))
-      const recordKey = `${section.key}:${recordIndex}`
-      // 适配器自己新增或写过字段的记录保持可写，否则写入第一个字段后整条记录会被误判为用户数据。
-      const recordOccupied = section.mode !== 'single' && !writable.has(recordKey) && anyOccupied
-      if (section.mode !== 'single' && !recordOccupied) {
-        blankRecords.add(recordKey)
-        writable.add(recordKey)
-      }
       for (const candidate of candidates) {
         const { spec, element, item } = candidate
         const value = currentValue(element, spec)
         const occupiedField = occupiedValue(spec, value, create)
-        const signals = [occupiedRecord, occupied].filter((_, index) => index === 0 ? recordOccupied : occupiedField)
+        const signals = [occupiedRecord, occupied].filter((_, index) => index === 0 ? anyOccupied : occupiedField)
         const field: FieldSnapshot = {
           fieldId: `baidu:${section.key}:${recordIndex}:${spec.key}`, sectionId: section.key, recordIndex, label: spec.label,
           controlType: controlTypeOf(spec, element), placeholder: element.getAttribute('placeholder') || '', name: spec.name || spec.key,
           ariaLabel: element.getAttribute('aria-label') || '', required: !!item.querySelector('.brick-field-label-required-mark'),
-          currentValue: '', occupied: occupiedField, options: [], editable: !['file', 'derived', 'consent'].includes(spec.kind) && !controlDisabled(element),
+          currentValue: '', occupied: occupiedField, options: [], editable: !['file', 'derived', 'consent'].includes(spec.kind) && !controlDisabled(element, spec),
           framePath: [], sensitive: !!spec.sensitive, evidence: evidence(spec.label, signals),
         }
-        units.push({ field, section, spec, item, element, recordIndex, recordOccupied })
+        units.push({ field, section, spec, item, element, recordIndex })
         fields.push(field)
       }
     }
@@ -427,7 +411,7 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
       }
     }
   }
-  return { units, fields, groups, sections: outputSections, blankRecords }
+  return { units, fields, groups, sections: outputSections }
 }
 
 function capture(root: ScanRoot): PageSnapshot {
@@ -617,6 +601,11 @@ function push(actions: FillAction[], field: FieldSnapshot, type: FillAction['typ
   })
 }
 
+/** “无经历”会隐藏整组，不能用空简历覆盖已有记录。 */
+function hasRecordContent(fields: FieldSnapshot[], sectionId: string): boolean {
+  return fields.some(field => field.sectionId === sectionId && !field.semanticRole && field.occupied)
+}
+
 function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const actions: FillAction[] = []
   const manualFields: FillPlan['manualFields'] = []
@@ -626,16 +615,14 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const section = sectionByKey.get(field.sectionId)
     if (!section) { manual(field, 'unsupported_control'); continue }
     if (field.semanticRole === 'record_gate') {
-      const wanted = rowsFor(profile, section).length === 0
-      if (!wanted || field.occupied) continue
+      const wanted = section.key === 'academic' ? !profile.papers.length : !rowsFor(profile, section).length
+      if (!wanted || field.occupied || !field.editable || hasRecordContent(snapshot.fields, section.key)) continue
       actions.push({ actionId: `choose_checkbox:${field.fieldId}`, fieldId: field.fieldId, type: 'choose_checkbox', value: 'true', source: { type: 'rule' }, confidence: 1, recordIndex: 0, purpose: 'record_gate', groupId: `baidu:${section.key}` })
       continue
     }
     const spec = section.items.find(item => item.key === field.fieldId.split(':').at(-1))
     if (!spec) { manual(field, 'unsupported_control'); continue }
     if (!field.editable) { manual(field, spec.manualReason || 'unsafe_or_unavailable_control'); continue }
-    if (field.evidence?.controlSignals.includes(occupiedRecord)) { manual(field, 'existing_record_preserved'); continue }
-    if (field.occupied) { manual(field, 'existing_value_preserved'); continue }
     if (spec.manualReason) { manual(field, spec.manualReason); continue }
     const mapped = mappedValue(profile, section, spec, field.recordIndex)
     if (!mapped) { manual(field, 'missing_confirmed_fact'); continue }
@@ -938,6 +925,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const section = sectionByKey.get(key)
   if (!section) throw new Error('unsupported_action')
   const before = recordNodes(root, section).length
+  if (action.recordIndex !== undefined && before !== action.recordIndex) throw new Error('record_count_changed')
   const button = addControl(root, section)
   if (!button) throw new Error('record_add_unavailable')
   button.scrollIntoView({ block: 'center' })
@@ -945,6 +933,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
 }
 
 async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal): Promise<{ status: 'filled' | 'failed' | 'blocked'; verified: boolean; reason: string }> {
+  if (signal.aborted) return { status: 'failed', verified: false, reason: 'operation_cancelled' }
   if (action.type === 'add_record') {
     try {
       await addRecord(root, action, signal)
@@ -956,13 +945,17 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
   }
   const unit = resolved(root, action.fieldId)
   if (!unit) return { status: 'failed', verified: false, reason: 'binding_not_found' }
+  if (!unit.field.editable || unit.spec.manualReason || (unit.field.semanticRole === 'record_gate' && hasRecordContent(scan(root).fields, unit.section.key))) {
+    return { status: 'failed', verified: false, reason: 'unsafe_or_unavailable_control' }
+  }
   const document = documentOf(unit.element)
-  const recordKey = `${unit.section.key}:${unit.recordIndex}`
-  const create = isCreatePage(document)
-  if (unit.section.mode !== 'single' && unit.recordOccupied && !writableRecords(root).has(recordKey)) return { status: 'failed', verified: false, reason: 'existing_record_preserved' }
-  if (occupiedValue(unit.spec, currentValue(unit.element, unit.spec), create)) return { status: 'failed', verified: false, reason: 'existing_value_preserved' }
+  // 用户已确认简历后，已有可编辑值也属于本轮目标；同值直接回读，避免重采集时重复写入。
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
+  if (!values[0]?.trim()) return { status: 'failed', verified: false, reason: 'missing_confirmed_fact' }
+  if (verify(root, action) && (unit.spec.transform !== 'scoreRank' || same(currentValue(unit.element, unit.spec), values[0]))) return { status: 'filled', verified: true, reason: 'verified' }
   const fresh: Live = () => resolved(root, action.fieldId)
+  const textInput = (current?: Unit) => current?.spec.kind === 'autocomplete' ? current.element.querySelector<HTMLInputElement>('input') : current?.element as HTMLInputElement | HTMLTextAreaElement | undefined
+  const original = action.type === 'set_text' ? textInput(unit)?.value : undefined
   let verifiedValue: FillAction['value'] | undefined
   let mappingTier: FillAction['mappingTier'] | undefined
   try {
@@ -974,7 +967,6 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
       nativeWrite(element, values[0])
     } else if (action.type === 'set_text' && unit.spec.kind === 'autocomplete') {
       const input = unit.element.querySelector<HTMLInputElement>('input') || unit.element as HTMLInputElement
-      const original = input.value
       nativeWrite(input, values[0])
       closePopups(document)
       await pause(input, 160, signal)
@@ -987,7 +979,6 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
       await pause(input, 120, signal)
       const second = readFresh().trim()
       if (!first || first !== values[0].trim() || second !== values[0].trim()) {
-        try { if (input.isConnected) nativeWrite(input, original) } catch { /* best-effort restore */ }
         closePopups(document)
         throw new Error('page_option_not_found')
       }
@@ -1016,14 +1007,19 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
     else throw new Error('unsupported_action')
     await pause(unit.element, 160, signal)
     if (verify(root, verifiedValue !== undefined ? { ...action, value: verifiedValue } : action)) {
-      writableRecords(root).add(recordKey)
       const changedValue = verifiedValue !== undefined && String(verifiedValue) !== String(action.value)
       return { status: 'filled', verified: true, reason: 'verified', ...(mappingTier && mappingTier !== 'exact' ? { mappingTier } : {}), ...(changedValue ? { verifiedValue } : {}) }
     }
-    closePopups(document)
-    return { status: 'failed', verified: false, reason: 'readback_mismatch' }
+    throw new Error('readback_mismatch')
   } catch (error) {
     closePopups(document)
+    if (original) {
+      const current = fresh()
+      const input = textInput(current)
+      if (current?.field.editable && input && input.value !== original) nativeWrite(input, original)
+      closePopups(document)
+      if (textInput(fresh())?.value !== original) return { status: 'blocked', verified: false, reason: 'rollback_unverified' }
+    }
     return { status: 'failed', verified: false, reason: error instanceof Error ? error.message : 'write_failed' }
   }
 }

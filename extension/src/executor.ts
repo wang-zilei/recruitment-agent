@@ -100,6 +100,18 @@ function regionSource(action?: FillAction) {
   return /^(?:basic\.(?:currentLocation|nativePlace)|education\[\]\.schoolLocation)$/.test(action?.source.path || '')
 }
 
+/** 只认已提交的选择标记，不把搜索词当成选中结果；重跑时不重复打开、确认弹层。 */
+function confirmedPickerMatches(binding: FieldBinding, action: FillAction): boolean {
+  const { element } = binding
+  const invalid = '[aria-expanded="true"],[aria-invalid="true"],:invalid'
+  if (!['search_select', 'cascade', 'popup'].includes(binding.field.controlType) || element.matches(invalid) || element.querySelector(invalid)) return false
+  const marker = element.matches('[data-selected-label]') ? element : element.querySelector(genericCaptureAdapter.selectedValueSelector)
+  const label = (marker?.getAttribute('data-selected-label') || marker?.getAttribute('title') || marker?.textContent || '').trim()
+  if (!label || readBinding(binding) !== label) return false
+  if (regionSource(action)) return sameRegion(label, Array.isArray(action.value) ? action.value : regionSegments(action.value))
+  return typeof action.value === 'string' && label === action.value.trim()
+}
+
 
 /** Region menus commonly omit the final administrative suffix from each option. */
 export function regionOption(options: PageOption[], value: string): PageOption | undefined {
@@ -354,6 +366,11 @@ export class FormExecutor {
     if (!actionAllowed(action, binding.field) || forbiddenControl(binding.element, binding.field.label) || binding.members.some(member => forbiddenControl(member, binding!.field.label)) || !visible(binding.element)) return result('manual', 'unsafe_or_unavailable_control')
     if (controlDisabled(binding.element) || binding.element.hasAttribute('readonly') && !(generic && readonlyPicker(binding.element) && ['search_select', 'popup', 'cascade'].includes(binding.field.controlType))) return result('manual', 'not_editable')
     if (action.type === 'read_field') return result('skipped', 'read_only_action', true)
+    if (generic && !action.purpose && confirmedPickerMatches(binding, action)) {
+      this.checks.set(action.actionId, current => confirmedPickerMatches(current, action))
+      this.step(action, 'selection_already_matched')
+      return result('filled', 'verified', true)
+    }
     const before = this.readValue(binding)
     let selectedLabels: string[] = []
     const searchBefore = binding.element.matches(binding.selectShellSelector || genericCaptureAdapter.selectShellSelector) ? binding.element.querySelector<HTMLInputElement>('input:not([readonly]):not([type="password"]):not([type="file"])') : null
@@ -377,7 +394,11 @@ export class FormExecutor {
     const click = (element: HTMLElement) => { checkCancelled(signal); changed = true; element.click(); checkCancelled(signal) }
     try {
       checkCancelled(signal)
-      if (action.type === 'set_text' || action.type === 'set_date') {
+      if (generic && !action.purpose && before && before === expected &&
+        (action.type === 'set_text' || action.type === 'set_date' || action.type === 'set_date_range')) {
+        // 仍走下方的有效性检查和最终回读，不因已有值非空就算成功。
+        this.step(action, 'value_already_matched')
+      } else if (action.type === 'set_text' || action.type === 'set_date') {
         if (binding.dateGroup && typeof action.value === 'string') {
           const parts = action.value.split('-')
           if (parts.length !== binding.members.length) throw new Error('date_range_incomplete')
@@ -393,11 +414,14 @@ export class FormExecutor {
             await this.pickGenericDate(binding, action.value, signal)
           } else {
             if (!target || Array.isArray(action.value)) throw new Error('unsupported_text_control')
-            write(target, '')
-            binding = this.capture.resolve(action.fieldId)!
-            const next = binding && innerTextInput(binding.element)
-            if (!binding || !next || !safeField(binding.field)) throw new Error('binding_changed')
-            write(next, action.value)
+            if (action.type === 'set_date') write(target, action.value)
+            else {
+              write(target, '')
+              binding = this.capture.resolve(action.fieldId)!
+              const next = binding && innerTextInput(binding.element)
+              if (!binding || !next || !safeField(binding.field)) throw new Error('binding_changed')
+              write(next, action.value)
+            }
           }
         }
       } else if (action.type === 'select_option' && binding.field.controlType === 'select') {
@@ -405,10 +429,7 @@ export class FormExecutor {
         const option = selected.option
         recordEvidence(selected.selection)
         if (!option || !(binding.options.get(option.id) as HTMLOptionElement | undefined) || (binding.options.get(option.id) as HTMLOptionElement).disabled) throw new Error('option_not_found')
-        write(binding.element, '')
-        binding = this.capture.resolve(action.fieldId)!
-        if (!binding) throw new Error('binding_changed')
-        write(binding.element, option.value)
+        if (before !== option.value) write(binding.element, option.value)
         expected = option.value
       } else if (action.type === 'choose_radio' || action.type === 'choose_checkbox') {
         const wanted = Array.isArray(action.value) ? action.value : [action.value]
@@ -419,7 +440,7 @@ export class FormExecutor {
         expected = selected.map(option => option!.value || option!.label).join(' / ')
         if (action.type === 'choose_radio') {
           selectedLabels = selected.map(option => option!.label)
-          if (selectedLabels.length === 1) expected = selectedLabels[0]
+          // 原生单选回读的是 value，可能和选项展示名不同。
           if (!mappingEvidence && selectedLabels.length) {
             const exact = normalizeOptionText(joined(action.value)) === normalizeOptionText(selectedLabels.join(' / '))
             const bucket = !exact && selectedLabels.length === 1 && isDropdownOptionControl(binding.field.controlType) ? matchRankingBucket(joined(action.value), selectedLabels) : undefined
@@ -430,7 +451,9 @@ export class FormExecutor {
           if (selected.length !== 1 || !['true', 'false'].includes(selected[0]!.value)) throw new Error('option_not_found')
           const checked = selected[0]!.value === 'true'
           const member = binding.members[0]
-          if (member.tagName === 'INPUT') write(member, checked, true)
+          if (member.tagName === 'INPUT') {
+            if ((member as HTMLInputElement).checked !== checked) write(member, checked, true)
+          }
           else if ((member.getAttribute('aria-checked') === 'true') !== checked) click(member)
         } else {
           const ids = new Set(selected.map(option => option!.id))
@@ -438,10 +461,9 @@ export class FormExecutor {
             checkCancelled(signal)
             if (forbiddenControl(member, binding.field.label) || !visible(member)) throw new Error('unsafe_option')
             const shouldCheck = ids.has(id)
-            if (member.tagName === 'INPUT') {
-              write(member, false, true)
-              if (shouldCheck) click(member)
-            } else if ((member.getAttribute('aria-checked') === 'true') !== shouldCheck) click(member)
+            const checked = member.tagName === 'INPUT' ? (member as HTMLInputElement).checked : member.getAttribute('aria-checked') === 'true'
+            // 单选只点击目标，由浏览器或组件替换旧项；多选只更改差异项。
+            if (checked !== shouldCheck && (shouldCheck || action.type === 'choose_checkbox')) click(member)
           }
         }
       } else if (action.type === 'set_date_range') {
@@ -723,6 +745,20 @@ export class FormExecutor {
 
   private async writeDateRange(binding: FieldBinding, start: string, end: string, signal?: AbortSignal): Promise<void> {
     checkCancelled(signal)
+    const ongoing = /^至今$|^present$/i.test(end)
+    // 取消“至今”时，结束年月可能刚被重新挂载。不能向折叠态的占位节点写值。
+    if (binding.ongoing?.checked && !ongoing) {
+      monthParts(end)
+      if (controlDisabled(binding.ongoing)) throw new Error('unsupported_control')
+      binding.ongoing.click()
+      const expanded = await waitFor(this.capture.root, () => {
+        this.capture.capture()
+        const fresh = this.capture.fields.get(binding.field.fieldId)
+        return fresh?.ongoing && !fresh.ongoing.checked && fresh.members.length === 4 ? fresh : false
+      }, 1200, signal)
+      if (!expanded) throw new Error('date_range_incomplete')
+      binding = expanded
+    }
     const native = binding.members.length === 2 && binding.members.every(member => member.tagName === 'INPUT'
       && !member.hasAttribute('readonly') && !member.hasAttribute('disabled') && !forbiddenControl(member))
     if (native) {
@@ -760,7 +796,6 @@ export class FormExecutor {
     await this.selectCustom(this.memberBinding(binding, binding.members[0]), startYear, signal, dateOption)
     await this.selectCustom(this.memberBinding(binding, binding.members[1]), startMonth, signal, dateOption)
     const current = this.capture.resolve(binding.field.fieldId) || binding
-    const ongoing = /^至今$|^present$/i.test(end)
     if (current.ongoing) {
       if (current.ongoing.checked !== ongoing) {
         checkCancelled(signal)

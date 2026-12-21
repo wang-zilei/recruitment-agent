@@ -8,10 +8,6 @@ const parser = 'netease-ant3-v1'
 const occupied = 'netease:existing_value'
 const occupiedRecord = 'netease:existing_record'
 const addPrefix = 'netease:add'
-/** 采集时为空或由适配器新增/写入过的记录，允许在后续重采集中继续写。 */
-const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
-/** 按快照时间保留可写记录键；计划阶段只有快照，没有 root，但必须知道记录是否由本轮创建。 */
-const writableCaptures = new Map<string, Set<string>>()
 
 type ControlKind = 'text' | 'textarea' | 'select' | 'search_select' | 'radio' | 'checkbox' | 'date' | 'year' | 'month_range' | 'cascade' | 'file' | 'readonly'
 type AliasKey = 'gender' | 'nationality' | 'educationLevel' | 'workType' | 'companyType' | 'contestGrade' | 'language' | 'mastery'
@@ -48,7 +44,6 @@ type Unit = {
   item: HTMLElement
   element: HTMLElement
   recordIndex: number
-  recordOccupied: boolean
 }
 type RowEntry = { row: Record<string, unknown>; collection: string; kind?: 'work' | 'internship' }
 
@@ -330,7 +325,8 @@ function optionsFor(element: HTMLElement, spec: ItemSpec): PageOption[] {
 
 function controlDisabled(element: HTMLElement, item: HTMLElement): boolean {
   if (item.classList.contains('ant-form-item-disabled')) return true
-  if (element.matches('input,textarea') && (element as HTMLInputElement).disabled) return true
+  if (element.ariaDisabled === 'true' || element.ariaReadOnly === 'true') return true
+  if (element.matches('input,textarea') && ((element as HTMLInputElement).disabled || (element as HTMLInputElement).readOnly)) return true
   if (element.classList.contains('ant-select-disabled') || element.querySelector('input[disabled],textarea[disabled]')) return true
   return false
 }
@@ -339,13 +335,11 @@ function evidence(label: string, signals: string[], options: PageOption[]): NonN
   return { labelSource: 'adapter', labelCandidates: [{ source: 'adapter', text: label }], controlSignals: [...signals, `netease:options:${options.length}`], confidence: 1 }
 }
 
-function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections']; blankRecords: Set<string> } {
+function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections'] } {
   const units: Unit[] = []
   const fields: FieldSnapshot[] = []
   const groups: PageSnapshot['repeatableGroups'] = []
   const outputSections: PageSnapshot['sections'] = []
-  const blankRecords = new Set<string>()
-  const writable = writableRecords(root)
   for (const section of sections) {
     const container = sectionRoot(root, section)
     if (!container || !visible(container)) continue
@@ -362,10 +356,6 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
         return control.element ? [{ spec, element: control.element, item: control.item || record }] : []
       })
       const anyOccupied = section.mode !== 'single' && candidates.some(candidate => !!currentValue(candidate.element, candidate.spec))
-      if (section.mode !== 'single' && !anyOccupied) {
-        blankRecords.add(`${section.key}:${recordIndex}`)
-        writable.add(`${section.key}:${recordIndex}`)
-      }
       for (const candidate of candidates) {
         const { spec, element, item } = candidate
         const value = currentValue(element, spec)
@@ -378,7 +368,7 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
           required: !!item.querySelector('.ant-form-item-required'), currentValue: '', occupied: !!value, options, editable: !['file', 'readonly'].includes(spec.kind) && !controlDisabled(element, item),
           framePath: [], sensitive: !!spec.sensitive, adapterId: 'ant', evidence: evidence(spec.label, signals, options),
         }
-        units.push({ field, section, spec, item, element, recordIndex, recordOccupied: anyOccupied })
+        units.push({ field, section, spec, item, element, recordIndex })
         fields.push(field)
       }
     }
@@ -394,22 +384,12 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
       }
     }
   }
-  return { units, fields, groups, sections: outputSections, blankRecords }
-}
-
-function writableRecords(root: ScanRoot): Set<string> {
-  const existing = writableRecordsByRoot.get(root)
-  if (existing) return existing
-  const created = new Set<string>()
-  writableRecordsByRoot.set(root, created)
-  return created
+  return { units, fields, groups, sections: outputSections }
 }
 
 function capture(root: ScanRoot): PageSnapshot {
   const result = scan(root)
   const capturedAt = new Date().toISOString()
-  writableCaptures.set(capturedAt, new Set(writableRecords(root)))
-  while (writableCaptures.size > 40) writableCaptures.delete(writableCaptures.keys().next().value!)
   return {
     snapshotVersion: 1, capturedAt,
     page: { platform: 'netease', url: documentOf(root).URL, hostname: new URL(documentOf(root).URL).hostname, title: documentOf(root).title },
@@ -568,6 +548,7 @@ function mappedValue(profile: Profile, section: SectionSpec, spec: ItemSpec, rec
     return value ? { value, source } : undefined
   }
   if (spec.transform === 'contestName') {
+    if (!clean(row.name)) return undefined
     const values = contestName(clean(row.name))
     if (values[0] === '其他' && clean(row.description)) values[1] = `${values[1]}：${clean(row.description)}`
     return { value: values, source }
@@ -606,7 +587,6 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
   const actions: FillAction[] = []
   const manualFields: FillPlan['manualFields'] = []
   const manual = (field: FieldSnapshot, reason: string) => manualFields.push({ fieldId: field.fieldId, reason })
-  const writable = writableCaptures.get(snapshot.capturedAt)
   for (const field of snapshot.fields) {
     if (field.semanticRole === 'add_record') continue
     const section = sectionByKey.get(field.sectionId)
@@ -614,8 +594,6 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const spec = section.items.find(item => item.key === field.fieldId.split(':').at(-1))
     if (!spec) { manual(field, 'unsupported_control'); continue }
     if (!field.editable) { manual(field, spec.manualReason || 'unsafe_or_unavailable_control'); continue }
-    if (field.evidence?.controlSignals.includes(occupiedRecord) && !writable?.has(`${section.key}:${field.recordIndex}`)) { manual(field, 'existing_record_preserved'); continue }
-    if (field.occupied) { manual(field, 'existing_value_preserved'); continue }
     if (spec.manualReason) { manual(field, spec.manualReason); continue }
     if (section.key === 'game') { manual(field, 'no_profile_source'); continue }
     const mapped = mappedValue(profile, section, spec, field.recordIndex)
@@ -887,14 +865,14 @@ async function chooseCascade(element: HTMLElement, values: string[], signal: Abo
 }
 
 async function executeContest(root: ScanRoot, unit: Unit, values: string[], signal: AbortSignal) {
-  await chooseSelect(unit.element, values[0], signal)
+  if (!same(selectedText(unit.element), values[0])) await chooseSelect(unit.element, values[0], signal)
   await pause(unit.element, 180, signal)
   const fresh = resolved(root, unit.field.fieldId)
   if (!fresh) throw new Error('binding_changed')
   if (values[0] === '其他') {
     const remark = fresh.item.querySelector<HTMLTextAreaElement>('textarea')
-    if (!remark) throw new Error('binding_changed')
-    nativeWrite(remark, values[1] || '')
+    if (!remark || remark.readOnly || remark.disabled || !values[1]) throw new Error('binding_changed')
+    nativeWrite(remark, values[1])
     return
   }
   const gradeItem = itemFor(fresh.item, '大赛成绩')
@@ -916,11 +894,11 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const section = sectionByKey.get(key)
   if (!section) return { status: 'failed' as const, verified: false, reason: 'add_control_not_found' }
   const before = recordNodes(root, section).length
+  if (action.recordIndex !== undefined && before !== action.recordIndex) return { status: 'failed' as const, verified: false, reason: 'record_count_changed' }
   const control = addControl(root, section)
   if (!control) return { status: 'failed' as const, verified: false, reason: 'add_control_not_found' }
   pointer(control)
   const grown = await until(sectionRoot(root, section) || documentOf(root).body, () => recordNodes(root, section).length > before, 1800, signal)
-  if (grown) writableRecords(root).add(`${section.key}:${before}`)
   return grown ? { status: 'filled' as const, verified: true, reason: 'verified' } : { status: 'failed' as const, verified: false, reason: 'record_count_unchanged' }
 }
 
@@ -928,18 +906,19 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
   if (signal.aborted) return { status: 'failed' as const, verified: false, reason: 'operation_cancelled' }
   if (action.type === 'add_record') return addRecord(root, action, signal)
   const unit = resolved(root, action.fieldId)
-  if (!unit || !unit.field.editable) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
-  const recordKey = `${unit.field.sectionId}:${unit.field.recordIndex}`
-  if (unit.recordOccupied && !writableRecords(root).has(recordKey)) return { status: 'failed' as const, verified: false, reason: 'existing_record_preserved' }
-  if (currentValue(unit.element, unit.spec)) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
+  if (!unit || !unit.field.editable || unit.spec.manualReason) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
+  // 用户已确认简历后，已有可编辑值也属于本轮目标；同值直接回读，避免重采集时重复写入。
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
+  if (!values[0]?.trim()) return { status: 'failed', verified: false, reason: 'missing_confirmed_fact' }
+  if (verify(root, action)) return { status: 'filled', verified: true, reason: 'verified', mappingTier: action.mappingTier }
+  const original = action.type === 'set_text' ? (unit.element as HTMLInputElement).value : undefined
   const document = documentOf(unit.element)
   try {
     if (action.type === 'set_text' && (unit.spec.kind === 'text' || unit.spec.kind === 'textarea')) {
       const element = unit.element as HTMLInputElement | HTMLTextAreaElement
       if (element.maxLength >= 0 && values[0].length > element.maxLength) throw new Error('value_too_long')
       nativeWrite(element, values[0])
-    } else if (action.type === 'select_option' && unit.spec.kind === 'select' && unit.section.key === 'contest') await executeContest(root, unit, values, signal)
+    } else if (action.type === 'select_option' && unit.spec.key === 'contest') await executeContest(root, unit, values, signal)
     else if (action.type === 'select_option' && (unit.spec.kind === 'select' || unit.spec.kind === 'search_select')) await chooseSelect(unit.element, values[0], signal)
     else if (action.type === 'select_option' && unit.spec.kind === 'cascade') await chooseCascade(unit.element, values, signal)
     else if (action.type === 'choose_radio') await chooseRadio(unit, values[0], signal)
@@ -950,13 +929,16 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal):
     else throw new Error('unsupported_action')
     await pause(unit.element, 160, signal)
     if (verify(root, action)) {
-      writableRecords(root).add(recordKey)
       return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
     }
-    closePopups(document)
-    return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
+    throw new Error('readback_mismatch')
   } catch (error) {
     closePopups(document)
+    if (original) {
+      const fresh = resolved(root, action.fieldId)
+      if (fresh?.field.editable && (fresh.element as HTMLInputElement).value !== original) nativeWrite(fresh.element as HTMLInputElement, original)
+      if ((resolved(root, action.fieldId)?.element as HTMLInputElement | undefined)?.value !== original) return { status: 'blocked', verified: false, reason: 'rollback_unverified' }
+    }
     return { status: 'failed' as const, verified: false, reason: error instanceof Error ? error.message : 'write_failed' }
   }
 }
@@ -982,11 +964,11 @@ function verify(root: ScanRoot, action: FillAction): boolean {
     const checked = !!unit.element.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked
     return checked === /^(true|是|全日制|checked)$/i.test(values[0])
   }
-  if (unit.section.key === 'contest') {
+  if (unit.spec.key === 'contest') {
     if (!same(currentValue(unit.element, unit.spec), values[0])) return false
     const fresh = resolved(root, action.fieldId)
     if (!fresh) return false
-    if (values[0] === '其他') return !!values[1] && clean(fresh.item.querySelector<HTMLTextAreaElement>('textarea')?.value).includes(clean(values[1]))
+    if (values[0] === '其他') return !!values[1] && clean(fresh.item.querySelector<HTMLTextAreaElement>('textarea')?.value) === clean(values[1])
     const grade = itemFor(fresh.item, '大赛成绩')?.querySelector<HTMLElement>('.ant-select')
     const time = itemFor(fresh.item, '获奖时间')?.querySelector<HTMLInputElement>('.ant-calendar-picker-input')
     return (!values[1] || same(selectedText(grade || documentOf(root).body), values[1])) && (!values[2] || time?.value === values[2])

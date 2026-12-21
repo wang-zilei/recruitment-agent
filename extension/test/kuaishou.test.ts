@@ -50,11 +50,12 @@ async function withFixture(run: (page: import('playwright').Page, adapterBundle:
 
 const skip = existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归'
 
-test('快手计划只写有来源字段，保留已有值并按记录增栏', { skip }, async () => {
+test('快手覆盖有来源的旧值，无来源和只读字段转人工，按记录增栏', { skip }, async () => {
   await withFixture(async target => {
     const output = await target.evaluate(facts => {
       const { kuaishouSiteAdapter: site } = (window as unknown as { kuaishouFixture: { kuaishouSiteAdapter: typeof kuaishouSiteAdapter } }).kuaishouFixture
       document.querySelector<HTMLInputElement>('#candidateBase_name')!.value = 'EXISTING_NAME'
+      document.querySelector<HTMLInputElement>('#candidateBase_email')!.readOnly = true
       const snapshot = site.capture(document)
       const plan = site.plan(snapshot, facts)
       return {
@@ -69,13 +70,36 @@ test('快手计划只写有来源字段，保留已有值并按记录增栏', { 
     assert.equal(output.detected, true)
     assert.ok(output.fieldNames.includes('basic:recruitSourceCode'))
     assert.ok(!output.planned.some(item => item.includes('recruitSourceCode')), '无来源字段不得生成动作')
-    assert.ok(!output.manual.some(item => item.includes('recruitSourceCode')), '无来源字段不得写人工原因')
-    assert.ok(output.manual.includes('kuaishou:basic:0:name=existing_value_preserved'))
+    assert.ok(output.manual.includes('kuaishou:basic:0:recruitSourceCode=no_profile_source'))
+    assert.ok(output.manual.includes('kuaishou:basic:0:email=not_editable'))
+    assert.ok(output.planned.includes('set_text:kuaishou:basic:0:name'))
     assert.ok(output.planned.includes('select_option:kuaishou:basic:0:stateCode'))
     assert.ok(output.planned.includes('select_option:kuaishou:delivery:0:workLocationCodes'))
     assert.ok(output.planned.includes('add_record:kuaishou:add:projects'))
     assert.deepEqual(output.groups, ['education:1', 'internships:1', 'projects:0'])
     assert.deepEqual(output.recordTasks.map(task => `${task.canonicalGroup}:${task.targetCount}`), ['education:1', 'internships:1', 'projects:1'])
+  })
+})
+
+test('快手同序覆盖，重采不重复写；页面拒绝写入时恢复旧值', { skip }, async () => {
+  await withFixture(async target => {
+    const output = await target.evaluate(async facts => {
+      const { kuaishouSiteAdapter: site } = (window as unknown as { kuaishouFixture: { kuaishouSiteAdapter: typeof kuaishouSiteAdapter } }).kuaishouFixture
+      const signal = new AbortController().signal
+      const faculty = document.querySelector<HTMLInputElement>('#educations_0_faculty')!
+      const name = document.querySelector<HTMLInputElement>('#candidateBase_name')!
+      faculty.value = 'OLD_COLLEGE'
+      name.value = 'OLD_NAME'
+      let writes = 0
+      faculty.addEventListener('input', () => writes++)
+      name.addEventListener('input', () => { if (name.value === facts.basic.fullName) name.value = '' })
+      const run = (id: string) => site.execute(document, site.plan(site.capture(document), facts).actions.find(a => a.fieldId === id)!, signal)
+      await run('kuaishou:educations:0:faculty')
+      const repeat = await run('kuaishou:educations:0:faculty')
+      const failed = await run('kuaishou:basic:0:name')
+      return { writes, faculty: faculty.value, name: name.value, verified: repeat.verified, failure: failed.reason }
+    }, profile())
+    assert.deepEqual(output, { writes: 1, faculty: 'TEST_COLLEGE', name: 'OLD_NAME', verified: true, failure: 'readback_mismatch' })
   })
 })
 

@@ -85,7 +85,7 @@ function captureSnapshot(root: ScanRoot): PageSnapshot {
 export const jdSiteAdapter: SiteAdapter = {
   platform: 'jd',
   parser,
-  confirmation: '京东校招专用填写：将使用当前确认简历填写页面，不会主动保存或提交。是否继续？',
+  confirmation: '京东校招：将用已确认的简历资料覆盖对应的可编辑字段，经历按顺序填写。不会删除多余记录、上传文件、保存或提交。是否继续？',
   detect: root => {
     try { return jdEngine(root)?.detect().fillable === true } catch { return false }
   },

@@ -143,6 +143,9 @@ test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选
       const phoneNumber = document.querySelector('[data-phone-number]') as HTMLInputElement | null
       if (phoneCode) phoneCode.textContent = '+86'
       if (phoneNumber) phoneNumber.value = '13800138000'
+      const previousProject = document.querySelector('[data-record-fixture="projects"]')!
+      previousProject.querySelector<HTMLInputElement>('[data-ongoing]')!.click()
+      const filesBefore = [...document.querySelectorAll('input[type="file"]')]
       const resume = { id: 'resume-1', name: 'Synthetic', revision: 1, updatedAt: new Date().toISOString(), profile }
       const transport = {
         loadWorkspace: async () => ({ resumes: [resume], activeResumeId: resume.id, installId: 'test', connected: false, offline: true }),
@@ -173,6 +176,8 @@ test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选
         groups: snapshot.repeatableGroups.map(group => ({ key: group.canonicalGroup, count: group.recordCount })),
         phoneCodeAfter,
         phoneNumberAfter: phoneNumberAfter?.value || '',
+        filesUntouched: filesBefore.length > 0 && filesBefore.every(input => input.isConnected),
+        projectDates: [...previousProject.querySelectorAll('[data-date-row] [data-dropdown-id] [class*="sd-Input-display-value-"]')].map(node => node.textContent?.trim()),
         birthValue: birthInput?.value || '',
         educationDates,
         ongoing: {
@@ -195,8 +200,10 @@ test('Moka 温氏租户结构：只采集申请表、识别必填、直接点选
     assert.equal(result.summary.failed, 0)
     assert.ok(result.summary.filled > 20)
     assert.equal(result.phoneCodeAfter, '+86')
-    assert.equal(result.phoneNumberAfter, '13800138000')
-    assert.equal(result.results.find(item => item.label === '手机号码')?.reason, 'existing_value_preserved')
+    assert.equal(result.phoneNumberAfter, profile.basic.phone)
+    assert.equal(result.filesUntouched, true)
+    assert.deepEqual(result.projectDates, ['2025', '3', '2025', '9'])
+    assert.equal(result.results.find(item => item.label === '手机号码')?.verified, true)
     const birthResult = result.results.find(item => item.label === '出生日期 (年龄)')
     assert.equal(birthResult?.status, 'filled')
     assert.equal(birthResult?.reason, 'verified')

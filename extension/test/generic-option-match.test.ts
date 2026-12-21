@@ -2,9 +2,20 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { CONFIDENCE_THRESHOLD, RUNNER_UP_MARGIN, isOptionMatch, isOpaqueTarget, isPlaceholderOption, matchOption, resolveRequiredness, scoreOptionText } from '@recruitment/profile'
-import { classifyFailure } from '@recruitment/contracts'
+import { classifyFailure, fieldSnapshotSchema, type FillAction, type FieldResult } from '@recruitment/contracts'
+import { reconcileFinalFieldResult } from '../src/runtime'
 
 const option = (id: string, label: string, value = label) => ({ id, label, value })
+
+test('已有值只有在只读展示态才免复核，可编辑字段必须仍与目标相符', () => {
+  const result: FieldResult = { actionId: 'write', fieldId: 'name', status: 'filled', verified: true, reason: 'verified' }
+  const action: FillAction = { actionId: 'write', fieldId: 'name', type: 'set_text', source: { type: 'profile', path: 'basic.fullName' }, value: 'TEST_NAME', confidence: 1 }
+  const currentField = fieldSnapshotSchema.parse({ fieldId: 'name', label: '姓名', occupied: true, editable: true, controlType: 'text' })
+  const input = { result, action, currentField, canVerify: true, verify: () => false }
+  assert.deepEqual(reconcileFinalFieldResult(input), { ...result, status: 'failed', verified: false, reason: 'readback_changed_after_write' })
+  assert.deepEqual(reconcileFinalFieldResult({ ...input, verify: () => true }), result)
+  assert.deepEqual(reconcileFinalFieldResult({ ...input, currentField: { ...currentField, editable: false, controlType: 'readonly' } }), result)
+})
 
 test('exact option match wins before any similarity scoring', () => {
   const matched = matchOption('女', [option('a', '女', 'f'), option('b', '男', 'm')])

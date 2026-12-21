@@ -325,13 +325,6 @@ export class PageCapture {
     return this.editor && visible(this.editor.element) ? this.editor : undefined
   }
 
-  /** 计划生成到实际执行之间，用户或联动逻辑可能已经填入了值。 */
-  occupiedNow(fieldId: string): boolean {
-    const binding = this.resolve(fieldId)
-    return !!binding && controlOccupied(binding.field.controlType, binding.element, binding.members, this.adapter)
-  }
-
-
   capture(): PageSnapshot {
     this.fields.clear()
     this.groups.clear()

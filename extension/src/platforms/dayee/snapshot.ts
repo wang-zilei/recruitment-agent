@@ -35,6 +35,8 @@ function contractType(type: DayeeControlType): FieldSnapshot['controlType'] {
 
 function isEditable(binding: DayeeFieldBinding | null, field: DayeeFieldCapture): boolean {
   if (!binding || ['file', 'unsupported'].includes(field.controlType)) return false
+  if (binding.element.getAttribute('aria-readonly') === 'true') return false
+  if (field.controlType === 'autocomplete' && binding.element.querySelector<HTMLInputElement>('input.ant-select-search__field')?.readOnly) return false
   if (field.controlType === 'text' || field.controlType === 'textarea') {
     const input = binding.item.querySelector<HTMLInputElement | HTMLTextAreaElement>('input.ant-input,textarea.ant-input')
     if (input?.disabled || input?.readOnly) return false

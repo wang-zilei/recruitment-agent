@@ -65,6 +65,19 @@ async function withLegacyFixture<T>(run: (page: Page) => Promise<T>): Promise<T>
   }
 }
 
+test('飞书已有工作经历的明细不包含“没有工作经历”开关', { skip }, async () => {
+  await withFixture('?prefill=1', async page => {
+    const record = await page.evaluate(() => {
+      const api = (window as any).feishuPlatform
+      const snapshot = api.feishuPageSnapshot(document)
+      const work = snapshot.repeatableGroups.find((group: any) => group.canonicalGroup === 'work')
+      return work.records[0].detailFieldIds as string[]
+    })
+    assert.ok(record.length > 0)
+    assert.ok(!record.includes('feishu:work:0:0:没有工作经历'))
+  })
+})
+
 test('飞书 UD Formily 变体可识别，只读采集字段结构，并保留人工边界', { skip }, async () => {
   const profile = testProfile()
   profile.basic.targetLocations = '上海、杭州、北京'

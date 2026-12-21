@@ -654,7 +654,7 @@ test('Feishu UD Formily fixture fills all mapped fields, adds records and reads 
   }
 })
 
-test('Feishu UD Formily fixture preserves existing values and still fills independent fields', { skip: skipBrowser }, async () => {
+test('Feishu UD Formily overwrites prefilled text and selection and fills independent records', { skip: skipBrowser }, async () => {
   const backup = JSON.parse(await readFile(new URL('../../fixtures/full-profile.acceptance.backup.json', import.meta.url), 'utf8'))
   const profile = backup.resumes[0].profile as Record<string, any>
   const output = await withUdFixture(async page => {
@@ -693,12 +693,12 @@ test('Feishu UD Formily fixture preserves existing values and still fills indepe
     }, profile)
   })
   assert.equal(output.status, 'closed')
-  assert.equal(output.nameResult.status, 'manual')
-  assert.equal(output.nameResult.reason, 'existing_value_preserved')
-  assert.equal(output.genderResult.status, 'manual')
-  assert.equal(output.genderResult.reason, 'existing_value_preserved')
-  assert.equal(output.name, 'EXISTING_NAME')
-  assert.equal(output.gender, '男')
+  assert.equal(output.nameResult.status, 'filled')
+  assert.equal(output.nameResult.verified, true)
+  assert.equal(output.genderResult.status, 'filled')
+  assert.equal(output.genderResult.verified, true)
+  assert.equal(output.name, profile.basic.fullName)
+  assert.equal(output.gender, profile.basic.gender)
   assert.equal(output.schoolResults.length, 3)
   assert.equal(output.schoolResults.every((result: any) => result.status === 'filled' && result.verified), true)
   assert.deepEqual(output.failed, [])
@@ -884,6 +884,28 @@ test('Feishu UD location tree fills Web current location, hometown and preferred
   assert.deepEqual(output.preferred, ['北京', '上海', '杭州'].sort())
   assert.equal(output.popupCount, 0)
   assert.equal(output.audit.fileUploads + output.audit.saveClicks + output.audit.submitClicks + output.audit.consentToggles, 0)
+})
+
+test('飞书多选地区：覆盖前确认候选，缺项不丢原来的选择', { skip: skipBrowser }, async () => {
+  const profile = testProfile()
+  const output = await withLocationTreeFixture(async page => page.evaluate(async profileValue => {
+    const { RecruitmentRuntime } = (window as any).feishuRuntimeBundle
+    const runtime = new RecruitmentRuntime(document.body, {
+      loadWorkspace: async () => ({ resumes: [{ id: 'test', name: 'TEST_RESUME', profile: profileValue, revision: 1, updatedAt: '' }], activeResumeId: 'test', installId: 'test', connected: false, offline: true }),
+      selectResume: async () => {}, saveLog: async () => {},
+    })
+    await runtime.init()
+    const runs = []
+    for (const cities of ['北京', '上海、杭州', '南京、不存在市']) {
+      profileValue.basic.targetLocations = cities
+      const state = await runtime.startFill()
+      const result = state.results.find((item: any) => item.label === '期望工作地点')
+      runs.push([result.status, result.verified, [...document.querySelectorAll('#formily-item-preferred_city_list .ud__tag__content')].map(tag => tag.textContent).sort()])
+    }
+    await runtime.destroy()
+    return runs
+  }, profile))
+  assert.deepEqual(output, [['filled', true, ['北京']], ['filled', true, ['上海', '杭州']], ['failed', false, ['上海', '杭州']]])
 })
 
 test('Feishu UD location tree rolls back partial preferred cities when one confirmed city is unavailable', { skip: skipBrowser }, async () => {

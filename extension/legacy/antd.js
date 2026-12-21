@@ -126,13 +126,12 @@
     const typed = options && options.type;
     if (!selectEl || !optionTextValue) return "skipped";
     const current = selectEl.querySelector(".ant-select-selection-selected-value");
-    if (current?.textContent?.trim()) {
-      const selected = optionText(current);
-      if (normalize(selected) !== normalize(optionTextValue)) return "needs_review";
-    }
+    // 京东整页路径可重新定位当前卡片；相同选项不重选，避免重置联动字段。
+    if (current && matchesOption(current, optionTextValue) && selectEl.isConnected) return "filled";
+    if (current?.textContent?.trim() && !options?.resolveSelect) return "needs_review";
     selectEl.scrollIntoView({ block: "center" });
     const selector = selectEl.querySelector(".ant-select-selection, .ant-select-selector, [role=combobox]") || selectEl;
-    if (selector.getAttribute("aria-disabled") === "true") return "needs_review";
+    if (selector.closest('[aria-disabled="true"], [aria-readonly="true"], [disabled]')) return "needs_review";
     const previous = new Set(openDropdowns());
     const currentDropdown = () => dropdownForSelection(selector, previous);
     selector.click();
@@ -207,6 +206,7 @@
       : rowOrPicker.querySelector(".ant-cascader-picker"));
     if (!picker || !parts || !parts.length || !parts.some(Boolean)) return "skipped";
     const input = picker.querySelector("input.ant-cascader-input, input") || picker;
+    if (input.closest('[aria-disabled="true"], [aria-readonly="true"], [disabled]')) return "needs_review";
     const previousMenus = new Set(openDropdowns());
     const newMenus = () => openDropdowns().filter((el) => el.classList.contains("ant-cascader-menus") && !previousMenus.has(el));
     const currentMenus = () => {
@@ -248,14 +248,15 @@
     const resolveInput = options?.resolveInput || (() => rowOrInput?.matches?.("input.ant-calendar-picker-input")
       ? rowOrInput : rowOrInput?.querySelector?.("input.ant-calendar-picker-input"));
     const input = resolveInput();
-    if (!visible(input) || input.disabled) return "failed";
+    if (!visible(input) || input.closest('[aria-disabled="true"], [aria-readonly="true"], [disabled]')) return "failed";
     const read = () => {
       const current = resolveInput();
       return current?.isConnected ? current.value.trim() : undefined;
     };
     const original = read();
-    if (clearing ? original !== options.clearValue : original) return "needs_review";
+    if (original !== (clearing ? options.clearValue : options?.original ?? "")) return "needs_review";
     if (openCalendars().length) return "blocked";
+    if (original === value) return "filled";
     input.click();
     const panel = await waitFor(() => {
       const panels = openCalendars();

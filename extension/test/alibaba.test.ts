@@ -39,7 +39,7 @@ function snapshot(fields: unknown[], pageUrl = url) {
   return pageSnapshotSchema.parse({ snapshotVersion: 1, capturedAt: '2026-12-07', page: { ...page, url: pageUrl }, fields, sections: [], repeatableGroups: [] })
 }
 
-test('阿里巴巴计划只映射已确认资料，并保留占用、派生和用户专属控件', () => {
+test('阿里巴巴按确认资料覆盖旧值，保留派生和用户专属控件', () => {
   const facts = profile()
   const plan = fillPlanSchema.parse(alibabaSiteAdapter.plan(snapshot([
     field('personalInfo', 'name', '姓名', 'text'),
@@ -65,6 +65,7 @@ test('阿里巴巴计划只映射已确认资料，并保留占用、派生和�
   ]), facts))
   assert.deepEqual(plan.actions.map(action => [action.type, action.fieldId, action.value]), [
     ['set_text', 'alibaba:personalInfo:name', 'TEST_NAME'],
+    ['set_text', 'alibaba:personalInfo:email', 'test@example.invalid'],
     ['select_option', 'alibaba:personalInfo:nationality', '中国大陆'],
     ['set_text', 'alibaba:personalInfo:phone', '13800000000'],
     ['select_option', 'alibaba:personalInfo:familyCity', '南京市'],
@@ -114,7 +115,7 @@ test('阿里巴巴静态下拉只接受精确与规范化命中，模糊命中�
   assert.deepEqual(plan.manualFields, [])
 })
 
-test('阿里巴巴脱敏 DOM：识别记录卡、逐字段写入回读并保留已有值', {
+test('阿里巴巴脱敏 DOM：覆盖已有记录，页面拒收文本时恢复原值', {
   skip: existsSync(chromium.executablePath()) ? false : '需要本机 Playwright Chromium 执行 DOM 回归',
 }, async () => {
   const html = await readFile(new URL('../../fixtures/alibaba/application.html', import.meta.url), 'utf8')
@@ -133,8 +134,16 @@ test('阿里巴巴脱敏 DOM：识别记录卡、逐字段写入回读并保留�
     const output = await target.evaluate(async facts => {
       const { alibabaSiteAdapter: site } = (window as unknown as { alibabaFixture: { alibabaSiteAdapter: typeof alibabaSiteAdapter } }).alibabaFixture
       const signal = new AbortController().signal
+      const name = document.getElementById('name') as HTMLInputElement
+      name.value = 'TEST_OLD'
+      ;(document.getElementById('tfitem_1.academy') as HTMLInputElement).value = 'TEST_OLD_COLLEGE'
       const snapshot = site.capture(document)
       const plan = site.plan(snapshot, facts)
+      name.addEventListener('input', () => { name.value = '' }, { once: true })
+      const rejected = await site.execute(document, plan.actions[0], signal)
+      const restored = name.value
+      const research = plan.actions.find(item => item.fieldId === 'alibaba:educationInfo:researchField')!
+      const priorTags = await site.execute(document, { ...research, value: ['NLP'] }, signal)
       const results: { fieldId: string; status: string; reason: string; verified: boolean }[] = []
       for (const action of plan.actions) {
         const outcome = await site.execute(document, action, signal)
@@ -150,6 +159,7 @@ test('阿里巴巴脱敏 DOM：识别记录卡、逐字段写入回读并保留�
       }
       return {
         detected: site.detect(document),
+        rejected, restored, priorTags,
         groups: snapshot.repeatableGroups.map(group => [group.canonicalGroup, group.recordCount]),
         fieldCount: snapshot.fields.length,
         planned: plan.actions.length,
@@ -176,7 +186,10 @@ test('阿里巴巴脱敏 DOM：识别记录卡、逐字段写入回读并保留�
     assert.equal(output.planned, 25)
     assert.equal(output.manual, 0)
     assert.deepEqual(output.results.filter(item => item.status !== 'filled' || !item.verified), [])
-    assert.deepEqual(output.second, { status: 'failed', reason: 'existing_value_preserved' })
+    assert.equal(output.rejected.reason, 'readback_mismatch:restored')
+    assert.equal(output.restored, 'TEST_OLD')
+    assert.equal(output.priorTags.verified, true)
+    assert.deepEqual(output.second, { status: 'filled', reason: 'verified' })
     assert.deepEqual(output.readback.name, 'TEST_NAME')
     assert.deepEqual(output.readback.nationality, ['中国大陆'])
     assert.equal(output.readback.phone, '13800000000')

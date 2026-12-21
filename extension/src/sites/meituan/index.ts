@@ -2,7 +2,7 @@
 import type { FieldSnapshot, FillAction, FillPlan, PageOption, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
 import { matchRankingBucket, normalizeOptionText, parseCalendarDate, projectCalendarDate, resolveProfileFact, sameConfirmedLines } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
-import type { SiteAdapter } from '../site-adapter'
+import { captureEdits, userEdited, type SiteAdapter } from '../site-adapter'
 
 const parser = 'meituan-mtd-v1'
 /** 美团论文「影响因子」的真实页面校验：整数或最多三位小数，禁止负数与多余字符。 */
@@ -10,8 +10,7 @@ const influenceFactorPattern = /^[0-9]\d{0,36}(\.\d{1,3})?$|^0(\.\d{1,3})?$/
 const occupied = 'meituan:existing_value'
 const occupiedRecord = 'meituan:existing_record'
 const addPrefix = 'meituan:add'
-const blankRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
-const selectedMatchesByRoot = new WeakMap<ScanRoot, Map<string, SelectMatch>>()
+const selectedMatchesByRoot = new WeakMap<ScanRoot, Map<string, SelectMatch & { target: string }>>()
 
 type ControlKind = 'text' | 'textarea' | 'select' | 'date' | 'checkbox' | 'cascade'
 type ItemSpec = {
@@ -41,7 +40,6 @@ type Unit = {
   trigger?: HTMLElement
   spec: ItemSpec
   recordIndex: number
-  recordOccupied: boolean
 }
 type RecordSource = {
   row: Record<string, unknown>
@@ -287,12 +285,11 @@ function disabledControl(element: HTMLInputElement | HTMLTextAreaElement, trigge
   return element.disabled || !!trigger?.classList.contains('mtd-select-disabled') || !!trigger?.classList.contains('mtd-cascader-disabled')
 }
 
-function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections']; blankRecords: Set<string> } {
+function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections'] } {
   const units: Unit[] = []
   const fields: FieldSnapshot[] = []
   const groups: PageSnapshot['repeatableGroups'] = []
   const outputSections: PageSnapshot['sections'] = []
-  const blankRecords = new Set<string>()
   for (const section of sections) {
     const module = moduleFor(root, section)
     if (!module || !visible(module)) continue
@@ -319,7 +316,6 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
         return [{ spec, item, element: control.element, trigger: control.trigger }]
       })
       const anyOccupied = !!section.repeatable && candidates.some(candidate => !!controlValue(candidate.element, candidate.trigger, candidate.spec))
-      if (section.repeatable && !anyOccupied) blankRecords.add(`${section.key}:${recordIndex}`)
       for (const candidate of candidates) {
         const { spec, item, element, trigger } = candidate
         const options = optionsOf(item, spec)
@@ -333,10 +329,10 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
           name: spec.key,
           ariaLabel: element.getAttribute('aria-label') || '',
           required: !!item.querySelector(':scope .label .icon') || item.classList.contains('mtd-form-item-required'),
-          currentValue: '', occupied: false, options, editable: !disabledControl(element, trigger),
+          currentValue: '', occupied: valueOccupied, options, editable: !disabledControl(element, trigger) && !(['text', 'textarea'].includes(spec.kind) && (element.readOnly || element.type === 'file')),
           framePath: [], sensitive: !!spec.sensitive, adapterId: 'mtd', evidence: evidence(spec.label || spec.key, signals, options),
         }
-        units.push({ field, item, element, trigger, spec, recordIndex, recordOccupied: anyOccupied })
+        units.push({ field, item, element, trigger, spec, recordIndex })
         fields.push(field)
       }
     }
@@ -353,12 +349,12 @@ function sectionUnits(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[];
       }
     }
   }
-  return { units, fields, groups, sections: outputSections, blankRecords }
+  return { units, fields, groups, sections: outputSections }
 }
 
-function capture(root: ScanRoot): PageSnapshot {
+function capture(root: ScanRoot, signal?: AbortSignal): PageSnapshot {
   const scan = sectionUnits(root)
-  blankRecordsByRoot.set(root, scan.blankRecords)
+  if (signal) captureEdits(root, signal, scan.units, unit => unit.trigger || unit.element)
   const document = documentOf(root)
   return {
     snapshotVersion: 1,
@@ -654,7 +650,6 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const spec = section?.items.find(item => item.key === field.name)
     if (!section || !spec) { manual(field, 'unsupported_control'); continue }
     if (field.recordIndex >= targetCount(section, profile)) { manual(field, 'extra_records_manual'); continue }
-    if (field.evidence?.controlSignals.includes(occupied)) { manual(field, 'existing_value_preserved'); continue }
     if (!field.editable) { manual(field, 'not_editable'); continue }
     if (spec.manualReason) { manual(field, spec.manualReason); continue }
     const fact = factFor(section, spec, profile, field.recordIndex)
@@ -1092,6 +1087,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const module = section ? moduleFor(root, section) : undefined
   if (!section || !module) return { status: 'failed' as const, verified: false, reason: 'record_add_unavailable' }
   const before = recordNodes(module).length
+  if (action.recordIndex !== before) return { status: 'failed' as const, verified: false, reason: 'add_precondition_failed' }
   const button = addControlFor(module)
   if (!button) return { status: 'failed' as const, verified: false, reason: 'record_add_unavailable' }
   await activate(button)
@@ -1101,22 +1097,36 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
 
 async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) {
   if (signal.aborted) return { status: 'failed' as const, verified: false, reason: 'operation_cancelled' }
+  if (userEdited(root, action.fieldId, signal)) return { status: 'failed' as const, verified: false, reason: 'trusted_user_edit_before_write' }
   if (action.type === 'add_record') return addRecord(root, action, signal)
   if (action.type === 'save_record') return { status: 'failed' as const, verified: false, reason: 'unsupported_action' }
   const unit = resolved(root, action.fieldId)
   if (!unit || !unit.field.editable) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
-  if (controlValue(unit.element, unit.trigger, unit.spec)) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
+  if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'verified', ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}) }
   const value = Array.isArray(action.value) ? action.value.map(String) : String(action.value)
   const document = documentOf(unit.element)
   let selectMatch: SelectMatch | undefined
+  const original = action.type === 'set_text' ? unit.element.value : undefined
+  const failure = (reason: string) => {
+    if (userEdited(root, action.fieldId, signal)) return { status: 'failed' as const, verified: false, reason: 'trusted_user_edit_before_write' }
+    if (original) {
+      const live = resolved(root, action.fieldId)
+      const input = live?.element
+      if (live?.field.editable && (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) && input.value !== original) {
+        try { nativeWrite(input, original) } catch { /* 下方检查恢复结果 */ }
+        if (input.value !== original) return { status: 'blocked' as const, verified: false, reason: 'rollback_unverified' }
+      }
+    }
+    return { status: 'failed' as const, verified: false, reason }
+  }
   try {
     if (action.type === 'set_text' && (unit.spec.kind === 'text' || unit.spec.kind === 'textarea')) {
       if (unit.spec.maxLength && String(value).length > unit.spec.maxLength) throw new Error('source_exceeds_field_max')
       nativeWrite(unit.element, String(value))
     } else if (action.type === 'select_option' && unit.spec.kind === 'select') {
       selectMatch = await chooseSelect(unit, String(value), signal)
-      const matches = selectedMatchesByRoot.get(root) || new Map<string, SelectMatch>()
-      matches.set(action.fieldId, selectMatch)
+      const matches = selectedMatchesByRoot.get(root) || new Map<string, SelectMatch & { target: string }>()
+      matches.set(action.fieldId, { ...selectMatch, target: String(value) })
       selectedMatchesByRoot.set(root, matches)
     } else if (action.type === 'select_option' && unit.spec.kind === 'cascade' && Array.isArray(action.value)) {
       await chooseCascade(unit, action.value.map(String), signal)
@@ -1136,10 +1146,10 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
       }
     }
     closePopups(document)
-    return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
+    return failure('readback_mismatch')
   } catch (error) {
     closePopups(document)
-    return { status: 'failed' as const, verified: false, reason: error instanceof Error ? error.message : 'write_failed' }
+    return failure(error instanceof Error ? error.message : 'write_failed')
   }
 }
 
@@ -1160,7 +1170,7 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   }
   if (unit.spec.kind === 'select') {
     const match = selectedMatchesByRoot.get(root)?.get(action.fieldId)
-    return normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(match?.label || String(value))
+    return normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(match?.target === String(value) ? match.label : String(value))
   }
   if (unit.spec.kind === 'cascade') return Array.isArray(value) && normalizeOptionText(selectedText(unit.trigger)) === normalizeOptionText(value.join('/'))
   if (unit.spec.kind === 'checkbox') return (unit.element as HTMLInputElement).checked === (String(value) === 'true')

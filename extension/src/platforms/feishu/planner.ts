@@ -2,6 +2,7 @@
 import type { FillAction, FillPlan, PageSnapshot, Profile } from '@recruitment/contracts'
 import { formatValue, projectCalendarDate, resolveProfileFact } from '@recruitment/profile'
 import { planOffline } from '../../planner'
+import { safeField } from '../../safety'
 
 function removeField(plan: FillPlan, fieldId: string): FillPlan {
   return {
@@ -67,7 +68,7 @@ function locationSource(basePath: 'basic.nativePlace' | 'basic.currentLocation')
 }
 
 /** Apply Feishu-only label and DOM capability variants without adding company or hostname branches. */
-function applyFeishuFieldOverrides(plan: FillPlan, snapshot: PageSnapshot, profile: Profile, options: { overwriteExisting?: boolean } = {}): FillPlan {
+function applyFeishuFieldOverrides(plan: FillPlan, snapshot: PageSnapshot, profile: Profile): FillPlan {
   let next = plan
   for (const field of snapshot.fields) {
     const compact = compactLabel(field.label)
@@ -78,7 +79,10 @@ function applyFeishuFieldOverrides(plan: FillPlan, snapshot: PageSnapshot, profi
       next = replaceField(next, field.fieldId, undefined, field.occupied ? 'existing_value_preserved' : 'user_application_answer_required')
       continue
     }
-    if ((field.occupied && !options.overwriteExisting) || !field.editable) continue
+    if (!safeField(field)) {
+      if (field.controlType === 'readonly' && field.occupied) next = replaceField(next, field.fieldId, undefined, 'existing_value_preserved')
+      continue
+    }
 
     let action: FillAction | undefined
     let manualReason: string | undefined
@@ -145,10 +149,10 @@ function applyFeishuFieldOverrides(plan: FillPlan, snapshot: PageSnapshot, profi
 }
 
 /** Feishu encodes an ongoing end date inside the month range control as "至今". */
-export function planFeishu(snapshot: PageSnapshot, profile: Profile, options: { overwriteExisting?: boolean } = {}): FillPlan {
-  let plan = applyFeishuFieldOverrides(planOffline(snapshot, profile, '', options), snapshot, profile, options)
+export function planFeishu(snapshot: PageSnapshot, profile: Profile): FillPlan {
+  let plan = applyFeishuFieldOverrides(planOffline(snapshot, profile), snapshot, profile)
 
-  for (const field of snapshot.fields.filter(item => item.controlType === 'date_range')) {
+  for (const field of snapshot.fields.filter(item => item.controlType === 'date_range' && safeField(item))) {
     const section = snapshot.sections.find(item => item.sectionId === field.sectionId)
     const group = section?.canonicalGroup as keyof Pick<Profile, 'education' | 'work' | 'internships' | 'projects'> | null
     if (!group || !['education', 'work', 'internships', 'projects'].includes(group)) continue

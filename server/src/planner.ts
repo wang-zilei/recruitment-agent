@@ -112,7 +112,8 @@ export function plan(snapshot: PageSnapshot, model: PageModel, profile: Profile,
     const manual = (reason: string) => { manualFields.push({ fieldId: field.fieldId, reason }) }
     if (snapshot.page.platform === 'generic' && field.evidence?.controlSignals.includes('record_owner_ambiguous')) { manual('record_owner_ambiguous'); continue }
     if (prohibited(field) || !field.editable) { manual('user_only_control'); continue }
-    if (field.occupied && !options.overwriteExisting) { manual('existing_value_preserved'); continue }
+    // 只有接口层判定为旧版未授权的任务才保留原值。
+    if (field.occupied && options.overwriteExisting === false) { manual('existing_value_preserved'); continue }
     const path = mapping.canonicalPath
     if (snapshot.page.platform === 'generic' && mapping.mappingTier === 'model' && path) {
       const reason = modelMappingIssue(snapshot, field, path, mapping.confidence)

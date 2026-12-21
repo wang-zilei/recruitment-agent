@@ -1,6 +1,6 @@
 /** 携程校招简历编辑页：Ant Design 4 表单按记录采集、写入并逐字段回读；不点击整页保存、上传或删除。 */
 import type { FieldSnapshot, FillAction, FillPlan, PageSnapshot, Profile, RepeatableKey } from '@recruitment/contracts'
-import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines, sameRankingBucket } from '@recruitment/profile'
+import { matchRankingBucket, normalizeOptionText, projectCalendarDate, resolveProfileFact, sameConfirmedLines } from '@recruitment/profile'
 import { nativeWrite, ownerWindow, visible, type ScanRoot } from '../../dom'
 import type { SiteAdapter } from '../site-adapter'
 
@@ -8,7 +8,6 @@ const parser = 'ctrip-ant4-v1'
 const occupied = 'ctrip:existing_value'
 const occupiedRecord = 'ctrip:existing_record'
 const addPrefix = 'ctrip:add'
-const writableRecordsByRoot = new WeakMap<ScanRoot, Set<string>>()
 
 type ControlKind = 'text' | 'textarea' | 'select' | 'school' | 'date' | 'file'
 type Transform = 'idType' | 'educationLevel' | 'scoreRanking' | 'publicationChannel' | 'authorOrder' | 'languageLevel' | 'englishExam' | 'englishScore'
@@ -39,7 +38,6 @@ type Unit = {
   spec: ItemSpec
   element: HTMLElement
   recordIndex: number
-  recordOccupied: boolean
 }
 
 const sections: SectionSpec[] = [
@@ -224,14 +222,6 @@ function isShown(element: Element | null): element is HTMLElement {
   return rect.width > 0 && rect.height > 0
 }
 
-function writableRecords(root: ScanRoot): Set<string> {
-  const existing = writableRecordsByRoot.get(root)
-  if (existing) return existing
-  const created = new Set<string>()
-  writableRecordsByRoot.set(root, created)
-  return created
-}
-
 function labelOfColumn(col: HTMLElement): { label: string; required: boolean } {
   const wrap = col.firstElementChild
   if (!(wrap instanceof HTMLElement) || wrap.classList.contains('ant-form-item') || wrap.classList.contains('ant-row')) return { label: '', required: false }
@@ -311,7 +301,8 @@ function currentValue(element: HTMLElement, spec: ItemSpec): string {
 }
 
 function controlDisabled(element: HTMLElement): boolean {
-  if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.disabled
+  if (element.ariaDisabled === 'true' || element.ariaReadOnly === 'true') return true
+  if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.disabled || element.readOnly
   if (element.classList.contains('ant-select-disabled') || element.classList.contains('ant-picker-disabled')) return true
   return Array.from(element.querySelectorAll<HTMLElement>('input,textarea')).some(input => (input as HTMLInputElement).disabled)
 }
@@ -341,7 +332,7 @@ function addField(fields: FieldSnapshot[], units: Unit[], section: SectionSpec, 
     evidence: evidence(spec.label, signals),
   }
   fields.push(field)
-  units.push({ field, section, spec, element, recordIndex, recordOccupied })
+  units.push({ field, section, spec, element, recordIndex })
 }
 
 function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups: PageSnapshot['repeatableGroups']; sections: PageSnapshot['sections'] } {
@@ -349,7 +340,6 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
   const fields: FieldSnapshot[] = []
   const groups: PageSnapshot['repeatableGroups'] = []
   const outputSections: PageSnapshot['sections'] = []
-  const writable = writableRecords(root)
   const scope = scopeOf(root)
   const form = scope.querySelector<HTMLFormElement>('.editCVContainer form#basicInfo')
 
@@ -412,12 +402,9 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
           return col && element ? [{ spec, col, element }] : []
         })
         const anyOccupied = candidates.some(candidate => !!trimText(currentValue(candidate.element, candidate.spec)))
-        const recordKey = `${section.key}:${recordIndex}`
-        if (!anyOccupied) writable.add(recordKey)
-        const recordOccupied = anyOccupied && !writable.has(recordKey)
         for (const candidate of candidates) {
           const info = labelOfColumn(candidate.col)
-          addField(fields, units, section, candidate.spec, candidate.element, recordIndex, recordOccupied, info.required, currentValue(candidate.element, candidate.spec))
+          addField(fields, units, section, candidate.spec, candidate.element, recordIndex, anyOccupied, info.required, currentValue(candidate.element, candidate.spec))
         }
       }
       const add = addButtonFor(module, section)
@@ -444,15 +431,10 @@ function scan(root: ScanRoot): { units: Unit[]; fields: FieldSnapshot[]; groups:
       const element = col ? controlFor(col, spec) : undefined
       return col && element ? [{ spec, col, element }] : []
     })
-    const anyOccupied = candidates.some(candidate => !!trimText(currentValue(candidate.element, candidate.spec)))
-    const englishKey = 'english:0'
-    if (section.key === 'english' && !anyOccupied) writable.add(englishKey)
-    const pairOccupied = section.key === 'english' && anyOccupied && !writable.has(englishKey)
     for (const candidate of candidates) {
       const info = labelOfColumn(candidate.col)
       const value = currentValue(candidate.element, candidate.spec)
-      const occupiedField = section.key === 'english' ? pairOccupied || !!trimText(value) : !!trimText(value)
-      addField(fields, units, section, candidate.spec, candidate.element, 0, false, info.required, occupiedField ? (value || 'preserved') : '')
+      addField(fields, units, section, candidate.spec, candidate.element, 0, false, info.required, trimText(value))
     }
   }
   return { units, fields, groups, sections: outputSections }
@@ -644,8 +626,6 @@ function plan(snapshot: PageSnapshot, profile: Profile): FillPlan {
     const spec = section?.items.find(item => item.key === field.name)
     if (!section || !spec) { manual(field, 'unsupported_control'); continue }
     if (spec.kind === 'file') { manual(field, 'file_metadata_local_only'); continue }
-    if (field.evidence?.controlSignals.includes(occupiedRecord)) { manual(field, 'existing_record_preserved'); continue }
-    if (field.occupied || field.evidence?.controlSignals.includes(occupied)) { manual(field, 'existing_value_preserved'); continue }
     if (!field.editable) { manual(field, 'not_editable'); continue }
     if (!spec.path && !spec.derived) continue
     const mapped = mappedValue(profile, section, spec, field.recordIndex)
@@ -1003,6 +983,7 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
   const module = moduleFor(root, section.title)
   if (!module) return { status: 'failed' as const, verified: false, reason: 'add_control_not_found' }
   const before = recordNodes(module, section).length
+  if (action.recordIndex !== undefined && before !== action.recordIndex) return { status: 'failed' as const, verified: false, reason: 'record_count_changed' }
   const button = addButtonFor(module, section)
   if (!button) return { status: 'failed' as const, verified: false, reason: 'record_add_unavailable' }
   pointer(button)
@@ -1011,7 +992,6 @@ async function addRecord(root: ScanRoot, action: FillAction, signal: AbortSignal
     return !!next && recordNodes(next, section).length > before
   }, 2000, signal)
   if (!grown) return { status: 'failed' as const, verified: false, reason: 'record_not_added' }
-  writableRecords(root).add(`${section.key}:${before}`)
   await pause(root, 160, signal)
   return { status: 'filled' as const, verified: true, reason: 'verified' }
 }
@@ -1021,10 +1001,12 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
   if (action.type === 'add_record') return addRecord(root, action, signal)
   const unit = resolved(root, action.fieldId)
   if (!unit || !unit.field.editable) return { status: 'failed' as const, verified: false, reason: 'unsafe_or_unavailable_control' }
-  if (unit.recordOccupied) return { status: 'failed' as const, verified: false, reason: 'existing_record_preserved' }
-  if (trimText(currentValue(unit.element, unit.spec))) return { status: 'failed' as const, verified: false, reason: 'existing_value_preserved' }
+  // 用户已确认简历后，已有可编辑值也属于本轮目标；同值直接回读，避免重采集时重复写入。
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
   const value = values[0]
+  if (!value?.trim()) return { status: 'failed' as const, verified: false, reason: 'missing_confirmed_fact' }
+  if (verify(root, action)) return { status: 'filled' as const, verified: true, reason: 'already_matched', mappingTier: action.mappingTier }
+  const original = action.type === 'set_text' ? (unit.element as HTMLInputElement).value : undefined
   const document = documentOf(unit.element)
   try {
     if (action.type === 'set_text' && (unit.spec.kind === 'text' || unit.spec.kind === 'textarea')) {
@@ -1040,8 +1022,6 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
     } else throw new Error('unsupported_action')
     await pause(unit.element, 120, signal)
     if (verify(root, action)) {
-      const recordKey = `${unit.field.sectionId}:${unit.field.recordIndex}`
-      if (unit.section.mode === 'records' || unit.section.key === 'english') writableRecords(root).add(recordKey)
       return {
         status: 'filled' as const, verified: true, reason: 'verified',
         ...(action.mappingTier ? { mappingTier: action.mappingTier } : {}),
@@ -1050,10 +1030,14 @@ async function execute(root: ScanRoot, action: FillAction, signal: AbortSignal) 
         ...(action.runnerUpLabel ? { runnerUpLabel: action.runnerUpLabel } : {}),
       }
     }
-    closePopups(document)
-    return { status: 'failed' as const, verified: false, reason: 'readback_mismatch' }
+    throw new Error('readback_mismatch')
   } catch (error) {
     try { await closeVisiblePopups(unit.element, signal) } catch { closePopups(document) }
+    if (original) {
+      const fresh = resolved(root, action.fieldId)
+      if (fresh?.field.editable && currentValue(fresh.element, fresh.spec) !== original) nativeWrite(fresh.element as HTMLInputElement, original)
+      if (!verify(root, { ...action, value: original })) return { status: 'blocked' as const, verified: false, reason: 'rollback_unverified' }
+    }
     return { status: 'failed' as const, verified: false, reason: error instanceof Error ? error.message : 'write_failed' }
   }
 }
@@ -1069,7 +1053,7 @@ function verify(root: ScanRoot, action: FillAction): boolean {
   const values = Array.isArray(action.value) ? action.value.map(String) : [String(action.value)]
   const value = values[0]
   const current = currentValue(unit.element, unit.spec)
-  if (unit.spec.kind === 'select' || unit.spec.kind === 'school') return normalizeOptionText(current) === normalizeOptionText(value) || sameRankingBucket(value, current)
+  if (unit.spec.kind === 'select' || unit.spec.kind === 'school') return normalizeOptionText(current) === normalizeOptionText(value)
   if (unit.spec.kind === 'textarea') return sameConfirmedLines(current, value)
   if (unit.spec.kind === 'date') return current === value && !pickerDropdownFor(unit.element)
   return current === value

@@ -5,6 +5,22 @@ import { analyze, plan } from '../src/planner.js'
 import { testProfile } from '../../tests/support/profile'
 import { field, snapshot } from './helpers.js'
 
+test('通用计划默认按记录序号替换旧值，不触碰多余记录、无来源或只读字段', () => {
+  const profile = testProfile()
+  const page = snapshot([
+    ...[0, 1, 2].map(recordIndex => field(`school-${recordIndex}`, '毕业院校', { sectionId: 'education', recordIndex, occupied: true })),
+    field('file', '附件', { occupied: true, controlType: 'file' }),
+    field('readonly', '姓名', { occupied: true, editable: false }),
+    field('birth', '出生日期', { occupied: true, controlType: 'date' }),
+  ])
+  page.page.platform = 'generic'
+  page.sections.push({ sectionId: 'education', label: '教育经历', canonicalGroup: 'education' })
+  page.repeatableGroups.push({ groupId: 'education', sectionId: 'education', canonicalGroup: 'education', label: '教育经历', recordCount: 3, addButtonId: 'add' })
+  const result = plan(page, analyze(page), profile, '')
+  assert.deepEqual(result.actions.map(item => [item.fieldId, item.value]), [['school-0', 'TEST_SCHOOL_A'], ['school-1', 'TEST_SCHOOL_B'], ['birth', '2000-06-12']])
+  assert.deepEqual(result.manualFields.map(item => [item.fieldId, item.reason]), [['school-2', 'missing_confirmed_fact'], ['file', 'user_only_control'], ['readonly', 'user_only_control']])
+})
+
 function mokaRankingSnapshot(options: Array<{ label: string }>) {
   const page = snapshot([field('rank', '专业成绩排名', {
     sectionId: 'education', recordIndex: 0, controlType: 'search_select',

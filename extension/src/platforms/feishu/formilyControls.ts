@@ -519,15 +519,21 @@ async function searchFormilyTreeOption(binding: FeishuFieldBinding, popup: HTMLE
 }
 
 /** Select a city from a UD Formily tree by exact path label; multi selects require every confirmed city. */
-async function chooseFormilyTreeSelect(binding: FeishuFieldBinding, value: string, root: HTMLElement, popup: HTMLElement): Promise<FormilyActionResult> {
+async function chooseFormilyTreeSelect(binding: FeishuFieldBinding, value: string, root: HTMLElement, popup: HTMLElement, restoring = false): Promise<FormilyActionResult> {
   const tokens = treeSelectTokens(value)
+  const original = selectDisplay(binding)
   if (!tokens.length) return { status: 'failed', reason: 'missing_confirmed_fact', verified: false }
   if (!binding.field.multiple && tokens.length !== 1) return { status: 'failed', reason: 'invalid_single_tree_value', verified: false }
   let changed = false
   let activePopup = popup
   try {
-    if (binding.field.multiple && formilyTreeSelection(binding).length && !clearUdSelect(binding)) {
-      throw new Error('existing_value_clear_failed')
+    if (binding.field.multiple && original) {
+      // 先确认每个新城市都能找到，不能因候选缺失而丢掉原有选择。
+      for (const token of tokens) {
+        if (!await searchFormilyTreeOption(binding, activePopup, token)) throw new Error(`option_not_found:${token}`)
+      }
+      if (!clearUdSelect(binding)) throw new Error('existing_value_clear_failed')
+      changed = true
     }
     for (const token of tokens) {
       if (!visible(activePopup)) {
@@ -571,7 +577,18 @@ async function chooseFormilyTreeSelect(binding: FeishuFieldBinding, value: strin
     return { status: 'filled', reason: binding.field.multiple ? 'tree_multiselect_readback_matched' : 'tree_select_readback_matched', verified: true, mappingTier: exact ? 'exact' : 'normalized' }
   } catch (error) {
     const closed = await closePopup(root, activePopup).catch(() => false)
-    const restored = changed ? clearUdSelect(binding) : !selectDisplay(binding)
+    let restored = selectDisplay(binding) === original
+    if (closed && changed && !restored && !restoring) {
+      if (!original) restored = clearUdSelect(binding)
+      else {
+        try {
+          const trigger = selectTrigger(binding)
+          if (trigger) await clickElement(trigger, 'tree_trigger')
+          const layer = await waitFor(() => formilyTreePopup(root), root, 1400)
+          if (layer) restored = (await chooseFormilyTreeSelect(binding, original, root, layer, true)).verified && formilyValueMatches(binding, original)
+        } catch { restored = false }
+      }
+    }
     return actionFailure(error, !closed || !restored)
   }
 }
