@@ -378,7 +378,7 @@ export class RecruitmentRuntime {
         if (signal.aborted || this.disposed) throw new Error('operation_cancelled')
         this.update({ status: 'analyzing', currentField: undefined })
         this.addDiagnostic({ phase: 'capture', level: 'info', code: 'snapshot_captured', message: '已只读采集字段、记录和门控依赖', parser: runtime.parser, counts: { fields: snapshot.fields.length } })
-        const local = planOffline(snapshot, resume.profile, '', { overwriteExisting: this.workspace?.overwriteExisting === true })
+        const local = planOffline(snapshot, resume.profile, '', { overwriteExisting: runtime.platform === 'moka' ? true : this.workspace?.overwriteExisting === true })
         let next = local
         if (generic && !this.workspace?.overwriteExisting && snapshot.fields.some(field => field.occupied && !processed.has(field.fieldId))) {
           // 只用于在本地比对已填记录，不把这份计划交给执行器。
@@ -1218,7 +1218,7 @@ export class RecruitmentRuntime {
   private async fillFeishu(signal: AbortSignal, resume: Resume): Promise<RuntimeState> {
     let catalog = captureFeishuPage(this.root)
     let snapshot = feishuPageSnapshot(this.root)
-    let plan = planFeishu(snapshot, resume.profile)
+    let plan = planFeishu(snapshot, resume.profile, { overwriteExisting: true })
     const results: FieldResult[] = []
     const processed = new Set<string>()
     const structureIds = new Set<string>()
@@ -1268,7 +1268,7 @@ export class RecruitmentRuntime {
       const refreshPlan = () => {
         catalog = captureFeishuPage(this.root)
         snapshot = feishuPageSnapshot(this.root)
-        plan = planFeishu(snapshot, resume.profile)
+        plan = planFeishu(snapshot, resume.profile, { overwriteExisting: true })
         this.update({ analysis: { fields: snapshot.fields.length, mapped: plan.actions.filter(action => action.type !== 'add_record' && !action.purpose).length, groups: snapshot.repeatableGroups.length } })
       }
       for (let turn = 0; turn < 1000; turn++) {

@@ -526,6 +526,9 @@ async function chooseFormilyTreeSelect(binding: FeishuFieldBinding, value: strin
   let changed = false
   let activePopup = popup
   try {
+    if (binding.field.multiple && formilyTreeSelection(binding).length && !clearUdSelect(binding)) {
+      throw new Error('existing_value_clear_failed')
+    }
     for (const token of tokens) {
       if (!visible(activePopup)) {
         const trigger = selectTrigger(binding)
@@ -584,7 +587,6 @@ export async function chooseFormilySelect(binding: FeishuFieldBinding, value: st
     if (before && (sameFeishuOptionDisplay(binding.field, value, before, sameRankingBucket) || normalize(before) === normalize(value))) {
       return { status: 'filled', reason: 'select_already_matched', verified: true }
     }
-    if (before) return { status: 'failed', reason: 'existing_value_mismatch', verified: false }
     await positionForPopover(root)
     await clickElement(trigger, 'select_trigger')
     popup = await waitFor(() => visiblePopups('.ud__select__dropdown', root).at(-1), root, 1400)
@@ -782,7 +784,6 @@ export async function setFormilyMonthRange(binding: FeishuFieldBinding, value: s
   if (end !== '至今' && start > end) return { status: 'failed', reason: 'invalid_date_range_order', verified: false }
   const before = inputs.map(input => clean(input.value))
   if (normalize(before.join(' / ')) === normalize([start, end].join(' / '))) return { status: 'filled', reason: 'date_range_already_matched', verified: true }
-  if (before.some(Boolean)) return { status: 'failed', reason: 'existing_value_mismatch', verified: false }
   try {
     await chooseMonthInPanel(inputs[0], start.slice(0, 4), start.slice(5, 7))
     if (end === '至今') await chooseUntilNow(inputs[1])
@@ -795,12 +796,14 @@ export async function setFormilyMonthRange(binding: FeishuFieldBinding, value: s
     const panel = panelVisible(inputs[0])
     const closed = await closePopup(inputs[0], panel).catch(() => false)
     let restored = false
-    if (!before.some(Boolean)) {
-      let cleared = true
-      for (const input of inputs) if (!await clearDateInput(input)) cleared = false
-      await sleep(inputs[0], 160)
-      restored = cleared && inputs.every(input => clean(input.value) === '') && !panelVisible(inputs[0])
-    }
+    try {
+      if (before[0]) await chooseMonthInPanel(inputs[0], before[0].slice(0, 4), before[0].slice(5, 7))
+      else if (!await clearDateInput(inputs[0])) throw new Error('start_restore_failed')
+      if (before[1] === '至今') await chooseUntilNow(inputs[1])
+      else if (before[1]) await chooseMonthInPanel(inputs[1], before[1].slice(0, 4), before[1].slice(5, 7))
+      else if (!await clearDateInput(inputs[1])) throw new Error('end_restore_failed')
+      restored = inputs.every((input, index) => clean(input.value) === before[index]) && !panelVisible(inputs[0])
+    } catch { restored = false }
     if (!restored) return { status: 'blocked', reason: `${error instanceof Error ? error.message : String(error)}:rollback_unverified`, verified: false }
     return actionFailure(error, !closed)
   }
@@ -812,11 +815,10 @@ export async function fillFormilyYear(binding: FeishuFieldBinding, value: string
   const input = pickerInput(binding)
   if (!year) return { status: 'failed', reason: 'invalid_year_value', verified: false }
   if (!input) return { status: 'failed', reason: 'year_input_not_found', verified: false }
+  const before = clean(input.value)
   try {
     assertEditable(input)
-    const before = clean(input.value)
     if (before === year) return { status: 'filled', reason: 'year_already_matched', verified: true }
-    if (before) return { status: 'failed', reason: 'existing_value_mismatch', verified: false }
     await positionForPopover(input)
     await clickElement(input, 'year_picker_input')
     let popup = await waitFor(() => visiblePopups('.ud__picker-dropdown', input).at(-1), input, 1600)
@@ -849,11 +851,17 @@ export async function fillFormilyYear(binding: FeishuFieldBinding, value: string
   } catch (error) {
     const popup = visiblePopups('.ud__picker-dropdown', input).at(-1)
     const closed = await closePopup(input, popup).catch(() => false)
-    let restored = clean(input.value) === ''
-    if (!restored) {
-      const clear = binding.item.querySelector<HTMLElement>('.ud__picker-inputWrapper-clear')
-      if (clear) { forceClick(clear); restored = clean(input.value) === '' }
-    }
+    let restored = false
+    try {
+      if (before) {
+        setNativeValue(input, before)
+        restored = clean(input.value) === before
+      } else {
+        const clear = binding.item.querySelector<HTMLElement>('.ud__picker-inputWrapper-clear')
+        if (clear) forceClick(clear)
+        restored = clean(input.value) === ''
+      }
+    } catch { restored = false }
     if (!restored) return { status: 'blocked', reason: `${error instanceof Error ? error.message : String(error)}:rollback_unverified`, verified: false }
     return actionFailure(error, !closed)
   }

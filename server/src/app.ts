@@ -238,7 +238,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     const resume = owner.resumes.find(item => item.id === saved.session.resumeId)
     if (!resume) throw new ApiError(404, 'resume_not_found')
     try {
-      const first = plan(saved.snapshot, saved.pageModel, resume.profile, input.position ?? saved.session.position, gateway.configured ? 'configured' : 'mock', { overwriteExisting: input.overwriteExisting === true })
+      const first = plan(saved.snapshot, saved.pageModel, resume.profile, input.position ?? saved.session.position, gateway.configured ? 'configured' : 'mock', { overwriteExisting: saved.snapshot.page.platform === 'moka' || input.overwriteExisting === true })
       let expanded = first
       if (unknownFormFallback && !skipModel) {
         expanded = await gateway.supplementAnswers(saved.snapshot, saved.pageModel, resume.profile, expanded)
